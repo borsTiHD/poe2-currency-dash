@@ -49,7 +49,8 @@ server/
   api/exchange.get.ts             # GET /api/exchange?league=&type= (cached proxy)
   api/history.get.ts              # GET /api/history?league=&type=&target=&ids= (local snapshots)
   tasks/snapshot/exchange.ts      # Nitro scheduled task: collects snapshots
-  utils/poeNinja.ts               # Upstream fetch + rate-limit spacing/backoff
+  utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
+  utils/providers/                # Exchange providers (poe.ninja default, poe2scout) + current-league flag
   database/schema.ts              # Drizzle SQLite schema
   database/migrations/            # Drizzle-generated SQL migrations
   utils/db.ts                     # Drizzle DB client + migration runner
@@ -78,6 +79,24 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
   - Returns `snapshotCount`; the UI uses this to enable/disable long ranges.
 
+## Exchange data provider
+
+Exchange rates can come from either of two providers; the app normalizes both to the same
+cross-rate model (`primaryValue` per currency in the provider's reference currency):
+
+| Provider | `NUXT_EXCHANGE_PROVIDER` | Sparkline | Notes |
+|---|---|---|---|
+| [poe.ninja](https://poe.ninja) (default) | `poe.ninja` | ~7 days, percent-change per point | documented rate limit (~12 req / 5 min) |
+| [poe2scout](https://www.poe2scout.com) | `poe2scout` | 8 daily points (7 days), absolute prices | no documented rate limit; one request per category |
+
+- Provider code lives in `server/utils/providers/` behind a small `ExchangeProvider` interface; all
+  upstream calls go through the per-host rate limiter in `server/utils/upstreamFetch.ts`.
+- An unknown value falls back to `poe.ninja` with a server-side warning.
+- The **current league** flag is always resolved from poe2scout (`IsCurrent`) and merged into
+  `/api/leagues`, so the dashboard preselects the current league regardless of provider. A saved
+  league is kept until the provider no longer serves it.
+- `NUXT_SNAPSHOT_LEAGUES` empty makes the snapshot task target the current (non-hardcore) league.
+
 ## Caching & rate-limit strategy
 
 poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main constraint.
@@ -85,7 +104,7 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
 1. **Client never calls poe.ninja**. All requests go to Nuxt server routes (`/api/*`).
 2. **Server response cache** (`defineCachedEventHandler`):
    - leagues: `maxAge = 6h`, SWR, key `leagues`
-   - exchange: `maxAge = 10min`, SWR, key `exchange:${league}:${type}`
+   - exchange: `maxAge = 10min`, SWR, key `exchange:${provider}:${league}:${type}`
 3. **Server-side upstream rate limiter** (`server/utils/poeNinja.ts`):
    - minimum spacing of 5s between upstream requests (process-local queue)
    - on HTTP 429: exponential backoff (respects `Retry-After` when present), max 3 retries

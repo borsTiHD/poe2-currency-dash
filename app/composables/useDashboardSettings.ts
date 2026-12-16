@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS: DashboardSettings = {
 }
 
 function isRangeMode(value: unknown): value is RangeMode {
-  return value === '7d' || value === '30d' || value === '90d' || value === 'all'
+  return value === '24h' || value === '3d' || value === '7d' || value === '30d' || value === '90d' || value === 'all'
 }
 
 function isExchangeType(value: unknown): value is ExchangeType {

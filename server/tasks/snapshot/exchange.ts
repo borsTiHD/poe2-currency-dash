@@ -1,4 +1,5 @@
-import { fetchExchangeOverview } from '~~/server/utils/poeNinja'
+import { getExchangeProvider } from '~~/server/utils/providers'
+import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { readSnapshots, recordSnapshotFromOverview, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import type { ExchangeType } from '~~/shared/types/poe'
@@ -6,12 +7,13 @@ import type { ExchangeType } from '~~/shared/types/poe'
 /**
  * Nitro scheduled task: snapshots exchange rates into local storage.
  *
- * IMPORTANT (rate limit): poe.ninja allows ~12 requests / 5 minutes.
+ * IMPORTANT (rate limit): upstream APIs allow only a few requests per window.
  * This task therefore snapshots a SMALL, configurable set of league/type pairs
- * per run. Default: "Standard" + "Currency" only (1 request/run).
+ * per run. If NUXT_SNAPSHOT_LEAGUES is empty, the current league (resolved via
+ * poe2scout `IsCurrent`, non-hardcore preferred) is used.
  *
  * Configure via runtimeConfig.snapshot (env):
- *   NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"
+ *   NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast"   (empty = current league)
  *   NUXT_SNAPSHOT_TYPES="Currency,Fragments"
  * Keep the product of leagues*types low (<= 2 per run is safe at 30-min cadence).
  *
@@ -21,19 +23,20 @@ import type { ExchangeType } from '~~/shared/types/poe'
 export default defineTask({
   meta: {
     name: 'snapshot:exchange',
-    description: 'Fetch current exchange rates from poe.ninja and store a local snapshot for long-term history'
+    description: 'Fetch current exchange rates from the configured provider and store a local snapshot for long-term history'
   },
   async run() {
     const config = useRuntimeConfig()
-    const leagues = parseList(config.snapshot.leagues, ['Standard'])
+    const leagues = await resolveLeagues(parseList(config.snapshot.leagues, []))
     const types = parseTypes(parseList(config.snapshot.types, ['Currency']))
+    const provider = getExchangeProvider()
 
     const results: Array<{ league: string, type: string, ok: boolean, points?: number, error?: string }> = []
 
     for (const league of leagues) {
       for (const type of types) {
         try {
-          const data = await fetchExchangeOverview(league, type)
+          const data = await provider.fetchExchange(league, type)
           await recordSnapshotFromOverview(league, type, data.lines, data.core.primary)
           const all = await readSnapshots(league, type)
           results.push({ league, type, ok: true, points: all.length })
@@ -44,9 +47,20 @@ export default defineTask({
       }
     }
 
-    return { result: { ranAt: new Date().toISOString(), interval: snapshotIntervalLabel(), results } }
+    return { result: { ranAt: new Date().toISOString(), interval: snapshotIntervalLabel(), provider: provider.name, leagues, results } }
   }
 })
+
+async function resolveLeagues(configured: string[]): Promise<string[]> {
+  if (configured.length) return configured
+  try {
+    const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
+    if (current) return [current]
+  } catch (err) {
+    console.error('[snapshot] failed to resolve current league, falling back to Standard', err)
+  }
+  return ['Standard']
+}
 
 function parseList(value: unknown, fallback: string[]): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)

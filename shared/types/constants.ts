@@ -1,4 +1,4 @@
-import type { ExchangeType } from './poe'
+import type { ExchangeProviderName, ExchangeType } from './poe'
 
 export const EXCHANGE_TYPES: ExchangeType[] = [
   'Currency',
@@ -16,6 +16,30 @@ export const EXCHANGE_TYPES: ExchangeType[] = [
   'Breach',
   'Verisium'
 ]
+
+export const EXCHANGE_PROVIDERS: ExchangeProviderName[] = ['poe.ninja', 'poe2scout']
+export const DEFAULT_EXCHANGE_PROVIDER: ExchangeProviderName = 'poe.ninja'
+
+export function isExchangeProvider(value: unknown): value is ExchangeProviderName {
+  return typeof value === 'string' && (EXCHANGE_PROVIDERS as string[]).includes(value)
+}
+
+export const POE2SCOUT_CATEGORY_BY_TYPE: Record<ExchangeType, string> = {
+  Currency: 'currency',
+  Fragments: 'fragments',
+  Abyss: 'abyss',
+  UncutGems: 'uncutgems',
+  LineageSupportGems: 'lineagesupportgems',
+  Essences: 'essences',
+  SoulCores: 'ultimatum',
+  Idols: 'idol',
+  Runes: 'runes',
+  Ritual: 'ritual',
+  Expedition: 'expedition',
+  Delirium: 'delirium',
+  Breach: 'breach',
+  Verisium: 'verisium'
+}
 
 // Typical PoE2 currencies to preselect by default
 export const DEFAULT_CURRENCY_IDS = [

@@ -25,6 +25,7 @@ const props = defineProps<{
   displayUnit: string
   invertRate: boolean
   logScale: boolean
+  sparklineWindowHours?: number
   loading?: boolean
 }>()
 
@@ -110,7 +111,7 @@ const chartData = computed<ChartData<'line'>>(() => {
   // 7d sparkline mode: use the longest sparkline as the label base.
   const maxLen = Math.max(0, ...props.series.map(s => s.sparkline.length))
   const base = Array.from({ length: maxLen }, () => null as number | null)
-  const labels = sparklineLabels(base, 168)
+  const labels = sparklineLabels(base, props.sparklineWindowHours ?? 168)
 
   return {
     labels,

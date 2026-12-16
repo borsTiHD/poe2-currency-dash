@@ -1,8 +1,11 @@
+export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
+
 export interface PoeLeague {
   id: string
   name: string
   url?: string
   realm?: string
+  isCurrent?: boolean
 }
 
 export type ExchangeType
@@ -55,6 +58,7 @@ export interface ExchangeOverviewResponse {
   core: ExchangeCore
   lines: ExchangeLine[]
   items: ExchangeItem[]
+  sparklineWindowHours?: number
 }
 
 export interface CurrencyPoint {
@@ -83,6 +87,8 @@ export interface ExchangeApiResponse {
   fetchedAt: number
   source: 'cache' | 'live'
   stale?: boolean
+  provider: ExchangeProviderName
+  sparklineWindowHours?: number
   core: ExchangeCore
   lines: ExchangeLine[]
   items: ExchangeItem[]

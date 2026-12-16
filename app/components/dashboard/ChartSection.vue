@@ -9,6 +9,8 @@ defineProps<{
   targetName: string
   displayUnit: string
   invertRate: boolean
+  provider: string
+  sparklineWindowHours: number
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
@@ -42,7 +44,7 @@ const logScale = defineModel<boolean>('logScale', { required: true })
             </UBadge>
           </div>
           <p class="text-xs text-muted">
-            <span v-if="range === '7d'">7-day sparkline from the poe.ninja API.</span>
+            <span v-if="range === '7d'">7-day trend from the upstream API ({{ provider }}).</span>
             <span v-else>Locally collected snapshots (30 min). Points are added by live requests and the scheduled task.</span>
           </p>
         </div>
@@ -76,6 +78,7 @@ const logScale = defineModel<boolean>('logScale', { required: true })
         :display-unit="displayUnit"
         :invert-rate="invertRate"
         :log-scale="logScale"
+        :sparkline-window-hours="sparklineWindowHours"
         :loading="loading"
       />
     </div>

@@ -22,10 +22,13 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // Server-only config for the snapshot task. Override via env:
-    // NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"  NUXT_SNAPSHOT_TYPES="Currency"
+    // Server-only config. Override via env:
+    // NUXT_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
+    // NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast" (empty = current league)
+    // NUXT_SNAPSHOT_TYPES="Currency"
+    exchangeProvider: 'poe.ninja',
     snapshot: {
-      leagues: 'Standard',
+      leagues: '',
       types: 'Currency'
     }
   },

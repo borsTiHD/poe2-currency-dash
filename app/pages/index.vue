@@ -16,6 +16,8 @@ const {
   lineById,
   targetName,
   displayUnit,
+  provider,
+  sparklineWindowHours,
   availableIdSet,
   currencyOptions,
   targetOptions,
@@ -75,6 +77,13 @@ const {
             />
             <span>Updated {{ lastUpdated ?? '—' }}</span>
           </div>
+          <div class="inline-flex items-center gap-2 rounded-lg border border-default bg-elevated/60 px-3 py-2 text-muted shadow-sm">
+            <UIcon
+              name="i-lucide-database"
+              class="size-3.5 text-dimmed"
+            />
+            <span>Source {{ provider ?? '—' }}</span>
+          </div>
         </div>
       </section>
 
@@ -133,6 +142,8 @@ const {
           :series="displaySeries"
           :range="range"
           :target-name="targetName"
+          :provider="provider ?? 'poe.ninja'"
+          :sparkline-window-hours="sparklineWindowHours"
           :display-unit="displayUnit"
           :invert-rate="invertRate"
           :loading="exchangeQuery.isLoading.value || (wantsHistory && historyQuery.isLoading.value)"

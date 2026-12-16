@@ -1,4 +1,4 @@
-import { fetchExchangeOverview } from '~~/server/utils/poeNinja'
+import { getExchangeProvider } from '~~/server/utils/providers'
 import { recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
 import { EXCHANGE_CACHE_MAX_AGE, EXCHANGE_TYPES } from '~~/shared/types/constants'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
@@ -8,14 +8,15 @@ function isExchangeType(value: unknown): value is ExchangeType {
 }
 
 /**
- * Proxies poe.ninja exchange overview for a league+type.
- * - Cached per (league,type) for 10 minutes (SWR enabled).
- * - All upstream calls go through the server-side rate limiter in poeNinja.ts.
- * - Clients MUST use this route (never hit poe.ninja directly) so the cache
+ * Proxies the exchange overview for a league+type from the configured provider
+ * (NUXT_EXCHANGE_PROVIDER, default poe.ninja; see server/utils/providers).
+ * - Cached per (provider,league,type) for 10 minutes (SWR enabled).
+ * - All upstream calls go through the per-host rate limiter in upstreamFetch.ts.
+ * - Clients MUST use this route (never hit upstream APIs directly) so the cache
  *   and rate limit are effective across all users/tabs.
  * - On a real upstream fetch (cache miss/revalidate) we also persist a local
  *   snapshot, so user-driven browsing contributes to shared history without
- *   extra poe.ninja calls.
+ *   extra upstream calls.
  */
 export default defineCachedEventHandler(async (event): Promise<ExchangeApiResponse> => {
   const query = getQuery(event)
@@ -29,7 +30,8 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
     throw createError({ statusCode: 400, statusMessage: `Invalid type. Allowed: ${EXCHANGE_TYPES.join(', ')}` })
   }
 
-  const data = await fetchExchangeOverview(league, type)
+  const provider = getExchangeProvider()
+  const data = await provider.fetchExchange(league, type)
   // best-effort: snapshot ingestion must never break the live response
   try {
     await recordSnapshotFromOverview(league, type, data.lines, data.core.primary)
@@ -42,6 +44,8 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
     type,
     fetchedAt: Date.now(),
     source: 'live',
+    provider: provider.name,
+    sparklineWindowHours: data.sparklineWindowHours,
     core: data.core,
     lines: data.lines,
     items: data.items
@@ -54,6 +58,6 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
     const q = getQuery(event)
     const league = typeof q.league === 'string' ? q.league : ''
     const type = typeof q.type === 'string' ? q.type : 'Currency'
-    return `exchange:${league}:${type}`
+    return `exchange:${getExchangeProvider().name}:${league}:${type}`
   }
 })

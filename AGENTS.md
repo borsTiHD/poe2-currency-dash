@@ -23,19 +23,20 @@ Project guide for AI agents working in this repository.
 
 ## Architecture / Data Flow
 - Client never calls poe.ninja directly; it only uses local `/api/*` endpoints.
-- Upstream poe.ninja endpoints (server-side only):
-  - `https://poe.ninja/poe2/api/economy/leagues`
-  - `https://poe.ninja/poe2/api/economy/exchange/current/overview?league={league}&type={type}`
-- Server proxy/cache/rate limit:
-  - `server/utils/poeNinja.ts` - upstream fetch wrapper, min 5000ms spacing, 429 `Retry-After` backoff, safe JSON/empty-response normalization.
-  - `server/api/leagues.get.ts` - leagues proxy, cached 6h SWR (`leagues`).
-  - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${league}:${type}`), validates `league`/`type`; on real upstream fetch it records a local snapshot (best-effort, no extra poe.ninja call).
+- Exchange data providers (server-side only; client never calls upstream):
+  - `poe.ninja` (default): `https://poe.ninja/poe2/api/economy/leagues`, `.../exchange/current/overview?league={league}&type={type}`; sparkline = ~7d percent-change.
+  - `poe2scout`: `https://api.poe2scout.com/poe2/Leagues` (realm path is `poe2`), `.../Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24` (limits: perPage <= 250, dataPoints 7|8, frequencyHours 1..24); sparkline = 8 daily absolute prices converted to percent-change.
+  - `server/utils/providers/` - `types.ts` (`ExchangeProvider`), `poeNinja.ts`, `poe2scout.ts`, `index.ts` (`getExchangeProvider()`, reads `NUXT_EXCHANGE_PROVIDER`, invalid -> poe.ninja + warning).
+  - `server/utils/upstreamFetch.ts` - shared per-host rate limiter (min 5000ms spacing), 429 `Retry-After` backoff, timeout, empty-body -> null.
+- Server proxy/cache:
+  - `server/api/leagues.get.ts` - leagues from the configured provider, cached 6h SWR (`leagues:${provider}`); `isCurrent` is always merged from poe2scout `IsCurrent`.
+  - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${provider}:${league}:${type}`), validates `league`/`type`; on real upstream fetch it records a local snapshot (best-effort, no extra upstream call). Response carries `provider` and `sparklineWindowHours`.
   - `server/api/history.get.ts` - reads local snapshot history for league/type/ids/range.
-- Snapshot history (shared, SQLite):
-  - `server/utils/snapshotStore.ts` - SQLite store via `db0` + `node-sqlite` (`.data/snapshots.sqlite`, configurable by `NUXT_DATA_DIR`/`NITRO_DATA_DIR`). 30min bucket dedupe (`snapshotBucket`), max 4000 points per league/type.
-  - `server/tasks/snapshot/exchange.ts` - scheduled task (`*/30 * * * *`) snapshots configured leagues/types as backstop.
+- Snapshot history (shared, SQLite via Drizzle):
+  - `server/utils/snapshotStore.ts` - snapshot read/write helpers on top of `server/utils/db.ts` (`.data/snapshots.sqlite` or `NUXT_DATABASE_PATH`). 30min bucket dedupe (`snapshotBucket`), max 4000 points per league/type.
+  - `server/tasks/snapshot/exchange.ts` - scheduled task (`*/30 * * * *`) snapshots configured leagues/types as backstop, using the configured provider.
   - Snapshots are also ingested from user-driven `/api/exchange` cache misses/revalidations, so active leagues gain history without extra upstream calls.
-  - Env config: `NUXT_SNAPSHOT_LEAGUES`, `NUXT_SNAPSHOT_TYPES` (default `Standard,Currency`). Keep product small to respect poe.ninja rate limits.
+  - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`). Keep product small to respect rate limits.
 
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring.

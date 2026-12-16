@@ -20,20 +20,29 @@ export function useCurrencyDashboard() {
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
 
-  // Pick a sensible default league once loaded (prefer "Standard", else first).
+  const currentLeague = computed(() => {
+    const leagues = leaguesQuery.data.value ?? []
+    const current = leagues.filter(l => l.isCurrent)
+    return current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0]
+  })
+
+  // Preselect the current league (poe2scout `IsCurrent`) once leagues are loaded;
+  // a saved league is kept as long as the provider still serves it.
   // Wait for localStorage restore on client so we don't override a saved league.
   watchEffect(() => {
-    if (league.value) return
     if (import.meta.client && !settingsLoaded.value) return
     const leagues = leaguesQuery.data.value
     if (!leagues?.length) return
-    const preferred = leagues.find(l => l.name.toLowerCase() === 'standard')
-      ?? leagues.find(l => l.name.toLowerCase().includes('standard'))
+    if (league.value && leagues.some(l => l.name === league.value)) return
+    const preferred = currentLeague.value
+      ?? leagues.find(l => l.name.toLowerCase() === 'standard')
       ?? leagues[0]
     league.value = preferred?.name ?? ''
   })
 
   const exchangeData = computed(() => exchangeQuery.data.value)
+  const provider = computed(() => exchangeData.value?.provider ?? null)
+  const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
   const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value) : [])
 
   const lineById = computed(() => {
@@ -72,7 +81,10 @@ export function useCurrencyDashboard() {
   )
 
   const leagueOptions = computed(() =>
-    (leaguesQuery.data.value ?? []).map(l => ({ label: l.name, value: l.name }))
+    (leaguesQuery.data.value ?? []).map(l => ({
+      label: l.isCurrent ? `${l.name} (current)` : l.name,
+      value: l.name
+    }))
   )
 
   const typeOptions = EXCHANGE_TYPES.map(t => ({ label: formatTypeLabel(t), value: t }))
@@ -281,6 +293,8 @@ export function useCurrencyDashboard() {
     targetLine,
     targetName,
     displayUnit,
+    provider,
+    sparklineWindowHours,
     availableIdSet,
     currencyOptions,
     targetOptions,
