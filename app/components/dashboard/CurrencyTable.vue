@@ -174,14 +174,20 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               </template>
 
               <template v-else-if="cell.column.id === 'change'">
-                <UBadge
-                  :color="changeColor(row.original.change)"
-                  variant="subtle"
-                  size="sm"
-                  class="tabular-nums font-medium"
-                >
-                  {{ formatChange(row.original.change) }}
-                </UBadge>
+                <div class="flex items-center justify-between gap-3 min-w-[170px]">
+                  <UBadge
+                    :color="changeColor(row.original.change)"
+                    variant="subtle"
+                    size="sm"
+                    class="tabular-nums font-medium"
+                  >
+                    {{ formatChange(row.original.change) }}
+                  </UBadge>
+                  <DashboardSparkline
+                    :values="row.original.sparkline"
+                    :positive="(row.original.change ?? 0) >= 0"
+                  />
+                </div>
               </template>
 
               <template v-else-if="cell.column.id === 'volume'">

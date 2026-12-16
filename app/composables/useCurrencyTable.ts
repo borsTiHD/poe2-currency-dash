@@ -14,6 +14,7 @@ export interface CurrencyTableRow {
   price: number
   volume?: number
   change?: number
+  sparkline: Array<number | null>
 }
 
 export function useCurrencyTable(series: Ref<CurrencySeries[]>) {
@@ -30,7 +31,8 @@ export function useCurrencyTable(series: Ref<CurrencySeries[]>) {
         image: s.image,
         price: s.primaryValue,
         volume: s.volumePrimaryValue,
-        change: s.sparklineTotalChange
+        change: s.sparklineTotalChange,
+        sparkline: s.sparkline
       }))
   })
 
