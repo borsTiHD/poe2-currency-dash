@@ -179,19 +179,19 @@ const stats = computed(() => {
   const divine = lineById.value.get('divine')
   const exalted = lineById.value.get('exalted')
   const chaos = lineById.value.get('chaos')
-  const items: Array<{ label: string, value: string, hint?: string }> = []
+  const items: Array<{ label: string, value: string, hint?: string, image?: string }> = []
 
   if (divine) {
     const v = toTarget(divine.primaryValue, t.primaryValue)
-    items.push({ label: 'Divine Orb', value: v ? `${formatRate(v)} ${t.name}` : '—' })
+    items.push({ label: 'Divine Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: divine.image })
   }
   if (exalted) {
     const v = toTarget(exalted.primaryValue, t.primaryValue)
-    items.push({ label: 'Exalted Orb', value: v ? `${formatRate(v)} ${t.name}` : '—' })
+    items.push({ label: 'Exalted Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: exalted.image })
   }
   if (chaos) {
     const v = toTarget(chaos.primaryValue, t.primaryValue)
-    items.push({ label: 'Chaos Orb', value: v ? `${formatRate(v)} ${t.name}` : '—' })
+    items.push({ label: 'Chaos Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: chaos.image })
   }
   items.push({ label: 'Selected', value: String(selected.length), hint: `of ${lines.value.length} in ${formatTypeLabel(type.value)}` })
   return items
@@ -342,9 +342,18 @@ const extremeSelected = computed(() => selectedExistingIds.value.filter(id => EX
         :key="stat.label"
         :ui="{ body: 'p-4 sm:p-4' }"
       >
-        <p class="text-xs text-muted">
-          {{ stat.label }}
-        </p>
+        <div class="flex items-center gap-2">
+          <img
+            v-if="stat.image"
+            :src="stat.image"
+            :alt="stat.label"
+            class="size-5 rounded object-contain bg-elevated/50 ring-1 ring-default"
+            loading="lazy"
+          >
+          <p class="text-xs text-muted">
+            {{ stat.label }}
+          </p>
+        </div>
         <p class="mt-1 text-lg font-semibold text-highlighted tabular-nums">
           {{ stat.value }}
         </p>
@@ -456,7 +465,16 @@ const extremeSelected = computed(() => selectedExistingIds.value.filter(id => EX
             :disabled="!availableIdSet.has(id)"
             @click="selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : [...selectedIds, id]"
           >
-            {{ lineById.get(id)?.name ?? id }}
+            <span class="inline-flex items-center gap-1.5">
+              <img
+                v-if="lineById.get(id)?.image"
+                :src="lineById.get(id)?.image"
+                :alt="lineById.get(id)?.name ?? id"
+                class="size-4 rounded object-contain"
+                loading="lazy"
+              >
+              <span>{{ lineById.get(id)?.name ?? id }}</span>
+            </span>
           </UButton>
         </div>
 

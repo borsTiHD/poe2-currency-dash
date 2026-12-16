@@ -41,7 +41,41 @@ function colorFor(id: string, index: number): string {
   return PALETTE[index % PALETTE.length] ?? '#22c55e'
 }
 
+const iconCache = new Map<string, HTMLCanvasElement | 'pending' | 'error'>()
+const iconTick = ref(0)
+
+function pointStyleFor(url: string | undefined): HTMLCanvasElement | 'circle' {
+  if (!url) return 'circle'
+  const cached = iconCache.get(url)
+  if (cached instanceof HTMLCanvasElement) return cached
+  if (cached === 'pending' || cached === 'error') return 'circle'
+  iconCache.set(url, 'pending')
+  const img = new Image()
+  img.decoding = 'async'
+  img.onload = () => {
+    const size = 18
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, size, size)
+      iconCache.set(url, canvas)
+      iconTick.value++
+    } else {
+      iconCache.set(url, 'error')
+    }
+  }
+  img.onerror = () => {
+    iconCache.set(url, 'error')
+  }
+  img.src = url
+  return 'circle'
+}
+
 const chartData = computed<ChartData<'line'>>(() => {
+  // depend on async icon loads so chart re-renders when icons become available
+  void iconTick.value
   if (props.mode === 'history') {
     // Merge timestamps across series for a shared x axis.
     const tsSet = new Set<number>()
@@ -54,13 +88,15 @@ const chartData = computed<ChartData<'line'>>(() => {
       datasets: props.series.map((s, i) => {
         const byT = new Map(s.history.map(p => [p.t, p.v]))
         const c = colorFor(s.id, i)
+        const icon = pointStyleFor(s.image)
         return {
           label: s.name,
           data: timestamps.map(t => byT.has(t) ? (byT.get(t) as number) : null),
           borderColor: c,
           backgroundColor: c,
           pointRadius: 0,
-          pointHoverRadius: 3,
+          pointHoverRadius: 4,
+          pointStyle: icon,
           borderWidth: 2,
           tension: 0.25,
           spanGaps: true
@@ -81,13 +117,15 @@ const chartData = computed<ChartData<'line'>>(() => {
       // pad to maxLen on the left so shorter sparklines align to the end (most recent)
       const pad = Math.max(0, maxLen - s.sparkline.length)
       const data = [...Array.from({ length: pad }, () => null), ...s.sparkline]
+      const icon = pointStyleFor(s.image)
       return {
         label: s.name,
         data,
         borderColor: c,
         backgroundColor: c,
         pointRadius: 0,
-        pointHoverRadius: 3,
+        pointHoverRadius: 4,
+        pointStyle: icon,
         borderWidth: 2,
         tension: 0.25,
         spanGaps: true
