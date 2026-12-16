@@ -178,6 +178,25 @@ function stripTrailingZeros(value: string): string {
   return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
 }
 
+export function invertRateValue(value: number | null | undefined): number | null {
+  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return null
+  return 1 / value
+}
+
+export function invertCurrencySeries(series: CurrencySeries): CurrencySeries {
+  return {
+    ...series,
+    primaryValue: invertRateValue(series.primaryValue) ?? series.primaryValue,
+    sparkline: series.sparkline.map(v => invertRateValue(v)),
+    history: series.history
+      .map((p) => {
+        const v = invertRateValue(p.v)
+        return v === null ? null : { t: p.t, v }
+      })
+      .filter((p): p is { t: number, v: number } => p !== null)
+  }
+}
+
 export function computePercentChange(values: Array<number | null>): number | undefined {
   const nums = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0)
   if (nums.length < 2) return undefined

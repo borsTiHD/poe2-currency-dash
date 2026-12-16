@@ -8,6 +8,7 @@ const {
   type,
   targetId,
   range,
+  invert,
   exchangeQuery,
   lineById,
   currencyLine,
@@ -187,6 +188,18 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               />
             </div>
           </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-default/80 pt-3">
+            <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
+              <USwitch
+                v-model="invert"
+                size="sm"
+              />
+              <span>Invert chart direction</span>
+            </label>
+            <p class="text-[11px] text-dimmed">
+              {{ invert ? `Showing ${coinName} per 1 ${targetName}` : `Showing ${targetName} per 1 ${coinName}` }}
+            </p>
+          </div>
         </UCard>
 
         <div
@@ -278,8 +291,8 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :series="series"
           :range="range"
           :target-name="targetName"
-          :display-unit="targetName"
-          :invert-rate="false"
+          :display-unit="invert ? 'selected currency' : targetName"
+          :invert-rate="invert"
           :provider="provider ?? 'poe.ninja'"
           :sparkline-window-hours="sparklineWindowHours"
           :loading="loading"

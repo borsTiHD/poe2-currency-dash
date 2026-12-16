@@ -3,6 +3,7 @@ import { DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
   filterHistory,
+  invertCurrencySeries,
   resolveLines,
   seriesForRange,
   toTarget,
@@ -44,6 +45,7 @@ export function useCurrencyDetail() {
   const type = ref<ExchangeType>(isExchangeType(queryType) ? queryType : 'Currency')
   const targetId = ref(asQueryString(route.query.target) || DEFAULT_TARGET_ID)
   const range = ref<RangeMode>(isRangeMode(queryRange) ? queryRange : '7d')
+  const invert = ref(false)
 
   function syncQuery() {
     if (!import.meta.client) return
@@ -129,14 +131,19 @@ export function useCurrencyDetail() {
     ]
   })
 
-  const series = computed<CurrencySeries[]>(() => {
+  const baseSeries = computed<CurrencySeries | null>(() => {
     const coin = currencyLine.value
     const target = targetLine.value
-    if (!coin || !target) return []
+    if (!coin || !target) return null
     const hist = historyQuery.data.value?.points ?? {}
     const points = filterHistory(hist[coin.id] ?? [], range.value)
-    const built = buildSeriesWithTargetSparkline(coin, target, points)
-    return built ? [built] : []
+    return buildSeriesWithTargetSparkline(coin, target, points)
+  })
+
+  const series = computed<CurrencySeries[]>(() => {
+    const built = baseSeries.value
+    if (!built) return []
+    return [invert.value ? invertCurrencySeries(built) : built]
   })
 
   const detailSeries = computed(() => series.value[0] ?? null)
@@ -174,6 +181,7 @@ export function useCurrencyDetail() {
     type,
     targetId,
     range,
+    invert,
     exchangeQuery,
     historyQuery,
     exchangeData,
