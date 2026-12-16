@@ -72,7 +72,7 @@ export const LEAGUES_CACHE_MAX_AGE = 6 * 60 * 60 // 6 h
 
 // Snapshot storage
 export const SNAPSHOT_BUCKET_MS = 30 * 60 * 1000 // 30 minutes
-export const SNAPSHOT_MAX_POINTS = 4000 // ~83 days at 30-min cadence
+export const SNAPSHOT_MAX_POINTS = 6000 // ~125 days at 30-min cadence
 
 export function snapshotBucket(ts: number): number {
   return Math.floor(ts / SNAPSHOT_BUCKET_MS) * SNAPSHOT_BUCKET_MS

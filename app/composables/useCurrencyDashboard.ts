@@ -1,6 +1,6 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, filterHistory, formatRate, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, filterHistory, formatRate, rangeToMs, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 
@@ -102,11 +102,19 @@ export function useCurrencyDashboard() {
     return Array.from(ids)
   })
 
+  const historyMetaOnly = computed(() => range.value === '7d')
+  const historySince = computed(() => {
+    const ms = rangeToMs(range.value)
+    return ms === null ? undefined : Date.now() - ms
+  })
+
   const historyQuery = useHistory({
     league,
     type,
     target: targetId,
     ids: historyIds,
+    since: historySince,
+    metaOnly: historyMetaOnly,
     // Always fetch (when league/target known) so snapshot availability/ranges are visible.
     enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
   })

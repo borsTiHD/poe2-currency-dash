@@ -31,12 +31,12 @@ Project guide for AI agents working in this repository.
 - Server proxy/cache:
   - `server/api/leagues.get.ts` - leagues from the configured provider, cached 6h SWR (`leagues:${provider}`); `isCurrent` is always merged from poe2scout `IsCurrent`.
   - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${provider}:${league}:${type}`), validates `league`/`type`; on real upstream fetch it records a local snapshot (best-effort, no extra upstream call). Response carries `provider` and `sparklineWindowHours`.
-  - `server/api/history.get.ts` - reads local snapshot history for league/type/ids/range.
+  - `server/api/history.get.ts` - reads local snapshot history for league/type/ids; supports optional `since=<epoch ms>` and `metaOnly=1` (count/bounds only); `snapshotCount` is the total stored count for the pair.
 - Snapshot history (shared, SQLite via Drizzle):
-  - `server/utils/snapshotStore.ts` - snapshot read/write helpers on top of `server/utils/db.ts` (`.data/snapshots.sqlite` or `NUXT_DATABASE_PATH`). 30min bucket dedupe (`snapshotBucket`), max 4000 points per league/type.
+  - `server/utils/snapshotStore.ts` - snapshot read/write helpers on top of `server/utils/db.ts` (`.data/snapshots.sqlite` or `NUXT_DATABASE_PATH`). 30min bucket dedupe (`snapshotBucket`), max `NUXT_SNAPSHOT_MAX_POINTS` points per league/type (default 6000, ~125 days); `readSnapshotMeta`/`readSnapshots(since)` for filtered reads.
   - `server/tasks/snapshot/exchange.ts` - scheduled task (`*/30 * * * *`) snapshots configured leagues/types as backstop, using the configured provider.
   - Snapshots are also ingested from user-driven `/api/exchange` cache misses/revalidations, so active leagues gain history without extra upstream calls.
-  - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`). Keep product small to respect rate limits.
+  - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`), `NUXT_SNAPSHOT_MAX_POINTS` (default 6000). Keep product small to respect rate limits.
 
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`).

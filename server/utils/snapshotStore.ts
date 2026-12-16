@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { SNAPSHOT_MAX_POINTS, snapshotBucket } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
@@ -11,16 +11,49 @@ type SnapshotRow = {
   rates: Record<string, number>
 }
 
+export interface SnapshotMeta {
+  count: number
+  availableFrom?: number
+  availableTo?: number
+}
+
+function resolveMaxSnapshotPoints(): number {
+  const raw = process.env.NUXT_SNAPSHOT_MAX_POINTS
+  if (raw === undefined || raw.trim() === '') return SNAPSHOT_MAX_POINTS
+  const parsed = Number(raw)
+  if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
+  return SNAPSHOT_MAX_POINTS
+}
+
 function toRecord(row: SnapshotRow): SnapshotRecord {
   return { t: Number(row.t), league: row.league, type: row.type as ExchangeType, rates: normalizeRates(row.rates) }
 }
 
-export async function readSnapshots(league: string, type: ExchangeType): Promise<SnapshotRecord[]> {
+export async function readSnapshotMeta(league: string, type: ExchangeType): Promise<SnapshotMeta> {
   const db = useDb()
+  const [row] = await db
+    .select({ count: count(), from: min(snapshots.t), to: max(snapshots.t) })
+    .from(snapshots)
+    .where(and(eq(snapshots.league, league), eq(snapshots.type, type)))
+  return {
+    count: Number(row?.count ?? 0),
+    availableFrom: row?.from == null ? undefined : Number(row.from),
+    availableTo: row?.to == null ? undefined : Number(row.to)
+  }
+}
+
+export async function readSnapshots(
+  league: string,
+  type: ExchangeType,
+  since?: number
+): Promise<SnapshotRecord[]> {
+  const db = useDb()
+  const conditions = [eq(snapshots.league, league), eq(snapshots.type, type)]
+  if (since !== undefined) conditions.push(gte(snapshots.t, since))
   const rows = await db
     .select()
     .from(snapshots)
-    .where(and(eq(snapshots.league, league), eq(snapshots.type, type)))
+    .where(and(...conditions))
     .orderBy(asc(snapshots.t))
   return rows.map(row => toRecord(row as SnapshotRow))
 }
@@ -37,10 +70,11 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
       set: { rates }
     })
 
+  const maxPoints = resolveMaxSnapshotPoints()
   const total = Number((await db.select({ value: count() }).from(snapshots)
     .where(and(eq(snapshots.league, record.league), eq(snapshots.type, record.type))))[0]?.value ?? 0)
-  if (total > SNAPSHOT_MAX_POINTS) {
-    const overflow = total - SNAPSHOT_MAX_POINTS
+  if (total > maxPoints) {
+    const overflow = total - maxPoints
     const oldRows = await db
       .select({ t: snapshots.t })
       .from(snapshots)

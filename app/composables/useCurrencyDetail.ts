@@ -4,6 +4,7 @@ import {
   buildSeriesWithTargetSparkline,
   filterHistory,
   invertCurrencySeries,
+  rangeToMs,
   resolveLines,
   seriesForRange,
   toTarget,
@@ -109,11 +110,18 @@ export function useCurrencyDetail() {
   )
 
   const historyIds = computed(() => Array.from(new Set([currencyId.value, targetId.value].filter(Boolean))))
+  const historyMetaOnly = computed(() => range.value === '7d')
+  const historySince = computed(() => {
+    const ms = rangeToMs(range.value)
+    return ms === null ? undefined : Date.now() - ms
+  })
   const historyQuery = useHistory({
     league,
     type,
     target: targetId,
     ids: historyIds,
+    since: historySince,
+    metaOnly: historyMetaOnly,
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
