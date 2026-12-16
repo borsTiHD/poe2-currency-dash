@@ -93,10 +93,9 @@ export function formatRate(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   if (value === 0) return '0'
   const abs = Math.abs(value)
-  if (abs >= 1000) return value.toLocaleString('en-US', { maximumFractionDigits: 1 })
-  if (abs >= 1) return value.toLocaleString('en-US', { maximumFractionDigits: 4 })
-  if (abs >= 0.001) return value.toLocaleString('en-US', { maximumFractionDigits: 6 })
-  return value.toExponential(2)
+  if (abs >= 1) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  if (abs >= 0.01) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 })
+  return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 6 })
 }
 
 export function formatChange(value: number | undefined): string {
