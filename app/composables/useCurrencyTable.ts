@@ -19,10 +19,15 @@ export interface CurrencyTableRow {
   sparkline: Array<number | null>
 }
 
-export function useCurrencyTable(series: Ref<CurrencySeries[]>, range: Ref<RangeMode>) {
+export function useCurrencyTable(
+  series: Ref<CurrencySeries[]>,
+  range: Ref<RangeMode>,
+  volumeUnit: Ref<string | null>
+) {
   const q = ref('')
   const sorting = ref<SortingState>([{ id: 'price', desc: true }])
   const changeHeader = computed(() => range.value === 'all' ? 'All-time change' : `${range.value} change`)
+  const volumeHeader = computed(() => volumeUnit.value ? `Traded volume (${volumeUnit.value})` : 'Traded volume')
 
   const filteredRows = computed<CurrencyTableRow[]>(() => {
     const term = q.value.trim().toLowerCase()
@@ -48,7 +53,7 @@ export function useCurrencyTable(series: Ref<CurrencySeries[]>, range: Ref<Range
     columnHelper.accessor('price', { header: 'Price', enableSorting: true, sortUndefined: 'last' }),
     columnHelper.accessor(row => row.price, { id: 'comparison', header: 'Conversion', enableSorting: true, sortUndefined: 'last' }),
     columnHelper.accessor('change', { header: () => changeHeader.value, enableSorting: true, sortUndefined: 'last' }),
-    columnHelper.accessor('volume', { header: 'Volume (ref)', enableSorting: true, sortUndefined: 'last' })
+    columnHelper.accessor('volume', { header: () => volumeHeader.value, enableSorting: true, sortUndefined: 'last' })
   ]
 
   const table = useVueTable({

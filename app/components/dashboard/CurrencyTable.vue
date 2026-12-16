@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { formatChange, formatRate } from '~/utils/rates'
+import { formatChange, formatCompact, formatRate } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
@@ -10,6 +10,7 @@ const props = defineProps<{
   targetName: string
   range: RangeMode
   target?: { id: string, name: string, image?: string }
+  volumeUnit?: string | null
   loading?: boolean
 }>()
 
@@ -17,7 +18,15 @@ const invertRate = defineModel<boolean>('invertRate', { required: true })
 
 const seriesRef = toRef(props, 'series')
 const rangeRef = toRef(props, 'range')
-const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef, rangeRef)
+const volumeUnitRef = computed(() => props.volumeUnit ?? null)
+const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef, rangeRef, volumeUnitRef)
+
+const volumeHint = computed(() => {
+  const unit = props.volumeUnit
+  return unit
+    ? `Traded market volume expressed in ${unit}, the data provider's primary reference currency. Use it as a relative liquidity indicator.`
+    : 'Traded market volume expressed in the data provider\'s primary reference currency. Use it as a relative liquidity indicator.'
+})
 
 function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
   if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
@@ -58,7 +67,7 @@ function conversionPair(row: CurrencyTableRow) {
           <p class="text-xs text-muted">
             <span v-if="invertRate">How many of each currency per 1 {{ targetName }}.</span>
             <span v-else>Prices in {{ targetName }}.</span>
-            Volume uses the API reference unit.
+            Traded volume is shown in {{ volumeUnit ?? 'the API reference currency' }}.
           </p>
         </div>
         <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
@@ -116,6 +125,16 @@ function conversionPair(row: CurrencyTableRow) {
                   :props="header.getContext()"
                 />
               </template>
+              <UTooltip
+                v-if="header.column.id === 'volume'"
+                :text="volumeHint"
+                :delay-duration="250"
+              >
+                <UIcon
+                  name="i-lucide-info"
+                  class="inline-block size-3.5 text-dimmed ml-1 align-text-bottom"
+                />
+              </UTooltip>
             </th>
           </tr>
         </thead>
@@ -257,7 +276,7 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else-if="cell.column.id === 'volume'">
-                <span class="tabular-nums text-muted">{{ formatRate(row.original.volume) }}</span>
+                <span class="tabular-nums text-muted">{{ formatCompact(row.original.volume) }}</span>
               </template>
 
               <template v-else>

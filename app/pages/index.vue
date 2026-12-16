@@ -16,6 +16,7 @@ const {
   lineById,
   targetLine,
   targetName,
+  primaryCurrencyName,
   displayUnit,
   provider,
   sparklineWindowHours,
@@ -171,6 +172,7 @@ const {
         :target-name="targetName"
         :range="range"
         :target="targetLine"
+        :volume-unit="primaryCurrencyName"
         :loading="exchangeQuery.isLoading.value"
       />
     </div>

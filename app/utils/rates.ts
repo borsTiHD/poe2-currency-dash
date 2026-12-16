@@ -138,6 +138,26 @@ export function formatChartNumber(value: number | null | undefined): string {
   return formatNumber(value, 1)
 }
 
+export function formatCompact(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  if (Object.is(value, -0) || value === 0) return '0'
+  const abs = Math.abs(value)
+  if (abs < 1000) return formatNumber(value, 1)
+  const sign = value < 0 ? '-' : ''
+  let divisor = 1e3
+  let suffix = 'k'
+  if (abs >= 1e9) {
+    divisor = 1e9
+    suffix = 'b'
+  } else if (abs >= 1e6) {
+    divisor = 1e6
+    suffix = 'm'
+  }
+  const scaled = abs / divisor
+  const decimals = scaled >= 100 ? 0 : 1
+  return `${sign}${stripTrailingZeros(scaled.toFixed(decimals))}${suffix}`
+}
+
 function formatNumber(value: number | null | undefined, maxDecimals: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   if (Object.is(value, -0) || value === 0) return '0'

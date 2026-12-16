@@ -171,6 +171,11 @@ export function useCurrencyDashboard() {
   })
 
   const targetName = computed(() => targetLine.value?.name ?? targetId.value ?? 'target')
+  const primaryCurrencyName = computed(() => {
+    const primary = exchangeData.value?.core.primary
+    if (!primary) return null
+    return lineById.value.get(primary)?.name ?? primary
+  })
   const displayUnit = computed(() => invertRate.value ? 'selected currency' : targetName.value)
   const valueLabel = (lineName: string) => invertRate.value ? lineName : targetName.value
   const formatValue = (line: ResolvedLine) => {
@@ -304,6 +309,7 @@ export function useCurrencyDashboard() {
     lineById,
     targetLine,
     targetName,
+    primaryCurrencyName,
     displayUnit,
     provider,
     sparklineWindowHours,
