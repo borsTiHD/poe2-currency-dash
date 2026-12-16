@@ -1,6 +1,6 @@
-import type { ExchangeType } from '~~/shared/types/poe'
+import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, filterHistory, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, filterHistory, formatRate, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 
@@ -95,6 +95,9 @@ export function useCurrencyDashboard() {
   const historyIds = computed(() => {
     const ids = new Set<string>(selectedExistingIds.value)
     if (targetId.value) ids.add(targetId.value)
+    for (const id of ['divine', 'exalted', 'chaos']) {
+      if (availableIdSet.value.has(id)) ids.add(id)
+    }
     return Array.from(ids)
   })
 
@@ -142,19 +145,25 @@ export function useCurrencyDashboard() {
     }
   }
 
+  function buildDisplaySeriesFor(line: ResolvedLine): CurrencySeries | null {
+    const t = targetLine.value
+    if (!t) return null
+    const hist = historyQuery.data.value?.points ?? {}
+    const points = filterHistory(hist[line.id] ?? [], range.value)
+    // Use both coin+target sparkline percent series to reconstruct absolute
+    // values per point, then compute the cross-rate (sparkline is % change, not price).
+    return applyRateMode(buildSeriesWithTargetSparkline(line, t, points))
+  }
+
   const displaySeries = computed(() => {
     const t = targetLine.value
     if (!t) return []
-    const hist = historyQuery.data.value?.points ?? {}
-    const out = []
+    const out: CurrencySeries[] = []
     for (const id of selectedExistingIds.value) {
       const line = lineById.value.get(id)
       if (!line) continue
       if (!showExtreme.value && EXTREME_VALUE_IDS.has(id) && id !== targetId.value) continue
-      const points = filterHistory(hist[id] ?? [], range.value)
-      // Use both coin+target sparkline percent series to reconstruct absolute
-      // values per point, then compute the cross-rate (sparkline is % change, not price).
-      const series = applyRateMode(buildSeriesWithTargetSparkline(line, t, points))
+      const series = buildDisplaySeriesFor(line)
       if (series) out.push(series)
     }
     // Keep target out of chart unless explicitly selected (it would be a flat 1.0 line).
@@ -214,37 +223,40 @@ export function useCurrencyDashboard() {
       change?: number
     }> = []
 
-    const sparkFor = (line: ResolvedLine | undefined) => {
+    const miniFor = (line: ResolvedLine | undefined) => {
       if (!line) return undefined
-      const s = applyRateMode(buildSeriesWithTargetSparkline(line, t, []))
-      return s?.sparkline
+      const s = buildDisplaySeriesFor(line)
+      return s ? seriesForRange(s, range.value) : undefined
     }
 
     if (divine) {
+      const mini = miniFor(divine)
       items.push({
         label: 'Divine Orb',
         value: formatValue(divine),
         image: divine.image,
-        sparkline: sparkFor(divine),
-        change: divine.sparklineTotalChange
+        sparkline: mini?.sparkline,
+        change: mini?.change
       })
     }
     if (exalted) {
+      const mini = miniFor(exalted)
       items.push({
         label: 'Exalted Orb',
         value: formatValue(exalted),
         image: exalted.image,
-        sparkline: sparkFor(exalted),
-        change: exalted.sparklineTotalChange
+        sparkline: mini?.sparkline,
+        change: mini?.change
       })
     }
     if (chaos) {
+      const mini = miniFor(chaos)
       items.push({
         label: 'Chaos Orb',
         value: formatValue(chaos),
         image: chaos.image,
-        sparkline: sparkFor(chaos),
-        change: chaos.sparklineTotalChange
+        sparkline: mini?.sparkline,
+        change: mini?.change
       })
     }
     items.push({ label: 'Selected', value: String(selected.length), hint: `of ${lines.value.length} in ${formatTypeLabel(type.value)}` })

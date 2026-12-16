@@ -54,7 +54,7 @@ Project guide for AI agents working in this repository.
 - `invertRate` toggles display direction globally for selected currencies:
   - off: target currency per 1 selected currency (default)
   - on: selected currency units per 1 target currency
-- Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Change % remains the currency's own sparkline change.
+- Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Mini sparklines and the table change % are derived from the displayed series values for the selected range (`seriesForRange` in `app/utils/rates.ts`): 7d API sparkline for `7d`, snapshot history for the other ranges.
 - Table has a Conversion column showing `1 <from> ↔ price <to>` with currency icons (hover tooltip shows names); it follows `invertRate` (off: 1 selected coin ↔ price target; on: 1 target ↔ price selected coin).
 - Numbers are formatted with max 1 decimal (`formatRate`, `formatChartNumber`, `formatChange`).
 - Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the 30-min snapshot grid (`historyWindow` in `CurrencyChart.client.vue`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses the raw snapshot timestamps.

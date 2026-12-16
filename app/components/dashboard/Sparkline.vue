@@ -10,8 +10,20 @@ const props = withDefaults(defineProps<{
   positive: true
 })
 
+function downsample(values: number[], max: number): number[] {
+  if (values.length <= max) return values
+  const out: number[] = []
+  const step = (values.length - 1) / (max - 1)
+  for (let i = 0; i < max; i++) {
+    const v = values[Math.round(i * step)]
+    if (v !== undefined) out.push(v)
+  }
+  return out
+}
+
 const points = computed(() => {
-  const nums = props.values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  const raw = props.values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  const nums = downsample(raw, 200)
   if (nums.length < 2) return null
 
   const min = Math.min(...nums)

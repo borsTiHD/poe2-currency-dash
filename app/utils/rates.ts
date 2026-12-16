@@ -158,6 +158,26 @@ function stripTrailingZeros(value: string): string {
   return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
 }
 
+export function computePercentChange(values: Array<number | null>): number | undefined {
+  const nums = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0)
+  if (nums.length < 2) return undefined
+  const first = nums[0]
+  const last = nums[nums.length - 1]
+  if (first === undefined || last === undefined || first <= 0) return undefined
+  const change = ((last - first) / first) * 100
+  return Number.isFinite(change) ? change : undefined
+}
+
+export function seriesForRange(
+  series: CurrencySeries,
+  range: RangeMode
+): { sparkline: Array<number | null>, change?: number } {
+  const sparkline: Array<number | null> = range === '7d'
+    ? series.sparkline
+    : series.history.map(p => p.v)
+  return { sparkline, change: computePercentChange(sparkline) }
+}
+
 export function formatChange(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return '—'
   const sign = value > 0 ? '+' : ''

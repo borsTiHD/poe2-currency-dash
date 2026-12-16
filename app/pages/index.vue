@@ -169,6 +169,7 @@ const {
         v-model:invert-rate="invertRate"
         :series="displaySeries"
         :target-name="targetName"
+        :range="range"
         :target="targetLine"
         :loading="exchangeQuery.isLoading.value"
       />

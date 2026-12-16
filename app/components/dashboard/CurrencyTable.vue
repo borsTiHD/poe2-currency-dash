@@ -3,10 +3,12 @@ import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
 import { formatChange, formatRate } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
+import type { RangeMode } from '~/composables/useDashboardSettings'
 
 const props = defineProps<{
   series: CurrencySeries[]
   targetName: string
+  range: RangeMode
   target?: { id: string, name: string, image?: string }
   loading?: boolean
 }>()
@@ -14,7 +16,8 @@ const props = defineProps<{
 const invertRate = defineModel<boolean>('invertRate', { required: true })
 
 const seriesRef = toRef(props, 'series')
-const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef)
+const rangeRef = toRef(props, 'range')
+const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef, rangeRef)
 
 function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
   if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
