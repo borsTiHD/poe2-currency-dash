@@ -9,11 +9,92 @@
 @layer theme {
   :root,
   .light {
-    --ui-container: 88rem;
+    --ui-container: 92rem;
+    --ui-radius: 0.5rem;
+    --ui-bg: #f6f7f9;
+    --ui-bg-muted: #eef1f4;
+    --ui-bg-elevated: #ffffff;
+    --ui-bg-accented: #e8ecef;
+    --ui-border: #dbe1e7;
+    --ui-border-muted: #e6eaee;
+    --ui-border-accented: #cfd7df;
+    --ui-text-dimmed: #6b7785;
+    --ui-text-muted: #526071;
+    --ui-text-toned: #344252;
+    --ui-text: #1a2430;
+    --ui-text-highlighted: #0f1720;
   }
 
   .dark {
-    --ui-bg: var(--ui-color-neutral-950);
-    --ui-bg-muted: color-mix(in oklab, var(--ui-color-neutral-950), var(--ui-color-neutral-900));
+    --ui-container: 92rem;
+    --ui-radius: 0.5rem;
+    --ui-bg: #0d1117;
+    --ui-bg-muted: #121821;
+    --ui-bg-elevated: #161d27;
+    --ui-bg-accented: #1c2531;
+    --ui-border: #263141;
+    --ui-border-muted: #1e2835;
+    --ui-border-accented: #344356;
+    --ui-text-dimmed: #7b8796;
+    --ui-text-muted: #9aa7b5;
+    --ui-text-toned: #c3ccd6;
+    --ui-text: #dce3ea;
+    --ui-text-highlighted: #f3f6f8;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-width: 320px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--ui-color-primary-500) 28%, transparent);
+    color: var(--ui-text-highlighted);
+  }
+
+  :focus-visible {
+    outline-color: color-mix(in oklab, var(--ui-color-primary-500) 70%, white);
+  }
+
+  /* Scrollbars: keep them consistent with the theme. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border-accented) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--ui-border-accented) 90%, transparent);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--ui-text-dimmed) 55%, transparent);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+@layer utilities {
+  .dashboard-surface {
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--ui-bg-elevated) 88%, var(--ui-color-primary-500) 2%) 0%,
+      var(--ui-bg-elevated) 100%
+    );
   }
 }

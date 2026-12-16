@@ -16,26 +16,34 @@ defineProps<{
     <UCard
       v-for="stat in items"
       :key="stat.label"
-      :ui="{ body: 'p-4 sm:p-4' }"
+      :ui="{
+        root: 'ring-1 ring-default/80 shadow-sm',
+        body: 'p-4 sm:p-5'
+      }"
     >
-      <div class="flex items-center gap-2">
-        <img
-          v-if="stat.image"
-          :src="stat.image"
-          :alt="stat.label"
-          class="size-5 rounded object-contain bg-elevated/50 ring-1 ring-default"
-          loading="lazy"
-        >
-        <p class="text-xs text-muted">
+      <div class="flex items-start justify-between gap-3">
+        <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
           {{ stat.label }}
         </p>
+        <div
+          v-if="stat.image"
+          class="flex size-8 items-center justify-center rounded-md bg-muted/60 ring-1 ring-default/70"
+        >
+          <img
+            :src="stat.image"
+            :alt="stat.label"
+            class="size-5 object-contain"
+            loading="lazy"
+          >
+        </div>
       </div>
-      <p class="mt-1 text-lg font-semibold text-highlighted tabular-nums">
+
+      <p class="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
         {{ stat.value }}
       </p>
       <p
         v-if="stat.hint"
-        class="text-[11px] text-dimmed mt-0.5"
+        class="mt-1.5 text-xs text-dimmed"
       >
         {{ stat.hint }}
       </p>

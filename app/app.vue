@@ -24,62 +24,78 @@ useSeoMeta({
 
 <template>
   <UApp>
-    <div class="min-h-screen bg-default">
+    <div class="min-h-screen bg-default text-default">
+      <div class="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_70%_60%_at_50%_-10%,color-mix(in_oklab,var(--ui-color-primary-500)_16%,transparent),transparent_70%)] dark:bg-[radial-gradient(ellipse_70%_60%_at_50%_-10%,color-mix(in_oklab,var(--ui-color-primary-500)_12%,transparent),transparent_72%)]" />
+
       <UHeader
         :toggle="false"
-        :ui="{ root: 'border-b border-muted' }"
+        :ui="{
+          root: 'relative border-b border-default/80 bg-default/85 backdrop-blur-md',
+          container: 'max-w-[92rem]'
+        }"
       >
         <template #left>
           <NuxtLink
             to="/"
-            class="flex items-center gap-2.5 min-w-0"
+            class="flex items-center gap-3 min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
-            <div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm">
               <UIcon
                 name="i-lucide-chart-candlestick"
-                class="size-4"
+                class="size-4.5"
               />
             </div>
             <div class="min-w-0">
-              <p class="text-sm font-semibold text-highlighted leading-tight truncate">PoE2 Currency Dashboard</p>
-              <p class="text-[11px] text-muted leading-tight hidden sm:block">poe.ninja prices · self-hosted</p>
+              <p class="text-sm font-semibold tracking-tight text-highlighted truncate">
+                PoE2 Currency Dashboard
+              </p>
+              <p class="text-[11px] text-muted truncate hidden sm:block">
+                Exchange rates tracked from poe.ninja
+              </p>
             </div>
           </NuxtLink>
         </template>
 
         <template #right>
-          <UBadge
-            color="neutral"
-            variant="subtle"
-            size="sm"
-            class="hidden md:inline-flex"
-          >
-            <span class="size-1.5 rounded-full bg-success mr-1.5" />
-            server-cached
-          </UBadge>
-          <UColorModeButton />
+          <div class="flex items-center gap-2 sm:gap-3">
+            <UBadge
+              color="neutral"
+              variant="outline"
+              size="sm"
+              class="hidden md:inline-flex bg-elevated/60"
+            >
+              <span class="size-1.5 rounded-full bg-success mr-1.5" />
+              Server cached
+            </UBadge>
+            <UColorModeButton />
+          </div>
         </template>
       </UHeader>
 
-      <UMain>
+      <UMain class="relative">
         <NuxtPage />
       </UMain>
 
-      <UFooter :ui="{ root: 'border-t border-muted', container: 'py-4 lg:py-4' }">
+      <UFooter
+        :ui="{
+          root: 'relative border-t border-default/80 bg-default/70',
+          container: 'max-w-[92rem] py-5 lg:py-5'
+        }"
+      >
         <template #left>
-          <p class="text-xs text-dimmed">
+          <p class="text-xs text-muted">
             Data from
             <NuxtLink
               to="https://poe.ninja"
               target="_blank"
-              class="text-muted hover:text-highlighted underline underline-offset-2"
-            >poe.ninja</NuxtLink>
-            · not affiliated with Grinding Gear Games
+              class="text-toned hover:text-highlighted underline underline-offset-4 transition-colors"
+            >poe.ninja</NuxtLink>.
+            Not affiliated with Grinding Gear Games.
           </p>
         </template>
         <template #right>
           <p class="text-xs text-dimmed">
-            Rate limit: ~12 req / 5 min · proxied & cached server-side
+            Proxied through server cache · rate-limit aware
           </p>
         </template>
       </UFooter>

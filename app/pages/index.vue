@@ -35,98 +35,124 @@ const {
 </script>
 
 <template>
-  <UContainer class="py-6 sm:py-8 space-y-6">
-    <div class="space-y-1">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-highlighted">
-          Currency market
-        </h1>
-        <UBadge
-          color="primary"
-          variant="subtle"
-          size="sm"
-        >
-          PoE2
-        </UBadge>
-      </div>
-      <p class="text-sm text-muted max-w-2xl">
-        Live exchange rates from poe.ninja, proxied through this server and cached to respect the API rate limit.
-      </p>
-    </div>
+  <UContainer class="py-6 sm:py-8 lg:py-10">
+    <div class="space-y-6 lg:space-y-8">
+      <section class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div class="space-y-2 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted">
+              Currency market
+            </h1>
+            <UBadge
+              color="primary"
+              variant="subtle"
+              size="sm"
+              class="font-medium"
+            >
+              Path of Exile 2
+            </UBadge>
+          </div>
+          <p class="text-sm sm:text-[15px] leading-6 text-muted">
+            Track exchange rates, compare currencies, and inspect short-term price movement.
+            Data is fetched through the local server cache to stay within poe.ninja limits.
+          </p>
+        </div>
 
-    <UAlert
-      v-if="showRateLimitBanner"
-      color="warning"
-      variant="subtle"
-      icon="i-lucide-triangle-alert"
-      title="Rate limit reached"
-      :description="rateLimitHint ?? undefined"
-    />
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="inline-flex items-center gap-2 rounded-lg border border-default bg-elevated/60 px-3 py-2 text-muted shadow-sm">
+            <span
+              class="size-1.5 rounded-full"
+              :class="exchangeQuery.isError.value ? 'bg-error' : 'bg-success'"
+            />
+            <span>{{ exchangeQuery.isError.value ? 'Feed unavailable' : 'Live via cache' }}</span>
+          </div>
+          <div class="inline-flex items-center gap-2 rounded-lg border border-default bg-elevated/60 px-3 py-2 text-muted shadow-sm">
+            <UIcon
+              name="i-lucide-clock-3"
+              class="size-3.5 text-dimmed"
+            />
+            <span>Updated {{ lastUpdated ?? '—' }}</span>
+          </div>
+        </div>
+      </section>
 
-    <UAlert
-      v-else-if="exchangeQuery.isError.value && rateLimitHint"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      title="Could not load exchange data"
-      :description="rateLimitHint"
-    />
-
-    <UAlert
-      v-if="isEmptyPayload && !exchangeQuery.isLoading.value"
-      color="info"
-      variant="subtle"
-      icon="i-lucide-info"
-      title="No data for this league / category"
-      description="poe.ninja returned an empty result for this selection. This often happens for inactive leagues (e.g. “Standard” in some PoE2 seasons). Try a different league or category."
-    />
-
-    <DashboardControls
-      v-model:league="league"
-      v-model:type="type"
-      v-model:target-id="targetId"
-      v-model:range="range"
-      :league-options="leagueOptions"
-      :type-options="typeOptions"
-      :target-options="targetOptions"
-      :range-options="rangeOptions"
-      :leagues-loading="leaguesQuery.isLoading.value"
-      :exchange-loading="exchangeQuery.isLoading.value"
-      :exchange-fetching="exchangeQuery.isFetching.value"
-      :last-updated="lastUpdated"
-      :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
-    />
-
-    <DashboardStats :items="stats" />
-
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <DashboardChartSection
-        v-model:log-scale="logScale"
-        :series="displaySeries"
-        :range="range"
-        :target-name="targetName"
-        :loading="exchangeQuery.isLoading.value || (wantsHistory && historyQuery.isLoading.value)"
-        :extreme-selected="extremeSelected"
-        :line-by-id="lineById"
+      <UAlert
+        v-if="showRateLimitBanner"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        title="Rate limit reached"
+        :description="rateLimitHint ?? undefined"
+        class="rounded-xl"
       />
 
-      <DashboardCurrencyPicker
-        v-model:selected-ids="selectedIds"
-        v-model:show-extreme="showExtreme"
-        :currency-options="currencyOptions"
-        :line-by-id="lineById"
-        :available-id-set="availableIdSet"
+      <UAlert
+        v-else-if="exchangeQuery.isError.value && rateLimitHint"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        title="Could not load exchange data"
+        :description="rateLimitHint"
+        class="rounded-xl"
+      />
+
+      <UAlert
+        v-if="isEmptyPayload && !exchangeQuery.isLoading.value"
+        color="info"
+        variant="subtle"
+        icon="i-lucide-info"
+        title="No data for this league / category"
+        description="poe.ninja returned an empty result for this selection. This often happens for inactive leagues. Try a different league or category."
+        class="rounded-xl"
+      />
+
+      <DashboardControls
+        v-model:league="league"
+        v-model:type="type"
+        v-model:target-id="targetId"
+        v-model:range="range"
+        :league-options="leagueOptions"
+        :type-options="typeOptions"
+        :target-options="targetOptions"
+        :range-options="rangeOptions"
+        :leagues-loading="leaguesQuery.isLoading.value"
         :exchange-loading="exchangeQuery.isLoading.value"
-        @select-defaults="selectDefaults"
-        @clear="clearSelection"
-        @toggle="toggleCurrency"
+        :exchange-fetching="exchangeQuery.isFetching.value"
+        :last-updated="lastUpdated"
+        :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
+      />
+
+      <DashboardStats :items="stats" />
+
+      <div class="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <DashboardChartSection
+          v-model:log-scale="logScale"
+          :series="displaySeries"
+          :range="range"
+          :target-name="targetName"
+          :loading="exchangeQuery.isLoading.value || (wantsHistory && historyQuery.isLoading.value)"
+          :extreme-selected="extremeSelected"
+          :line-by-id="lineById"
+        />
+
+        <DashboardCurrencyPicker
+          v-model:selected-ids="selectedIds"
+          v-model:show-extreme="showExtreme"
+          :currency-options="currencyOptions"
+          :line-by-id="lineById"
+          :available-id-set="availableIdSet"
+          :exchange-loading="exchangeQuery.isLoading.value"
+          @select-defaults="selectDefaults"
+          @clear="clearSelection"
+          @toggle="toggleCurrency"
+        />
+      </div>
+
+      <DashboardCurrencyTable
+        :series="displaySeries"
+        :target-name="targetName"
+        :loading="exchangeQuery.isLoading.value"
       />
     </div>
-
-    <DashboardCurrencyTable
-      :series="displaySeries"
-      :target-name="targetName"
-      :loading="exchangeQuery.isLoading.value"
-    />
   </UContainer>
 </template>

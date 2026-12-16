@@ -16,46 +16,73 @@ const logScale = defineModel<boolean>('logScale', { required: true })
 </script>
 
 <template>
-  <UCard :ui="{ body: 'space-y-4' }">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <h2 class="text-base font-semibold text-highlighted">
-          Price history
-        </h2>
-        <p class="text-xs text-muted mt-0.5">
-          <span v-if="range === '7d'">7-day sparkline from the poe.ninja API (real API data).</span>
-          <span v-else>Collected local snapshots (real data gathered by this app over time). New points are added by the hourly snapshot task.</span>
-        </p>
+  <UCard
+    :ui="{
+      root: 'ring-1 ring-default/80 shadow-sm overflow-hidden',
+      header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
+      body: 'p-4 sm:p-5 space-y-4'
+    }"
+  >
+    <template #header>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-semibold text-highlighted">
+              Price history
+            </h2>
+            <UBadge
+              color="neutral"
+              variant="outline"
+              size="sm"
+              class="text-dimmed"
+            >
+              {{ range === '7d' ? '7d API' : 'Snapshots' }}
+            </UBadge>
+          </div>
+          <p class="text-xs text-muted">
+            <span v-if="range === '7d'">7-day sparkline from the poe.ninja API.</span>
+            <span v-else>Locally collected snapshots. New points are added by the hourly task.</span>
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
+            <USwitch
+              v-model="logScale"
+              size="sm"
+            />
+            <span>Log scale</span>
+          </label>
+        </div>
       </div>
-      <div class="flex items-center gap-3">
-        <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer">
-          <USwitch
-            v-model="logScale"
-            size="sm"
-          />
-          Log scale
-        </label>
-      </div>
-    </div>
+    </template>
 
     <UAlert
       v-if="extremeSelected.length && !logScale"
       color="neutral"
       variant="subtle"
       icon="i-lucide-info"
-      :description="`“${extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ')}” can dwarf other lines. Enable log scale or hide extreme values for readability.`"
+      :description="`“${extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ')}” can flatten other lines. Log scale may help.`"
+      class="rounded-lg"
     />
 
-    <DashboardCurrencyChart
-      :series="series"
-      :mode="range === '7d' ? '7d' : 'history'"
-      :target-name="targetName"
-      :log-scale="logScale"
-      :loading="loading"
-    />
+    <div class="rounded-lg border border-default/70 bg-default/30 p-2 sm:p-3">
+      <DashboardCurrencyChart
+        :series="series"
+        :mode="range === '7d' ? '7d' : 'history'"
+        :target-name="targetName"
+        :log-scale="logScale"
+        :loading="loading"
+      />
+    </div>
 
-    <p class="text-[11px] text-dimmed">
-      Cross-rate: <span class="font-mono">price(coin, target) = primaryValue(coin) / primaryValue(target)</span>. Both values come from the same poe.ninja overview (same reference unit), so the unit cancels out.
-    </p>
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-dimmed">
+      <p>
+        Values shown in <span class="font-medium text-muted">{{ targetName }}</span>.
+      </p>
+      <p class="font-mono text-[10px] sm:text-[11px]">
+        price = primaryValue(coin) / primaryValue(target)
+      </p>
+    </div>
   </UCard>
 </template>

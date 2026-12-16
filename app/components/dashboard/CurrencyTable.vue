@@ -20,30 +20,46 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
 </script>
 
 <template>
-  <UCard :ui="{ body: 'p-0 sm:p-0', header: 'px-4 py-3 sm:px-5' }">
+  <UCard
+    :ui="{
+      root: 'ring-1 ring-default/80 shadow-sm overflow-hidden',
+      header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
+      body: 'p-0 sm:p-0'
+    }"
+  >
     <template #header>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 class="text-sm font-semibold text-highlighted">
-            Selected currencies
-          </h3>
-          <p class="text-xs text-muted mt-0.5">
-            Prices expressed in {{ targetName }}. Volume is in the API reference unit.
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-semibold text-highlighted">
+              Selected currencies
+            </h2>
+            <UBadge
+              color="neutral"
+              variant="outline"
+              size="sm"
+              class="tabular-nums text-dimmed"
+            >
+              {{ series.length }}
+            </UBadge>
+          </div>
+          <p class="text-xs text-muted">
+            Prices in {{ targetName }}. Volume uses the API reference unit.
           </p>
         </div>
         <UInput
           v-model="q"
           icon="i-lucide-search"
-          placeholder="Filter…"
+          placeholder="Filter currencies…"
           size="sm"
-          class="w-full sm:w-56"
+          class="w-full sm:w-64"
         />
       </div>
     </template>
 
     <div class="overflow-x-auto">
       <table class="min-w-full text-sm">
-        <thead class="border-b border-default">
+        <thead class="bg-muted/20">
           <tr
             v-for="headerGroup in table.getHeaderGroups()"
             :key="headerGroup.id"
@@ -52,13 +68,13 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               v-for="header in headerGroup.headers"
               :key="header.id"
               scope="col"
-              class="px-4 py-3 text-left text-xs font-medium text-muted whitespace-nowrap"
+              class="px-4 sm:px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted whitespace-nowrap border-b border-default/80"
               :aria-sort="ariaSort(header.column.id)"
             >
               <button
                 v-if="!header.isPlaceholder && header.column.getCanSort()"
                 type="button"
-                class="inline-flex items-center gap-1.5 hover:text-highlighted transition-colors"
+                class="inline-flex items-center gap-1.5 hover:text-highlighted transition-colors rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 @click="header.column.toggleSorting()"
               >
                 <FlexRender
@@ -81,18 +97,18 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-default">
+        <tbody class="divide-y divide-default/70">
           <tr v-if="loading">
             <td
               :colspan="table.getVisibleLeafColumns().length || 4"
-              class="px-4 py-10 text-center text-sm text-muted"
+              class="px-4 sm:px-5 py-14 text-center text-sm text-muted"
             >
               <span class="inline-flex items-center gap-2">
                 <UIcon
                   name="i-lucide-loader-circle"
-                  class="size-4 animate-spin"
+                  class="size-4 animate-spin text-primary"
                 />
-                Loading…
+                Loading currencies…
               </span>
             </td>
           </tr>
@@ -100,37 +116,47 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           <tr v-else-if="table.getRowModel().rows.length === 0">
             <td
               :colspan="table.getVisibleLeafColumns().length || 4"
-              class="px-4 py-10 text-center text-sm text-muted"
+              class="px-4 sm:px-5 py-14 text-center"
             >
-              No currencies match the current filter.
+              <div class="mx-auto max-w-sm space-y-1">
+                <p class="text-sm font-medium text-highlighted">
+                  No currencies to show
+                </p>
+                <p class="text-xs text-muted">
+                  Pick a currency above or clear the filter to see results.
+                </p>
+              </div>
             </td>
           </tr>
 
           <tr
             v-for="row in table.getRowModel().rows"
             :key="row.id"
-            class="hover:bg-elevated/40 transition-colors"
+            class="hover:bg-muted/30 transition-colors"
           >
             <td
               v-for="cell in row.getVisibleCells()"
               :key="cell.id"
-              class="px-4 py-3 whitespace-nowrap"
+              class="px-4 sm:px-5 py-3 whitespace-nowrap align-middle"
             >
               <template v-if="cell.column.id === 'name'">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <img
-                    v-if="row.original.image"
-                    :src="row.original.image"
-                    :alt="row.original.name"
-                    class="size-6 rounded object-contain bg-elevated/50 ring-1 ring-default"
-                    loading="lazy"
-                  >
-                  <div
-                    v-else
-                    class="size-6 rounded bg-elevated ring-1 ring-default"
-                  />
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="flex size-8 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                    <img
+                      v-if="row.original.image"
+                      :src="row.original.image"
+                      :alt="row.original.name"
+                      class="size-5 object-contain"
+                      loading="lazy"
+                    >
+                    <UIcon
+                      v-else
+                      name="i-lucide-coins"
+                      class="size-4 text-dimmed"
+                    />
+                  </div>
                   <div class="min-w-0">
-                    <p class="text-sm text-highlighted truncate">
+                    <p class="text-sm font-medium text-highlighted truncate">
                       {{ row.original.name }}
                     </p>
                     <p class="text-[11px] text-dimmed font-mono truncate">
@@ -141,8 +167,10 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               </template>
 
               <template v-else-if="cell.column.id === 'price'">
-                <span class="font-medium tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
-                <span class="text-muted text-xs ml-1">{{ targetName }}</span>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
+                  <span class="text-dimmed text-xs">{{ targetName }}</span>
+                </div>
               </template>
 
               <template v-else-if="cell.column.id === 'change'">
@@ -150,7 +178,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                   :color="changeColor(row.original.change)"
                   variant="subtle"
                   size="sm"
-                  class="tabular-nums"
+                  class="tabular-nums font-medium"
                 >
                   {{ formatChange(row.original.change) }}
                 </UBadge>
