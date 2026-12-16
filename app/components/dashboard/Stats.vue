@@ -42,6 +42,11 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
   if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
   return value > 0 ? 'success' : 'error'
 }
+
+const cards = computed(() => props.items.map((stat) => {
+  const [amount = stat.value, ...rest] = stat.value.split(' ')
+  return { ...stat, amount, unit: rest.join(' ') }
+}))
 </script>
 
 <template>
@@ -68,16 +73,16 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
     </div>
 
     <div
-      v-if="items.length"
-      class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
+      v-if="cards.length"
+      class="grid auto-rows-fr gap-4 grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
     >
       <UCard
-        v-for="stat in items"
-        :key="stat.id"
-        class="group relative isolate overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/35"
+        v-for="card in cards"
+        :key="card.id"
+        class="group relative isolate h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/35"
         :ui="{
           root: 'ring-1 ring-default/80 shadow-sm dark:shadow-black/25 bg-elevated rounded-2xl',
-          body: 'relative p-4 sm:p-5 min-h-[132px] flex flex-col justify-between gap-4'
+          body: 'relative flex h-full min-h-[132px] flex-col justify-between gap-4 p-4 sm:p-5'
         }"
       >
         <div
@@ -85,8 +90,8 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           aria-hidden="true"
         />
         <img
-          v-if="stat.image"
-          :src="stat.image"
+          v-if="card.image"
+          :src="card.image"
           alt=""
           aria-hidden="true"
           class="pointer-events-none select-none absolute -right-3 -bottom-5 z-0 size-32 object-contain opacity-[0.14] saturate-[0.9] transition-all duration-500 group-hover:scale-105 group-hover:opacity-20 dark:opacity-[0.18] sm:size-36"
@@ -94,12 +99,26 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
         >
 
         <div class="relative z-10 flex items-start justify-between gap-2">
-          <div class="min-w-0 space-y-1">
-            <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
-              {{ stat.label }}
+          <div class="min-w-0 flex-1 space-y-1">
+            <p
+              class="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
+              :title="card.label"
+            >
+              {{ card.label }}
             </p>
-            <p class="text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
-              {{ stat.value }}
+            <p
+              class="flex min-w-0 items-baseline gap-1.5"
+              :title="card.value"
+            >
+              <span class="shrink-0 whitespace-nowrap text-xl font-semibold tracking-tight text-highlighted tabular-nums sm:text-2xl">
+                {{ card.amount }}
+              </span>
+              <span
+                v-if="card.unit"
+                class="min-w-0 truncate text-sm font-medium text-muted"
+              >
+                {{ card.unit }}
+              </span>
             </p>
           </div>
           <UButton
@@ -107,35 +126,35 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             color="neutral"
             variant="ghost"
             icon="i-lucide-x"
-            :aria-label="`Hide ${stat.label} card`"
+            :aria-label="`Hide ${card.label} card`"
             class="shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-            @click="hideCard(stat.id)"
+            @click="hideCard(card.id)"
           />
         </div>
 
         <div class="relative z-10 flex items-end justify-between gap-3">
           <div class="flex min-w-0 flex-wrap items-center gap-2">
             <UBadge
-              v-if="stat.change !== undefined"
-              :color="changeColor(stat.change)"
+              v-if="card.change !== undefined"
+              :color="changeColor(card.change)"
               variant="subtle"
               size="sm"
               class="tabular-nums font-medium"
             >
-              {{ formatChange(stat.change) }}
+              {{ formatChange(card.change) }}
             </UBadge>
             <p
-              v-if="stat.hint"
-              class="text-xs text-dimmed"
+              v-if="card.hint"
+              class="truncate text-xs text-dimmed"
             >
-              {{ stat.hint }}
+              {{ card.hint }}
             </p>
           </div>
 
           <DashboardSparkline
-            v-if="stat.sparkline?.length"
-            :values="stat.sparkline"
-            :positive="(stat.change ?? 0) >= 0"
+            v-if="card.sparkline?.length"
+            :values="card.sparkline"
+            :positive="(card.change ?? 0) >= 0"
             :width="88"
             :height="32"
             class="shrink-0 opacity-90"
