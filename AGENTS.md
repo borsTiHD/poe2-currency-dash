@@ -1,0 +1,65 @@
+# AGENTS.md
+
+Project guide for AI agents working in this repository.
+
+## Project
+- Name: `poe2-currency-dash`
+- Purpose: self-hosted Path of Exile 2 currency dashboard using poe.ninja economy data.
+- Features: league/category selection, target currency, selected-currency comparison chart, stats, sortable table, local snapshot history, persisted UI settings.
+
+## Stack
+- Nuxt 4 + TypeScript + Vue 3
+- Nuxt UI + Tailwind CSS 4
+- TanStack Query (`@tanstack/vue-query`) for client data fetching/caching
+- TanStack Table v8 (`@tanstack/vue-table`) for currency table
+- Chart.js + `vue-chartjs` for chart rendering
+- Package manager: `pnpm` (use pnpm only)
+
+## Commands
+- `pnpm dev` - run dev server
+- `pnpm build` - production build
+- `pnpm lint` - ESLint
+- `pnpm typecheck` - Nuxt/TS typecheck (can exit 0 with minimal output; trust exit code)
+
+## Architecture / Data Flow
+- Client never calls poe.ninja directly; it only uses local `/api/*` endpoints.
+- Upstream poe.ninja endpoints (server-side only):
+  - `https://poe.ninja/poe2/api/economy/leagues`
+  - `https://poe.ninja/poe2/api/economy/exchange/current/overview?league={league}&type={type}`
+- Server proxy/cache/rate limit:
+  - `server/utils/poeNinja.ts` - upstream fetch wrapper, min 5000ms spacing, 429 `Retry-After` backoff, safe JSON/empty-response normalization.
+  - `server/api/leagues.get.ts` - leagues proxy, cached 6h SWR (`leagues`).
+  - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${league}:${type}`), validates `league`/`type`.
+  - `server/api/history.get.ts` - reads local snapshot history for league/type/ids/range.
+- Snapshot history:
+  - `server/utils/snapshotStore.ts` - Nitro fs storage (`.data/snapshots/`, base `snapshots`), 30min dedupe, max 2000 points/file.
+  - `server/tasks/snapshot/exchange.ts` - hourly task (`0 * * * *`, configured in `nuxt.config.ts`) snapshots configured leagues/types.
+  - Env config: `NUXT_SNAPSHOT_LEAGUES`, `NUXT_SNAPSHOT_TYPES` (default `Standard,Currency`).
+
+## Frontend Structure
+- `app/pages/index.vue` - dashboard page wiring.
+- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range`, `logScale`, `showExtreme`, `invertRate`.
+- `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.
+- `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
+- `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
+- `app/utils/rates.ts` - rate math, history/sparkline reconstruction, formatting.
+- `app/components/dashboard/` - `Controls.vue`, `Stats.vue`, `ChartSection.vue`, `CurrencyChart.client.vue`, `CurrencyPicker.vue`, `CurrencyTable.vue`, `Sparkline.vue`.
+- `shared/types/poe.ts`, `shared/types/constants.ts` - shared API/domain types and constants.
+
+## Domain / Display Semantics
+- Base cross-rate: `price(coin, target) = primaryValue(coin) / primaryValue(target)`.
+- poe.ninja sparkline `data[]` is percent-change, not absolute price. `buildSeriesWithTargetSparkline()` reconstructs absolute values from coin+target percent-change anchored to current `primaryValue`, then computes cross-rate.
+- `invertRate` toggles display direction globally for selected currencies:
+  - off: target currency per 1 selected currency (default)
+  - on: selected currency units per 1 target currency
+- Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Change % remains the currency's own sparkline change.
+- Numbers are formatted with max 1 decimal (`formatRate`, `formatChartNumber`, `formatChange`).
+- `EXTREME_VALUE_IDS` (e.g. mirror) are hidden by default unless selected or `showExtreme` is enabled; chart supports log scale.
+- `QUICK_PICK_CURRENCY_IDS` defines quick-pick buttons; `DEFAULT_CURRENCY_IDS` defines initial selection (keep them distinct).
+
+## Conventions / Gotchas
+- Keep server-side poe.ninja proxy/caching/rate-limit behavior intact; do not add direct client poe.ninja calls.
+- Preserve backward-compatible loading when changing persisted settings shape.
+- Follow existing Nuxt UI/Tailwind patterns and local code style; no comments/emojis unless requested.
+- User reverted a previous "centralize card styling globally" refactor; do not reintroduce that structure.
+- After changes, run `pnpm lint` and `pnpm typecheck`.
