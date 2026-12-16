@@ -1,0 +1,190 @@
+# Data Flow, Caching & Snapshots
+
+This document describes what happens when a user changes selections in the frontend, which requests reach the Nuxt server, what is returned to the browser, and what is persisted (and where).
+
+## Core principles
+
+- The browser **never calls poe.ninja or poe2scout directly**. All data requests go to local Nuxt routes under `/api/*`.
+- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range`, `logScale`, `showExtreme`, `invertRate`, `statCurrencyIds`. They are per browser and are not stored on the server.
+- The currency detail route (`/currency/:id?league=…&type=…&target=…&range=…`) keeps `league`, `type`, `target`, and `range` in the URL query string. Changing the comparison currency or range updates the URL with `router.replace`. The detail chart's invert toggle is local UI state.
+- Server-side caches and snapshots are shared by all users. Active users therefore help populate shared history and warm the shared cache.
+
+## Frontend requests
+
+All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). Client-side defaults: `staleTime` 5 minutes for exchange/history (1 hour for leagues), `gcTime` 30 minutes, no refetch on window focus or reconnect, and no retries for 4xx responses (including 429).
+
+| User action | Requests triggered | Notes |
+| --- | --- | --- |
+| Initial load / league list needed | `GET /api/leagues` | Client caches for 1h. If no saved league exists, the current league (`isCurrent`) is preselected. |
+| League or category (`type`) change | `GET /api/exchange?league=&type=` and `GET /api/history?…` for the new pair | New query keys. If the saved target no longer exists in the new category, it falls back to a default (`divine`, then `exalted`, then first line). |
+| Comparison/target currency change | `GET /api/history` | `/api/exchange` already contains every currency of the category, so only history is refetched for the new `target`. |
+| Selected currencies change | `GET /api/history` | `ids` in the history query changes. No new exchange request. |
+| Time range change | `GET /api/history` | Sends `metaOnly=1` for `7d`; sends `since=<now − range>` for snapshot ranges (`24h`, `3d`, `30d`, `90d`); `all` sends neither. |
+| Stat card currencies change | `GET /api/history` | Configured stat card IDs are included in the history request IDs. Settings are also persisted to `localStorage`. |
+| Invert rate, log scale, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
+| Click a currency row or market card | navigation to `/currency/:id?league=…&type=…&target=…&range=…` plus `GET /api/history` if needed | Exchange data can be reused from the client query cache; detail history uses `[currencyId, targetId]`. |
+| Change comparison currency/range on detail page | URL update and `GET /api/history` | `target` and `range` are written to the URL query. |
+| Invert chart on detail page | none | Local state applied to the detail series and chart. |
+
+### Client-side derivation
+
+After `/api/exchange` and `/api/history` arrive, the dashboard derives display data in the browser:
+
+- `resolveLines()` turns exchange lines/items into `ResolvedLine[]`.
+- `displaySeries` combines the exchange data (current values and API sparkline) with snapshot points filtered to the selected range, reconstructs cross-rate sparkline values, and applies inversion client-side.
+- Chart, table, stat cards, range labels, and tooltips are computed from these client-side series.
+- The selected range's percentage change and mini sparklines come from `seriesForRange()` in `app/utils/rates.ts`: the API sparkline for `7d`, snapshot history for the other ranges.
+
+## Nuxt server endpoints
+
+### `GET /api/leagues`
+
+- Returns `PoeLeague[]`: `{ id, name, isCurrent, url?, realm? }`.
+- Implemented as `defineCachedEventHandler`, cached 6h with SWR, key `leagues:${provider}`.
+- Leagues come from the configured provider. `isCurrent` is always merged from poe2scout's league endpoint (`IsCurrent`), even when the exchange provider is poe.ninja.
+- Makes no snapshot writes.
+
+### `GET /api/exchange?league=&type=`
+
+- Validates `league` and `type`.
+- Uses the configured provider (`server/utils/providers/`), normalizes the response, and returns:
+
+```json
+{
+  "league": "Conquerors of Wraeclast",
+  "type": "Currency",
+  "fetchedAt": 1797431400000,
+  "source": "live",
+  "provider": "poe.ninja",
+  "sparklineWindowHours": 168,
+  "core": { "items": [], "rates": {}, "primary": "divine" },
+  "lines": [
+    {
+      "id": "exalted",
+      "primaryValue": 0.004427,
+      "volumePrimaryValue": 18440,
+      "sparkline": { "totalChange": 12.3, "data": [0, 1.2, "…"] }
+    }
+  ],
+  "items": [
+    { "id": "exalted", "name": "Exalted Orb", "image": "https://…", "category": "Currency" }
+  ]
+}
+```
+
+- Implemented as `defineCachedEventHandler`, cached 10 minutes with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
+- **On a real upstream fetch** (cache miss or SWR revalidation) the server:
+  1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, 429 backoff, 15s timeout, empty body → `null`).
+  2. Normalizes the provider payload.
+  3. Best-effort records a snapshot in SQLite via `recordSnapshotFromOverview()`; snapshot failures are logged and never break the live response.
+- **On a cache hit** no upstream request is made and no snapshot is written.
+
+Provider specifics:
+
+- `poe.ninja` (default): `GET /poe2/api/economy/leagues` and `GET /poe2/api/economy/exchange/current/overview?league=&type=`. Sparkline is roughly 7 days of percent-change points; `sparklineWindowHours` is reported as 168.
+- `poe2scout`: `GET /poe2/Leagues` and `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
+
+### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=`
+
+- Reads local snapshots from SQLite through Drizzle (`server/utils/snapshotStore.ts`). This endpoint is **not cached** and never calls upstream APIs or writes snapshots.
+- Query parameters:
+  - `league` (required), `type` (default `Currency`), `target` (required)
+  - `ids`: comma-separated currency IDs to compute; if omitted, all IDs seen in the loaded snapshots are returned
+  - `since`: optional epoch milliseconds; only snapshots with `t >= since` are loaded and parsed
+  - `metaOnly=1`: only compute and return metadata (`snapshotCount`, `availableFrom`, `availableTo`); no `rates` JSON is read/parsed
+- Returns:
+
+```json
+{
+  "league": "Conquerors of Wraeclast",
+  "type": "Currency",
+  "target": "divine",
+  "points": {
+    "exalted": [{ "t": 1797431400000, "v": 0.004427 }]
+  },
+  "availableFrom": 1797000000000,
+  "availableTo": 1797431400000,
+  "snapshotCount": 1400
+}
+```
+
+- Each point value `v` is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since` or `metaOnly`.
+- With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed).
+
+## Snapshots
+
+### What is stored
+
+Table `snapshots` (`server/database/schema.ts`, Drizzle ORM + Node `node:sqlite`):
+
+| Column | Meaning |
+| --- | --- |
+| `league` | League name, e.g. `Conquerors of Wraeclast` |
+| `type` | Category, e.g. `Currency`, `Fragments`, … |
+| `t` | Unix timestamp in milliseconds, floored to the 30-minute bucket (`snapshotBucket`) |
+| `rates` | JSON object `{ [currencyId]: primaryValue }` for every line in the category at fetch time |
+
+Example row:
+
+```json
+{
+  "league": "Conquerors of Wraeclast",
+  "type": "Currency",
+  "t": 1797431400000,
+  "rates": {
+    "divine": 1,
+    "exalted": 0.004427,
+    "chaos": 0.032,
+    "alch": 0.00445,
+    "mirror": 176284.08
+  }
+}
+```
+
+- **No comparison/target rate is stored.** Snapshots store raw `primaryValue` values in the provider's primary reference currency (for poe.ninja PoE2 currently `divine`, for poe2scout `exalted`). The target currency is only supplied when `/api/history` is read.
+- `primaryValue` of the reference currency is ensured to exist (set to `1` if missing). Only finite positive numbers are kept.
+- **Not stored:** target currency, selected currencies, inverted rates, sparkline/history arrays, volume, names, icons, or range/UI settings.
+- A snapshot contains all lines of the category for that league/type pair, so later reads can compute any coin/target pair without storing it for each pair.
+
+### Cross-rate math
+
+```text
+price(coin → target) = rates[coin] / rates[target]
+```
+
+The reference unit cancels out, so the stored data is target-independent. For example, with `rates.divine = 1`, `rates.exalted = 0.004427`, `rates.chaos = 0.032`:
+
+- `exalted` in `divine` = `0.004427`
+- `divine` in `exalted` = `1 / 0.004427 ≈ 225.9`
+- `chaos` in `exalted` = `0.032 / 0.004427 ≈ 7.23`
+
+### When snapshots are written
+
+- From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation), for whatever `(league, type)` was requested. This means user-driven browsing contributes to shared history without extra upstream calls.
+- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`) every 30 minutes (`*/30 * * * *`). The task calls the configured provider directly and records snapshots for `NUXT_SNAPSHOT_LEAGUES` × `NUXT_SNAPSHOT_TYPES`. If `NUXT_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
+- Writes are idempotent per 30-minute bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
+
+### Retention & growth
+
+- At most `NUXT_SNAPSHOT_MAX_POINTS` rows are kept per `(league, type)` pair. Default: **6000** (~125 days at 30-minute cadence). On overflow the oldest rows for that pair are deleted.
+- Max unique rows per pair per day: 48. A single category snapshot currently stores roughly 1–3 KB of JSON for `Currency` (~53 lines); 6000 rows are therefore a few MB per pair for typical categories.
+- Many league/type pairs can be created by user traffic across categories. The cap bounds each pair individually, but there is no global cap across pairs.
+- Read performance: `metaOnly=1` avoids reading rate rows (used for the default `7d` view, which only needs the snapshot count/bounds for the range selector); `since` limits rows to the selected snapshot range. `all` reads all stored rows for the pair.
+
+## Where data is stored
+
+| Location | Contents | Scope |
+| --- | --- | --- |
+| Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `targetId`, `selectedIds`, `range`, `logScale`, `showExtreme`, `invertRate`, `statCurrencyIds`) | Per browser |
+| TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
+| Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
+| SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
+
+Environment variables related to snapshots:
+
+- `NUXT_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
+- `NUXT_SNAPSHOT_MAX_POINTS`: max rows retained per league/type pair (default 6000)
+- `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
+- `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
+
+Schema migrations are managed with Drizzle Kit (`pnpm db:generate`, `pnpm db:migrate`); the server also applies migrations on first database use.
