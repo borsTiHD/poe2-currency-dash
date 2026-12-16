@@ -56,6 +56,7 @@ Project guide for AI agents working in this repository.
   - on: selected currency units per 1 target currency
 - Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Change % remains the currency's own sparkline change.
 - Numbers are formatted with max 1 decimal (`formatRate`, `formatChartNumber`, `formatChange`).
+- Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the 30-min snapshot grid (`historyWindow` in `CurrencyChart.client.vue`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses the raw snapshot timestamps.
 - `EXTREME_VALUE_IDS` (e.g. mirror) are hidden by default unless selected or `showExtreme` is enabled; chart supports log scale.
 - `QUICK_PICK_CURRENCY_IDS` defines quick-pick buttons; `DEFAULT_CURRENCY_IDS` defines initial selection (keep them distinct).
 

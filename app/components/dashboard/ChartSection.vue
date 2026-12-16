@@ -74,6 +74,7 @@ const logScale = defineModel<boolean>('logScale', { required: true })
       <DashboardCurrencyChart
         :series="series"
         :mode="range === '7d' ? '7d' : 'history'"
+        :range="range"
         :target-name="targetName"
         :display-unit="displayUnit"
         :invert-rate="invertRate"

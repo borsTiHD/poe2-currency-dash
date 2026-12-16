@@ -11,16 +11,20 @@ import {
   Legend,
   Filler,
   type ChartData,
-  type ChartOptions
+  type ChartOptions,
+  type Plugin
 } from 'chart.js'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { formatChartNumber, historyLabels, relativeLabel, sparklineLabels } from '~/utils/rates'
+import { SNAPSHOT_BUCKET_MS, snapshotBucket } from '~~/shared/types/constants'
+import type { RangeMode } from '~/composables/useDashboardSettings'
+import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
 
 ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler)
 
 const props = defineProps<{
   series: CurrencySeries[]
   mode: '7d' | 'history'
+  range: RangeMode
   targetName: string
   displayUnit: string
   invertRate: boolean
@@ -76,14 +80,40 @@ function pointStyleFor(url: string | undefined): HTMLCanvasElement | 'circle' {
   return 'circle'
 }
 
+// Fixed snapshot range (24h/3d/30d/90d): the x axis always spans the full
+// selected window on the 30-min snapshot grid, even if snapshots are missing.
+const historyWindow = computed<{ start: number, end: number } | null>(() => {
+  if (props.mode !== 'history' || props.range === '7d') return null
+  const ms = rangeToMs(props.range)
+  if (ms === null) return null
+  const end = snapshotBucket(Date.now())
+  return { start: end - ms, end }
+})
+
+function isolatedPointRadius(data: Array<number | null>) {
+  return (ctx: { dataIndex: number }) => {
+    const i = ctx.dataIndex
+    const missing = (v: number | null | undefined) => v === null || v === undefined
+    if (missing(data[i])) return 0
+    return missing(data[i - 1]) && missing(data[i + 1]) ? 4 : 0
+  }
+}
+
 const chartData = computed<ChartData<'line'>>(() => {
   // depend on async icon loads so chart re-renders when icons become available
   void iconTick.value
   if (props.mode === 'history') {
-    // Merge timestamps across series for a shared x axis.
-    const tsSet = new Set<number>()
-    for (const s of props.series) for (const p of s.history) tsSet.add(p.t)
-    const timestamps = Array.from(tsSet).sort((a, b) => a - b)
+    const window = historyWindow.value
+    let timestamps: number[]
+    if (window) {
+      timestamps = []
+      for (let t = window.start; t <= window.end; t += SNAPSHOT_BUCKET_MS) timestamps.push(t)
+    } else {
+      // "All collected": merge actual timestamps across series for a shared x axis.
+      const tsSet = new Set<number>()
+      for (const s of props.series) for (const p of s.history) tsSet.add(p.t)
+      timestamps = Array.from(tsSet).sort((a, b) => a - b)
+    }
     const labels = historyLabels(timestamps.map(t => ({ t, v: 0 })))
 
     return {
@@ -92,17 +122,18 @@ const chartData = computed<ChartData<'line'>>(() => {
         const byT = new Map(s.history.map(p => [p.t, p.v]))
         const c = colorFor(s.id, i)
         const icon = pointStyleFor(s.image)
+        const data = timestamps.map(t => byT.has(t) ? (byT.get(t) as number) : null)
         return {
           label: s.name,
-          data: timestamps.map(t => byT.has(t) ? (byT.get(t) as number) : null),
+          data,
           borderColor: c,
           backgroundColor: c,
-          pointRadius: 0,
+          pointRadius: window ? isolatedPointRadius(data) : 0,
           pointHoverRadius: 4,
           pointStyle: icon,
           borderWidth: 2,
           tension: 0.25,
-          spanGaps: true
+          spanGaps: !window
         }
       })
     }
@@ -137,9 +168,62 @@ const chartData = computed<ChartData<'line'>>(() => {
   }
 })
 
+// Ranges of the fixed window in which no series has a snapshot; drawn as a
+// shaded "no data" band so missing history is visible instead of hidden.
+const missingBands = computed<Array<{ from: number, to: number }>>(() => {
+  if (!historyWindow.value) return []
+  const datasets = chartData.value.datasets as Array<{ data?: Array<number | null> }>
+  const length = (chartData.value.labels ?? []).length
+  const bands: Array<{ from: number, to: number }> = []
+  let start = -1
+  for (let i = 0; i < length; i++) {
+    const has = datasets.some(ds => ds.data?.[i] !== null && ds.data?.[i] !== undefined)
+    if (!has && start === -1) start = i
+    if (has && start !== -1) {
+      bands.push({ from: start, to: i - 1 })
+      start = -1
+    }
+  }
+  if (start !== -1) bands.push({ from: start, to: length - 1 })
+  return bands
+})
+
+const missingDataPlugin: Plugin<'line'> = {
+  id: 'missingDataBands',
+  beforeDatasetsDraw(chart) {
+    const bands = missingBands.value
+    if (!bands.length) return
+    const { ctx, chartArea, scales } = chart
+    const x = scales.x!
+    const labels = chart.data.labels ?? []
+    const step = labels.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : chartArea.right - chartArea.left
+    const fill = isDark.value ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.045)'
+    const text = isDark.value ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+
+    ctx.save()
+    for (const band of bands) {
+      const left = Math.max(chartArea.left, x.getPixelForValue(band.from) - step / 2)
+      const right = Math.min(chartArea.right, x.getPixelForValue(band.to) + step / 2)
+      if (right <= left) continue
+      ctx.fillStyle = fill
+      ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top)
+      if (right - left > 96) {
+        ctx.fillStyle = text
+        ctx.font = `11px ${ChartJS.defaults.font.family}`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(band.from === 0 ? 'no data yet' : 'no data', (left + right) / 2, chartArea.top + 12)
+      }
+    }
+    ctx.restore()
+  }
+}
+
 const chartOptions = computed<ChartOptions<'line'>>(() => {
   const grid = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
   const tick = isDark.value ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)'
+  const window = historyWindow.value
+  const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -160,6 +244,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         }
       },
       tooltip: {
+        filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
         callbacks: {
           title: (items) => {
             const raw = items[0]?.label
@@ -189,7 +274,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             if (!raw) return ''
             const d = new Date(raw)
             if (Number.isNaN(d.getTime())) return ''
-            return d.toLocaleDateString(undefined, { month: 'short', day: '2-digit' })
+            return hourTicks
+              ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+              : d.toLocaleDateString(undefined, { month: 'short', day: '2-digit' })
           }
         }
       },
@@ -243,6 +330,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       v-else
       :data="chartData"
       :options="chartOptions"
+      :plugins="[missingDataPlugin]"
     />
   </div>
 </template>
