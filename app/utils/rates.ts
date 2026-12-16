@@ -60,7 +60,30 @@ export function toTarget(value: number, targetPrimaryValue: number): number | nu
   return Number.isFinite(result) && result > 0 ? result : null
 }
 
-export function buildSeries(
+/**
+ * Reconstruct an absolute primaryValue at a sparkline point.
+ * poe.ninja sparkline.data contains percent-change values over 7 days
+ * (last value ~= totalChange, 0 = baseline). We anchor to the current
+ * primaryValue to get an approximate absolute price at each point.
+ */
+function sparklineToPrimaryValue(
+  currentPrimaryValue: number,
+  sparkPercent: number | null,
+  totalChangePercent: number | undefined
+): number | null {
+  if (sparkPercent === null || sparkPercent === undefined) return null
+  if (!isFinitePositive(currentPrimaryValue)) return null
+  const total = typeof totalChangePercent === 'number' && Number.isFinite(totalChangePercent)
+    ? totalChangePercent
+    : sparkPercent
+  const denom = 1 + total / 100
+  if (!Number.isFinite(denom) || denom <= 0) return null
+  const base = currentPrimaryValue / denom
+  const value = base * (1 + sparkPercent / 100)
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
+export function buildSeriesWithTargetSparkline(
   line: ResolvedLine,
   target: ResolvedLine,
   historyPoints: CurrencyPoint[] | undefined
@@ -68,10 +91,27 @@ export function buildSeries(
   const converted = toTarget(line.primaryValue, target.primaryValue)
   if (converted === null) return null
 
-  const sparkline = line.sparkline.map((v) => {
-    if (v === null || v === undefined) return null
-    return toTarget(v, target.primaryValue)
-  })
+  const maxLen = Math.max(line.sparkline.length, target.sparkline.length)
+  const sparkline: Array<number | null> = []
+  for (let i = 0; i < maxLen; i++) {
+    const coinPct = line.sparkline[i] ?? null
+    if (coinPct === null) {
+      sparkline.push(null)
+      continue
+    }
+    const targetPct = target.sparkline[i] ?? null
+    const coinAtT = sparklineToPrimaryValue(line.primaryValue, coinPct, line.sparklineTotalChange)
+    // If target has no sparkline point, fall back to current target value
+    // (assumes target stable) so we still render the coin's trend.
+    const targetAtT = targetPct !== null
+      ? sparklineToPrimaryValue(target.primaryValue, targetPct, target.sparklineTotalChange)
+      : target.primaryValue
+    if (coinAtT === null || targetAtT === null) {
+      sparkline.push(null)
+      continue
+    }
+    sparkline.push(toTarget(coinAtT, targetAtT))
+  }
 
   const history = (historyPoints ?? []).filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
 
@@ -93,9 +133,40 @@ export function formatRate(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   if (value === 0) return '0'
   const abs = Math.abs(value)
+  if (abs >= 100) return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
   if (abs >= 1) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
   if (abs >= 0.01) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 })
   return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 6 })
+}
+
+export function formatChartNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  if (Object.is(value, -0)) return '0'
+  if (value === 0) return '0'
+  const abs = Math.abs(value)
+  const sign = value < 0 ? '-' : ''
+  const decimals
+    = abs >= 100
+      ? 0
+      : abs >= 10
+        ? 1
+        : abs >= 1
+          ? 2
+          : abs >= 0.1
+            ? 3
+            : abs >= 0.01
+              ? 4
+              : 0
+  if (abs < 0.01) {
+    if (abs >= 0.0001) return sign + stripTrailingZeros(abs.toFixed(4))
+    return sign + abs.toExponential(2)
+  }
+  const fixed = abs.toFixed(decimals)
+  return sign + stripTrailingZeros(fixed)
+}
+
+function stripTrailingZeros(value: string): string {
+  return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
 }
 
 export function formatChange(value: number | undefined): string {

@@ -14,7 +14,7 @@ import {
   type ChartOptions
 } from 'chart.js'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { formatRate, historyLabels, relativeLabel, sparklineLabels } from '~/utils/rates'
+import { formatChartNumber, historyLabels, relativeLabel, sparklineLabels } from '~/utils/rates'
 
 ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler)
 
@@ -164,7 +164,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           },
           label: (item) => {
             const y = item.parsed.y
-            const val = (y === null || y === undefined) ? '—' : formatRate(y)
+            const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
             return ` ${item.dataset.label}: ${val} ${props.targetName}`
           }
         }
@@ -192,7 +192,12 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         grid: { color: grid },
         ticks: {
           color: tick,
-          callback: value => formatRate(Number(value))
+          callback: (tickValue, index, ticks) => {
+            // Chart.js may pass formatted strings in some modes; also use tick.label when present.
+            const raw = (ticks[index] as { value?: number, label?: string } | undefined)?.value ?? tickValue
+            const n = typeof raw === 'number' ? raw : Number(raw)
+            return Number.isFinite(n) ? formatChartNumber(n) : String(tickValue)
+          }
         },
         title: {
           display: true,

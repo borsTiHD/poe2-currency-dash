@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
-import { buildSeries, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 
@@ -116,7 +116,9 @@ const displaySeries = computed(() => {
     if (!line) continue
     if (!showExtreme.value && EXTREME_VALUE_IDS.has(id) && id !== targetId.value) continue
     const points = filterHistory(hist[id] ?? [], range.value)
-    const series = buildSeries(line, t, points)
+    // Use both coin+target sparkline percent series to reconstruct absolute
+    // values per point, then compute the cross-rate (sparkline is % change, not price).
+    const series = buildSeriesWithTargetSparkline(line, t, points)
     if (series) out.push(series)
   }
   // Keep target out of chart unless explicitly selected (it would be a flat 1.0 line).
