@@ -1,0 +1,247 @@
+import type { ExchangeType } from '~~/shared/types/poe'
+import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
+import { buildSeriesWithTargetSparkline, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
+import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
+import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
+
+export function useCurrencyDashboard() {
+  const {
+    league,
+    type,
+    targetId,
+    selectedIds,
+    range,
+    logScale,
+    showExtreme,
+    settingsLoaded
+  } = useDashboardSettings()
+
+  const leaguesQuery = useLeagues()
+  const exchangeQuery = useExchange(league, type)
+
+  // Pick a sensible default league once loaded (prefer "Standard", else first).
+  // Wait for localStorage restore on client so we don't override a saved league.
+  watchEffect(() => {
+    if (league.value) return
+    if (import.meta.client && !settingsLoaded.value) return
+    const leagues = leaguesQuery.data.value
+    if (!leagues?.length) return
+    const preferred = leagues.find(l => l.name.toLowerCase() === 'standard')
+      ?? leagues.find(l => l.name.toLowerCase().includes('standard'))
+      ?? leagues[0]
+    league.value = preferred?.name ?? ''
+  })
+
+  const exchangeData = computed(() => exchangeQuery.data.value)
+  const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value) : [])
+
+  const lineById = computed(() => {
+    const map = new Map<string, ResolvedLine>()
+    for (const l of lines.value) map.set(l.id, l)
+    return map
+  })
+
+  const targetLine = computed(() => lineById.value.get(targetId.value))
+
+  // When data/type changes, make sure target exists; fallback to divine -> first.
+  watchEffect(() => {
+    const list = lines.value
+    if (!list.length) return
+    if (lineById.value.has(targetId.value)) return
+    const fallback = list.find(l => l.id === DEFAULT_TARGET_ID) ?? list.find(l => l.id === 'exalted') ?? list[0]
+    if (fallback) targetId.value = fallback.id
+  })
+
+  const availableIdSet = computed(() => new Set(lines.value.map(l => l.id)))
+  const selectedExistingIds = computed(() => selectedIds.value.filter(id => availableIdSet.value.has(id)))
+
+  const currencyOptions = computed(() =>
+    lines.value.map(l => ({
+      label: l.name,
+      value: l.id,
+      avatar: l.image ? { src: l.image, alt: l.name } : undefined,
+      description: l.category
+    }))
+  )
+
+  const targetOptions = computed(() =>
+    lines.value
+      .filter(l => showExtreme.value || !EXTREME_VALUE_IDS.has(l.id))
+      .map(l => ({ label: l.name, value: l.id, avatar: l.image ? { src: l.image, alt: l.name } : undefined }))
+  )
+
+  const leagueOptions = computed(() =>
+    (leaguesQuery.data.value ?? []).map(l => ({ label: l.name, value: l.name }))
+  )
+
+  const typeOptions = EXCHANGE_TYPES.map(t => ({ label: formatTypeLabel(t), value: t }))
+
+  const wantsHistory = computed(() => range.value !== '7d')
+
+  const historyIds = computed(() => {
+    const ids = new Set<string>(selectedExistingIds.value)
+    if (targetId.value) ids.add(targetId.value)
+    return Array.from(ids)
+  })
+
+  const historyQuery = useHistory({
+    league,
+    type,
+    target: targetId,
+    ids: historyIds,
+    // Always fetch (when league/target known) so snapshot availability/ranges are visible.
+    enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
+  })
+
+  const rangeOptions = computed(() => {
+    const opts: Array<{ label: string, value: RangeMode, disabled?: boolean, description?: string }> = [
+      { label: '7 days (API sparkline)', value: '7d' }
+    ]
+    const snapCount = historyQuery.data.value?.snapshotCount ?? 0
+    const hasHistory = snapCount >= 2
+    opts.push({ label: `30 days (${hasHistory ? 'snapshots' : 'no snapshots yet'})`, value: '30d', disabled: !hasHistory })
+    opts.push({ label: `90 days (${hasHistory ? 'snapshots' : 'no snapshots yet'})`, value: '90d', disabled: !hasHistory })
+    opts.push({ label: `All collected (${snapCount} pts)`, value: 'all', disabled: !hasHistory })
+    return opts
+  })
+
+  const displaySeries = computed(() => {
+    const t = targetLine.value
+    if (!t) return []
+    const hist = historyQuery.data.value?.points ?? {}
+    const out = []
+    for (const id of selectedExistingIds.value) {
+      const line = lineById.value.get(id)
+      if (!line) continue
+      if (!showExtreme.value && EXTREME_VALUE_IDS.has(id) && id !== targetId.value) continue
+      const points = filterHistory(hist[id] ?? [], range.value)
+      // Use both coin+target sparkline percent series to reconstruct absolute
+      // values per point, then compute the cross-rate (sparkline is % change, not price).
+      const series = buildSeriesWithTargetSparkline(line, t, points)
+      if (series) out.push(series)
+    }
+    // Keep target out of chart unless explicitly selected (it would be a flat 1.0 line).
+    return out
+  })
+
+  const targetName = computed(() => targetLine.value?.name ?? targetId.value ?? 'target')
+
+  const lastUpdated = computed(() => {
+    const ts = exchangeData.value?.fetchedAt
+    if (!ts) return null
+    return new Date(ts).toLocaleString()
+  })
+
+  const isEmptyPayload = computed(() => {
+    const d = exchangeData.value
+    if (!d) return false
+    return (d.lines?.length ?? 0) === 0
+  })
+
+  const rateLimitHint = computed(() => {
+    const err = exchangeQuery.error.value as { statusCode?: number, statusMessage?: string, message?: string } | null
+    if (!err) return null
+    const status = err.statusCode
+    if (status === 429) return 'Rate limit reached (poe.ninja allows ~12 requests / 5 min). The server backs off automatically — please wait a moment and retry.'
+    return err.statusMessage || err.message || 'Failed to load data.'
+  })
+
+  const showRateLimitBanner = computed(() => {
+    const err = exchangeQuery.error.value as { statusCode?: number } | null
+    return err?.statusCode === 429
+  })
+
+  const stats = computed(() => {
+    const t = targetLine.value
+    if (!t) return []
+    const selected = displaySeries.value
+    const divine = lineById.value.get('divine')
+    const exalted = lineById.value.get('exalted')
+    const chaos = lineById.value.get('chaos')
+    const items: Array<{ label: string, value: string, hint?: string, image?: string }> = []
+
+    if (divine) {
+      const v = toTarget(divine.primaryValue, t.primaryValue)
+      items.push({ label: 'Divine Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: divine.image })
+    }
+    if (exalted) {
+      const v = toTarget(exalted.primaryValue, t.primaryValue)
+      items.push({ label: 'Exalted Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: exalted.image })
+    }
+    if (chaos) {
+      const v = toTarget(chaos.primaryValue, t.primaryValue)
+      items.push({ label: 'Chaos Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: chaos.image })
+    }
+    items.push({ label: 'Selected', value: String(selected.length), hint: `of ${lines.value.length} in ${formatTypeLabel(type.value)}` })
+    return items
+  })
+
+  const extremeSelected = computed(() => selectedExistingIds.value.filter(id => EXTREME_VALUE_IDS.has(id)))
+
+  function formatTypeLabel(t: ExchangeType): string {
+    return t.replace(/([a-z])([A-Z])/g, '$1 $2')
+  }
+
+  function filterHistory(points: Array<{ t: number, v: number }>, mode: RangeMode) {
+    if (mode === '7d' || !points.length) return []
+    if (mode === 'all') return points
+    const days = mode === '30d' ? 30 : 90
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
+    return points.filter(p => p.t >= cutoff)
+  }
+
+  function selectDefaults() {
+    const available = new Set(lines.value.map(l => l.id))
+    const defaults = DEFAULT_CURRENCY_IDS.filter(id => available.has(id))
+    selectedIds.value = defaults.length ? defaults : lines.value.slice(0, 6).map(l => l.id)
+  }
+
+  function clearSelection() {
+    selectedIds.value = []
+  }
+
+  function toggleCurrency(id: string) {
+    selectedIds.value = selectedIds.value.includes(id)
+      ? selectedIds.value.filter(x => x !== id)
+      : [...selectedIds.value, id]
+  }
+
+  return {
+    // settings/state
+    league,
+    type,
+    targetId,
+    selectedIds,
+    range,
+    logScale,
+    showExtreme,
+    // queries
+    leaguesQuery,
+    exchangeQuery,
+    historyQuery,
+    // derived
+    lines,
+    lineById,
+    targetLine,
+    targetName,
+    availableIdSet,
+    currencyOptions,
+    targetOptions,
+    leagueOptions,
+    typeOptions,
+    rangeOptions,
+    displaySeries,
+    lastUpdated,
+    isEmptyPayload,
+    rateLimitHint,
+    showRateLimitBanner,
+    stats,
+    extremeSelected,
+    wantsHistory,
+    // actions
+    selectDefaults,
+    clearSelection,
+    toggleCurrency,
+    formatTypeLabel
+  }
+}

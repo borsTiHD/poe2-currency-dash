@@ -1,0 +1,76 @@
+import {
+  createColumnHelper,
+  getCoreRowModel,
+  getSortedRowModel,
+  useVueTable,
+  type SortingState
+} from '@tanstack/vue-table'
+import type { CurrencySeries } from '~~/shared/types/poe'
+
+export interface CurrencyTableRow {
+  id: string
+  name: string
+  image?: string
+  price: number
+  volume?: number
+  change?: number
+}
+
+export function useCurrencyTable(series: Ref<CurrencySeries[]>) {
+  const q = ref('')
+  const sorting = ref<SortingState>([{ id: 'price', desc: true }])
+
+  const filteredRows = computed<CurrencyTableRow[]>(() => {
+    const term = q.value.trim().toLowerCase()
+    return series.value
+      .filter(s => !term || s.name.toLowerCase().includes(term) || s.id.toLowerCase().includes(term))
+      .map(s => ({
+        id: s.id,
+        name: s.name,
+        image: s.image,
+        price: s.primaryValue,
+        volume: s.volumePrimaryValue,
+        change: s.sparklineTotalChange
+      }))
+  })
+
+  const columnHelper = createColumnHelper<CurrencyTableRow>()
+  const columns = [
+    columnHelper.accessor('name', { header: 'Currency', enableSorting: true, sortingFn: 'alphanumeric' }),
+    columnHelper.accessor('price', { header: 'Price', enableSorting: true, sortUndefined: 'last' }),
+    columnHelper.accessor('change', { header: '7d change', enableSorting: true, sortUndefined: 'last' }),
+    columnHelper.accessor('volume', { header: 'Volume (ref)', enableSorting: true, sortUndefined: 'last' })
+  ]
+
+  const table = useVueTable({
+    get data() {
+      return filteredRows.value
+    },
+    columns,
+    state: {
+      get sorting() {
+        return sorting.value
+      }
+    },
+    onSortingChange: (updater) => {
+      sorting.value = typeof updater === 'function' ? updater(sorting.value) : updater
+    },
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getRowId: row => row.id
+  })
+
+  function sortIcon(id: string): string {
+    const sorted = sorting.value.find(s => s.id === id)
+    if (!sorted) return 'i-lucide-chevrons-up-down'
+    return sorted.desc ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'
+  }
+
+  function ariaSort(id: string): 'ascending' | 'descending' | 'none' {
+    const sorted = sorting.value.find(s => s.id === id)
+    if (!sorted) return 'none'
+    return sorted.desc ? 'descending' : 'ascending'
+  }
+
+  return { q, sorting, table, sortIcon, ariaSort }
+}
