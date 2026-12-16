@@ -8,7 +8,10 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config drizzle.config.ts",
+    "db:studio": "drizzle-kit studio --config drizzle.config.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.165",
@@ -17,12 +20,15 @@
     "@tanstack/vue-query": "^5.108.7",
     "@tanstack/vue-table": "^8.21.3",
     "chart.js": "^4.6.3",
+    "drizzle-orm": "1.0.0-rc.6",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
     "vue-chartjs": "^5.3.7"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
+    "@types/node": "^25.9.13",
+    "drizzle-kit": "1.0.0-rc.6",
     "eslint": "^10.17.0",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
     "typescript": "^6.0.3",
