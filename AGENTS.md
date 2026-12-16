@@ -29,16 +29,17 @@ Project guide for AI agents working in this repository.
 - Server proxy/cache/rate limit:
   - `server/utils/poeNinja.ts` - upstream fetch wrapper, min 5000ms spacing, 429 `Retry-After` backoff, safe JSON/empty-response normalization.
   - `server/api/leagues.get.ts` - leagues proxy, cached 6h SWR (`leagues`).
-  - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${league}:${type}`), validates `league`/`type`.
+  - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${league}:${type}`), validates `league`/`type`; on real upstream fetch it records a local snapshot (best-effort, no extra poe.ninja call).
   - `server/api/history.get.ts` - reads local snapshot history for league/type/ids/range.
-- Snapshot history:
-  - `server/utils/snapshotStore.ts` - Nitro fs storage (`.data/snapshots/`, base `snapshots`), 30min dedupe, max 2000 points/file.
-  - `server/tasks/snapshot/exchange.ts` - hourly task (`0 * * * *`, configured in `nuxt.config.ts`) snapshots configured leagues/types.
-  - Env config: `NUXT_SNAPSHOT_LEAGUES`, `NUXT_SNAPSHOT_TYPES` (default `Standard,Currency`).
+- Snapshot history (shared, SQLite):
+  - `server/utils/snapshotStore.ts` - SQLite store via `db0` + `node-sqlite` (`.data/snapshots.sqlite`, configurable by `NUXT_DATA_DIR`/`NITRO_DATA_DIR`). 30min bucket dedupe (`snapshotBucket`), max 4000 points per league/type.
+  - `server/tasks/snapshot/exchange.ts` - scheduled task (`*/30 * * * *`) snapshots configured leagues/types as backstop.
+  - Snapshots are also ingested from user-driven `/api/exchange` cache misses/revalidations, so active leagues gain history without extra upstream calls.
+  - Env config: `NUXT_SNAPSHOT_LEAGUES`, `NUXT_SNAPSHOT_TYPES` (default `Standard,Currency`). Keep product small to respect poe.ninja rate limits.
 
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring.
-- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range`, `logScale`, `showExtreme`, `invertRate`.
+- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `showExtreme`, `invertRate`.
 - `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.
 - `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
 - `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
@@ -62,4 +63,5 @@ Project guide for AI agents working in this repository.
 - Preserve backward-compatible loading when changing persisted settings shape.
 - Follow existing Nuxt UI/Tailwind patterns and local code style; no comments/emojis unless requested.
 - User reverted a previous "centralize card styling globally" refactor; do not reintroduce that structure.
+- SQLite/ORM: use Drizzle ORM with Node `node:sqlite` (Drizzle 1.0 RC); do not reintroduce raw SQL or db0. Migrations live in `server/database/migrations`; regenerate with `pnpm db:generate`. DB path is `NUXT_DATABASE_PATH` (absolute or relative to project root), fallback `.data/snapshots.sqlite`. Docker should persist that path via volume.
 - After changes, run `pnpm lint` and `pnpm typecheck`.

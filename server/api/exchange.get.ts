@@ -1,4 +1,5 @@
 import { fetchExchangeOverview } from '~~/server/utils/poeNinja'
+import { recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
 import { EXCHANGE_CACHE_MAX_AGE, EXCHANGE_TYPES } from '~~/shared/types/constants'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
 
@@ -12,6 +13,9 @@ function isExchangeType(value: unknown): value is ExchangeType {
  * - All upstream calls go through the server-side rate limiter in poeNinja.ts.
  * - Clients MUST use this route (never hit poe.ninja directly) so the cache
  *   and rate limit are effective across all users/tabs.
+ * - On a real upstream fetch (cache miss/revalidate) we also persist a local
+ *   snapshot, so user-driven browsing contributes to shared history without
+ *   extra poe.ninja calls.
  */
 export default defineCachedEventHandler(async (event): Promise<ExchangeApiResponse> => {
   const query = getQuery(event)
@@ -26,6 +30,13 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   }
 
   const data = await fetchExchangeOverview(league, type)
+  // best-effort: snapshot ingestion must never break the live response
+  try {
+    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary)
+  } catch (err) {
+    console.error('[snapshot] failed to record exchange snapshot', err)
+  }
+
   return {
     league,
     type,

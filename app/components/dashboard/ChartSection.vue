@@ -43,7 +43,7 @@ const logScale = defineModel<boolean>('logScale', { required: true })
           </div>
           <p class="text-xs text-muted">
             <span v-if="range === '7d'">7-day sparkline from the poe.ninja API.</span>
-            <span v-else>Locally collected snapshots. New points are added by the hourly task.</span>
+            <span v-else>Locally collected snapshots (30 min). Points are added by live requests and the scheduled task.</span>
           </p>
         </div>
 

@@ -9,7 +9,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Typical-currency quick picks (Divine / Exalted / Chaos / Vaal / Annul / Mirror) plus a searchable multi-select for any currency in the current category
 - Category (`type`) selector for non-currency markets (Fragments, Essences, Runes, Uncut Gems, etc.)
 - 7-day price chart from the poe.ninja sparkline (real API data)
-- Optional local snapshot history (30/90/all) collected by a Nitro scheduled task
+- Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
@@ -50,7 +50,10 @@ server/
   api/history.get.ts              # GET /api/history?league=&type=&target=&ids= (local snapshots)
   tasks/snapshot/exchange.ts      # Nitro scheduled task: collects snapshots
   utils/poeNinja.ts               # Upstream fetch + rate-limit spacing/backoff
-  utils/snapshotStore.ts          # Nitro storage (fs) read/write helpers
+  database/schema.ts              # Drizzle SQLite schema
+  database/migrations/            # Drizzle-generated SQL migrations
+  utils/db.ts                     # Drizzle DB client + migration runner
+  utils/snapshotStore.ts          # Snapshot read/write helpers
 shared/types/poe.ts               # Shared API/domain types
 shared/types/constants.ts         # Types, defaults, cache TTLs
 ```
@@ -91,10 +94,10 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
    - `refetchOnWindowFocus/reconnect = false`
    - retry disabled for 4xx (including 429), limited retries otherwise
    - query keys: `['leagues']`, `['exchange', league, type]`, `['history', league, type, target, ids]`
-5. **Snapshot task is conservative**: default snapshots only `Standard` + `Currency` once per hour (1 upstream request/run). Configure via env:
+5. **Snapshots are conservative**: real `/api/exchange` upstream fetches (cache miss/SWR revalidate) record a 30-minute-bucketed snapshot without extra poe.ninja calls. The scheduled task is only a backstop for configured pairs:
    - `NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"`
    - `NUXT_SNAPSHOT_TYPES="Currency,Fragments"`
-   - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
+   - Keep `leagues * types` small (<= 2 per run is safe at 30-minute cadence).
 
 ## 7-day limitation & snapshot history
 
@@ -102,8 +105,9 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 
 To support longer ranges, the app collects its own history:
 
-- Nitro task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`) runs hourly (`0 * * * *`, configured in `nuxt.config.ts`).
-- Each run fetches the current overview (server-side, rate-limited) and stores `{ t, league, type, rates }` in Nitro storage (`fs` driver, `.data/snapshots/`).
+- Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
+- Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
+- Real `/api/exchange` upstream fetches record 30-minute-bucketed snapshots; Nitro task `snapshot:exchange` runs `*/30 * * * *` as a backstop (`nuxt.config.ts`).
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
 - `/api/history` converts stored rates to the requested target at read time.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
@@ -117,6 +121,29 @@ price(coin in target) = primaryValue(coin) / primaryValue(target)
 ```
 
 This also works when values are < 1 because both sides share the same reference unit; the ratio cancels the unit out. The same formula is used for sparkline points and snapshot history points (`app/utils/rates.ts`, `server/utils/snapshotStore.ts`).
+
+## Docker / persistent database
+
+Mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example in `docker-compose.yml`:
+
+```yaml
+services:
+  dashboard:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      NUXT_DATABASE_PATH: /data/snapshots.sqlite
+      NUXT_SNAPSHOT_LEAGUES: Standard
+      NUXT_SNAPSHOT_TYPES: Currency
+    volumes:
+      - snapshot-data:/data
+
+volumes:
+  snapshot-data:
+```
+
+The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image.
 
 ## Notes
 

@@ -46,9 +46,10 @@ export const EXTREME_VALUE_IDS = new Set(['mirror', 'mirror-shard', 'fracturing-
 export const EXCHANGE_CACHE_MAX_AGE = 10 * 60 // 10 min
 export const LEAGUES_CACHE_MAX_AGE = 6 * 60 * 60 // 6 h
 
-// Nitro storage keys
-export const SNAPSHOT_KEY_PREFIX = 'snapshots'
+// Snapshot storage
+export const SNAPSHOT_BUCKET_MS = 30 * 60 * 1000 // 30 minutes
+export const SNAPSHOT_MAX_POINTS = 4000 // ~83 days at 30-min cadence
 
-export function snapshotKey(league: string, type: ExchangeType) {
-  return `${SNAPSHOT_KEY_PREFIX}:${encodeURIComponent(league)}:${type}`
+export function snapshotBucket(ts: number): number {
+  return Math.floor(ts / SNAPSHOT_BUCKET_MS) * SNAPSHOT_BUCKET_MS
 }

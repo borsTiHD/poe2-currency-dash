@@ -1,7 +1,7 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
 
-export type RangeMode = '7d' | '30d' | '90d' | 'all'
+export type RangeMode = '24h' | '3d' | '7d' | '30d' | '90d' | 'all'
 
 const SETTINGS_KEY = 'poe2-dashboard:settings:v1'
 

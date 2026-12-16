@@ -37,22 +37,14 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-30',
 
   nitro: {
-    // Local file storage for collected snapshots (long-term history).
-    // Files land in .data/snapshots/ (gitignored by Nuxt).
-    storage: {
-      snapshots: {
-        driver: 'fs',
-        base: '.data/snapshots'
-      }
-    },
-    // Enable Nitro tasks + an hourly snapshot schedule.
+    // Enable Nitro tasks + a 30-min snapshot schedule.
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.
     experimental: {
       tasks: true
     },
     scheduledTasks: {
-      // hourly; adjust as needed. Mind the 12 req / 5 min rate limit.
-      '0 * * * *': ['snapshot:exchange']
+      // every 30 minutes; mind the 12 req / 5 min rate limit.
+      '*/30 * * * *': ['snapshot:exchange']
     }
   },
 

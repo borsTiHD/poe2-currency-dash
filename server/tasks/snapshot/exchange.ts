@@ -1,7 +1,7 @@
 import { fetchExchangeOverview } from '~~/server/utils/poeNinja'
-import { appendSnapshot, readSnapshots } from '~~/server/utils/snapshotStore'
+import { readSnapshots, recordSnapshotFromOverview, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
-import type { ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
+import type { ExchangeType } from '~~/shared/types/poe'
 
 /**
  * Nitro scheduled task: snapshots exchange rates into local storage.
@@ -13,9 +13,10 @@ import type { ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
  * Configure via runtimeConfig.snapshot (env):
  *   NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"
  *   NUXT_SNAPSHOT_TYPES="Currency,Fragments"
- * Keep the product of leagues*types low (<= 2 per run is safe at hourly cadence).
+ * Keep the product of leagues*types low (<= 2 per run is safe at 30-min cadence).
  *
- * The task is idempotent-ish: snapshotStore dedupes points within 30 minutes.
+ * User-driven /api/exchange fetches also record snapshots (deduped to 30-min
+ * buckets), so active leagues get denser history without extra upstream calls.
  */
 export default defineTask({
   meta: {
@@ -33,26 +34,7 @@ export default defineTask({
       for (const type of types) {
         try {
           const data = await fetchExchangeOverview(league, type)
-          const rates: Record<string, number> = {}
-          for (const line of data.lines) {
-            // Store raw primaryValue (value in reference/primary unit). The
-            // cross-rate to any target currency is computed at read time.
-            if (typeof line.primaryValue === 'number' && Number.isFinite(line.primaryValue) && line.primaryValue > 0) {
-              rates[line.id] = line.primaryValue
-            }
-          }
-          // Ensure the reference currency itself is representable.
-          if (data.core?.primary && rates[data.core.primary] == null) {
-            rates[data.core.primary] = 1
-          }
-
-          const record: SnapshotRecord = {
-            t: Date.now(),
-            league,
-            type,
-            rates
-          }
-          await appendSnapshot(record)
+          await recordSnapshotFromOverview(league, type, data.lines, data.core.primary)
           const all = await readSnapshots(league, type)
           results.push({ league, type, ok: true, points: all.length })
         } catch (err) {
@@ -62,7 +44,7 @@ export default defineTask({
       }
     }
 
-    return { result: { ranAt: new Date().toISOString(), results } }
+    return { result: { ranAt: new Date().toISOString(), interval: snapshotIntervalLabel(), results } }
   }
 })
 

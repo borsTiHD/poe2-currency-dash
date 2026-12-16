@@ -1,6 +1,6 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, filterHistory, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 
@@ -77,7 +77,8 @@ export function useCurrencyDashboard() {
 
   const typeOptions = EXCHANGE_TYPES.map(t => ({ label: formatTypeLabel(t), value: t }))
 
-  const wantsHistory = computed(() => range.value !== '7d')
+  const usesSnapshots = computed(() => range.value !== '7d')
+  const wantsHistory = usesSnapshots
 
   const historyIds = computed(() => {
     const ids = new Set<string>(selectedExistingIds.value)
@@ -95,15 +96,17 @@ export function useCurrencyDashboard() {
   })
 
   const rangeOptions = computed(() => {
-    const opts: Array<{ label: string, value: RangeMode, disabled?: boolean, description?: string }> = [
-      { label: '7 days (API sparkline)', value: '7d' }
-    ]
     const snapCount = historyQuery.data.value?.snapshotCount ?? 0
     const hasHistory = snapCount >= 2
-    opts.push({ label: `30 days (${hasHistory ? 'snapshots' : 'no snapshots yet'})`, value: '30d', disabled: !hasHistory })
-    opts.push({ label: `90 days (${hasHistory ? 'snapshots' : 'no snapshots yet'})`, value: '90d', disabled: !hasHistory })
-    opts.push({ label: `All collected (${snapCount} pts)`, value: 'all', disabled: !hasHistory })
-    return opts
+    const snapLabel = hasHistory ? `${snapCount} pts` : 'no snapshots yet'
+    return [
+      { label: `Last 24h (${snapLabel})`, value: '24h' as RangeMode, disabled: !hasHistory },
+      { label: `Last 3 days (${snapLabel})`, value: '3d' as RangeMode, disabled: !hasHistory },
+      { label: '7 days (API sparkline)', value: '7d' as RangeMode },
+      { label: `30 days (${snapLabel})`, value: '30d' as RangeMode, disabled: !hasHistory },
+      { label: `90 days (${snapLabel})`, value: '90d' as RangeMode, disabled: !hasHistory },
+      { label: `All collected (${snapCount} pts)`, value: 'all' as RangeMode, disabled: !hasHistory }
+    ]
   })
 
   function convertRate(value: number | null | undefined): number | null {
@@ -240,14 +243,6 @@ export function useCurrencyDashboard() {
 
   function formatTypeLabel(t: ExchangeType): string {
     return t.replace(/([a-z])([A-Z])/g, '$1 $2')
-  }
-
-  function filterHistory(points: Array<{ t: number, v: number }>, mode: RangeMode) {
-    if (mode === '7d' || !points.length) return []
-    if (mode === 'all') return points
-    const days = mode === '30d' ? 30 : 90
-    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
-    return points.filter(p => p.t >= cutoff)
   }
 
   function selectDefaults() {

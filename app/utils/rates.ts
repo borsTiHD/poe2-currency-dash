@@ -1,4 +1,5 @@
 import type { CurrencyPoint, CurrencySeries, ExchangeApiResponse, ExchangeLine, ExchangeType } from '~~/shared/types/poe'
+import type { RangeMode } from '~/composables/useDashboardSettings'
 
 export interface ResolvedLine {
   id: string
@@ -186,4 +187,24 @@ export function relativeLabel(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+export function rangeToMs(range: RangeMode): number | null {
+  switch (range) {
+    case '24h': return 24 * 60 * 60 * 1000
+    case '3d': return 3 * 24 * 60 * 60 * 1000
+    case '7d': return 7 * 24 * 60 * 60 * 1000
+    case '30d': return 30 * 24 * 60 * 60 * 1000
+    case '90d': return 90 * 24 * 60 * 60 * 1000
+    case 'all': return null
+  }
+}
+
+export function filterHistory(points: CurrencyPoint[], range: RangeMode): CurrencyPoint[] {
+  if (range === '7d') return []
+  if (range === 'all') return points
+  const ms = rangeToMs(range)
+  if (ms === null) return points
+  const cutoff = Date.now() - ms
+  return points.filter(p => p.t >= cutoff)
 }

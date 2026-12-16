@@ -25,3 +25,6 @@ logs
 
 # local snapshot storage
 .data
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
