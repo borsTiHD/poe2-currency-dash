@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Line } from 'vue-chartjs'
+import zoomPlugin, { isZoomedOrPanned } from 'chartjs-plugin-zoom'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -11,6 +12,7 @@ import {
   Legend,
   Filler,
   type ChartData,
+  type Chart,
   type ChartOptions,
   type Plugin
 } from 'chart.js'
@@ -19,7 +21,7 @@ import { SNAPSHOT_BUCKET_MS, snapshotBucket } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
 
-ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler)
+ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
 
 const props = defineProps<{
   series: CurrencySeries[]
@@ -33,8 +35,37 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
+const emit = defineEmits<{ 'zoom-change': [zoomed: boolean] }>()
+
+const chartRef = ref<{ chart?: Chart<'line'> } | null>(null)
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
+// chartjs-plugin-zoom accepts a single modifier key, so map it per platform.
+const zoomModifier = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)
+  ? 'meta'
+  : 'ctrl'
+
+let lastZoomed = false
+
+function syncZoomState(chart: Chart) {
+  const zoomed = isZoomedOrPanned(chart)
+  if (zoomed === lastZoomed) return
+  lastZoomed = zoomed
+  emit('zoom-change', zoomed)
+}
+
+function resetZoom() {
+  lastZoomed = false
+  emit('zoom-change', false)
+  const chart = chartRef.value?.chart
+  if (chart) chart.resetZoom()
+}
+
+// A zoomed index range is meaningless on a different axis, so reset it
+// whenever the time range or chart mode changes.
+watch([() => props.range, () => props.mode], () => nextTick(resetZoom))
+
+defineExpose({ resetZoom })
 
 // Deterministic palette with enough contrast on both themes.
 const PALETTE = [
@@ -191,6 +222,7 @@ const missingBands = computed<Array<{ from: number, to: number }>>(() => {
 const missingDataPlugin: Plugin<'line'> = {
   id: 'missingDataBands',
   beforeDatasetsDraw(chart) {
+    syncZoomState(chart)
     const bands = missingBands.value
     if (!bands.length) return
     const { ctx, chartArea, scales } = chart
@@ -241,6 +273,28 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           pointStyle: 'circle',
           padding: 14,
           font: { size: 11 }
+        }
+      },
+      zoom: {
+        pan: {
+          enabled: true,
+          mode: 'x',
+          modifierKey: 'shift',
+          onPanComplete: ({ chart }) => syncZoomState(chart)
+        },
+        limits: { x: { min: 'original', max: 'original', minRange: 2 } },
+        zoom: {
+          mode: 'x',
+          wheel: { enabled: true, modifierKey: zoomModifier, speed: 0.15 },
+          pinch: { enabled: true },
+          drag: {
+            enabled: true,
+            threshold: 4,
+            backgroundColor: isDark.value ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
+            borderColor: isDark.value ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)',
+            borderWidth: 1
+          },
+          onZoomComplete: ({ chart }) => syncZoomState(chart)
         }
       },
       tooltip: {
@@ -305,7 +359,10 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
 </script>
 
 <template>
-  <div class="h-[320px] sm:h-[420px] w-full">
+  <div
+    class="h-[320px] sm:h-[420px] w-full"
+    @dblclick="resetZoom"
+  >
     <div
       v-if="loading"
       class="h-full w-full flex items-center justify-center"
@@ -328,6 +385,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     </div>
     <Line
       v-else
+      ref="chartRef"
       :data="chartData"
       :options="chartOptions"
       :plugins="[missingDataPlugin]"

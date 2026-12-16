@@ -8,7 +8,8 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Target-currency selector: all prices are shown as a cross-rate against the selected target
 - Typical-currency quick picks (Divine / Exalted / Chaos / Vaal / Annul / Mirror) plus a searchable multi-select for any currency in the current category
 - Category (`type`) selector for non-currency markets (Fragments, Essences, Runes, Uncut Gems, etc.)
-- 7-day price chart from the poe.ninja sparkline (real API data)
+- 7-day price chart from the provider sparkline (real API data)
+- Interactive chart zoom: drag a range, Ctrl/⌘+scroll, pinch, Shift+drag to pan, double-click or button to reset
 - Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)

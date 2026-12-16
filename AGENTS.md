@@ -12,7 +12,7 @@ Project guide for AI agents working in this repository.
 - Nuxt UI + Tailwind CSS 4
 - TanStack Query (`@tanstack/vue-query`) for client data fetching/caching
 - TanStack Table v8 (`@tanstack/vue-table`) for currency table
-- Chart.js + `vue-chartjs` for chart rendering
+- Chart.js + `vue-chartjs` + `chartjs-plugin-zoom` for chart rendering/zoom
 - Package manager: `pnpm` (use pnpm only)
 
 ## Commands
@@ -57,6 +57,7 @@ Project guide for AI agents working in this repository.
 - Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Change % remains the currency's own sparkline change.
 - Numbers are formatted with max 1 decimal (`formatRate`, `formatChartNumber`, `formatChange`).
 - Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the 30-min snapshot grid (`historyWindow` in `CurrencyChart.client.vue`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses the raw snapshot timestamps.
+- Chart zoom via `chartjs-plugin-zoom` (`CurrencyChart.client.vue`): drag-to-zoom, Ctrl/⌘+wheel (platform-mapped modifier), pinch, Shift+drag pan, double-click or "Reset zoom" button to reset. Zoom state is emitted via `zoom-change` and reset on range/mode change; zoom is x-only with `limits.x` original bounds and `minRange: 2`.
 - `EXTREME_VALUE_IDS` (e.g. mirror) are hidden by default unless selected or `showExtreme` is enabled; chart supports log scale.
 - `QUICK_PICK_CURRENCY_IDS` defines quick-pick buttons; `DEFAULT_CURRENCY_IDS` defines initial selection (keep them distinct).
 

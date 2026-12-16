@@ -17,6 +17,18 @@ defineProps<{
 }>()
 
 const logScale = defineModel<boolean>('logScale', { required: true })
+
+const chart = ref<{ resetZoom?: () => void } | null>(null)
+const zoomed = ref(false)
+const zoomKeyLabel = ref('Ctrl')
+
+onMounted(() => {
+  if (/Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)) zoomKeyLabel.value = '\u2318'
+})
+
+function resetZoom() {
+  chart.value?.resetZoom?.()
+}
 </script>
 
 <template>
@@ -50,6 +62,17 @@ const logScale = defineModel<boolean>('logScale', { required: true })
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
+          <UButton
+            v-if="zoomed"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-rotate-ccw"
+            class="cursor-pointer"
+            @click="resetZoom"
+          >
+            Reset zoom
+          </UButton>
           <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
             <USwitch
               v-model="logScale"
@@ -72,6 +95,7 @@ const logScale = defineModel<boolean>('logScale', { required: true })
 
     <div class="rounded-lg border border-default/70 bg-default/30 p-2 sm:p-3">
       <DashboardCurrencyChart
+        ref="chart"
         :series="series"
         :mode="range === '7d' ? '7d' : 'history'"
         :range="range"
@@ -81,8 +105,13 @@ const logScale = defineModel<boolean>('logScale', { required: true })
         :log-scale="logScale"
         :sparkline-window-hours="sparklineWindowHours"
         :loading="loading"
+        @zoom-change="zoomed = $event"
       />
     </div>
+
+    <p class="text-[11px] text-dimmed">
+      Drag on the chart to zoom into a range &middot; {{ zoomKeyLabel }} + scroll to zoom &middot; Shift + drag to pan &middot; double-click to reset.
+    </p>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-dimmed">
       <p>
