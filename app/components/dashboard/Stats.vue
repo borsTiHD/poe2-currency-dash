@@ -17,7 +17,7 @@ defineProps<{
       v-for="stat in items"
       :key="stat.label"
       :ui="{
-        root: 'ring-1 ring-default/80 shadow-sm',
+        root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
         body: 'p-4 sm:p-5'
       }"
     >

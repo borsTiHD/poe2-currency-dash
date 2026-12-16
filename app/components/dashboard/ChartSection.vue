@@ -18,7 +18,7 @@ const logScale = defineModel<boolean>('logScale', { required: true })
 <template>
   <UCard
     :ui="{
-      root: 'ring-1 ring-default/80 shadow-sm overflow-hidden',
+      root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated overflow-hidden',
       header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
       body: 'p-4 sm:p-5 space-y-4'
     }"

@@ -31,7 +31,7 @@ const range = defineModel<RangeMode>('range', { required: true })
 <template>
   <UCard
     :ui="{
-      root: 'ring-1 ring-default/80 shadow-sm bg-gradient-to-b from-elevated/90 to-elevated',
+      root: 'ring-1 ring-default shadow-sm bg-gradient-to-b from-elevated to-muted/30 dark:from-elevated dark:to-muted/20',
       body: 'p-4 sm:p-5 space-y-4'
     }"
   >

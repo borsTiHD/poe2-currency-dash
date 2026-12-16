@@ -6,7 +6,7 @@ export default defineAppConfig({
     },
     card: {
       slots: {
-        root: 'rounded-xl shadow-sm'
+        root: 'rounded-xl bg-elevated ring-1 ring-default/70 shadow-sm dark:shadow-black/20'
       }
     },
     badge: {
