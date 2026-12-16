@@ -40,12 +40,12 @@ Project guide for AI agents working in this repository.
 
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring.
-- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `showExtreme`, `invertRate`.
+- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `showExtreme`, `invertRate`, `statCurrencyIds` (stat card currencies, default divine/exalted/chaos, independent of `selectedIds`).
 - `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.
 - `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
 - `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
 - `app/utils/rates.ts` - rate math, history/sparkline reconstruction, formatting.
-- `app/components/dashboard/` - `Controls.vue`, `Stats.vue`, `ChartSection.vue`, `CurrencyChart.client.vue`, `CurrencyPicker.vue`, `CurrencyTable.vue`, `Sparkline.vue`.
+- `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue`, `CurrencyPicker.vue`, `CurrencyTable.vue`, `Sparkline.vue`.
 - `shared/types/poe.ts`, `shared/types/constants.ts` - shared API/domain types and constants.
 
 ## Domain / Display Semantics

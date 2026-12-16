@@ -10,6 +10,7 @@ const {
   logScale,
   showExtreme,
   invertRate,
+  statCurrencyIds,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
@@ -136,7 +137,11 @@ const {
         :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
       />
 
-      <DashboardStats :items="stats" />
+      <DashboardStats
+        v-model:stat-currency-ids="statCurrencyIds"
+        :items="stats"
+        :currency-options="currencyOptions"
+      />
 
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <DashboardChartSection

@@ -14,6 +14,7 @@ export function useCurrencyDashboard() {
     logScale,
     showExtreme,
     invertRate,
+    statCurrencyIds,
     settingsLoaded
   } = useDashboardSettings()
 
@@ -95,7 +96,7 @@ export function useCurrencyDashboard() {
   const historyIds = computed(() => {
     const ids = new Set<string>(selectedExistingIds.value)
     if (targetId.value) ids.add(targetId.value)
-    for (const id of ['divine', 'exalted', 'chaos']) {
+    for (const id of statCurrencyIds.value) {
       if (availableIdSet.value.has(id)) ids.add(id)
     }
     return Array.from(ids)
@@ -215,11 +216,8 @@ export function useCurrencyDashboard() {
   const stats = computed(() => {
     const t = targetLine.value
     if (!t) return []
-    const selected = displaySeries.value
-    const divine = lineById.value.get('divine')
-    const exalted = lineById.value.get('exalted')
-    const chaos = lineById.value.get('chaos')
     const items: Array<{
+      id: string
       label: string
       value: string
       hint?: string
@@ -234,37 +232,19 @@ export function useCurrencyDashboard() {
       return s ? seriesForRange(s, range.value) : undefined
     }
 
-    if (divine) {
-      const mini = miniFor(divine)
+    for (const id of statCurrencyIds.value) {
+      const line = lineById.value.get(id)
+      if (!line) continue
+      const mini = miniFor(line)
       items.push({
-        label: 'Divine Orb',
-        value: formatValue(divine),
-        image: divine.image,
+        id: line.id,
+        label: line.name,
+        value: formatValue(line),
+        image: line.image,
         sparkline: mini?.sparkline,
         change: mini?.change
       })
     }
-    if (exalted) {
-      const mini = miniFor(exalted)
-      items.push({
-        label: 'Exalted Orb',
-        value: formatValue(exalted),
-        image: exalted.image,
-        sparkline: mini?.sparkline,
-        change: mini?.change
-      })
-    }
-    if (chaos) {
-      const mini = miniFor(chaos)
-      items.push({
-        label: 'Chaos Orb',
-        value: formatValue(chaos),
-        image: chaos.image,
-        sparkline: mini?.sparkline,
-        change: mini?.change
-      })
-    }
-    items.push({ label: 'Selected', value: String(selected.length), hint: `of ${lines.value.length} in ${formatTypeLabel(type.value)}` })
     return items
   })
 
@@ -300,6 +280,7 @@ export function useCurrencyDashboard() {
     logScale,
     showExtreme,
     invertRate,
+    statCurrencyIds,
     // queries
     leaguesQuery,
     exchangeQuery,
