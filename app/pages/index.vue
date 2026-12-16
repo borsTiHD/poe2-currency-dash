@@ -3,23 +3,27 @@ import type { ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
 import { buildSeries, formatRate, resolveLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
+import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 
-type RangeMode = '7d' | '30d' | '90d' | 'all'
-
-const league = ref<string>('')
-const type = ref<ExchangeType>('Currency')
-const targetId = ref<string>(DEFAULT_TARGET_ID)
-const selectedIds = ref<string[]>([...DEFAULT_CURRENCY_IDS])
-const range = ref<RangeMode>('7d')
-const logScale = ref(false)
-const showExtreme = ref(true)
+const {
+  league,
+  type,
+  targetId,
+  selectedIds,
+  range,
+  logScale,
+  showExtreme,
+  settingsLoaded
+} = useDashboardSettings()
 
 const leaguesQuery = useLeagues()
 const exchangeQuery = useExchange(league, type)
 
 // Pick a sensible default league once loaded (prefer "Standard", else first).
+// Wait for localStorage restore on client so we don't override a saved league.
 watchEffect(() => {
   if (league.value) return
+  if (import.meta.client && !settingsLoaded.value) return
   const leagues = leaguesQuery.data.value
   if (!leagues?.length) return
   const preferred = leagues.find(l => l.name.toLowerCase() === 'standard')
