@@ -154,10 +154,9 @@ const {
       </div>
 
       <DashboardCurrencyTable
+        v-model:invert-rate="invertRate"
         :series="displaySeries"
         :target-name="targetName"
-        :display-unit="displayUnit"
-        :invert-rate="invertRate"
         :loading="exchangeQuery.isLoading.value"
       />
     </div>

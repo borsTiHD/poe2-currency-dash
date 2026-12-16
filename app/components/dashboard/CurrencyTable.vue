@@ -7,10 +7,10 @@ import { useCurrencyTable } from '~/composables/useCurrencyTable'
 const props = defineProps<{
   series: CurrencySeries[]
   targetName: string
-  displayUnit: string
-  invertRate: boolean
   loading?: boolean
 }>()
+
+const invertRate = defineModel<boolean>('invertRate', { required: true })
 
 const seriesRef = toRef(props, 'series')
 const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef)
@@ -51,13 +51,22 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             Volume uses the API reference unit.
           </p>
         </div>
-        <UInput
-          v-model="q"
-          icon="i-lucide-search"
-          placeholder="Filter currencies…"
-          size="sm"
-          class="w-full sm:w-64"
-        />
+        <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
+          <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none shrink-0">
+            <USwitch
+              v-model="invertRate"
+              size="xs"
+            />
+            <span>{{ invertRate ? 'Per 1 target' : 'Per 1 currency' }}</span>
+          </label>
+          <UInput
+            v-model="q"
+            icon="i-lucide-search"
+            placeholder="Filter currencies…"
+            size="sm"
+            class="w-full sm:w-64"
+          />
+        </div>
       </div>
     </template>
 
