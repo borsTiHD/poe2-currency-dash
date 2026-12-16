@@ -1,0 +1,48 @@
+import { fetchExchangeOverview } from '~~/server/utils/poeNinja'
+import { EXCHANGE_CACHE_MAX_AGE, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
+
+function isExchangeType(value: unknown): value is ExchangeType {
+  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
+}
+
+/**
+ * Proxies poe.ninja exchange overview for a league+type.
+ * - Cached per (league,type) for 10 minutes (SWR enabled).
+ * - All upstream calls go through the server-side rate limiter in poeNinja.ts.
+ * - Clients MUST use this route (never hit poe.ninja directly) so the cache
+ *   and rate limit are effective across all users/tabs.
+ */
+export default defineCachedEventHandler(async (event): Promise<ExchangeApiResponse> => {
+  const query = getQuery(event)
+  const league = typeof query.league === 'string' ? query.league : ''
+  const type = typeof query.type === 'string' ? query.type : 'Currency'
+
+  if (!league) {
+    throw createError({ statusCode: 400, statusMessage: 'Missing required query parameter: league' })
+  }
+  if (!isExchangeType(type)) {
+    throw createError({ statusCode: 400, statusMessage: `Invalid type. Allowed: ${EXCHANGE_TYPES.join(', ')}` })
+  }
+
+  const data = await fetchExchangeOverview(league, type)
+  return {
+    league,
+    type,
+    fetchedAt: Date.now(),
+    source: 'live',
+    core: data.core,
+    lines: data.lines,
+    items: data.items
+  }
+}, {
+  maxAge: EXCHANGE_CACHE_MAX_AGE,
+  swr: true,
+  name: 'poe2-exchange',
+  getKey: (event) => {
+    const q = getQuery(event)
+    const league = typeof q.league === 'string' ? q.league : ''
+    const type = typeof q.type === 'string' ? q.type : 'Currency'
+    return `exchange:${league}:${type}`
+  }
+})

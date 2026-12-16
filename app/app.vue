@@ -11,109 +11,75 @@ useHead({
   }
 })
 
-const title = 'Nuxt Starter Template'
-const description = 'A clean slate for your next Nuxt app. Everything you need to start, nothing you\'ll delete. Nuxt UI, Tailwind CSS, TypeScript and ESLint, configured and ready to go.'
+const title = 'PoE2 Currency Dashboard'
+const description = 'Self-hosted Path of Exile 2 currency tracker powered by poe.ninja data.'
 
 useSeoMeta({
   title,
   description,
   ogTitle: title,
-  ogDescription: description,
-  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/starter-light.png',
-  twitterCard: 'summary_large_image'
+  ogDescription: description
 })
-
-const links = [{
-  label: 'Docs',
-  to: 'https://ui.nuxt.com/docs/getting-started',
-  target: '_blank' as const
-}, {
-  label: 'Components',
-  to: 'https://ui.nuxt.com/docs/components',
-  target: '_blank' as const
-}, {
-  label: 'Templates',
-  to: 'https://ui.nuxt.com/templates',
-  target: '_blank' as const
-}]
 </script>
 
 <template>
   <UApp>
-    <div class="flex flex-col min-h-screen">
-      <UHeader :ui="{ root: 'border-transparent' }">
+    <div class="min-h-screen bg-default">
+      <UHeader
+        :toggle="false"
+        :ui="{ root: 'border-b border-muted' }"
+      >
         <template #left>
           <NuxtLink
             to="/"
-            class="focus-visible:outline-3 outline-primary/25 rounded-md p-1 -ms-1"
+            class="flex items-center gap-2.5 min-w-0"
           >
-            <AppLogo class="w-auto h-6 shrink-0" />
+            <div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+              <UIcon
+                name="i-lucide-chart-candlestick"
+                class="size-4"
+              />
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-highlighted leading-tight truncate">PoE2 Currency Dashboard</p>
+              <p class="text-[11px] text-muted leading-tight hidden sm:block">poe.ninja prices · self-hosted</p>
+            </div>
           </NuxtLink>
-
-          <TemplateMenu />
         </template>
 
         <template #right>
-          <UButton
-            v-for="link in links"
-            :key="link.label"
-            :to="link.to"
-            :label="link.label"
-            :target="link.target"
+          <UBadge
             color="neutral"
-            variant="ghost"
-            class="hidden lg:inline-flex font-medium text-muted hover:text-highlighted"
-          />
-
-          <USeparator
-            orientation="vertical"
-            class="hidden lg:block h-5 mx-2"
-          />
-
-          <UButton
-            to="https://github.com/nuxt-ui-templates/starter"
-            target="_blank"
-            icon="i-simple-icons-github"
-            aria-label="GitHub"
-            color="neutral"
-            variant="ghost"
-          />
-
+            variant="subtle"
+            size="sm"
+            class="hidden md:inline-flex"
+          >
+            <span class="size-1.5 rounded-full bg-success mr-1.5" />
+            server-cached
+          </UBadge>
           <UColorModeButton />
-        </template>
-
-        <template #body>
-          <UNavigationMenu
-            :items="links"
-            orientation="vertical"
-            class="-mx-2.5"
-          />
         </template>
       </UHeader>
 
-      <UMain class="flex-1 flex items-center min-h-0">
+      <UMain>
         <NuxtPage />
       </UMain>
 
       <UFooter :ui="{ root: 'border-t border-muted', container: 'py-4 lg:py-4' }">
         <template #left>
-          <p class="text-[13px] text-dimmed">
-            Get started by editing
-            <code class="font-mono text-xs text-toned">app/pages/index.vue</code>
+          <p class="text-xs text-dimmed">
+            Data from
+            <NuxtLink
+              to="https://poe.ninja"
+              target="_blank"
+              class="text-muted hover:text-highlighted underline underline-offset-2"
+            >poe.ninja</NuxtLink>
+            · not affiliated with Grinding Gear Games
           </p>
         </template>
-
         <template #right>
-          <p class="hidden lg:block text-[13px] text-dimmed">
-            Built with
-            <NuxtLink
-              to="https://ui.nuxt.com"
-              target="_blank"
-              class="font-medium text-toned"
-            >
-              Nuxt UI
-            </NuxtLink>
-            · © {{ new Date().getFullYear() }}
+          <p class="text-xs text-dimmed">
+            Rate limit: ~12 req / 5 min · proxied & cached server-side
           </p>
         </template>
       </UFooter>

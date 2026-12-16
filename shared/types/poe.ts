@@ -1,0 +1,106 @@
+export interface PoeLeague {
+  id: string
+  name: string
+  url?: string
+  realm?: string
+}
+
+export type ExchangeType
+  = | 'Currency'
+    | 'Fragments'
+    | 'Abyss'
+    | 'UncutGems'
+    | 'LineageSupportGems'
+    | 'Essences'
+    | 'SoulCores'
+    | 'Idols'
+    | 'Runes'
+    | 'Ritual'
+    | 'Expedition'
+    | 'Delirium'
+    | 'Breach'
+    | 'Verisium'
+
+export interface ExchangeCore {
+  items: ExchangeItem[]
+  rates: Record<string, number>
+  primary: string
+  secondary?: string
+}
+
+export interface ExchangeItem {
+  id: string
+  name: string
+  image?: string
+  category?: string
+  detailsId?: string
+}
+
+export interface Sparkline {
+  totalChange: number
+  data: Array<number | null>
+}
+
+export interface ExchangeLine {
+  id: string
+  primaryValue: number
+  volumePrimaryValue?: number
+  maxVolumeCurrency?: string
+  maxVolumeRate?: number
+  sparkline?: Sparkline
+  secondaryValue?: number
+}
+
+export interface ExchangeOverviewResponse {
+  core: ExchangeCore
+  lines: ExchangeLine[]
+  items: ExchangeItem[]
+}
+
+export interface CurrencyPoint {
+  t: number
+  v: number
+}
+
+export interface CurrencySeries {
+  id: string
+  name: string
+  image?: string
+  category?: string
+  type: ExchangeType
+  primaryValue: number
+  volumePrimaryValue?: number
+  sparklineTotalChange?: number
+  // sparkline values already converted to target currency
+  sparkline: Array<number | null>
+  // optional historical points from snapshots (unix ms, value in target)
+  history: CurrencyPoint[]
+}
+
+export interface ExchangeApiResponse {
+  league: string
+  type: ExchangeType
+  fetchedAt: number
+  source: 'cache' | 'live'
+  stale?: boolean
+  core: ExchangeCore
+  lines: ExchangeLine[]
+  items: ExchangeItem[]
+}
+
+export interface HistoryApiResponse {
+  league: string
+  type: ExchangeType
+  target: string
+  points: Record<string, CurrencyPoint[]>
+  availableFrom?: number
+  availableTo?: number
+  snapshotCount: number
+}
+
+export interface SnapshotRecord {
+  t: number
+  league: string
+  type: ExchangeType
+  rates: Record<string, number>
+}

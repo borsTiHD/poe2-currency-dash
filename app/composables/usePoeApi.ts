@@ -1,0 +1,56 @@
+import { useQuery } from '@tanstack/vue-query'
+import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, PoeLeague } from '~~/shared/types/poe'
+
+/**
+ * All data fetching goes through our own Nuxt server routes (/api/*).
+ * The client NEVER calls poe.ninja directly — this keeps rate limiting and
+ * caching centralized server-side (see server/utils/poeNinja.ts and the
+ * defineCachedEventHandler options in server/api/*).
+ */
+
+export function useLeagues() {
+  return useQuery({
+    queryKey: ['leagues'],
+    queryFn: () => $fetch<PoeLeague[]>('/api/leagues'),
+    staleTime: 60 * 60 * 1000 // leagues rarely change; server caches 6h
+  })
+}
+
+export function useExchange(league: Ref<string>, type: Ref<ExchangeType>) {
+  return useQuery({
+    queryKey: computed(() => ['exchange', league.value, type.value]),
+    queryFn: () => $fetch<ExchangeApiResponse>('/api/exchange', {
+      query: { league: league.value, type: type.value }
+    }),
+    enabled: computed(() => Boolean(league.value) && Boolean(type.value)),
+    staleTime: 5 * 60 * 1000
+  })
+}
+
+export function useHistory(options: {
+  league: Ref<string>
+  type: Ref<ExchangeType>
+  target: Ref<string>
+  ids: Ref<string[]>
+  enabled: Ref<boolean>
+}) {
+  return useQuery({
+    queryKey: computed(() => [
+      'history',
+      options.league.value,
+      options.type.value,
+      options.target.value,
+      [...options.ids.value].sort().join(',')
+    ]),
+    queryFn: () => $fetch<HistoryApiResponse>('/api/history', {
+      query: {
+        league: options.league.value,
+        type: options.type.value,
+        target: options.target.value,
+        ids: options.ids.value.join(',')
+      }
+    }),
+    enabled: computed(() => options.enabled.value && Boolean(options.league.value) && Boolean(options.target.value)),
+    staleTime: 5 * 60 * 1000
+  })
+}
