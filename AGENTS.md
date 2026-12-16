@@ -39,13 +39,14 @@ Project guide for AI agents working in this repository.
   - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`). Keep product small to respect rate limits.
 
 ## Frontend Structure
-- `app/pages/index.vue` - dashboard page wiring.
+- `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`).
+- `app/pages/currency/[id].vue` + `app/composables/useCurrencyDetail.ts` - currency detail route: editable comparison currency/range (URL query params `league`, `type`, `target`, `range`), pair rate cards, range change/volume and price chart.
 - `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `showExtreme`, `invertRate`, `statCurrencyIds` (stat card currencies, default divine/exalted/chaos, independent of `selectedIds`).
 - `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.
 - `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
 - `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
 - `app/utils/rates.ts` - rate math, history/sparkline reconstruction, formatting.
-- `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue`, `CurrencyPicker.vue`, `CurrencyTable.vue`, `Sparkline.vue`.
+- `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, click opens detail, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue`, `CurrencyPicker.vue`, `CurrencyTable.vue` (row click opens detail), `Sparkline.vue`.
 - `shared/types/poe.ts`, `shared/types/constants.ts` - shared API/domain types and constants.
 
 ## Domain / Display Semantics

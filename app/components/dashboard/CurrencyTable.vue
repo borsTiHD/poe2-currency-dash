@@ -15,6 +15,7 @@ const props = defineProps<{
 }>()
 
 const invertRate = defineModel<boolean>('invertRate', { required: true })
+const emit = defineEmits<{ open: [id: string] }>()
 
 const seriesRef = toRef(props, 'series')
 const rangeRef = toRef(props, 'range')
@@ -174,7 +175,8 @@ function conversionPair(row: CurrencyTableRow) {
           <tr
             v-for="row in table.getRowModel().rows"
             :key="row.id"
-            class="hover:bg-muted/30 transition-colors"
+            class="cursor-pointer hover:bg-muted/30 transition-colors"
+            @click="emit('open', row.original.id)"
           >
             <td
               v-for="cell in row.getVisibleCells()"
@@ -198,9 +200,13 @@ function conversionPair(row: CurrencyTableRow) {
                     />
                   </div>
                   <div class="min-w-0">
-                    <p class="text-sm font-medium text-highlighted truncate">
+                    <button
+                      type="button"
+                      class="block max-w-full truncate text-left text-sm font-medium text-highlighted hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      @click.stop="emit('open', row.original.id)"
+                    >
                       {{ row.original.name }}
-                    </p>
+                    </button>
                     <p class="text-[11px] text-dimmed font-mono truncate">
                       {{ row.original.id }}
                     </p>

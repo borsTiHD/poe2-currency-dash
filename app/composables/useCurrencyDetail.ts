@@ -1,0 +1,200 @@
+import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
+import { DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import {
+  buildSeriesWithTargetSparkline,
+  filterHistory,
+  resolveLines,
+  seriesForRange,
+  toTarget,
+  type ResolvedLine
+} from '~/utils/rates'
+import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
+import type { RangeMode } from '~/composables/useDashboardSettings'
+
+const RANGE_MODES: RangeMode[] = ['24h', '3d', '7d', '30d', '90d', 'all']
+
+function asQueryString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function isExchangeType(value: string): value is ExchangeType {
+  return (EXCHANGE_TYPES as string[]).includes(value)
+}
+
+function isRangeMode(value: string): value is RangeMode {
+  return (RANGE_MODES as string[]).includes(value)
+}
+
+function isHardcoreLeague(name: string): boolean {
+  return /^hc\b|^hardcore\b/i.test(name)
+}
+
+export function useCurrencyDetail() {
+  const route = useRoute()
+  const router = useRouter()
+
+  const currencyId = computed(() => {
+    const raw = route.params.id
+    return Array.isArray(raw) ? (raw[0] ?? '') : String(raw ?? '')
+  })
+
+  const queryType = asQueryString(route.query.type)
+  const queryRange = asQueryString(route.query.range)
+  const league = ref(asQueryString(route.query.league))
+  const type = ref<ExchangeType>(isExchangeType(queryType) ? queryType : 'Currency')
+  const targetId = ref(asQueryString(route.query.target) || DEFAULT_TARGET_ID)
+  const range = ref<RangeMode>(isRangeMode(queryRange) ? queryRange : '7d')
+
+  function syncQuery() {
+    if (!import.meta.client) return
+    router.replace({
+      query: {
+        league: league.value,
+        type: type.value,
+        target: targetId.value,
+        range: range.value
+      }
+    })
+  }
+
+  watch([league, type, targetId, range], syncQuery)
+
+  const leaguesQuery = useLeagues()
+  watchEffect(() => {
+    if (league.value) return
+    const leagues = leaguesQuery.data.value
+    if (!leagues?.length) return
+    const current = leagues.filter(l => l.isCurrent)
+    const preferred = current.find(l => !isHardcoreLeague(l.name))
+      ?? current[0]
+      ?? leagues.find(l => l.name.toLowerCase() === 'standard')
+      ?? leagues[0]
+    league.value = preferred?.name ?? ''
+  })
+
+  const exchangeQuery = useExchange(league, type)
+  const exchangeData = computed(() => exchangeQuery.data.value)
+  const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value) : [])
+
+  const lineById = computed(() => {
+    const map = new Map<string, ResolvedLine>()
+    for (const l of lines.value) map.set(l.id, l)
+    return map
+  })
+
+  const currencyLine = computed(() => lineById.value.get(currencyId.value))
+  const targetLine = computed(() => lineById.value.get(targetId.value))
+
+  watchEffect(() => {
+    const list = lines.value
+    if (!list.length) return
+    if (targetId.value && targetId.value !== currencyId.value && lineById.value.has(targetId.value)) return
+    const candidates = list.filter(l => l.id !== currencyId.value)
+    const fallback = candidates.find(l => l.id === DEFAULT_TARGET_ID)
+      ?? candidates.find(l => l.id === 'exalted')
+      ?? candidates[0]
+    if (fallback) targetId.value = fallback.id
+  })
+
+  const targetOptions = computed(() =>
+    lines.value
+      .filter(l => l.id !== currencyId.value || l.id === targetId.value)
+      .map(l => ({
+        label: l.name,
+        value: l.id,
+        avatar: l.image ? { src: l.image, alt: l.name } : undefined
+      }))
+  )
+
+  const historyIds = computed(() => Array.from(new Set([currencyId.value, targetId.value].filter(Boolean))))
+  const historyQuery = useHistory({
+    league,
+    type,
+    target: targetId,
+    ids: historyIds,
+    enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
+  })
+
+  const rangeOptions = computed(() => {
+    const snapCount = historyQuery.data.value?.snapshotCount ?? 0
+    const hasHistory = snapCount >= 2
+    const snapLabel = hasHistory ? `${snapCount} pts` : 'no snapshots yet'
+    return [
+      { label: `Last 24h (${snapLabel})`, value: '24h' as RangeMode, disabled: !hasHistory },
+      { label: `Last 3 days (${snapLabel})`, value: '3d' as RangeMode, disabled: !hasHistory },
+      { label: '7 days (API sparkline)', value: '7d' as RangeMode },
+      { label: `30 days (${snapLabel})`, value: '30d' as RangeMode, disabled: !hasHistory },
+      { label: `90 days (${snapLabel})`, value: '90d' as RangeMode, disabled: !hasHistory },
+      { label: `All collected (${snapCount} pts)`, value: 'all' as RangeMode, disabled: !hasHistory }
+    ]
+  })
+
+  const series = computed<CurrencySeries[]>(() => {
+    const coin = currencyLine.value
+    const target = targetLine.value
+    if (!coin || !target) return []
+    const hist = historyQuery.data.value?.points ?? {}
+    const points = filterHistory(hist[coin.id] ?? [], range.value)
+    const built = buildSeriesWithTargetSparkline(coin, target, points)
+    return built ? [built] : []
+  })
+
+  const detailSeries = computed(() => series.value[0] ?? null)
+  const rangeMini = computed(() => detailSeries.value ? seriesForRange(detailSeries.value, range.value) : null)
+  const rangeChange = computed(() => rangeMini.value?.change)
+  const rangeSparkline = computed(() => rangeMini.value?.sparkline)
+
+  const rateInTarget = computed<number | null>(() => {
+    const coin = currencyLine.value
+    const target = targetLine.value
+    if (!coin || !target) return null
+    return toTarget(coin.primaryValue, target.primaryValue)
+  })
+
+  const inverseRate = computed<number | null>(() => {
+    const rate = rateInTarget.value
+    return rate !== null && rate > 0 ? 1 / rate : null
+  })
+
+  const targetName = computed(() => targetLine.value?.name ?? (targetId.value || 'target'))
+  const primaryCurrencyName = computed(() => {
+    const primary = exchangeData.value?.core.primary
+    if (!primary) return null
+    return lineById.value.get(primary)?.name ?? primary
+  })
+
+  const provider = computed(() => exchangeData.value?.provider ?? null)
+  const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
+  const loading = computed(() => exchangeQuery.isLoading.value || (range.value !== '7d' && historyQuery.isLoading.value))
+  const notFound = computed(() => !exchangeQuery.isLoading.value && !exchangeQuery.isError.value && Boolean(exchangeData.value) && !currencyLine.value)
+
+  return {
+    currencyId,
+    league,
+    type,
+    targetId,
+    range,
+    exchangeQuery,
+    historyQuery,
+    exchangeData,
+    lines,
+    lineById,
+    currencyLine,
+    targetLine,
+    targetName,
+    targetOptions,
+    rangeOptions,
+    historyIds,
+    series,
+    detailSeries,
+    rangeChange,
+    rangeSparkline,
+    rateInTarget,
+    inverseRate,
+    primaryCurrencyName,
+    provider,
+    sparklineWindowHours,
+    loading,
+    notFound
+  }
+}

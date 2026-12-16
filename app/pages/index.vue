@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useCurrencyDashboard } from '~/composables/useCurrencyDashboard'
 
+const router = useRouter()
+
 const {
   league,
   type,
@@ -39,6 +41,13 @@ const {
   clearSelection,
   toggleCurrency
 } = useCurrencyDashboard()
+
+function openCurrency(id: string) {
+  router.push({
+    path: `/currency/${encodeURIComponent(id)}`,
+    query: { league: league.value, type: type.value, target: targetId.value, range: range.value }
+  })
+}
 </script>
 
 <template>
@@ -141,6 +150,7 @@ const {
         v-model:stat-currency-ids="statCurrencyIds"
         :items="stats"
         :currency-options="currencyOptions"
+        @open="openCurrency"
       />
 
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -179,6 +189,7 @@ const {
         :target="targetLine"
         :volume-unit="primaryCurrencyName"
         :loading="exchangeQuery.isLoading.value"
+        @open="openCurrency"
       />
     </div>
   </UContainer>

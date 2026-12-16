@@ -23,6 +23,7 @@ const props = defineProps<{
 }>()
 
 const statCurrencyIds = defineModel<string[]>('statCurrencyIds', { required: true })
+const emit = defineEmits<{ open: [id: string] }>()
 
 const availableIds = computed(() => new Set(props.currencyOptions.map(o => o.value)))
 
@@ -79,11 +80,16 @@ const cards = computed(() => props.items.map((stat) => {
       <UCard
         v-for="card in cards"
         :key="card.id"
-        class="group relative isolate h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/35"
+        role="link"
+        tabindex="0"
+        class="group relative isolate h-full cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:shadow-black/35"
         :ui="{
           root: 'ring-1 ring-default/80 shadow-sm dark:shadow-black/25 bg-elevated rounded-2xl',
           body: 'relative flex h-full min-h-[132px] flex-col justify-between gap-4 p-4 sm:p-5'
         }"
+        @click="emit('open', card.id)"
+        @keydown.enter="emit('open', card.id)"
+        @keydown.space.prevent="emit('open', card.id)"
       >
         <div
           class="pointer-events-none absolute inset-0 z-0 bg-gradient-to-br from-elevated/30 via-transparent to-muted/50"
@@ -128,7 +134,9 @@ const cards = computed(() => props.items.map((stat) => {
             icon="i-lucide-x"
             :aria-label="`Hide ${card.label} card`"
             class="shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-            @click="hideCard(card.id)"
+            @click.stop="hideCard(card.id)"
+            @keydown.enter.stop
+            @keydown.space.stop
           />
         </div>
 
