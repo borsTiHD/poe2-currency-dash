@@ -133,10 +133,10 @@ export function formatRate(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   if (value === 0) return '0'
   const abs = Math.abs(value)
-  if (abs >= 100) return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+  if (abs >= 100) return Math.round(value).toLocaleString('en-US', { maximumFractionDigits: 0 })
   if (abs >= 1) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  if (abs >= 0.01) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 })
-  return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 6 })
+  if (abs >= 0.01) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 })
 }
 
 export function formatChartNumber(value: number | null | undefined): string {
