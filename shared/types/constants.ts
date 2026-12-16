@@ -17,7 +17,7 @@ export const EXCHANGE_TYPES: ExchangeType[] = [
   'Verisium'
 ]
 
-// Typical PoE2 currencies to preselect
+// Typical PoE2 currencies to preselect by default
 export const DEFAULT_CURRENCY_IDS = [
   'divine',
   'exalted',
@@ -25,6 +25,16 @@ export const DEFAULT_CURRENCY_IDS = [
   'vaal',
   'annul',
   'mirror'
+]
+
+// Quick-pick buttons shown in the currency picker
+export const QUICK_PICK_CURRENCY_IDS = [
+  ...DEFAULT_CURRENCY_IDS,
+  'regal',
+  'alch',
+  'aug',
+  'transmute',
+  'chance'
 ]
 
 export const DEFAULT_TARGET_ID = 'divine'

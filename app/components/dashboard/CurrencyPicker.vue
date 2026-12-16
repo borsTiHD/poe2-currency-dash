@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DEFAULT_CURRENCY_IDS } from '~~/shared/types/constants'
+import { QUICK_PICK_CURRENCY_IDS } from '~~/shared/types/constants'
 import type { ResolvedLine } from '~/utils/rates'
 
 interface SelectOption {
@@ -78,7 +78,7 @@ function isSelected(id: string): boolean {
 
     <div class="flex flex-wrap gap-2">
       <UButton
-        v-for="id in DEFAULT_CURRENCY_IDS"
+        v-for="id in QUICK_PICK_CURRENCY_IDS"
         :key="id"
         size="xs"
         :color="isSelected(id) ? 'primary' : 'neutral'"
