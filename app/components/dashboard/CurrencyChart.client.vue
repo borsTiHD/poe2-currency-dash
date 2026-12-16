@@ -299,6 +299,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       },
       tooltip: {
         filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
+        itemSort: (a, b) => (b.parsed.y ?? Number.NEGATIVE_INFINITY) - (a.parsed.y ?? Number.NEGATIVE_INFINITY),
         callbacks: {
           title: (items) => {
             const raw = items[0]?.label
