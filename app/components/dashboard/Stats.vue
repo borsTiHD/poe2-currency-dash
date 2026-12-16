@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatChange } from '~/utils/rates'
+
 interface StatItem {
   id: string
   label: string
@@ -35,6 +37,11 @@ const visibleSelection = computed({
 function hideCard(id: string) {
   statCurrencyIds.value = statCurrencyIds.value.filter(x => x !== id)
 }
+
+function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
+  if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
+  return value > 0 ? 'success' : 'error'
+}
 </script>
 
 <template>
@@ -67,47 +74,59 @@ function hideCard(id: string) {
       <UCard
         v-for="stat in items"
         :key="stat.id"
+        class="group relative isolate overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/35"
         :ui="{
-          root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-          body: 'p-4 sm:p-5'
+          root: 'ring-1 ring-default/80 shadow-sm dark:shadow-black/25 bg-elevated rounded-2xl',
+          body: 'relative p-4 sm:p-5 min-h-[132px] flex flex-col justify-between gap-4'
         }"
       >
-        <div class="flex items-start justify-between gap-3">
-          <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-            {{ stat.label }}
-          </p>
-          <div class="flex items-center gap-1">
-            <div
-              v-if="stat.image"
-              class="flex size-8 items-center justify-center rounded-md bg-muted/60 ring-1 ring-default/70"
-            >
-              <img
-                :src="stat.image"
-                :alt="stat.label"
-                class="size-5 object-contain"
-                loading="lazy"
-              >
-            </div>
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              icon="i-lucide-x"
-              :aria-label="`Hide ${stat.label} card`"
-              class="cursor-pointer"
-              @click="hideCard(stat.id)"
-            />
-          </div>
-        </div>
+        <div
+          class="pointer-events-none absolute inset-0 z-0 bg-gradient-to-br from-elevated/30 via-transparent to-muted/50"
+          aria-hidden="true"
+        />
+        <img
+          v-if="stat.image"
+          :src="stat.image"
+          alt=""
+          aria-hidden="true"
+          class="pointer-events-none select-none absolute -right-3 -bottom-5 z-0 size-32 object-contain opacity-[0.14] saturate-[0.9] transition-all duration-500 group-hover:scale-105 group-hover:opacity-20 dark:opacity-[0.18] sm:size-36"
+          loading="lazy"
+        >
 
-        <div class="mt-3 flex items-end justify-between gap-3">
-          <div class="min-w-0">
+        <div class="relative z-10 flex items-start justify-between gap-2">
+          <div class="min-w-0 space-y-1">
+            <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
+              {{ stat.label }}
+            </p>
             <p class="text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
               {{ stat.value }}
             </p>
+          </div>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-x"
+            :aria-label="`Hide ${stat.label} card`"
+            class="shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            @click="hideCard(stat.id)"
+          />
+        </div>
+
+        <div class="relative z-10 flex items-end justify-between gap-3">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
+            <UBadge
+              v-if="stat.change !== undefined"
+              :color="changeColor(stat.change)"
+              variant="subtle"
+              size="sm"
+              class="tabular-nums font-medium"
+            >
+              {{ formatChange(stat.change) }}
+            </UBadge>
             <p
               v-if="stat.hint"
-              class="mt-1.5 text-xs text-dimmed"
+              class="text-xs text-dimmed"
             >
               {{ stat.hint }}
             </p>
