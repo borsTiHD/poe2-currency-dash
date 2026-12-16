@@ -20,6 +20,7 @@
     "@tanstack/vue-query": "^5.108.7",
     "@tanstack/vue-table": "^8.21.3",
     "chart.js": "^4.6.3",
+    "chartjs-plugin-zoom": "^3.0.2",
     "drizzle-orm": "1.0.0-rc.6",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
