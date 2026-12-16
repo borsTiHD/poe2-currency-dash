@@ -178,14 +178,15 @@ export function useCurrencyDashboard() {
     return lineById.value.get(primary)?.name ?? primary
   })
   const displayUnit = computed(() => invertRate.value ? 'selected currency' : targetName.value)
-  const valueLabel = (lineName: string) => invertRate.value ? lineName : targetName.value
   const formatValue = (line: ResolvedLine) => {
     const t = targetLine.value
     if (!t) return '—'
     const raw = toTarget(line.primaryValue, t.primaryValue)
     const v = convertRate(raw)
     if (v === null) return '—'
-    return `${formatRate(v)} ${valueLabel(line.name)}`
+    return invertRate.value
+      ? `${formatRate(v)} per 1 ${targetName.value}`
+      : `${formatRate(v)} ${targetName.value}`
   }
 
   const lastUpdated = computed(() => {
