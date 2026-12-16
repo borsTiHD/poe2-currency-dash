@@ -130,38 +130,26 @@ export function buildSeriesWithTargetSparkline(
 }
 
 export function formatRate(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  if (value === 0) return '0'
-  const abs = Math.abs(value)
-  if (abs >= 100) return Math.round(value).toLocaleString('en-US', { maximumFractionDigits: 0 })
-  if (abs >= 1) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  if (abs >= 0.01) return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 })
+  return formatNumber(value, 1)
 }
 
 export function formatChartNumber(value: number | null | undefined): string {
+  return formatNumber(value, 1)
+}
+
+function formatNumber(value: number | null | undefined, maxDecimals: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  if (Object.is(value, -0)) return '0'
-  if (value === 0) return '0'
+  if (Object.is(value, -0) || value === 0) return '0'
+
   const abs = Math.abs(value)
   const sign = value < 0 ? '-' : ''
-  const decimals
-    = abs >= 100
-      ? 0
-      : abs >= 10
-        ? 1
-        : abs >= 1
-          ? 2
-          : abs >= 0.1
-            ? 3
-            : abs >= 0.01
-              ? 4
-              : 0
-  if (abs < 0.01) {
-    if (abs >= 0.0001) return sign + stripTrailingZeros(abs.toFixed(4))
-    return sign + abs.toExponential(2)
-  }
-  const fixed = abs.toFixed(decimals)
+
+  if (abs >= 100) return sign + Math.round(abs).toLocaleString('en-US', { maximumFractionDigits: 0 })
+
+  const decimals = abs >= 10 ? Math.min(maxDecimals, 1) : maxDecimals
+  const factor = 10 ** decimals
+  const rounded = Math.round(abs * factor) / factor
+  const fixed = rounded.toFixed(decimals)
   return sign + stripTrailingZeros(fixed)
 }
 
@@ -172,7 +160,7 @@ function stripTrailingZeros(value: string): string {
 export function formatChange(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return '—'
   const sign = value > 0 ? '+' : ''
-  return `${sign}${value.toFixed(2)}%`
+  return `${sign}${value.toFixed(1)}%`
 }
 
 export function isFinitePositive(n: unknown): n is number {
