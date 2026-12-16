@@ -40,6 +40,7 @@ export function useCurrencyTable(series: Ref<CurrencySeries[]>) {
   const columns = [
     columnHelper.accessor('name', { header: 'Currency', enableSorting: true, sortingFn: 'alphanumeric' }),
     columnHelper.accessor('price', { header: 'Price', enableSorting: true, sortUndefined: 'last' }),
+    columnHelper.accessor(row => row.price, { id: 'comparison', header: 'Conversion', enableSorting: true, sortUndefined: 'last' }),
     columnHelper.accessor('change', { header: '7d change', enableSorting: true, sortUndefined: 'last' }),
     columnHelper.accessor('volume', { header: 'Volume (ref)', enableSorting: true, sortUndefined: 'last' })
   ]

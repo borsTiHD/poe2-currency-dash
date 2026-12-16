@@ -2,11 +2,12 @@
 import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
 import { formatChange, formatRate } from '~/utils/rates'
-import { useCurrencyTable } from '~/composables/useCurrencyTable'
+import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
 
 const props = defineProps<{
   series: CurrencySeries[]
   targetName: string
+  target?: { id: string, name: string, image?: string }
   loading?: boolean
 }>()
 
@@ -18,6 +19,12 @@ const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef)
 function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
   if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
   return value > 0 ? 'success' : 'error'
+}
+
+function conversionPair(row: CurrencyTableRow) {
+  const coin = { name: row.name, image: row.image }
+  const target = { name: props.target?.name ?? props.targetName, image: props.target?.image }
+  return invertRate.value ? { from: target, to: coin } : { from: coin, to: target }
 }
 </script>
 
@@ -113,7 +120,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
         <tbody class="divide-y divide-default/70">
           <tr v-if="loading">
             <td
-              :colspan="table.getVisibleLeafColumns().length || 4"
+              :colspan="table.getVisibleLeafColumns().length || 5"
               class="px-4 sm:px-5 py-14 text-center text-sm text-muted"
             >
               <span class="inline-flex items-center gap-2">
@@ -128,7 +135,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
 
           <tr v-else-if="table.getRowModel().rows.length === 0">
             <td
-              :colspan="table.getVisibleLeafColumns().length || 4"
+              :colspan="table.getVisibleLeafColumns().length || 5"
               class="px-4 sm:px-5 py-14 text-center"
             >
               <div class="mx-auto max-w-sm space-y-1">
@@ -183,6 +190,49 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                 <div class="flex items-baseline gap-1.5">
                   <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
                   <span class="text-dimmed text-xs">{{ invertRate ? row.original.name : targetName }}</span>
+                </div>
+              </template>
+
+              <template v-else-if="cell.column.id === 'comparison'">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-dimmed text-xs tabular-nums">1</span>
+                  <UTooltip :text="conversionPair(row.original).from.name">
+                    <span class="inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                      <img
+                        v-if="conversionPair(row.original).from.image"
+                        :src="conversionPair(row.original).from.image"
+                        :alt="conversionPair(row.original).from.name"
+                        class="size-4 object-contain"
+                        loading="lazy"
+                      >
+                      <UIcon
+                        v-else
+                        name="i-lucide-coins"
+                        class="size-3.5 text-dimmed"
+                      />
+                    </span>
+                  </UTooltip>
+                  <UIcon
+                    name="i-lucide-arrow-left-right"
+                    class="size-3.5 text-dimmed mx-0.5"
+                  />
+                  <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
+                  <UTooltip :text="conversionPair(row.original).to.name">
+                    <span class="inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                      <img
+                        v-if="conversionPair(row.original).to.image"
+                        :src="conversionPair(row.original).to.image"
+                        :alt="conversionPair(row.original).to.name"
+                        class="size-4 object-contain"
+                        loading="lazy"
+                      >
+                      <UIcon
+                        v-else
+                        name="i-lucide-coins"
+                        class="size-3.5 text-dimmed"
+                      />
+                    </span>
+                  </UTooltip>
                 </div>
               </template>
 

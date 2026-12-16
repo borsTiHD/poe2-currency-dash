@@ -14,6 +14,7 @@ const {
   exchangeQuery,
   historyQuery,
   lineById,
+  targetLine,
   targetName,
   displayUnit,
   provider,
@@ -168,6 +169,7 @@ const {
         v-model:invert-rate="invertRate"
         :series="displaySeries"
         :target-name="targetName"
+        :target="targetLine"
         :loading="exchangeQuery.isLoading.value"
       />
     </div>
