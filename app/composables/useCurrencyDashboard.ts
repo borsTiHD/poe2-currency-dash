@@ -13,6 +13,7 @@ export function useCurrencyDashboard() {
     range,
     logScale,
     showExtreme,
+    invertRate,
     settingsLoaded
   } = useDashboardSettings()
 
@@ -105,6 +106,27 @@ export function useCurrencyDashboard() {
     return opts
   })
 
+  function convertRate(value: number | null | undefined): number | null {
+    if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return null
+    return invertRate.value ? 1 / value : value
+  }
+
+  function applyRateMode(series: ReturnType<typeof buildSeriesWithTargetSparkline>) {
+    if (!series) return null
+    if (!invertRate.value) return series
+    return {
+      ...series,
+      primaryValue: convertRate(series.primaryValue) ?? series.primaryValue,
+      sparkline: series.sparkline.map(v => convertRate(v)),
+      history: series.history
+        .map((p) => {
+          const v = convertRate(p.v)
+          return v === null ? null : { t: p.t, v }
+        })
+        .filter((p): p is { t: number, v: number } => p !== null)
+    }
+  }
+
   const displaySeries = computed(() => {
     const t = targetLine.value
     if (!t) return []
@@ -117,7 +139,7 @@ export function useCurrencyDashboard() {
       const points = filterHistory(hist[id] ?? [], range.value)
       // Use both coin+target sparkline percent series to reconstruct absolute
       // values per point, then compute the cross-rate (sparkline is % change, not price).
-      const series = buildSeriesWithTargetSparkline(line, t, points)
+      const series = applyRateMode(buildSeriesWithTargetSparkline(line, t, points))
       if (series) out.push(series)
     }
     // Keep target out of chart unless explicitly selected (it would be a flat 1.0 line).
@@ -125,6 +147,16 @@ export function useCurrencyDashboard() {
   })
 
   const targetName = computed(() => targetLine.value?.name ?? targetId.value ?? 'target')
+  const displayUnit = computed(() => invertRate.value ? 'selected currency' : targetName.value)
+  const valueLabel = (lineName: string) => invertRate.value ? lineName : targetName.value
+  const formatValue = (line: ResolvedLine) => {
+    const t = targetLine.value
+    if (!t) return '—'
+    const raw = toTarget(line.primaryValue, t.primaryValue)
+    const v = convertRate(raw)
+    if (v === null) return '—'
+    return `${formatRate(v)} ${valueLabel(line.name)}`
+  }
 
   const lastUpdated = computed(() => {
     const ts = exchangeData.value?.fetchedAt
@@ -169,34 +201,32 @@ export function useCurrencyDashboard() {
 
     const sparkFor = (line: ResolvedLine | undefined) => {
       if (!line) return undefined
-      return buildSeriesWithTargetSparkline(line, t, [])?.sparkline
+      const s = applyRateMode(buildSeriesWithTargetSparkline(line, t, []))
+      return s?.sparkline
     }
 
     if (divine) {
-      const v = toTarget(divine.primaryValue, t.primaryValue)
       items.push({
         label: 'Divine Orb',
-        value: v ? `${formatRate(v)} ${t.name}` : '—',
+        value: formatValue(divine),
         image: divine.image,
         sparkline: sparkFor(divine),
         change: divine.sparklineTotalChange
       })
     }
     if (exalted) {
-      const v = toTarget(exalted.primaryValue, t.primaryValue)
       items.push({
         label: 'Exalted Orb',
-        value: v ? `${formatRate(v)} ${t.name}` : '—',
+        value: formatValue(exalted),
         image: exalted.image,
         sparkline: sparkFor(exalted),
         change: exalted.sparklineTotalChange
       })
     }
     if (chaos) {
-      const v = toTarget(chaos.primaryValue, t.primaryValue)
       items.push({
         label: 'Chaos Orb',
-        value: v ? `${formatRate(v)} ${t.name}` : '—',
+        value: formatValue(chaos),
         image: chaos.image,
         sparkline: sparkFor(chaos),
         change: chaos.sparklineTotalChange
@@ -245,6 +275,7 @@ export function useCurrencyDashboard() {
     range,
     logScale,
     showExtreme,
+    invertRate,
     // queries
     leaguesQuery,
     exchangeQuery,
@@ -254,6 +285,7 @@ export function useCurrencyDashboard() {
     lineById,
     targetLine,
     targetName,
+    displayUnit,
     availableIdSet,
     currencyOptions,
     targetOptions,

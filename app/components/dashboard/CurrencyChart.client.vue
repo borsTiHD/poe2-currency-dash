@@ -22,6 +22,8 @@ const props = defineProps<{
   series: CurrencySeries[]
   mode: '7d' | 'history'
   targetName: string
+  displayUnit: string
+  invertRate: boolean
   logScale: boolean
   loading?: boolean
 }>()
@@ -165,7 +167,10 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           label: (item) => {
             const y = item.parsed.y
             const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
-            return ` ${item.dataset.label}: ${val} ${props.targetName}`
+            const unit = props.invertRate ? item.dataset.label : props.targetName
+            return props.invertRate
+              ? ` ${item.dataset.label}: ${val} ${unit} per 1 ${props.targetName}`
+              : ` ${item.dataset.label}: ${val} ${props.targetName}`
           }
         }
       }
@@ -201,7 +206,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         },
         title: {
           display: true,
-          text: `Price in ${props.targetName}`,
+          text: props.invertRate ? `Selected per 1 ${props.targetName}` : `Price in ${props.targetName}`,
           color: tick,
           font: { size: 11 }
         }

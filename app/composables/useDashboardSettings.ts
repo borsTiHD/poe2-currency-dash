@@ -13,6 +13,7 @@ interface DashboardSettings {
   range: RangeMode
   logScale: boolean
   showExtreme: boolean
+  invertRate: boolean
 }
 
 const DEFAULT_SETTINGS: DashboardSettings = {
@@ -22,7 +23,8 @@ const DEFAULT_SETTINGS: DashboardSettings = {
   selectedIds: [...DEFAULT_CURRENCY_IDS],
   range: '7d',
   logScale: false,
-  showExtreme: true
+  showExtreme: true,
+  invertRate: false
 }
 
 function isRangeMode(value: unknown): value is RangeMode {
@@ -49,6 +51,7 @@ function loadSettings(): Partial<DashboardSettings> {
     if (isRangeMode(s.range)) out.range = s.range
     if (typeof s.logScale === 'boolean') out.logScale = s.logScale
     if (typeof s.showExtreme === 'boolean') out.showExtreme = s.showExtreme
+    if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
     return out
   } catch {
     return {}
@@ -63,6 +66,7 @@ export function useDashboardSettings() {
   const range = ref<RangeMode>(DEFAULT_SETTINGS.range)
   const logScale = ref(DEFAULT_SETTINGS.logScale)
   const showExtreme = ref(DEFAULT_SETTINGS.showExtreme)
+  const invertRate = ref(DEFAULT_SETTINGS.invertRate)
   const settingsLoaded = ref(import.meta.server)
 
   function saveSettings() {
@@ -75,7 +79,8 @@ export function useDashboardSettings() {
         selectedIds: selectedIds.value,
         range: range.value,
         logScale: logScale.value,
-        showExtreme: showExtreme.value
+        showExtreme: showExtreme.value,
+        invertRate: invertRate.value
       }
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload))
     } catch {
@@ -92,11 +97,12 @@ export function useDashboardSettings() {
     if (saved.range !== undefined) range.value = saved.range
     if (saved.logScale !== undefined) logScale.value = saved.logScale
     if (saved.showExtreme !== undefined) showExtreme.value = saved.showExtreme
+    if (saved.invertRate !== undefined) invertRate.value = saved.invertRate
     settingsLoaded.value = true
     saveSettings()
   })
 
-  watch([league, type, targetId, selectedIds, range, logScale, showExtreme], () => {
+  watch([league, type, targetId, selectedIds, range, logScale, showExtreme, invertRate], () => {
     if (!settingsLoaded.value) return
     saveSettings()
   }, { deep: true })
@@ -109,6 +115,7 @@ export function useDashboardSettings() {
     range,
     logScale,
     showExtreme,
+    invertRate,
     settingsLoaded
   }
 }

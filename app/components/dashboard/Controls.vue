@@ -26,6 +26,7 @@ const league = defineModel<string>('league', { required: true })
 const type = defineModel<ExchangeType>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
 const range = defineModel<RangeMode>('range', { required: true })
+const invertRate = defineModel<boolean>('invertRate', { required: true })
 </script>
 
 <template>
@@ -94,6 +95,13 @@ const range = defineModel<RangeMode>('range', { required: true })
           searchable
           class="w-full"
         />
+        <label class="inline-flex items-center gap-2 pt-1 text-xs text-muted cursor-pointer select-none">
+          <USwitch
+            v-model="invertRate"
+            size="xs"
+          />
+          <span>{{ invertRate ? 'Show how many selected per 1 target' : 'Show how much target per 1 selected' }}</span>
+        </label>
       </div>
 
       <div class="space-y-1.5">

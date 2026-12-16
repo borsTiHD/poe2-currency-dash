@@ -7,6 +7,8 @@ defineProps<{
   series: CurrencySeries[]
   range: RangeMode
   targetName: string
+  displayUnit: string
+  invertRate: boolean
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
@@ -71,6 +73,8 @@ const logScale = defineModel<boolean>('logScale', { required: true })
         :series="series"
         :mode="range === '7d' ? '7d' : 'history'"
         :target-name="targetName"
+        :display-unit="displayUnit"
+        :invert-rate="invertRate"
         :log-scale="logScale"
         :loading="loading"
       />
@@ -78,10 +82,11 @@ const logScale = defineModel<boolean>('logScale', { required: true })
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-dimmed">
       <p>
-        Values shown in <span class="font-medium text-muted">{{ targetName }}</span>.
+        <span v-if="invertRate">Values shown as <span class="font-medium text-muted">selected currency per 1 {{ targetName }}</span>.</span>
+        <span v-else>Values shown in <span class="font-medium text-muted">{{ targetName }}</span>.</span>
       </p>
       <p class="font-mono text-[10px] sm:text-[11px]">
-        price = primaryValue(coin) / primaryValue(target)
+        {{ invertRate ? 'price = primaryValue(target) / primaryValue(coin)' : 'price = primaryValue(coin) / primaryValue(target)' }}
       </p>
     </div>
   </UCard>

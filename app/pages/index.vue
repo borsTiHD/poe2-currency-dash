@@ -9,11 +9,13 @@ const {
   range,
   logScale,
   showExtreme,
+  invertRate,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
   lineById,
   targetName,
+  displayUnit,
   availableIdSet,
   currencyOptions,
   targetOptions,
@@ -111,6 +113,7 @@ const {
         v-model:type="type"
         v-model:target-id="targetId"
         v-model:range="range"
+        v-model:invert-rate="invertRate"
         :league-options="leagueOptions"
         :type-options="typeOptions"
         :target-options="targetOptions"
@@ -130,6 +133,8 @@ const {
           :series="displaySeries"
           :range="range"
           :target-name="targetName"
+          :display-unit="displayUnit"
+          :invert-rate="invertRate"
           :loading="exchangeQuery.isLoading.value || (wantsHistory && historyQuery.isLoading.value)"
           :extreme-selected="extremeSelected"
           :line-by-id="lineById"
@@ -151,6 +156,8 @@ const {
       <DashboardCurrencyTable
         :series="displaySeries"
         :target-name="targetName"
+        :display-unit="displayUnit"
+        :invert-rate="invertRate"
         :loading="exchangeQuery.isLoading.value"
       />
     </div>

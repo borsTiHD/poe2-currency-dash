@@ -7,6 +7,8 @@ import { useCurrencyTable } from '~/composables/useCurrencyTable'
 const props = defineProps<{
   series: CurrencySeries[]
   targetName: string
+  displayUnit: string
+  invertRate: boolean
   loading?: boolean
 }>()
 
@@ -44,7 +46,9 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             </UBadge>
           </div>
           <p class="text-xs text-muted">
-            Prices in {{ targetName }}. Volume uses the API reference unit.
+            <span v-if="invertRate">How many of each currency per 1 {{ targetName }}.</span>
+            <span v-else>Prices in {{ targetName }}.</span>
+            Volume uses the API reference unit.
           </p>
         </div>
         <UInput
@@ -169,7 +173,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               <template v-else-if="cell.column.id === 'price'">
                 <div class="flex items-baseline gap-1.5">
                   <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
-                  <span class="text-dimmed text-xs">{{ targetName }}</span>
+                  <span class="text-dimmed text-xs">{{ invertRate ? row.original.name : targetName }}</span>
                 </div>
               </template>
 
