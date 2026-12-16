@@ -158,19 +158,49 @@ export function useCurrencyDashboard() {
     const divine = lineById.value.get('divine')
     const exalted = lineById.value.get('exalted')
     const chaos = lineById.value.get('chaos')
-    const items: Array<{ label: string, value: string, hint?: string, image?: string }> = []
+    const items: Array<{
+      label: string
+      value: string
+      hint?: string
+      image?: string
+      sparkline?: Array<number | null>
+      change?: number
+    }> = []
+
+    const sparkFor = (line: ResolvedLine | undefined) => {
+      if (!line) return undefined
+      return buildSeriesWithTargetSparkline(line, t, [])?.sparkline
+    }
 
     if (divine) {
       const v = toTarget(divine.primaryValue, t.primaryValue)
-      items.push({ label: 'Divine Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: divine.image })
+      items.push({
+        label: 'Divine Orb',
+        value: v ? `${formatRate(v)} ${t.name}` : '—',
+        image: divine.image,
+        sparkline: sparkFor(divine),
+        change: divine.sparklineTotalChange
+      })
     }
     if (exalted) {
       const v = toTarget(exalted.primaryValue, t.primaryValue)
-      items.push({ label: 'Exalted Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: exalted.image })
+      items.push({
+        label: 'Exalted Orb',
+        value: v ? `${formatRate(v)} ${t.name}` : '—',
+        image: exalted.image,
+        sparkline: sparkFor(exalted),
+        change: exalted.sparklineTotalChange
+      })
     }
     if (chaos) {
       const v = toTarget(chaos.primaryValue, t.primaryValue)
-      items.push({ label: 'Chaos Orb', value: v ? `${formatRate(v)} ${t.name}` : '—', image: chaos.image })
+      items.push({
+        label: 'Chaos Orb',
+        value: v ? `${formatRate(v)} ${t.name}` : '—',
+        image: chaos.image,
+        sparkline: sparkFor(chaos),
+        change: chaos.sparklineTotalChange
+      })
     }
     items.push({ label: 'Selected', value: String(selected.length), hint: `of ${lines.value.length} in ${formatTypeLabel(type.value)}` })
     return items

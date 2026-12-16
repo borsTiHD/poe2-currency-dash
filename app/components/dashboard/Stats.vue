@@ -4,6 +4,8 @@ interface StatItem {
   value: string
   hint?: string
   image?: string
+  sparkline?: Array<number | null>
+  change?: number
 }
 
 defineProps<{
@@ -38,15 +40,28 @@ defineProps<{
         </div>
       </div>
 
-      <p class="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
-        {{ stat.value }}
-      </p>
-      <p
-        v-if="stat.hint"
-        class="mt-1.5 text-xs text-dimmed"
-      >
-        {{ stat.hint }}
-      </p>
+      <div class="mt-3 flex items-end justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
+            {{ stat.value }}
+          </p>
+          <p
+            v-if="stat.hint"
+            class="mt-1.5 text-xs text-dimmed"
+          >
+            {{ stat.hint }}
+          </p>
+        </div>
+
+        <DashboardSparkline
+          v-if="stat.sparkline?.length"
+          :values="stat.sparkline"
+          :positive="(stat.change ?? 0) >= 0"
+          :width="88"
+          :height="32"
+          class="shrink-0 opacity-90"
+        />
+      </div>
     </UCard>
   </div>
 </template>
