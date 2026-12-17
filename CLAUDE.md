@@ -1,0 +1,18 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+The canonical project guide (stack, architecture, data flow, domain semantics, conventions) lives in `AGENTS.md` and is imported here. Keep `AGENTS.md` as the single source of truth and update it when architecture or conventions change.
+
+@AGENTS.md
+
+## Additional notes for Claude Code
+
+- Tests: Vitest (`vitest.config.ts`), node environment, only `tests/**/*.test.ts` are picked up. Path aliases `~/`/`@/` map to `app/`, `~~/`/`@@/` map to the repo root; Nuxt auto-imports are not available in tests, so tested code must be importable via explicit paths.
+  - All tests: `pnpm test`
+  - Single file: `pnpm vitest run tests/rates.test.ts`
+  - Single test by name: `pnpm vitest run tests/rates.test.ts -t "<test name>"`
+  - Watch mode: `pnpm test:watch`
+- Database: `pnpm db:generate` creates a new migration after editing the Drizzle schema (see `drizzle.config.ts`); `pnpm db:studio` opens Drizzle Studio.
+- `docs/data-flow.md` has a longer description of the data flow; `.env.example` lists all supported `NUXT_*` env variables.
+- New UI strings must be added to both `i18n/locales/en.json` and `i18n/locales/de.json` (`tests/i18n.test.ts` checks the locales).
