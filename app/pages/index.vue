@@ -10,7 +10,6 @@ const {
   selectedIds,
   range,
   logScale,
-  showExtreme,
   invertRate,
   statCurrencyIds,
   demoMode,
@@ -179,7 +178,6 @@ function openCurrency(id: string) {
 
         <DashboardCurrencyPicker
           v-model:selected-ids="selectedIds"
-          v-model:show-extreme="showExtreme"
           :currency-options="currencyOptions"
           :line-by-id="lineById"
           :available-id-set="availableIdSet"

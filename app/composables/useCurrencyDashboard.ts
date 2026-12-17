@@ -14,7 +14,6 @@ export function useCurrencyDashboard() {
     selectedIds,
     range,
     logScale,
-    showExtreme,
     invertRate,
     statCurrencyIds,
     settingsLoaded
@@ -82,7 +81,6 @@ export function useCurrencyDashboard() {
 
   const targetOptions = computed(() =>
     lines.value
-      .filter(l => showExtreme.value || !EXTREME_VALUE_IDS.has(l.id))
       .map(l => ({ label: l.name, value: l.id, avatar: l.image ? { src: l.image, alt: l.name } : undefined }))
       .sort(compareByLabel)
   )
@@ -171,7 +169,6 @@ export function useCurrencyDashboard() {
     for (const id of selectedExistingIds.value) {
       const line = lineById.value.get(id)
       if (!line) continue
-      if (!showExtreme.value && EXTREME_VALUE_IDS.has(id) && id !== targetId.value) continue
       const series = buildDisplaySeriesFor(line)
       if (series) out.push(series)
     }
@@ -287,7 +284,6 @@ export function useCurrencyDashboard() {
     selectedIds,
     range,
     logScale,
-    showExtreme,
     invertRate,
     statCurrencyIds,
     demoMode,

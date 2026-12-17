@@ -12,7 +12,6 @@ interface DashboardSettings {
   selectedIds: string[]
   range: RangeMode
   logScale: boolean
-  showExtreme: boolean
   invertRate: boolean
   statCurrencyIds: string[]
 }
@@ -24,7 +23,6 @@ const DEFAULT_SETTINGS: DashboardSettings = {
   selectedIds: [...DEFAULT_CURRENCY_IDS],
   range: '7d',
   logScale: false,
-  showExtreme: true,
   invertRate: false,
   statCurrencyIds: ['divine', 'exalted', 'chaos']
 }
@@ -52,7 +50,6 @@ function loadSettings(): Partial<DashboardSettings> {
     }
     if (isRangeMode(s.range)) out.range = s.range
     if (typeof s.logScale === 'boolean') out.logScale = s.logScale
-    if (typeof s.showExtreme === 'boolean') out.showExtreme = s.showExtreme
     if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
     if (Array.isArray(s.statCurrencyIds)) {
       out.statCurrencyIds = s.statCurrencyIds.filter((x): x is string => typeof x === 'string')
@@ -70,7 +67,6 @@ export function useDashboardSettings() {
   const selectedIds = ref<string[]>([...DEFAULT_SETTINGS.selectedIds])
   const range = ref<RangeMode>(DEFAULT_SETTINGS.range)
   const logScale = ref(DEFAULT_SETTINGS.logScale)
-  const showExtreme = ref(DEFAULT_SETTINGS.showExtreme)
   const invertRate = ref(DEFAULT_SETTINGS.invertRate)
   const statCurrencyIds = ref<string[]>([...DEFAULT_SETTINGS.statCurrencyIds])
   const settingsLoaded = ref(import.meta.server)
@@ -85,7 +81,6 @@ export function useDashboardSettings() {
         selectedIds: selectedIds.value,
         range: range.value,
         logScale: logScale.value,
-        showExtreme: showExtreme.value,
         invertRate: invertRate.value,
         statCurrencyIds: statCurrencyIds.value
       }
@@ -103,14 +98,13 @@ export function useDashboardSettings() {
     if (saved.selectedIds !== undefined) selectedIds.value = saved.selectedIds
     if (saved.range !== undefined) range.value = saved.range
     if (saved.logScale !== undefined) logScale.value = saved.logScale
-    if (saved.showExtreme !== undefined) showExtreme.value = saved.showExtreme
     if (saved.invertRate !== undefined) invertRate.value = saved.invertRate
     if (saved.statCurrencyIds !== undefined) statCurrencyIds.value = saved.statCurrencyIds
     settingsLoaded.value = true
     saveSettings()
   })
 
-  watch([league, type, targetId, selectedIds, range, logScale, showExtreme, invertRate, statCurrencyIds], () => {
+  watch([league, type, targetId, selectedIds, range, logScale, invertRate, statCurrencyIds], () => {
     if (!settingsLoaded.value) return
     saveSettings()
   }, { deep: true })
@@ -122,7 +116,6 @@ export function useDashboardSettings() {
     selectedIds,
     range,
     logScale,
-    showExtreme,
     invertRate,
     statCurrencyIds,
     settingsLoaded

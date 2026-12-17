@@ -17,7 +17,6 @@ defineProps<{
 }>()
 
 const selectedIds = defineModel<string[]>('selectedIds', { required: true })
-const showExtreme = defineModel<boolean>('showExtreme', { required: true })
 
 const emit = defineEmits<{
   selectDefaults: []
@@ -118,22 +117,6 @@ function isSelected(id: string): boolean {
           </span>
         </UButton>
       </div>
-    </div>
-
-    <div class="rounded-lg border border-default/70 bg-muted/20 p-3 space-y-3">
-      <label class="flex items-start gap-3 text-sm text-muted cursor-pointer select-none">
-        <USwitch
-          v-model="showExtreme"
-          size="sm"
-          class="mt-0.5"
-        />
-        <span>
-          <span class="block text-sm text-highlighted">Show extreme-value currencies</span>
-          <span class="block text-xs text-muted mt-0.5">
-            Include items like Mirror of Kalandra. They can flatten other lines on a linear scale.
-          </span>
-        </span>
-      </label>
     </div>
 
     <div class="space-y-2 border-t border-default/80 pt-4">

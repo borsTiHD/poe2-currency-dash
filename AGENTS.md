@@ -46,7 +46,7 @@ Project guide for AI agents working in this repository.
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`).
 - `app/pages/currency/[id].vue` + `app/composables/useCurrencyDetail.ts` - currency detail route: editable comparison currency/range (URL query params `league`, `type`, `target`, `range`), pair rate cards, range change/volume and price chart.
-- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `showExtreme`, `invertRate`, `statCurrencyIds` (stat card currencies, default divine/exalted/chaos, independent of `selectedIds`).
+- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `invertRate`, `statCurrencyIds` (stat card currencies, default divine/exalted/chaos, independent of `selectedIds`).
 - `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.
 - `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
 - `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
@@ -66,7 +66,7 @@ Project guide for AI agents working in this repository.
 - Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the configured grid (`historyWindow` in `CurrencyChart.client.vue`, using `resolutionMinutes` when the API aggregated points, else `snapshotIntervalMinutes`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses actual returned timestamps. `/api/history?resolution=auto` returns OHLC buckets: comparison charts show close lines with min/max bands, detail page offers a Line/Candles toggle.
 - Chart tooltips sort items by displayed value descending (`tooltip.itemSort`), matching the visual top-to-bottom order of the lines.
 - Chart zoom via `chartjs-plugin-zoom` (`CurrencyChart.client.vue`): drag-to-zoom, Ctrl/⌘+wheel (platform-mapped modifier), pinch, Shift+drag pan, double-click or "Reset zoom" button to reset. Zoom state is emitted via `zoom-change` and reset on range/mode change; zoom is x-only with `limits.x` original bounds and `minRange: 2`.
-- `EXTREME_VALUE_IDS` (e.g. mirror) are hidden by default unless selected or `showExtreme` is enabled; chart supports log scale.
+- `EXTREME_VALUE_IDS` (e.g. mirror) remain selectable; selecting them only triggers a log-scale hint in the chart (no hide/show toggle); chart supports log scale.
 - `QUICK_PICK_CURRENCY_IDS` defines quick-pick buttons; `DEFAULT_CURRENCY_IDS` defines initial selection (keep them distinct).
 
 ## Conventions / Gotchas
