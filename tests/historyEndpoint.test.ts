@@ -1,0 +1,105 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
+import { snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
+import { appendSnapshot } from '~~/server/utils/snapshotStore'
+
+const tempDir = mkdtempSync(join(tmpdir(), 'poe2-history-endpoint-'))
+const originalDbPath = process.env.NUXT_DATABASE_PATH
+const HOUR_MS = 60 * 60 * 1000
+const TRACKED_TYPE: ExchangeType = 'TrackedItems'
+const TRACKED_ID = 'heavy-belt-normal-ilvl82'
+const LEAGUE = 'Test-Tracked-History'
+
+let currentQuery: Record<string, string> = {}
+let historyHandler: ((event: unknown) => Promise<HistoryApiResponse>) | null = null
+
+beforeAll(async () => {
+  process.env.NUXT_DATABASE_PATH = join(tempDir, 'snapshots.sqlite')
+  const runtime = {
+    exchangeProvider: 'poe.ninja',
+    demo: { enabled: false },
+    snapshot: { intervalMinutes: 60, retentionDays: 125 },
+    trade: {
+      enabled: true,
+      searchEnabled: true,
+      itemIntervalMinutes: 120,
+      itemsConfig: '',
+      userAgent: 'poe2-test-agent/1.0'
+    }
+  }
+  const globals = globalThis as unknown as Record<string, unknown>
+  globals.useRuntimeConfig = () => runtime
+  globals.defineEventHandler = (handler: unknown) => handler
+  globals.getQuery = () => currentQuery
+  globals.createError = (input: Record<string, unknown>) => Object.assign(new Error(String(input.statusMessage ?? 'error')), input)
+
+  const nowBucket = Math.floor(Date.now() / HOUR_MS) * HOUR_MS
+  await appendSnapshot({
+    t: nowBucket - 2 * HOUR_MS,
+    league: LEAGUE,
+    type: TRACKED_TYPE,
+    rates: { divine: 1, [TRACKED_ID]: 0.03707 }
+  })
+  await appendSnapshot({
+    t: nowBucket - HOUR_MS,
+    league: LEAGUE,
+    type: TRACKED_TYPE,
+    rates: { divine: 1, [TRACKED_ID]: 0.03707 }
+  })
+  await appendSnapshot({
+    t: nowBucket,
+    league: LEAGUE,
+    type: TRACKED_TYPE,
+    rates: { divine: 1, [TRACKED_ID]: 0.07835 }
+  })
+
+  const module = await import('~~/server/api/history.get')
+  historyHandler = module.default as unknown as (event: unknown) => Promise<HistoryApiResponse>
+})
+
+afterAll(() => {
+  if (originalDbPath === undefined) Reflect.deleteProperty(process.env, 'NUXT_DATABASE_PATH')
+  else process.env.NUXT_DATABASE_PATH = originalDbPath
+  rmSync(tempDir, { recursive: true, force: true })
+})
+
+describe('GET /api/history', () => {
+  it('reports the snapshot storage interval for tracked items and returns all hourly points', async () => {
+    currentQuery = {
+      league: LEAGUE,
+      type: TRACKED_TYPE,
+      target: 'divine',
+      ids: TRACKED_ID,
+      resolution: 'auto'
+    }
+    const response = await historyHandler!({})
+    expect(response.snapshotCount).toBe(3)
+    expect(response.snapshotIntervalMinutes).toBe(60)
+    expect(response.resolutionMinutes).toBeNull()
+
+    const points = response.points[TRACKED_ID] ?? []
+    expect(points).toHaveLength(3)
+
+    const step = snapshotBucketMs(response.snapshotIntervalMinutes)
+    const end = snapshotBucket(Date.now(), step)
+    const start = snapshotBucket(end - 24 * HOUR_MS, step)
+    for (const point of points) {
+      expect(point.t).toBeGreaterThanOrEqual(start)
+      expect(point.t).toBeLessThanOrEqual(end)
+      expect((point.t - start) % step).toBe(0)
+    }
+  })
+
+  it('rejects invalid resolution values', async () => {
+    currentQuery = {
+      league: LEAGUE,
+      type: TRACKED_TYPE,
+      target: 'divine',
+      resolution: 'nope'
+    }
+    await expect(historyHandler!({})).rejects.toThrow(/Invalid resolution/)
+  })
+})
