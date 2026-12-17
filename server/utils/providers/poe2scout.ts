@@ -1,5 +1,5 @@
 import type { ExchangeItem, ExchangeLine, ExchangeOverviewResponse, ExchangeType, PoeLeague } from '~~/shared/types/poe'
-import { POE2SCOUT_CATEGORY_BY_TYPE } from '~~/shared/types/constants'
+import { POE2SCOUT_CATEGORY_BY_TYPE, isUniqueItemType } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { fetchUpstreamJson } from '~~/server/utils/upstreamFetch'
 import type { ExchangeProvider } from '~~/server/utils/providers/types'
@@ -42,6 +42,27 @@ interface ScoutByCategoryResponse {
   Items?: ScoutCurrencyItem[]
 }
 
+interface ScoutUniqueItem {
+  UniqueItemId?: number | string
+  ItemId?: number | string
+  IconUrl?: string | null
+  Text?: string
+  Name?: string
+  CategoryApiId?: string
+  ItemMetadata?: Record<string, unknown> | null
+  Type?: string
+  PriceLogs?: Array<ScoutPriceLog | null>
+  CurrentPrice?: number | string | null
+  CurrentQuantity?: number | string | null
+}
+
+interface ScoutUniqueByCategoryResponse {
+  CurrentPage?: number
+  Pages?: number
+  Total?: number
+  Items?: ScoutUniqueItem[]
+}
+
 function toNumber(value: unknown): number | null {
   const n = typeof value === 'string' ? Number(value) : value
   return typeof n === 'number' && Number.isFinite(n) ? n : null
@@ -55,9 +76,12 @@ function leaguePath(league: string): string {
   return `${BASE}/${REALM}/Leagues/${encodeURIComponent(league)}`
 }
 
-function toSparkline(item: ScoutCurrencyItem): ExchangeLine['sparkline'] {
-  const current = toNumber(item.CurrentPrice)
-  const logged = (item.PriceLogs ?? [])
+function toSparklineFrom(
+  currentRaw: number | string | null | undefined,
+  logs: Array<ScoutPriceLog | null> | undefined
+): ExchangeLine['sparkline'] {
+  const current = toNumber(currentRaw)
+  const logged = (logs ?? [])
     .map(log => (log ? toNumber(log.Price) : null))
     .reverse()
 
@@ -71,11 +95,40 @@ function toSparkline(item: ScoutCurrencyItem): ExchangeLine['sparkline'] {
   return { totalChange: last, data }
 }
 
+function toSparkline(item: ScoutCurrencyItem): ExchangeLine['sparkline'] {
+  return toSparklineFrom(item.CurrentPrice, item.PriceLogs)
+}
+
 function toLine(item: ScoutCurrencyItem): ExchangeLine | null {
   const id = item.ApiId
   const price = toNumber(item.CurrentPrice)
   if (!id || price === null || price <= 0) return null
   return { id, primaryValue: price, sparkline: toSparkline(item) }
+}
+
+function toUniqueLine(item: ScoutUniqueItem): ExchangeLine | null {
+  const id = item.UniqueItemId !== undefined && item.UniqueItemId !== null
+    ? String(item.UniqueItemId)
+    : (item.ItemId !== undefined && item.ItemId !== null ? String(item.ItemId) : '')
+  const price = toNumber(item.CurrentPrice)
+  if (!id || price === null || price <= 0) return null
+  const name = (typeof item.Name === 'string' && item.Name) || (typeof item.Text === 'string' && item.Text) || id
+  const metadata = item.ItemMetadata && typeof item.ItemMetadata === 'object' ? item.ItemMetadata : undefined
+  const baseType = typeof item.Type === 'string' && item.Type
+    ? item.Type
+    : (typeof metadata?.base_type === 'string' ? metadata.base_type : undefined)
+  const quantity = toNumber(item.CurrentQuantity)
+  return {
+    id,
+    primaryValue: price,
+    name,
+    image: item.IconUrl ?? undefined,
+    category: item.CategoryApiId,
+    detailsId: item.Text ?? undefined,
+    baseType,
+    listingCount: quantity !== null ? quantity : undefined,
+    sparkline: toSparklineFrom(item.CurrentPrice, item.PriceLogs)
+  }
 }
 
 interface ScoutCategoryResult {
@@ -97,6 +150,27 @@ async function fetchCategoryPages(league: string, category: string): Promise<Sco
       }
       const line = toLine(item)
       if (line) lines.push(line)
+    }
+    if (!data || page >= (data.Pages ?? 1) || pageItems.length === 0) break
+  }
+
+  return { lines, items }
+}
+
+async function fetchUniqueCategoryPages(league: string, category: string): Promise<ScoutCategoryResult> {
+  const lines: ExchangeLine[] = []
+  const items: ExchangeItem[] = []
+
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url = `${leaguePath(league)}/Uniques/ByCategory?Category=${encodeURIComponent(category)}&perPage=${PER_PAGE_MAX}&page=${page}&dataPoints=${DATA_POINTS}&frequencyHours=${FREQUENCY_HOURS}`
+    const data = await fetchUpstreamJson<ScoutUniqueByCategoryResponse>(url, { userAgent: USER_AGENT })
+    const pageItems = data?.Items ?? []
+    for (const item of pageItems) {
+      const line = toUniqueLine(item)
+      if (line) lines.push(line)
+      if (line && typeof item.Text === 'string') {
+        items.push({ id: line.id, name: line.name ?? item.Text, image: line.image, category: line.category, detailsId: item.Text })
+      }
     }
     if (!data || page >= (data.Pages ?? 1) || pageItems.length === 0) break
   }
@@ -127,7 +201,9 @@ export const poe2scoutProvider: ExchangeProvider = {
   async fetchExchange(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse> {
     const category = POE2SCOUT_CATEGORY_BY_TYPE[type]
     const primary = 'exalted'
-    const categoryResult = await fetchCategoryPages(league, category)
+    const categoryResult = isUniqueItemType(type)
+      ? await fetchUniqueCategoryPages(league, category)
+      : await fetchCategoryPages(league, category)
     const referenceLines = type === 'Currency'
       ? categoryResult.lines
       : (await fetchCategoryPages(league, POE2SCOUT_CATEGORY_BY_TYPE.Currency)).lines

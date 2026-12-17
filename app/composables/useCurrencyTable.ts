@@ -13,6 +13,7 @@ export interface CurrencyTableRow {
   id: string
   name: string
   image?: string
+  baseType?: string
   price: number
   volume?: number
   change?: number
@@ -27,20 +28,28 @@ export function useCurrencyTable(
   const q = ref('')
   const sorting = ref<SortingState>([{ id: 'price', desc: true }])
   const changeHeader = computed(() => range.value === 'all' ? 'All-time change' : `${range.value} change`)
-  const volumeHeader = computed(() => volumeUnit.value ? `Traded volume (${volumeUnit.value})` : 'Traded volume')
+  const showListings = computed(() => series.value.some(s => typeof s.listingCount === 'number'))
+  const volumeHeader = computed(() => {
+    if (showListings.value) return 'Listings'
+    return volumeUnit.value ? `Traded volume (${volumeUnit.value})` : 'Traded volume'
+  })
 
   const filteredRows = computed<CurrencyTableRow[]>(() => {
     const term = q.value.trim().toLowerCase()
     return series.value
-      .filter(s => !term || s.name.toLowerCase().includes(term) || s.id.toLowerCase().includes(term))
+      .filter(s => !term
+        || s.name.toLowerCase().includes(term)
+        || s.id.toLowerCase().includes(term)
+        || Boolean(s.baseType?.toLowerCase().includes(term)))
       .map((s) => {
         const mini = seriesForRange(s, range.value)
         return {
           id: s.id,
           name: s.name,
           image: s.image,
+          baseType: s.baseType,
           price: s.primaryValue,
-          volume: s.volumePrimaryValue,
+          volume: showListings.value ? s.listingCount : s.volumePrimaryValue,
           change: mini.change,
           sparkline: mini.sparkline
         }
@@ -86,5 +95,5 @@ export function useCurrencyTable(
     return sorted.desc ? 'descending' : 'ascending'
   }
 
-  return { q, sorting, table, sortIcon, ariaSort }
+  return { q, sorting, table, sortIcon, ariaSort, showListings }
 }

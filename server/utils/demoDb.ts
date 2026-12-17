@@ -238,10 +238,20 @@ async function ensureDemoData(): Promise<void> {
   await refreshPromise
 }
 
+function buildMissingCurves(ids: string[]): DemoCurve[] {
+  const baseRates: Record<string, number> = {}
+  for (const id of ids) {
+    const hash = hashString(id)
+    baseRates[id] = 0.01 * (1 + (hash % 10000) / 1000)
+  }
+  return buildCurves(baseRates)
+}
+
 export async function readDemoHistory(
   type: ExchangeType,
   since?: number,
-  metaOnly = false
+  metaOnly = false,
+  requestedIds: string[] = []
 ): Promise<{ meta: SnapshotMeta, snapshots: SnapshotRecord[], intervalMinutes: number }> {
   await ensureDemoData()
   const db = useDemoDb()
@@ -270,5 +280,15 @@ export async function readDemoHistory(
     type,
     rates: normalizeRates(r.rates)
   }))
+  if (requestedIds.length && records.length) {
+    const existingIds = new Set(Object.keys(records[0]!.rates))
+    const missingIds = Array.from(new Set(requestedIds)).filter(id => !existingIds.has(id))
+    if (missingIds.length) {
+      const curves = buildMissingCurves(missingIds)
+      for (const record of records) {
+        Object.assign(record.rates, ratesAt(curves, record.t))
+      }
+    }
+  }
   return { meta, snapshots: records, intervalMinutes: DEMO_INTERVAL_MINUTES }
 }

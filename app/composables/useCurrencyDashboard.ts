@@ -161,7 +161,7 @@ export function useCurrencyDashboard() {
         label: l.name,
         value: l.id,
         avatar: l.image ? { src: l.image, alt: l.name } : undefined,
-        description: l.category
+        description: l.baseType ?? l.category
       }))
       .sort(compareByLabel)
   )
@@ -345,6 +345,7 @@ export function useCurrencyDashboard() {
         id: line.id,
         label: line.name,
         value: formatValue(line),
+        hint: line.baseType,
         image: line.image,
         sparkline: mini?.sparkline,
         change: mini?.change

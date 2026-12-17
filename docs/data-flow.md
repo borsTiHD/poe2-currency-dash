@@ -48,7 +48,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 
 ### `GET /api/exchange?league=&type=`
 
-- Validates `league` and `type`.
+- Validates `league` and `type` (currency-market categories plus the nine unique item categories).
 - Uses the configured provider (`server/utils/providers/`), normalizes the response, and returns:
 
 ```json
@@ -83,8 +83,8 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 
 Provider specifics:
 
-- `poe.ninja` (default): `GET /poe2/api/economy/leagues` and `GET /poe2/api/economy/exchange/current/overview?league=&type=`. Sparkline is roughly 7 days of percent-change points; `sparklineWindowHours` is reported as 168.
-- `poe2scout`: `GET /poe2/Leagues` and `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). For non-Currency categories the provider also fetches the `currency` category to expose Divine/Exalted/Chaos reference rates in `core.rates` (`1 / primaryValue`, i.e. units of currency per 1 primary). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
+- `poe.ninja` (default): `GET /poe2/api/economy/leagues`, `GET /poe2/api/economy/exchange/current/overview?league=&type=` for currency-market types, and `GET /poe2/api/economy/stash/current/item/overview?league=&type=` for unique item types (`UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`). Unique lines are normalized to the same `ExchangeLine` shape (stable `detailsId`/`itemId`, `baseType`, `listingCount`, `corrupted`, `levelRequired`, `variant`, icon and `sparkLine` → `sparkline`); `primaryValue` is again in Divine and can be converted with `core.rates`. Sparkline is roughly 7 days of percent-change points; `sparklineWindowHours` is reported as 168.
+- `poe2scout`: `GET /poe2/Leagues`, `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24` and `GET /poe2/Leagues/{league}/Uniques/ByCategory?Category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). Unique categories map to poe2scout categories `weapon`, `armour`, `accessory`, `flask`, `jewel`, `sanctum` and `map` (charms map to flask; tablets to map). For non-Currency categories the provider also fetches the `currency` category to expose Divine/Exalted/Chaos reference rates in `core.rates` (`1 / primaryValue`, i.e. units of currency per 1 primary). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
 
 ### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=&resolution=`
 

@@ -1,6 +1,6 @@
 import type { ExchangeProviderName, ExchangeType } from './poe'
 
-export const EXCHANGE_TYPES: ExchangeType[] = [
+export const MARKET_EXCHANGE_TYPES: ExchangeType[] = [
   'Currency',
   'Fragments',
   'Abyss',
@@ -16,6 +16,25 @@ export const EXCHANGE_TYPES: ExchangeType[] = [
   'Breach',
   'Verisium'
 ]
+
+export const UNIQUE_ITEM_TYPES: ExchangeType[] = [
+  'UniqueWeapons',
+  'UniqueArmours',
+  'UniqueAccessories',
+  'UniqueFlasks',
+  'UniqueCharms',
+  'UniqueJewels',
+  'UniqueSanctumRelics',
+  'UniqueTablets',
+  'PrecursorTablets'
+]
+
+export const EXCHANGE_TYPES: ExchangeType[] = [...MARKET_EXCHANGE_TYPES, ...UNIQUE_ITEM_TYPES]
+export const UNIQUE_ITEM_TYPE_SET = new Set<string>(UNIQUE_ITEM_TYPES)
+
+export function isUniqueItemType(value: unknown): value is ExchangeType {
+  return typeof value === 'string' && UNIQUE_ITEM_TYPE_SET.has(value)
+}
 
 export const EXCHANGE_PROVIDERS: ExchangeProviderName[] = ['poe.ninja', 'poe2scout']
 export const DEFAULT_EXCHANGE_PROVIDER: ExchangeProviderName = 'poe.ninja'
@@ -38,7 +57,16 @@ export const POE2SCOUT_CATEGORY_BY_TYPE: Record<ExchangeType, string> = {
   Expedition: 'expedition',
   Delirium: 'delirium',
   Breach: 'breach',
-  Verisium: 'verisium'
+  Verisium: 'verisium',
+  UniqueWeapons: 'weapon',
+  UniqueArmours: 'armour',
+  UniqueAccessories: 'accessory',
+  UniqueFlasks: 'flask',
+  UniqueCharms: 'flask',
+  UniqueJewels: 'jewel',
+  UniqueSanctumRelics: 'sanctum',
+  UniqueTablets: 'map',
+  PrecursorTablets: 'map'
 }
 
 // Typical PoE2 currencies to preselect by default

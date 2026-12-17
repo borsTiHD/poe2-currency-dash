@@ -7,7 +7,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - League selector (loaded dynamically from the poe.ninja leagues endpoint)
 - Target-currency selector: all prices are shown as a cross-rate against the selected target; non-Currency categories can be compared against Divine/Exalted/Chaos or their own category items
 - Typical-currency quick picks (Divine / Exalted / Chaos / Vaal / Annul / Mirror) plus a searchable multi-select for any currency in the current category
-- Category (`type`) selector for non-currency markets (Fragments, Essences, Runes, Uncut Gems, etc.)
+- Category (`type`) selector for non-currency markets (Fragments, Essences, Runes, Uncut Gems, etc.) plus unique item categories (Weapons, Armours, Accessories, Flasks, Charms, Jewels, Relics, Tablets) with base-type, listing count and 7-day sparkline data
 - 7-day price chart from the provider sparkline (real API data)
 - Interactive chart zoom: drag a range, Ctrl/⌘+scroll, pinch, Shift+drag to pan, double-click or button to reset
 - Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
@@ -76,9 +76,9 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
   - Proxies league list.
   - Cached 6 hours (`defineCachedEventHandler`, SWR).
 - `GET /api/exchange?league=<name>&type=<type>`
-  - Proxies exchange overview for one league + type.
+  - Proxies the exchange overview for currency-market types and the stash item overview for unique item types (`UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`), normalizing both to the same line/core shape.
   - Cached 10 minutes per `league+type` (`defineCachedEventHandler`, SWR).
-  - Validates `type` against known poe.ninja PoE2 types.
+  - Validates `type` against the supported PoE2 types.
 - `GET /api/config`
   - Returns public feature flags, currently `{ "demoEnabled": boolean }` (controlled by `NUXT_DEMO_ENABLED`, default `true`).
 - `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
@@ -95,8 +95,8 @@ cross-rate model (`primaryValue` per currency in the provider's reference curren
 
 | Provider | `NUXT_EXCHANGE_PROVIDER` | Sparkline | Notes |
 |---|---|---|---|
-| [poe.ninja](https://poe.ninja) (default) | `poe.ninja` | ~7 days, percent-change per point | documented rate limit (~12 req / 5 min) |
-| [poe2scout](https://www.poe2scout.com) | `poe2scout` | 8 daily points (7 days), absolute prices | no documented rate limit; one request per category |
+| [poe.ninja](https://poe.ninja) (default) | `poe.ninja` | ~7 days, percent-change per point | documented rate limit (~12 req / 5 min); currency markets use `/exchange/current/overview`, uniques use `/stash/current/item/overview` |
+| [poe2scout](https://www.poe2scout.com) | `poe2scout` | 8 daily points (7 days), absolute prices | no documented rate limit; currency markets use `/Currencies/ByCategory`, uniques use `/Uniques/ByCategory`; non-default categories also fetch the currency reference category |
 
 - Provider code lives in `server/utils/providers/` behind a small `ExchangeProvider` interface; all
   upstream calls go through the per-host rate limiter in `server/utils/upstreamFetch.ts`.

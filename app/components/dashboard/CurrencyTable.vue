@@ -20,7 +20,7 @@ const emit = defineEmits<{ open: [id: string] }>()
 const seriesRef = toRef(props, 'series')
 const rangeRef = toRef(props, 'range')
 const volumeUnitRef = computed(() => props.volumeUnit ?? null)
-const { q, sorting, table, sortIcon, ariaSort } = useCurrencyTable(seriesRef, rangeRef, volumeUnitRef)
+const { q, sorting, table, sortIcon, ariaSort, showListings } = useCurrencyTable(seriesRef, rangeRef, volumeUnitRef)
 
 const volumeHint = computed(() => {
   const unit = props.volumeUnit
@@ -66,9 +66,10 @@ function conversionPair(row: CurrencyTableRow) {
             </UBadge>
           </div>
           <p class="text-xs text-muted">
-            <span v-if="invertRate">How many of each currency per 1 {{ targetName }}.</span>
+            <span v-if="invertRate">How many of each item per 1 {{ targetName }}.</span>
             <span v-else>Prices in {{ targetName }}.</span>
-            Traded volume is shown in {{ volumeUnit ?? 'the API reference currency' }}.
+            <span v-if="showListings">Listing count is the number of current trade listings backing each price.</span>
+            <span v-else>Traded volume is shown in {{ volumeUnit ?? 'the API reference currency' }}.</span>
           </p>
         </div>
         <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
@@ -127,7 +128,7 @@ function conversionPair(row: CurrencyTableRow) {
                 />
               </template>
               <UTooltip
-                v-if="header.column.id === 'volume'"
+                v-if="header.column.id === 'volume' && !showListings"
                 :text="volumeHint"
                 :delay-duration="250"
               >
@@ -207,8 +208,11 @@ function conversionPair(row: CurrencyTableRow) {
                     >
                       {{ row.original.name }}
                     </button>
-                    <p class="text-[11px] text-dimmed font-mono truncate">
-                      {{ row.original.id }}
+                    <p
+                      class="text-[11px] text-dimmed truncate"
+                      :class="row.original.baseType ? '' : 'font-mono'"
+                    >
+                      {{ row.original.baseType ?? row.original.id }}
                     </p>
                   </div>
                 </div>

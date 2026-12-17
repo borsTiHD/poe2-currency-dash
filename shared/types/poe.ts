@@ -23,6 +23,15 @@ export type ExchangeType
     | 'Delirium'
     | 'Breach'
     | 'Verisium'
+    | 'UniqueWeapons'
+    | 'UniqueArmours'
+    | 'UniqueAccessories'
+    | 'UniqueFlasks'
+    | 'UniqueCharms'
+    | 'UniqueJewels'
+    | 'UniqueSanctumRelics'
+    | 'UniqueTablets'
+    | 'PrecursorTablets'
 
 export interface ExchangeCore {
   items: ExchangeItem[]
@@ -52,6 +61,15 @@ export interface ExchangeLine {
   maxVolumeRate?: number
   sparkline?: Sparkline
   secondaryValue?: number
+  name?: string
+  image?: string
+  category?: string
+  detailsId?: string
+  baseType?: string
+  variant?: string
+  listingCount?: number
+  corrupted?: boolean
+  levelRequired?: number
 }
 
 export interface ExchangeOverviewResponse {
@@ -79,6 +97,11 @@ export interface CurrencySeries {
   type: ExchangeType
   primaryValue: number
   volumePrimaryValue?: number
+  baseType?: string
+  listingCount?: number
+  corrupted?: boolean
+  levelRequired?: number
+  variant?: string
   sparklineTotalChange?: number
   // sparkline values already converted to target currency
   sparkline: Array<number | null>

@@ -11,6 +11,11 @@ export interface ResolvedLine {
   type: ExchangeType
   primaryValue: number
   volumePrimaryValue?: number
+  baseType?: string
+  listingCount?: number
+  corrupted?: boolean
+  levelRequired?: number
+  variant?: string
   sparklineTotalChange?: number
   sparkline: Array<number | null>
 }
@@ -93,12 +98,17 @@ function toResolvedLine(
   const meta = itemById.get(line.id)
   return {
     id: line.id,
-    name: meta?.name ?? line.id,
-    image: meta?.image,
-    category: meta?.category,
+    name: meta?.name ?? line.name ?? line.id,
+    image: meta?.image ?? line.image,
+    category: meta?.category ?? line.category,
     type,
     primaryValue: line.primaryValue,
     volumePrimaryValue: line.volumePrimaryValue,
+    baseType: line.baseType,
+    listingCount: line.listingCount,
+    corrupted: line.corrupted,
+    levelRequired: line.levelRequired,
+    variant: line.variant,
     sparklineTotalChange: line.sparkline?.totalChange,
     sparkline: line.sparkline?.data ?? []
   }
@@ -183,6 +193,11 @@ export function buildSeriesWithTargetSparkline(
     type: line.type,
     primaryValue: converted,
     volumePrimaryValue: line.volumePrimaryValue,
+    baseType: line.baseType,
+    listingCount: line.listingCount,
+    corrupted: line.corrupted,
+    levelRequired: line.levelRequired,
+    variant: line.variant,
     sparklineTotalChange: line.sparklineTotalChange,
     sparkline,
     history

@@ -37,8 +37,9 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!target) throw createError({ statusCode: 400, statusMessage: 'Missing target' })
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
 
+  const requestedIds = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : []
   const demoData = demoRequested
-    ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly))
+    ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly, requestedIds))
     : null
 
   const [meta, initialSnapshots] = demoData
