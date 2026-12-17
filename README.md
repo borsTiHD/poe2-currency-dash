@@ -216,6 +216,23 @@ price(coin in target) = primaryValue(coin) / primaryValue(target)
 
 This also works when values are < 1 because both sides share the same reference unit; the ratio cancels the unit out. The same formula is used for sparkline points and snapshot history points (`app/utils/rates.ts`, `server/utils/snapshotStore.ts`).
 
+## CI/CD & container releases
+
+- **CI** (`.github/workflows/ci.yml`): runs on branch pushes and pull requests. Lint, typecheck and tests must pass before the Docker image build check (`push: false`) runs.
+- **Release** (`.github/workflows/release.yml`): triggered by pushing a semantic-version tag (`X.Y.Z` or `vX.Y.Z`, e.g. `1.0.0`) on the current commit of the repository's default branch (`main`). The workflow validates the tag and default-branch HEAD, runs lint/typecheck/tests, bumps `package.json` to the tag version and commits it to the default branch (`chore(release): vX.Y.Z`), then builds and publishes the Docker image from that version commit. If the default branch advances before the bump job starts, the release fails instead of rewriting history; create the tag on the current commit.
+- **Published image** (GitHub Container Registry): `ghcr.io/borstihd/poe2-currency-dash` with tags `latest`, `1`, `0.1`, `0.1.0` for release `1.0.0` (the `v` prefix on a tag is stripped for image tags).
+- The release workflow uses the built-in `GITHUB_TOKEN`, so the repository must allow workflow write access for `contents` (version commit push) and `packages` (GHCR push); on GitHub this corresponds to workflow permissions `contents: write` and `packages: write`. The version commit created with `GITHUB_TOKEN` does not trigger another workflow run; the release workflow itself builds the image after committing.
+- Example release:
+
+```bash
+git checkout main
+git pull --ff-only
+git tag 1.0.0
+git push origin 1.0.0
+```
+
+`pnpm version` is not required: the tag defines the version, and the release workflow updates `package.json` plus the app version baked into the build. Existing semver tags are not moved; a rerun of a release workflow is allowed when the default branch HEAD is the matching version bump commit for that tag.
+
 ## Docker / persistent database
 
 Mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example in `docker-compose.yml`:
@@ -223,7 +240,7 @@ Mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for 
 ```yaml
 services:
   dashboard:
-    build: .
+    image: ghcr.io/borstihd/poe2-currency-dash:latest
     ports:
       - "3000:3000"
     environment:

@@ -21,6 +21,11 @@ Project guide for AI agents working in this repository.
 - `pnpm lint` - ESLint
 - `pnpm typecheck` - Nuxt/TS typecheck (can exit 0 with minimal output; trust exit code)
 
+## CI/CD
+- `.github/workflows/ci.yml`: branch pushes/PRs run lint, typecheck, tests, then a non-pushing Docker image build check.
+- `.github/workflows/release.yml`: pushing a semver tag (`X.Y.Z` or `vX.Y.Z`) on the current default branch HEAD validates the tag, runs lint/typecheck/tests, bumps `package.json` and commits `chore(release): vX.Y.Z`, then builds/pushes the image to GHCR (`ghcr.io/<owner>/<repo>`, lowercase) with tags `latest`, `<major>`, `<major>.<minor>`, `<full version>`.
+- Release jobs use `GITHUB_TOKEN` (`contents: write`, `packages: write`); version commits are not re-triggered by that token, so the same release workflow performs the image build after the bump.
+
 ## Architecture / Data Flow
 - Client never calls poe.ninja directly; it only uses local `/api/*` endpoints.
 - Exchange data providers (server-side only; client never calls upstream):
