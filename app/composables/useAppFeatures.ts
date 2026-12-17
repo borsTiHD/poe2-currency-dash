@@ -6,18 +6,21 @@ export function useAppFeatures() {
     default: () => ({
       demoEnabled: true,
       tradeEnabled: true,
-      tradeSearchEnabled: true
+      tradeSearchEnabled: true,
+      serverInfoEnabled: true
     })
   })
   const config = computed<AppConfigResponse>(() => data.value ?? {
     demoEnabled: true,
     tradeEnabled: true,
-    tradeSearchEnabled: true
+    tradeSearchEnabled: true,
+    serverInfoEnabled: true
   })
   return {
     config,
     loaded: computed(() => !pending.value),
     tradeEnabled: computed(() => config.value.tradeEnabled),
-    tradeSearchEnabled: computed(() => config.value.tradeSearchEnabled)
+    tradeSearchEnabled: computed(() => config.value.tradeSearchEnabled),
+    serverInfoEnabled: computed(() => config.value.serverInfoEnabled)
   }
 }

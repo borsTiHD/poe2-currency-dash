@@ -111,6 +111,13 @@ describe('GET /api/history', () => {
       ids: Array.from({ length: 101 }, (_, i) => `id-${i}`).join(',')
     }
     await expect(historyHandler!({})).rejects.toThrow(/Too many ids/)
+
+    currentQuery = { league: LEAGUE, type: TRACKED_TYPE, target: 'divine' }
+    await expect(historyHandler!({})).rejects.toThrow(/Missing ids/)
+    currentQuery = { league: LEAGUE, type: TRACKED_TYPE, target: 'divine', metaOnly: '1' }
+    const meta = await historyHandler!({})
+    expect(meta.snapshotCount).toBe(3)
+    expect(meta.points).toEqual({})
   })
 
   it('rejects invalid resolution values', async () => {

@@ -13,6 +13,7 @@ import {
 } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
+import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 
 function parseList(value: unknown, fallback: string[] = []): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
@@ -30,6 +31,9 @@ function parseTypes(values: string[]): ExchangeType[] {
 }
 
 export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
+  if (!resolveServerInfoEnabled()) {
+    throw createError({ statusCode: 404, statusMessage: 'Not Found' })
+  }
   const config = useRuntimeConfig()
   const tradeEnabled = resolveTradeEnabled()
   let trackedConfigPath = resolveTrackedItemsConfigPath()

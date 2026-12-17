@@ -18,6 +18,7 @@ const route = useRoute()
 const isMarket = computed(() => route.path === '/' || route.path.startsWith('/currency/'))
 const isItemSearch = computed(() => route.path === '/item-search')
 const isServerInfo = computed(() => route.path === '/server-info')
+const { serverInfoEnabled } = useAppFeatures()
 
 const localeOptions = computed(() => [
   { label: `\u{1F1EC}\u{1F1E7} ${t('languages.en')}`, value: 'en' },
@@ -101,6 +102,7 @@ useSeoMeta({
                 <span class="hidden lg:inline">{{ t('header.itemSearch') }}</span>
               </NuxtLink>
               <NuxtLink
+                v-if="serverInfoEnabled"
                 to="/server-info"
                 :aria-label="t('header.serverInfo')"
                 class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

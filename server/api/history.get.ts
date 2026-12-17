@@ -17,7 +17,7 @@ function isExchangeType(value: unknown): value is ExchangeType {
  * stored snapshots remain target-agnostic (raw primaryValue rates).
  *
  * Query: league (required), type (default Currency), target (required),
- *        ids (optional comma-separated currency ids to limit payload)
+ *        ids (comma-separated currency ids, required unless metaOnly, max 100)
  */
 export default defineEventHandler(async (event): Promise<HistoryApiResponse> => {
   const q = getQuery(event)
@@ -40,6 +40,9 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
 
   const requestedIds = idsRaw ? Array.from(new Set(idsRaw.split(',').map(s => s.trim()).filter(Boolean))) : []
+  if (!metaOnly && requestedIds.length === 0) {
+    throw createError({ statusCode: 400, statusMessage: 'Missing ids' })
+  }
   if (requestedIds.length > MAX_HISTORY_IDS) {
     throw createError({ statusCode: 400, statusMessage: `Too many ids. Maximum is ${MAX_HISTORY_IDS}.` })
   }
@@ -62,9 +65,8 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     ? [demoData.meta, demoData.snapshots] as const
     : await Promise.all([
         readSnapshotMeta(league, typeRaw),
-        metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since, requestedIds.length ? [...requestedIds, target] : undefined)
+        metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since, [...requestedIds, target])
       ])
-  const ids = requestedIds.length ? requestedIds : null
 
   let resolutionMinutes: number | null = null
   if (typeof requestedResolution === 'number') {
@@ -75,11 +77,9 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     resolutionMinutes = resolveAutoResolutionMinutes(last - first)
   }
 
-  // Determine which ids to return: requested ids, or all seen in snapshots.
-  const allIds = ids ?? Array.from(new Set(snapshots.flatMap(s => Object.keys(s.rates))))
   const points: Record<string, { t: number, v: number, o?: number, h?: number, l?: number }[]> = {}
   const volumes: Record<string, { t: number, v: number }[]> = {}
-  for (const id of allIds) {
+  for (const id of requestedIds) {
     const raw = extractSeriesPoints(snapshots, id, target)
     points[id] = resolutionMinutes === null ? raw : aggregateOhlcPoints(raw, resolutionMinutes)
     const rawVolumes = extractVolumePoints(snapshots, id)

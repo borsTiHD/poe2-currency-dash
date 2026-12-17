@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
+import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', 'tracked-items.json')
@@ -41,8 +42,7 @@ export function resolveTradeUserAgent(): string {
   if (typeof raw === 'string' && raw.trim()) return raw.trim()
   const env = process.env.NUXT_TRADE_USER_AGENT?.trim()
   if (env) return env
-  const version = useRuntimeConfig().public?.appVersion
-  return `poe2-currency-dash/${typeof version === 'string' && version ? version : '0.0.0'} (self-hosted dashboard)`
+  return resolveAppUserAgent()
 }
 
 export function resolveTrackedItemsConfigPath(): string {

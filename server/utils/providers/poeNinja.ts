@@ -1,10 +1,10 @@
 import type { ExchangeCore, ExchangeItem, ExchangeLine, ExchangeOverviewResponse, ExchangeType, PoeLeague, Sparkline } from '~~/shared/types/poe'
 import { isUniqueItemType } from '~~/shared/types/constants'
 import { fetchUpstreamJson } from '~~/server/utils/upstreamFetch'
+import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 import type { ExchangeProvider } from '~~/server/utils/providers/types'
 
 const BASE = 'https://poe.ninja/poe2/api/economy'
-const USER_AGENT = 'poe2-currency-dash/0.1 (self-hosted dashboard)'
 const SPARKLINE_WINDOW_HOURS = 168
 
 interface PoeNinjaCore {
@@ -92,7 +92,7 @@ function toUniqueExchangeLine(raw: PoeNinjaStashLine): ExchangeLine | null {
 
 async function fetchUniqueOverview(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse> {
   const url = `${BASE}/stash/current/item/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`
-  const data = await fetchUpstreamJson<PoeNinjaStashResponse>(url, { userAgent: USER_AGENT })
+  const data = await fetchUpstreamJson<PoeNinjaStashResponse>(url, { userAgent: resolveAppUserAgent() })
   if (!data) {
     return { core: normalizeCore(undefined), lines: [], items: [], sparklineWindowHours: SPARKLINE_WINDOW_HOURS }
   }
@@ -118,14 +118,14 @@ export const poeNinjaProvider: ExchangeProvider = {
   name: 'poe.ninja',
 
   async fetchLeagues(): Promise<PoeLeague[]> {
-    const data = await fetchUpstreamJson<PoeLeague[]>(`${BASE}/leagues`, { userAgent: USER_AGENT })
+    const data = await fetchUpstreamJson<PoeLeague[]>(`${BASE}/leagues`, { userAgent: resolveAppUserAgent() })
     return Array.isArray(data) ? data.map(l => ({ id: l.id, name: l.name, url: l.url, realm: l.realm })) : []
   },
 
   async fetchExchange(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse> {
     if (isUniqueItemType(type)) return fetchUniqueOverview(league, type)
     const url = `${BASE}/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`
-    const data = await fetchUpstreamJson<PoeNinjaExchangeResponse>(url, { userAgent: USER_AGENT })
+    const data = await fetchUpstreamJson<PoeNinjaExchangeResponse>(url, { userAgent: resolveAppUserAgent() })
     if (!data) {
       return { core: normalizeCore(undefined), lines: [], items: [], sparklineWindowHours: SPARKLINE_WINDOW_HOURS }
     }

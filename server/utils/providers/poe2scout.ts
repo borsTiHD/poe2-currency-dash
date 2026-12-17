@@ -2,11 +2,11 @@ import type { ExchangeItem, ExchangeLine, ExchangeOverviewResponse, ExchangeType
 import { POE2SCOUT_CATEGORY_BY_TYPE, isUniqueItemType } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { fetchUpstreamJson } from '~~/server/utils/upstreamFetch'
+import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 import type { ExchangeProvider } from '~~/server/utils/providers/types'
 
 const BASE = 'https://api.poe2scout.com'
 const REALM = 'poe2'
-const USER_AGENT = 'poe2-currency-dash/0.1 (self-hosted dashboard)'
 const PER_PAGE_MAX = 250
 const MAX_PAGES = 4
 const DATA_POINTS = 8
@@ -142,7 +142,7 @@ async function fetchCategoryPages(league: string, category: string): Promise<Sco
 
   for (let page = 1; page <= MAX_PAGES; page++) {
     const url = `${leaguePath(league)}/Currencies/ByCategory?category=${encodeURIComponent(category)}&perPage=${PER_PAGE_MAX}&page=${page}&dataPoints=${DATA_POINTS}&frequencyHours=${FREQUENCY_HOURS}`
-    const data = await fetchUpstreamJson<ScoutByCategoryResponse>(url, { userAgent: USER_AGENT })
+    const data = await fetchUpstreamJson<ScoutByCategoryResponse>(url, { userAgent: resolveAppUserAgent() })
     const pageItems = data?.Items ?? []
     for (const item of pageItems) {
       if (typeof item.ApiId === 'string' && item.ApiId && typeof item.Text === 'string') {
@@ -163,7 +163,7 @@ async function fetchUniqueCategoryPages(league: string, category: string): Promi
 
   for (let page = 1; page <= MAX_PAGES; page++) {
     const url = `${leaguePath(league)}/Uniques/ByCategory?Category=${encodeURIComponent(category)}&perPage=${PER_PAGE_MAX}&page=${page}&dataPoints=${DATA_POINTS}&frequencyHours=${FREQUENCY_HOURS}`
-    const data = await fetchUpstreamJson<ScoutUniqueByCategoryResponse>(url, { userAgent: USER_AGENT })
+    const data = await fetchUpstreamJson<ScoutUniqueByCategoryResponse>(url, { userAgent: resolveAppUserAgent() })
     const pageItems = data?.Items ?? []
     for (const item of pageItems) {
       const line = toUniqueLine(item)
@@ -191,7 +191,7 @@ export const poe2scoutProvider: ExchangeProvider = {
   name: 'poe2scout',
 
   async fetchLeagues(): Promise<PoeLeague[]> {
-    const data = await fetchUpstreamJson<ScoutLeague[]>(`${BASE}/${REALM}/Leagues`, { userAgent: USER_AGENT })
+    const data = await fetchUpstreamJson<ScoutLeague[]>(`${BASE}/${REALM}/Leagues`, { userAgent: resolveAppUserAgent() })
     if (!Array.isArray(data)) return []
     return data
       .filter(l => typeof l.Value === 'string' && l.Value)
@@ -224,7 +224,7 @@ export const poe2scoutProvider: ExchangeProvider = {
 }
 
 export async function fetchCurrentLeagueNames(): Promise<string[]> {
-  const data = await fetchUpstreamJson<ScoutLeague[]>(`${BASE}/${REALM}/Leagues`, { userAgent: USER_AGENT })
+  const data = await fetchUpstreamJson<ScoutLeague[]>(`${BASE}/${REALM}/Leagues`, { userAgent: resolveAppUserAgent() })
   if (!Array.isArray(data)) return []
   return data.filter(l => l.IsCurrent === true).map(l => l.Value).filter((v): v is string => typeof v === 'string')
 }

@@ -255,6 +255,7 @@ export interface AppConfigResponse {
   demoEnabled: boolean
   tradeEnabled: boolean
   tradeSearchEnabled: boolean
+  serverInfoEnabled: boolean
 }
 
 export interface TradeSearchQuote {

@@ -92,7 +92,7 @@ See **Credits & Interfaces** below for the complete endpoint list across poe.nin
   - Validates `type` against the supported PoE2 types.
 - `GET /api/config`
   - Returns public feature flags: `demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`.
-- `GET /api/server-info`
+- `GET /api/server-info` (404 when `NUXT_SERVER_INFO_ENABLED=false`)
   - Returns the active provider, snapshot scheduler settings (interval/retention/leagues/types), feature flags, tracked-items config path/refresh interval, configured tracked-item profiles, the latest scheduler diagnostics (`diagnostics.exchange` / `diagnostics.trade`: per-run status, duration, per-category/profile successes/failures, errors, rate-limit and skip reasons), and pending retry queue entries (`diagnostics.retryQueue.exchange` / `diagnostics.retryQueue.trade`). Powers the **Server info** page (`/server-info`, linked in the header and filter footer) so users can inspect what the schedulers track, what succeeded or failed on their last run, and what is waiting for a retry.
 - `GET /api/trade/search?league=<name>&baseType=<base>&name=<optional>&rarity=<normal|magic|rare|unique|any>&minItemLevel=<n>&minQuality=<n>`
   - On-demand GGG Trade price estimate (median of up to 10 sampled listings converted to Divine/Exalted/Chaos) with a 10s per-client cooldown, 10-minute query cache and a clear UI disclaimer that it uses the shared server-side trade budget.
@@ -206,7 +206,7 @@ To support longer ranges, the app collects its own history:
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts (`TradeRateLimitError.retryAfterMs`, upstream 429 headers) and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline and are not accumulated forever—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown in the Server info diagnostics.
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); `volumes` stores each line's `volumePrimaryValue` from the provider (poe.ninja exchange categories; null for categories/providers without volume data) so historical volume accrues over time. Rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
-- `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window), `metaOnly=1` (count/bounds only, no rate rows), and `resolution=auto|raw|<minutes>` (read-time OHLC aggregation; stored rows stay raw).
+- `/api/history` converts stored rates to the requested target at read time. `ids` is required (max 100) unless `metaOnly=1`; only the requested ids and the target are read from the database. It also supports optional `since=<epoch ms>` (only snapshots in the window), `metaOnly=1` (count/bounds only, no rate rows), and `resolution=auto|raw|<minutes>` (read-time OHLC aggregation; stored rows stay raw).
 - Long ranges are aggregated server-side into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
 
@@ -287,6 +287,13 @@ services:
 volumes:
   snapshot-data:
 ```
+
+The image runs as the non-root `node` user (uid/gid 1000) and declares a `HEALTHCHECK` against `/api/config`. Named volumes inherit the correct ownership automatically. For a bind mount (e.g. `./data:/data`), make the host directory writable for uid 1000 (`sudo chown -R 1000:1000 ./data`); the same applies to volumes created by older images that ran as root.
+
+For public deployments:
+
+- Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that sets `X-Forwarded-For` (otherwise all users share the trade search cooldown of the proxy IP). Leave it `false` when the app is exposed directly, so clients cannot spoof their IP.
+- Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden.
 
 The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image (the included Dockerfile uses Node 26).
 

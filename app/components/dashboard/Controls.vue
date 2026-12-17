@@ -32,6 +32,7 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
+const { serverInfoEnabled } = useAppFeatures()
 const league = defineModel<string>('league', { required: true })
 const type = defineModel<ExchangeType>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
@@ -150,6 +151,7 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
         <span>{{ t('filters.snapshotsStored', { count: snapshotCount }) }}</span>
       </span>
       <NuxtLink
+        v-if="serverInfoEnabled"
         to="/server-info"
         class="inline-flex items-center gap-1.5 transition-colors hover:text-highlighted"
       >

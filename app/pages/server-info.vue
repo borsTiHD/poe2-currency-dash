@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
+import type { AppConfigResponse, SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
+
+definePageMeta({
+  middleware: async () => {
+    const config = await useRequestFetch()<AppConfigResponse>('/api/config').catch(() => null)
+    if (config && !config.serverInfoEnabled) {
+      return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
+    }
+  }
+})
 
 const { t, locale } = useI18n()
 const toast = useToast()
