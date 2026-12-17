@@ -13,6 +13,7 @@ The canonical project guide (stack, architecture, data flow, domain semantics, c
   - Single file: `pnpm vitest run tests/rates.test.ts`
   - Single test by name: `pnpm vitest run tests/rates.test.ts -t "<test name>"`
   - Watch mode: `pnpm test:watch`
+  - Coverage: `pnpm test:coverage` (HTML report in `coverage/index.html`; `.vue` files are not included)
 - Database: `pnpm db:generate` creates a new migration after editing the Drizzle schema (see `drizzle.config.ts`); `pnpm db:studio` opens Drizzle Studio.
 - `docs/data-flow.md` has a longer description of the data flow; `.env.example` lists all supported `NUXT_*` env variables.
 - New UI strings must be added to both `i18n/locales/en.json` and `i18n/locales/de.json` (`tests/i18n.test.ts` checks the locales).

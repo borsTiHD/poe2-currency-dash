@@ -43,6 +43,7 @@ Quality checks:
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:coverage   # optional: coverage report (text + HTML in coverage/)
 ```
 
 ## Project structure

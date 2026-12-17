@@ -33,3 +33,6 @@ logs
 docker-compose.yml
 compose.yml
 compose.yaml
+
+# Test coverage reports
+coverage

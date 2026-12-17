@@ -21,6 +21,7 @@ Project guide for AI agents working in this repository.
 - `pnpm build` - production build
 - `pnpm lint` - ESLint
 - `pnpm typecheck` - Nuxt/TS typecheck (can exit 0 with minimal output; trust exit code)
+- `pnpm test` - Vitest; `pnpm test:coverage` - Vitest with V8 coverage (text summary + HTML report in `coverage/`, git-ignored; covers `app/`, `server/`, `shared/` `.ts` files, `.vue` files are not instrumented)
 
 ## CI/CD
 - `.github/workflows/ci.yml`: branch pushes/PRs run lint, typecheck, tests, then a non-pushing Docker image build check.

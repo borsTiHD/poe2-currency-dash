@@ -16,7 +16,8 @@
     "db:import": "node scripts/db-import.mjs",
     "db:studio": "drizzle-kit studio --config drizzle.config.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.165",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
     "@types/node": "^25.9.13",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "1.0.0-rc.6",
     "eslint": "^10.17.0",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
