@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
 
 const BASE_URL = 'https://www.pathofexile.com/api/trade2'
@@ -273,6 +274,12 @@ export function buildTradeSearchBody(params: TradeQueryParams): Record<string, u
   if (Object.keys(filters).length) query.filters = filters
 
   return { query, sort: { price: 'asc' } }
+}
+
+export function buildTradeSearchUrl(league: string, params: TradeQueryParams): string {
+  const body = buildTradeSearchBody(params)
+  const compressed = gzipSync(Buffer.from(JSON.stringify(body.query), 'utf8')).toString('base64url')
+  return `https://www.pathofexile.com/trade2/search/${REALM}/${encodeURIComponent(league)}/${compressed}`
 }
 
 async function searchTrade(

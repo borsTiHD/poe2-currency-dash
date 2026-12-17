@@ -47,6 +47,7 @@ const minQuality = ref(initialQuery.minQuality)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const result = ref<TradeSearchResponse | null>(null)
+const fallbackTradeUrl = ref<string | null>(null)
 const pendingAutoSearch = ref(import.meta.client && Boolean(initialQuery.baseType || initialQuery.name))
 const lastSyncedKey = ref('')
 let syncTimer: ReturnType<typeof setTimeout> | null = null
@@ -76,6 +77,10 @@ const updatedLabel = computed(() => {
   const quote = result.value?.quote
   return quote ? new Date(quote.fetchedAt).toLocaleString() : ''
 })
+
+const openTradeUrl = computed(() =>
+  result.value?.quote?.tradeUrl ?? result.value?.tradeUrl ?? fallbackTradeUrl.value ?? null
+)
 
 function currentQueryState(): SearchQueryState {
   return {
@@ -123,6 +128,7 @@ function runAutoSearchIfReady() {
 watch(() => league.value, () => {
   result.value = null
   error.value = null
+  fallbackTradeUrl.value = null
   runAutoSearchIfReady()
 })
 
@@ -146,6 +152,7 @@ watch(() => route.query, (query) => {
   minQuality.value = parsed.minQuality
   result.value = null
   error.value = null
+  fallbackTradeUrl.value = null
   pendingAutoSearch.value = Boolean(parsed.baseType || parsed.name)
   runAutoSearchIfReady()
 })
@@ -181,11 +188,19 @@ async function submitSearch() {
 
   loading.value = true
   error.value = null
+  fallbackTradeUrl.value = null
   try {
-    result.value = await $fetch<TradeSearchResponse>('/api/trade/search', { query })
+    const response = await $fetch<TradeSearchResponse>('/api/trade/search', { query })
+    result.value = response
+    fallbackTradeUrl.value = response.tradeUrl ?? response.quote?.tradeUrl ?? null
   } catch (err) {
-    const e = err as { statusMessage?: string, message?: string, data?: { message?: string } }
+    const e = err as {
+      statusMessage?: string
+      message?: string
+      data?: { message?: string, tradeUrl?: string, data?: { tradeUrl?: string } }
+    }
     error.value = e.statusMessage || e.data?.message || e.message || 'Trade search failed.'
+    fallbackTradeUrl.value = e.data?.tradeUrl ?? e.data?.data?.tradeUrl ?? null
     result.value = null
   } finally {
     loading.value = false
@@ -294,15 +309,35 @@ async function submitSearch() {
       </div>
     </form>
 
-    <UAlert
+    <div
       v-if="error"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      title="Trade search failed"
-      :description="error"
-      class="rounded-lg"
-    />
+      class="space-y-2"
+    >
+      <UAlert
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        title="Trade search failed"
+        :description="error"
+        class="rounded-lg"
+      />
+      <div
+        v-if="openTradeUrl"
+        class="flex justify-end"
+      >
+        <UButton
+          :to="openTradeUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          icon="i-lucide-external-link"
+        >
+          Open on GGG Trade
+        </UButton>
+      </div>
+    </div>
 
     <div
       v-else-if="result?.quote"
@@ -363,7 +398,8 @@ async function submitSearch() {
           Median of {{ result.quote.sampleCount }} sampled listings · fetched {{ updatedLabel }}
         </p>
         <UButton
-          :to="result.quote.tradeUrl"
+          v-if="openTradeUrl"
+          :to="openTradeUrl"
           target="_blank"
           rel="noopener noreferrer"
           color="neutral"
@@ -376,13 +412,33 @@ async function submitSearch() {
       </div>
     </div>
 
-    <UAlert
+    <div
       v-else-if="result && !result.quote"
-      color="neutral"
-      variant="subtle"
-      icon="i-lucide-search-x"
-      :description="result.message ?? 'No matching listings found.'"
-      class="rounded-lg"
-    />
+      class="space-y-2"
+    >
+      <UAlert
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-search-x"
+        :description="result.message ?? 'No matching listings found.'"
+        class="rounded-lg"
+      />
+      <div
+        v-if="openTradeUrl"
+        class="flex justify-end"
+      >
+        <UButton
+          :to="openTradeUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          icon="i-lucide-external-link"
+        >
+          Open on GGG Trade
+        </UButton>
+      </div>
+    </div>
   </UCard>
 </template>

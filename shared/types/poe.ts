@@ -152,6 +152,7 @@ export interface TradeSearchResponse {
     minQuality?: number
   }
   quote: TradeSearchQuote | null
+  tradeUrl?: string
   message?: string
 }
 

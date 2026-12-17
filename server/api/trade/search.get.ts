@@ -1,6 +1,6 @@
 import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
-import { getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
+import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
 import { resolveTradeEnabled, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 
@@ -73,6 +73,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     onlineOnly: true
   }
 
+  const fallbackTradeUrl = buildTradeSearchUrl(league, params)
   const cacheKey = JSON.stringify({ league: league.toLowerCase(), params })
   const now = Date.now()
   const cached = searchCache.get(cacheKey)
@@ -81,6 +82,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       league,
       query: { baseType, name, rarity, minItemLevel, minQuality },
       quote: cached.quote ? { ...cached.quote, cached: true } : null,
+      tradeUrl: cached.quote?.tradeUrl ?? fallbackTradeUrl,
       message: cached.message
     }
   }
@@ -93,7 +95,8 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     setResponseHeader(event, 'Retry-After', waitSeconds)
     throw createError({
       statusCode: 429,
-      statusMessage: `Please wait ${waitSeconds}s before starting another trade search.`
+      statusMessage: `Please wait ${waitSeconds}s before starting another trade search.`,
+      data: { tradeUrl: fallbackTradeUrl }
     })
   }
   clientLastSearch.set(clientKey, now)
@@ -118,6 +121,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
         league,
         query: { baseType, name, rarity, minItemLevel, minQuality },
         quote: null,
+        tradeUrl: fallbackTradeUrl,
         message: result.message
       }
     }
@@ -145,7 +149,8 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     return {
       league,
       query: { baseType, name, rarity, minItemLevel, minQuality },
-      quote
+      quote,
+      tradeUrl: quote.tradeUrl || fallbackTradeUrl
     }
   } catch (err) {
     if (err instanceof TradeRateLimitError) {
@@ -153,11 +158,12 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       setResponseHeader(event, 'Retry-After', retrySeconds)
       throw createError({
         statusCode: err.budgetExceeded ? 503 : 429,
-        statusMessage: err.message
+        statusMessage: err.message,
+        data: { tradeUrl: fallbackTradeUrl }
       })
     }
     if (err instanceof TradeApiError) {
-      throw createError({ statusCode: err.statusCode, statusMessage: err.message })
+      throw createError({ statusCode: err.statusCode, statusMessage: err.message, data: { tradeUrl: fallbackTradeUrl } })
     }
     throw err
   }

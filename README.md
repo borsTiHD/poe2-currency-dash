@@ -147,7 +147,7 @@ Supported profile fields: `id` (stable unique key), `label`, `baseType` and/or `
 
 The dedicated **Item search** page (`/item-search`, linked in the header alongside **Market overview**) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns median/min estimates in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
 
-Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically.
+Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically. Even when the API is rate-limited or busy, the server returns a pre-filled official `tradeUrl` (the compressed trade2 query URL) so the UI can offer **Open on GGG Trade** immediately.
 
 ## Caching & rate-limit strategy
 
