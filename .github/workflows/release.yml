@@ -205,10 +205,13 @@ jobs:
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest
             type=raw,value=${{ needs.validate.outputs.version }}
             type=raw,value=${{ needs.validate.outputs.major }}.${{ needs.validate.outputs.minor }}
             type=raw,value=${{ needs.validate.outputs.major }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.version=${{ needs.validate.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.version.outputs.sha }}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
