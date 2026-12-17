@@ -16,12 +16,17 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    setupFiles: ['tests/setup/database.ts'],
     clearMocks: true,
     restoreMocks: true,
+    projects: [
+      { extends: true, test: { name: 'sqlite' } },
+      { extends: true, test: { name: 'postgres', env: { TEST_DATABASE: 'postgres' } } }
+    ],
     coverage: {
       provider: 'v8',
       include: ['app/**/*.ts', 'server/**/*.ts', 'shared/**/*.ts'],
-      exclude: ['server/database/migrations/**'],
+      exclude: ['server/database/*/migrations/**'],
       reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: 'coverage'
     }

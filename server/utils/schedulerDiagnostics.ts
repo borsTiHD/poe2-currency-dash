@@ -8,8 +8,7 @@ import type {
   SchedulerTimelineEntry,
   SchedulerTimelineItem
 } from '~~/shared/types/poe'
-import { useDb } from '~~/server/utils/db'
-import { schedulerDiagnostics, schedulerTimeline } from '~~/server/database/schema'
+import { useDb, type DatabaseTables } from '~~/server/utils/db'
 import { listSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -47,7 +46,7 @@ function timelineEntryFromResult(runAt: number, result: SchedulerRunResult): Sch
 }
 
 async function recordSchedulerTimeline(task: string, runAt: number, results: SchedulerRunResult[]): Promise<void> {
-  const rows: Array<typeof schedulerTimeline.$inferInsert> = []
+  const rows: Array<DatabaseTables['schedulerTimeline']['$inferInsert']> = []
   for (const result of results) {
     const queryKey = result.type ?? result.profileId
     if (!result.league || !queryKey) continue
@@ -67,7 +66,7 @@ async function recordSchedulerTimeline(task: string, runAt: number, results: Sch
   }
   if (!rows.length) return
 
-  const db = useDb()
+  const { db, tables: { schedulerTimeline } } = await useDb()
   await db.insert(schedulerTimeline).values(rows)
   const keys = new Map<string, { league: string, queryKey: string }>()
   for (const row of rows) {
@@ -104,7 +103,8 @@ export async function recordSchedulerRun(input: SchedulerRunInput): Promise<void
     durationMs: Math.max(0, input.details.durationMs ?? finishedAt - input.startedAt)
   }
   const status = input.status ?? summarizeSchedulerStatus(details.results)
-  await useDb()
+  const { db, tables: { schedulerDiagnostics } } = await useDb()
+  await db
     .insert(schedulerDiagnostics)
     .values({ task: input.task, startedAt: input.startedAt, finishedAt, status, details })
     .onConflictDoUpdate({
@@ -126,7 +126,7 @@ export async function recordSchedulerRunSafely(input: SchedulerRunInput): Promis
   }
 }
 
-function buildTimeline(task: string, rows: Array<typeof schedulerTimeline.$inferSelect>): SchedulerTimelineItem[] {
+function buildTimeline(task: string, rows: Array<DatabaseTables['schedulerTimeline']['$inferSelect']>): SchedulerTimelineItem[] {
   const byKey = new Map<string, SchedulerTimelineItem>()
   for (const row of rows) {
     if (row.task !== task) continue
@@ -170,7 +170,7 @@ function timelineFromLatestRun(run: SchedulerRunDiagnostic | null): SchedulerTim
 }
 
 export async function readSchedulerDiagnostics(): Promise<SchedulerDiagnosticsResponse> {
-  const db = useDb()
+  const { db, tables: { schedulerDiagnostics, schedulerTimeline } } = await useDb()
   const [diagnosticRows, timelineRows, exchangeQueue, tradeQueue] = await Promise.all([
     db.select().from(schedulerDiagnostics),
     db.select().from(schedulerTimeline).orderBy(asc(schedulerTimeline.runAt), asc(schedulerTimeline.id)),
@@ -200,7 +200,7 @@ export async function readSchedulerDiagnostics(): Promise<SchedulerDiagnosticsRe
   }
 }
 
-type DiagnosticRow = typeof schedulerDiagnostics.$inferSelect
+type DiagnosticRow = DatabaseTables['schedulerDiagnostics']['$inferSelect']
 
 function toDiagnostic(row: DiagnosticRow): SchedulerRunDiagnostic {
   const details = row.details && typeof row.details === 'object'

@@ -1,9 +1,8 @@
-import { and, asc, count, desc, eq, gte, lt, max, min, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
-import { useDb } from '~~/server/utils/db'
+import { readJsonKeys, selectJsonKeys, useDb } from '~~/server/utils/db'
 import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
-import { snapshots } from '~~/server/database/schema'
 import { serverLog } from '~~/server/utils/serverLog'
 
 type SnapshotRow = {
@@ -50,7 +49,7 @@ function toRecord(row: SnapshotRow): SnapshotRecord {
 }
 
 export async function readSnapshotMeta(league: string, type: ExchangeType): Promise<SnapshotMeta> {
-  const db = useDb()
+  const { db, tables: { snapshots } } = await useDb()
   const [row] = await db
     .select({ count: count(), from: min(snapshots.t), to: max(snapshots.t) })
     .from(snapshots)
@@ -63,7 +62,7 @@ export async function readSnapshotMeta(league: string, type: ExchangeType): Prom
 }
 
 export async function hasSnapshotsForLeague(league: string): Promise<boolean> {
-  const db = useDb()
+  const { db, tables: { snapshots } } = await useDb()
   const [row] = await db
     .select({ t: snapshots.t })
     .from(snapshots)
@@ -76,7 +75,7 @@ export async function readLatestSnapshot(
   league: string,
   type: ExchangeType
 ): Promise<SnapshotRecord | undefined> {
-  const db = useDb()
+  const { db, tables: { snapshots } } = await useDb()
   const [row] = await db
     .select()
     .from(snapshots)
@@ -92,17 +91,16 @@ export async function readSnapshots(
   since?: number,
   ids?: string[]
 ): Promise<SnapshotRecord[]> {
-  const db = useDb()
+  const { db, dialect, tables: { snapshots } } = await useDb()
   const conditions = [eq(snapshots.league, league), eq(snapshots.type, type)]
   if (since !== undefined) conditions.push(gte(snapshots.t, since))
   const uniqueIds = ids ? Array.from(new Set(ids.filter(Boolean))) : []
   if (uniqueIds.length) {
-    const paths = sql.join(uniqueIds.map(id => sql`${jsonKeyPath(id)}`), sql`, `)
     const filtered = await db
       .select({
         t: snapshots.t,
-        rates: sql<unknown>`json_extract(${snapshots.rates}, ${paths})`,
-        volumes: sql<unknown>`json_extract(${snapshots.volumes}, ${paths})`
+        rates: selectJsonKeys(dialect, snapshots.rates, uniqueIds),
+        volumes: selectJsonKeys(dialect, snapshots.volumes, uniqueIds)
       })
       .from(snapshots)
       .where(and(...conditions))
@@ -111,8 +109,8 @@ export async function readSnapshots(
       league,
       type,
       t: row.t,
-      rates: zipExtractedValues(uniqueIds, row.rates),
-      volumes: zipExtractedValues(uniqueIds, row.volumes)
+      rates: pickPositiveNumbers(readJsonKeys(dialect, uniqueIds, row.rates)),
+      volumes: pickPositiveNumbers(readJsonKeys(dialect, uniqueIds, row.volumes))
     }))
   }
   const rows = await db
@@ -124,7 +122,7 @@ export async function readSnapshots(
 }
 
 export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
-  const db = useDb()
+  const { db, tables: { snapshots } } = await useDb()
   const t = snapshotBucket(record.t, snapshotBucketMs(resolveSnapshotIntervalMinutes()))
   const rates = normalizeRates(record.rates)
   const volumes = normalizeVolumes(record.volumes)
@@ -225,29 +223,12 @@ function normalizeVolumes(volumes: unknown): Record<string, number> | undefined 
   return Object.keys(out).length ? out : undefined
 }
 
-function jsonKeyPath(key: string): string {
-  return `$."${key.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
-}
-
-function zipExtractedValues(ids: string[], value: unknown): Record<string, number> {
-  let values: unknown[]
-  if (ids.length === 1) {
-    values = [value]
-  } else {
-    if (typeof value !== 'string') return {}
-    try {
-      const parsed: unknown = JSON.parse(value)
-      values = Array.isArray(parsed) ? parsed : []
-    } catch {
-      return {}
-    }
-  }
+function pickPositiveNumbers(values: Record<string, unknown>): Record<string, number> {
   const out: Record<string, number> = {}
-  ids.forEach((id, index) => {
-    const raw = values[index]
+  for (const [id, raw] of Object.entries(values)) {
     const v = typeof raw === 'bigint' ? Number(raw) : raw
     if (isFinitePositive(v)) out[id] = v
-  })
+  }
   return out
 }
 

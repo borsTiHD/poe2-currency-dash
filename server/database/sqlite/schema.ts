@@ -1,5 +1,5 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import type { SchedulerRunDetails, SchedulerRunStatus } from '../../shared/types/poe'
+import type { SchedulerRunDetails, SchedulerRunStatus } from '../../../shared/types/poe'
 
 export const snapshots = sqliteTable('snapshots', {
   league: text('league').notNull(),

@@ -1,0 +1,67 @@
+# Example Docker Compose setup for poe2-currency-dash with PostgreSQL.
+#
+# Usage:
+#   cp docker-compose.postgres.example.yml docker-compose.yml
+#   echo "POSTGRES_PASSWORD=<a long random password>" > .env   # URL-safe characters only
+#   docker compose up -d
+#   docker compose logs -f dashboard
+#
+# The only difference to docker-compose.example.yml is NUXT_DATABASE_URL plus the
+# postgres service. All other dashboard settings from docker-compose.example.yml work
+# the same way and can be copied into the environment block below.
+# Leave NUXT_DATABASE_URL empty (or remove it) to go back to the built-in SQLite file.
+#
+# Moving existing SQLite history into PostgreSQL (run from a checkout of this repository):
+#   pnpm db:export --db ./data/snapshots.sqlite --out snapshots-export.json
+#   pnpm db:import --in snapshots-export.json --url postgres://poe2:<password>@localhost:5432/poe2
+# The import target must be empty or already managed by this app; publish the postgres
+# port temporarily (ports: - "127.0.0.1:5432:5432") or run the import on the same network.
+
+services:
+  dashboard:
+    image: ghcr.io/borstihd/poe2-currency-dash:latest
+    # Build from this repository instead of pulling the published image:
+    # build: .
+    container_name: poe2-currency-dash
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    volumes:
+      # Still used for tracked-items.json (created from the bundled template on first start).
+      - dashboard-data:/data
+    environment:
+      # [recommended] PostgreSQL connection. Tables are created/migrated automatically.
+      # Append ?sslmode=require for a remote server that needs TLS.
+      NUXT_DATABASE_URL: postgres://poe2:${POSTGRES_PASSWORD:-change-me}@postgres:5432/poe2
+
+      # [recommended] See docker-compose.example.yml for all other options.
+      NUXT_SNAPSHOT_LEAGUES: ""
+      NUXT_SNAPSHOT_TYPES: Currency
+      NUXT_TRUST_PROXY: "false"
+      NUXT_SERVER_INFO_ENABLED: "true"
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: poe2-currency-dash-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: poe2
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: poe2
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U poe2 -d poe2"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Not published by default; the dashboard reaches it over the compose network.
+    # ports:
+    #   - "127.0.0.1:5432:5432"
+
+volumes:
+  dashboard-data:
+  postgres-data:

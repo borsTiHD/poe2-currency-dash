@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm'
-import { trackedItemQuotes } from '~~/server/database/schema'
 import { useDb } from '~~/server/utils/db'
 
 export interface TrackedItemQuote {
@@ -13,7 +12,7 @@ export interface TrackedItemQuote {
 }
 
 export async function upsertTrackedItemQuote(quote: TrackedItemQuote): Promise<void> {
-  const db = useDb()
+  const { db, tables: { trackedItemQuotes } } = await useDb()
   await db
     .insert(trackedItemQuotes)
     .values({
@@ -38,7 +37,7 @@ export async function upsertTrackedItemQuote(quote: TrackedItemQuote): Promise<v
 }
 
 export async function readTrackedItemQuotes(league: string): Promise<Map<string, TrackedItemQuote>> {
-  const db = useDb()
+  const { db, tables: { trackedItemQuotes } } = await useDb()
   const rows = await db
     .select()
     .from(trackedItemQuotes)
@@ -62,7 +61,7 @@ export async function readTrackedItemQuote(
   league: string,
   profileId: string
 ): Promise<TrackedItemQuote | undefined> {
-  const db = useDb()
+  const { db, tables: { trackedItemQuotes } } = await useDb()
   const [row] = await db
     .select()
     .from(trackedItemQuotes)

@@ -24,7 +24,8 @@ services:
       # - "127.0.0.1:3000:3000"
       - "3000:3000"
     volumes:
-      # Persists the SQLite database (+ WAL files) and tracked-items.json.
+      # Persists the SQLite database (+ WAL files) and tracked-items.json
+      # (with PostgreSQL only tracked-items.json is stored here).
       # The container runs as uid/gid 1000. Named volumes work as-is; for a bind
       # mount (e.g. ./data:/data) run `sudo chown -R 1000:1000 ./data` first.
       - dashboard-data:/data
@@ -45,7 +46,7 @@ services:
       # NUXT_EXCHANGE_PROVIDER: poe.ninja
 
       # ---------------------------------------------------------------------
-      # Snapshot history (scheduler + SQLite)
+      # Snapshot history (scheduler + database)
       # ---------------------------------------------------------------------
       # [recommended] Comma-separated leagues the scheduler snapshots.
       # Empty = the current non-hardcore league (detected automatically).
@@ -68,6 +69,11 @@ services:
       # [optional] SQLite database file. Default /data/snapshots.sqlite (set in the image).
       # Keep it inside the mounted volume.
       # NUXT_DATABASE_PATH: /data/snapshots.sqlite
+
+      # [optional] Use an external PostgreSQL database instead of the built-in SQLite file.
+      # Empty = SQLite. Tables are created/migrated automatically on start.
+      # See docker-compose.postgres.example.yml for a ready-to-use setup.
+      # NUXT_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2
 
       # ---------------------------------------------------------------------
       # GGG Trade integration (tracked crafting items + item search page)

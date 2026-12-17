@@ -1,10 +1,4 @@
-import { defineConfig } from 'drizzle-kit'
+import postgresConfig from './drizzle.postgres.config'
+import sqliteConfig from './drizzle.sqlite.config'
 
-export default defineConfig({
-  dialect: 'sqlite',
-  schema: './server/database/schema.ts',
-  out: './server/database/migrations',
-  dbCredentials: {
-    url: process.env.NUXT_DATABASE_PATH || '.data/snapshots.sqlite'
-  }
-})
+export default process.env.NUXT_DATABASE_URL?.trim() ? postgresConfig : sqliteConfig

@@ -1,24 +1,24 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { drizzle } from 'drizzle-orm/node-sqlite'
-import { migrate } from 'drizzle-orm/node-sqlite/migrator'
+import { pathToFileURL } from 'node:url'
+import {
+  DEFAULT_SQLITE_PATH,
+  EXPORT_FORMAT,
+  EXPORT_VERSION,
+  OBSOLETE_SNAPSHOT_TYPES,
+  connectPostgres,
+  describeTarget,
+  isKnownMigrationPrefix,
+  listMigrationNames,
+  migrationsFolder,
+  parseArgs,
+  resolveDatabaseTarget
+} from './db-common.mjs'
 
-export const EXPORT_FORMAT = 'poe2-currency-dash-db-export'
-export const EXPORT_VERSION = 1
-const OBSOLETE_SNAPSHOT_TYPES = new Set(['TrackedBases'])
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const MIGRATIONS_FOLDER = resolve(REPO_ROOT, 'server/database/migrations')
+const INSERT_BATCH_SIZE = 500
 
-function listMigrationNames() {
-  return readdirSync(MIGRATIONS_FOLDER, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => entry.name)
-    .sort()
-}
-
-function assertTargetImportable(targetPath) {
+function assertSqliteTargetImportable(targetPath) {
   if (!existsSync(targetPath)) return
   const db = new DatabaseSync(targetPath, { readOnly: true })
   try {
@@ -27,18 +27,28 @@ function assertTargetImportable(targetPath) {
       .all()
       .map(row => String(row.name))
     if (!tables.length) return
-    const expected = listMigrationNames()
     if (!tables.includes('__drizzle_migrations')) {
       throw new Error(`Target database is not empty and has no recognized migration history: ${targetPath}`)
     }
     const applied = db.prepare('SELECT name FROM __drizzle_migrations ORDER BY id').all().map(row => String(row.name))
-    const isKnownPrefix = applied.length <= expected.length
-      && applied.every((name, index) => name === expected[index])
-    if (!isKnownPrefix) {
+    if (!isKnownMigrationPrefix(applied, listMigrationNames('sqlite'))) {
       throw new Error(`Target database has an old or incompatible migration history: ${targetPath}. Import into a new database file instead.`)
     }
   } finally {
     db.close()
+  }
+}
+
+async function assertPostgresTargetImportable(client, label) {
+  const tables = (await client.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
+  if (!tables.length) return
+  const history = await client.query(`SELECT to_regclass('drizzle.__drizzle_migrations') IS NOT NULL AS found`)
+  if (!history.rows[0]?.found) {
+    throw new Error(`Target database is not empty and has no recognized migration history: ${label}`)
+  }
+  const applied = (await client.query('SELECT name FROM drizzle.__drizzle_migrations ORDER BY id')).rows.map(row => String(row.name))
+  if (!isKnownMigrationPrefix(applied, listMigrationNames('postgres'))) {
+    throw new Error(`Target database has an old or incompatible migration history: ${label}. Import into an empty database instead.`)
   }
 }
 
@@ -115,21 +125,25 @@ function validateExport(data) {
   return { snapshots, quotes, skippedLegacy }
 }
 
-export function importDatabase(inputPath, dbPath) {
+function readExport(inputPath) {
   const resolvedInput = resolve(process.cwd(), inputPath)
   if (!existsSync(resolvedInput)) {
     throw new Error(`Export file not found: ${resolvedInput}`)
   }
-  const raw = JSON.parse(readFileSync(resolvedInput, 'utf8'))
-  const { snapshots, quotes, skippedLegacy } = validateExport(raw)
+  return validateExport(JSON.parse(readFileSync(resolvedInput, 'utf8')))
+}
+
+async function importIntoSqlite(dbPath, snapshots, quotes) {
+  const { drizzle } = await import('drizzle-orm/node-sqlite')
+  const { migrate } = await import('drizzle-orm/node-sqlite/migrator')
   const targetPath = resolve(process.cwd(), dbPath)
   mkdirSync(dirname(targetPath), { recursive: true })
-  assertTargetImportable(targetPath)
+  assertSqliteTargetImportable(targetPath)
 
   const db = drizzle({ connection: { path: targetPath } })
   const sqlite = db.$client
   try {
-    migrate(db, { migrationsFolder: MIGRATIONS_FOLDER })
+    migrate(db, { migrationsFolder: migrationsFolder('sqlite') })
 
     sqlite.exec('BEGIN IMMEDIATE')
     try {
@@ -177,65 +191,134 @@ export function importDatabase(inputPath, dbPath) {
       throw err
     }
 
-    const snapshotCount = Number(sqlite.prepare('SELECT COUNT(*) AS count FROM snapshots').get().count)
-    const quoteCount = Number(sqlite.prepare('SELECT COUNT(*) AS count FROM tracked_item_quotes').get().count)
     return {
-      targetPath,
-      importedSnapshots: snapshots.length,
-      importedQuotes: quotes.length,
-      snapshotCount,
-      quoteCount,
-      skippedLegacy
+      snapshotCount: Number(sqlite.prepare('SELECT COUNT(*) AS count FROM snapshots').get().count),
+      quoteCount: Number(sqlite.prepare('SELECT COUNT(*) AS count FROM tracked_item_quotes').get().count)
     }
   } finally {
     sqlite.close()
   }
 }
 
-function parseArgs(argv) {
-  const args = {}
-  for (let i = 0; i < argv.length; i++) {
-    const token = argv[i]
-    if (token === '--help' || token === '-h') {
-      args.help = true
-      continue
-    }
-    if (token === '--in' || token === '--db') {
-      const value = argv[++i]
-      if (!value) throw new Error(`Missing value for ${token}`)
-      args[token.slice(2)] = value
-      continue
-    }
-    throw new Error(`Unknown argument: ${token}`)
+function valuePlaceholders(rowCount, casts) {
+  const rows = []
+  for (let row = 0; row < rowCount; row++) {
+    const cells = casts.map((cast, column) => `$${row * casts.length + column + 1}${cast}`)
+    rows.push(`(${cells.join(', ')})`)
   }
-  return args
+  return rows.join(', ')
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2))
-  if (args.help) {
-    console.log(`Usage: pnpm db:import [--in <json-path>] [--db <sqlite-path>]
+async function insertBatches(client, rows, toParams, buildSql) {
+  for (let start = 0; start < rows.length; start += INSERT_BATCH_SIZE) {
+    const batch = rows.slice(start, start + INSERT_BATCH_SIZE)
+    await client.query(buildSql(batch.length), batch.flatMap(toParams))
+  }
+}
 
-Imports a portable JSON export into a fresh (or compatible current-schema) SQLite database,
+async function importIntoPostgres(url, label, snapshots, quotes) {
+  const { drizzle } = await import('drizzle-orm/node-postgres')
+  const { migrate } = await import('drizzle-orm/node-postgres/migrator')
+  const client = await connectPostgres(url)
+  try {
+    await assertPostgresTargetImportable(client, label)
+    await migrate(drizzle({ client }), { migrationsFolder: migrationsFolder('postgres') })
+
+    await client.query('BEGIN')
+    try {
+      await insertBatches(
+        client,
+        snapshots,
+        snapshot => [
+          snapshot.league,
+          snapshot.type,
+          snapshot.t,
+          JSON.stringify(snapshot.rates),
+          snapshot.volumes ? JSON.stringify(snapshot.volumes) : null
+        ],
+        count => `
+          INSERT INTO snapshots (league, type, t, rates, volumes)
+          VALUES ${valuePlaceholders(count, ['', '', '', '::jsonb', '::jsonb'])}
+          ON CONFLICT (league, type, t) DO UPDATE SET rates = excluded.rates, volumes = excluded.volumes
+        `
+      )
+      await insertBatches(
+        client,
+        quotes,
+        quote => [
+          quote.league,
+          quote.profileId,
+          quote.updatedAt,
+          quote.price,
+          quote.listingCount,
+          quote.sampleCount,
+          quote.totalMatches
+        ],
+        count => `
+          INSERT INTO tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches)
+          VALUES ${valuePlaceholders(count, ['', '', '', '', '', '', ''])}
+          ON CONFLICT (league, profile_id) DO UPDATE SET
+            updated_at = excluded.updated_at,
+            price = excluded.price,
+            listing_count = excluded.listing_count,
+            sample_count = excluded.sample_count,
+            total_matches = excluded.total_matches
+          WHERE excluded.updated_at >= tracked_item_quotes.updated_at
+        `
+      )
+      await client.query('COMMIT')
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    }
+
+    const countRows = async table => Number((await client.query(`SELECT COUNT(*) AS count FROM ${table}`)).rows[0].count)
+    return {
+      snapshotCount: await countRows('snapshots'),
+      quoteCount: await countRows('tracked_item_quotes')
+    }
+  } finally {
+    await client.end()
+  }
+}
+
+export async function importDatabase(inputPath, target) {
+  const { snapshots, quotes, skippedLegacy } = readExport(inputPath)
+  const label = describeTarget(target)
+  const counts = target.dialect === 'postgres'
+    ? await importIntoPostgres(target.url, label, snapshots, quotes)
+    : await importIntoSqlite(target.path, snapshots, quotes)
+  return {
+    targetLabel: target.dialect === 'sqlite' ? resolve(process.cwd(), target.path) : label,
+    importedSnapshots: snapshots.length,
+    importedQuotes: quotes.length,
+    ...counts,
+    skippedLegacy
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2), ['--in', '--db', '--url'])
+  if (args.help) {
+    console.log(`Usage: pnpm db:import [--in <json-path>] [--db <sqlite-path> | --url <postgres-url>]
+
+Imports a portable JSON export into a fresh (or compatible current-schema) SQLite or PostgreSQL database,
 initializing the current Drizzle baseline schema first.
-Defaults: --in .data/snapshots-export.json, --db ${process.env.NUXT_DATABASE_PATH?.trim() || '.data/snapshots.sqlite'}`)
+Defaults: --in .data/snapshots-export.json; target NUXT_DATABASE_URL if set, else --db ${process.env.NUXT_DATABASE_PATH?.trim() || DEFAULT_SQLITE_PATH}`)
     return
   }
   const inputPath = args.in || '.data/snapshots-export.json'
-  const dbPath = args.db || process.env.NUXT_DATABASE_PATH?.trim() || '.data/snapshots.sqlite'
-  const result = importDatabase(inputPath, dbPath)
+  const result = await importDatabase(inputPath, resolveDatabaseTarget(args))
   if (result.skippedLegacy > 0) {
     console.warn(`Skipped ${result.skippedLegacy} obsolete legacy snapshot row(s) (${[...OBSOLETE_SNAPSHOT_TYPES].join(', ')}).`)
   }
-  console.log(`Imported ${result.importedSnapshots} snapshot(s) and ${result.importedQuotes} tracked item quote(s) into ${result.targetPath}`)
+  console.log(`Imported ${result.importedSnapshots} snapshot(s) and ${result.importedQuotes} tracked item quote(s) into ${result.targetLabel}`)
   console.log(`Database now contains ${result.snapshotCount} snapshot(s) and ${result.quoteCount} tracked item quote(s).`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try {
-    main()
-  } catch (err) {
+  main().catch((err) => {
     console.error(err instanceof Error ? err.message : String(err))
     process.exitCode = 1
-  }
+  })
 }

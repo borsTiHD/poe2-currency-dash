@@ -1,0 +1,65 @@
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
+import type { SchedulerRunDetails, SchedulerRunStatus } from '../../../shared/types/poe'
+
+export const snapshots = pgTable('snapshots', {
+  league: text('league').notNull(),
+  type: text('type').notNull(),
+  t: bigint('t', { mode: 'number' }).notNull(),
+  rates: jsonb('rates').$type<Record<string, number>>().notNull(),
+  volumes: jsonb('volumes').$type<Record<string, number>>()
+}, table => [
+  primaryKey({ columns: [table.league, table.type, table.t] })
+])
+
+export const trackedItemQuotes = pgTable('tracked_item_quotes', {
+  league: text('league').notNull(),
+  profileId: text('profile_id').notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+  price: doublePrecision('price').notNull(),
+  listingCount: integer('listing_count'),
+  sampleCount: integer('sample_count'),
+  totalMatches: integer('total_matches')
+}, table => [
+  primaryKey({ columns: [table.league, table.profileId] })
+])
+
+export const schedulerDiagnostics = pgTable('scheduler_diagnostics', {
+  task: text('task').primaryKey(),
+  startedAt: bigint('started_at', { mode: 'number' }).notNull(),
+  finishedAt: bigint('finished_at', { mode: 'number' }).notNull(),
+  status: text('status').$type<SchedulerRunStatus>().notNull(),
+  details: jsonb('details').$type<SchedulerRunDetails>().notNull()
+})
+
+export const schedulerRetryQueue = pgTable('scheduler_retry_queue', {
+  task: text('task').notNull(),
+  league: text('league').notNull(),
+  queryKey: text('query_key').notNull(),
+  attempts: integer('attempts').notNull(),
+  firstFailedAt: bigint('first_failed_at', { mode: 'number' }).notNull(),
+  lastAttemptAt: bigint('last_attempt_at', { mode: 'number' }).notNull(),
+  nextRetryAt: bigint('next_retry_at', { mode: 'number' }).notNull(),
+  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+  lastError: text('last_error').notNull()
+}, table => [
+  primaryKey({ columns: [table.task, table.league, table.queryKey] }),
+  index('idx_scheduler_retry_due').on(table.task, table.nextRetryAt)
+])
+
+export const schedulerTimeline = pgTable('scheduler_timeline', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  task: text('task').notNull(),
+  runAt: bigint('run_at', { mode: 'number' }).notNull(),
+  league: text('league').notNull(),
+  queryKey: text('query_key').notNull(),
+  ok: boolean('ok').notNull(),
+  durationMs: integer('duration_ms'),
+  points: integer('points'),
+  attempts: integer('attempts'),
+  retried: boolean('retried'),
+  queued: boolean('queued'),
+  error: text('error')
+}, table => [
+  index('idx_scheduler_timeline_item').on(table.task, table.league, table.queryKey, table.runAt),
+  index('idx_scheduler_timeline_run').on(table.runAt)
+])

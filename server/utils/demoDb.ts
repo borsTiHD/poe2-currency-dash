@@ -5,8 +5,8 @@ import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-sqlite'
 import { migrate } from 'drizzle-orm/node-sqlite/migrator'
 import type { ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
-import { snapshots } from '~~/server/database/schema'
-import { useDb } from '~~/server/utils/db'
+import { snapshots } from '~~/server/database/sqlite/schema'
+import { databaseMigrationsFolder, useDb } from '~~/server/utils/db'
 import type { SnapshotMeta } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -47,7 +47,7 @@ function resetDemoDbFile(path: string): void {
 function createDemoClient() {
   const path = resolveDemoDbPath()
   mkdirSync(dirname(path), { recursive: true })
-  const migrationsFolder = resolve(process.cwd(), 'server/database/migrations')
+  const migrationsFolder = databaseMigrationsFolder('sqlite')
   const db = drizzle({ connection: { path } })
   try {
     migrate(db, { migrationsFolder })
@@ -153,12 +153,12 @@ function volumesAt(curves: DemoCurve[], t: number): Record<string, number> {
 async function resolveBaseRates(): Promise<Record<string, number>> {
   const baseRates: Record<string, number> = { ...FALLBACK_RATES }
   try {
-    const realDb = useDb()
+    const { db: realDb, tables } = await useDb()
     const [latest] = await realDb
-      .select({ rates: snapshots.rates })
-      .from(snapshots)
-      .where(eq(snapshots.type, 'Currency'))
-      .orderBy(desc(snapshots.t))
+      .select({ rates: tables.snapshots.rates })
+      .from(tables.snapshots)
+      .where(eq(tables.snapshots.type, 'Currency'))
+      .orderBy(desc(tables.snapshots.t))
       .limit(1)
     if (latest?.rates && typeof latest.rates === 'object' && !Array.isArray(latest.rates)) {
       for (const [id, value] of Object.entries(latest.rates)) {

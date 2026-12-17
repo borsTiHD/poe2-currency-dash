@@ -14,6 +14,7 @@ import {
 import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
+import { resolveDatabaseConfig } from '~~/server/utils/db'
 
 function parseList(value: unknown, fallback: string[] = []): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
@@ -22,6 +23,14 @@ function parseList(value: unknown, fallback: string[] = []): string[] {
     return parts.length ? parts : fallback
   }
   return fallback
+}
+
+function resolveDatabaseDialect(): ServerInfoResponse['database'] {
+  try {
+    return resolveDatabaseConfig().dialect
+  } catch {
+    return null
+  }
 }
 
 function parseTypes(values: string[]): ExchangeType[] {
@@ -55,6 +64,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
+    database: resolveDatabaseDialect(),
     demoEnabled: resolveDemoEnabled(),
     tradeEnabled,
     tradeSearchEnabled: tradeEnabled && resolveTradeSearchEnabled(),

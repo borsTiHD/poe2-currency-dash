@@ -21,6 +21,12 @@ const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server
 const snapshotInterval = computed(() =>
   formatSnapshotIntervalLabel(info.value?.snapshots.intervalMinutes ?? 60)
 )
+const databaseLabel = computed(() => {
+  const dialect = info.value?.database
+  if (dialect === 'postgres') return t('serverInfo.databasePostgres')
+  if (dialect === 'sqlite') return t('serverInfo.databaseSqlite')
+  return t('serverInfo.databaseUnknown')
+})
 const trackedInterval = computed(() =>
   formatSnapshotIntervalLabel(info.value?.trackedItems.intervalMinutes ?? 120)
 )
@@ -243,6 +249,14 @@ useSeoMeta({
                 </dt>
                 <dd class="font-medium text-highlighted">
                   {{ info.provider }}
+                </dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 py-2">
+                <dt class="text-muted">
+                  {{ t('serverInfo.database') }}
+                </dt>
+                <dd class="font-medium text-highlighted">
+                  {{ databaseLabel }}
                 </dd>
               </div>
               <div class="flex items-center justify-between gap-4 py-2">

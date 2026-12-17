@@ -14,6 +14,7 @@ The canonical project guide (stack, architecture, data flow, domain semantics, c
   - Single test by name: `pnpm vitest run tests/app/rates.test.ts -t "<test name>"`
   - Watch mode: `pnpm test:watch`
   - Coverage: `pnpm test:coverage` (HTML report in `coverage/index.html`; `.vue` files are not included)
-- Database: `pnpm db:generate` creates a new migration after editing the Drizzle schema (see `drizzle.config.ts`); `pnpm db:studio` opens Drizzle Studio.
+- Database: after editing the Drizzle schemas (keep `server/database/sqlite/schema.ts` and `server/database/postgres/schema.ts` in sync), `pnpm db:generate` creates migrations for both dialects; `pnpm db:studio` opens Drizzle Studio (Postgres if `NUXT_DATABASE_URL` is set, else SQLite).
+  - Real Postgres integration test: `TEST_POSTGRES_URL=postgres://poe2:poe2@localhost:5432/poe2 pnpm vitest run tests/postgresIntegration.test.ts` (resets that database).
 - `docs/data-flow.md` has a longer description of the data flow; `.env.example` lists all supported `NUXT_*` env variables.
 - New UI strings must be added to both `i18n/locales/en.json` and `i18n/locales/de.json` (`tests/i18n.test.ts` checks the locales).

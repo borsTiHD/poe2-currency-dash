@@ -15,7 +15,8 @@ ENV NUXT_DATABASE_PATH=/data/snapshots.sqlite
 RUN mkdir -p /data && chown node:node /data
 COPY --from=build /app/.output ./.output
 COPY --from=build /app/config ./config
-COPY --from=build /app/server/database/migrations ./server/database/migrations
+COPY --from=build /app/server/database/sqlite/migrations ./server/database/sqlite/migrations
+COPY --from=build /app/server/database/postgres/migrations ./server/database/postgres/migrations
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

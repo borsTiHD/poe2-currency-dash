@@ -223,9 +223,12 @@ export interface SchedulerDiagnosticsResponse {
   }
 }
 
+export type DatabaseDialectName = 'sqlite' | 'postgres'
+
 export interface ServerInfoResponse {
   version: string
   provider: ExchangeProviderName
+  database: DatabaseDialectName | null
   demoEnabled: boolean
   tradeEnabled: boolean
   tradeSearchEnabled: boolean

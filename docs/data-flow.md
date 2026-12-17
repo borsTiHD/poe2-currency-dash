@@ -78,7 +78,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 - **On a real upstream fetch** (cache miss or SWR revalidation) the server:
   1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, 429 backoff, 15s timeout, empty body → `null`).
   2. Normalizes the provider payload.
-  3. Best-effort records a snapshot in SQLite via `recordSnapshotFromOverview()`; snapshot failures are logged and never break the live response.
+  3. Best-effort records a snapshot in the database via `recordSnapshotFromOverview()`; snapshot failures are logged and never break the live response.
 - **On a cache hit** no upstream request is made and no snapshot is written.
 
 Provider specifics:
@@ -88,7 +88,7 @@ Provider specifics:
 
 ### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=&resolution=`
 
-- Reads local snapshots from SQLite through Drizzle (`server/utils/snapshotStore.ts`). This endpoint is **not cached** and never calls upstream APIs or writes snapshots.
+- Reads local snapshots from the database (SQLite or PostgreSQL) through Drizzle (`server/utils/snapshotStore.ts`). This endpoint is **not cached** and never calls upstream APIs or writes snapshots.
 - Query parameters:
   - `league` (required), `type` (default `Currency`), `target` (required)
   - `ids`: comma-separated currency IDs to compute; if omitted, all IDs seen in the loaded snapshots are returned
@@ -119,14 +119,14 @@ Provider specifics:
 
 - Each point value is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. Raw points only contain `t` and `v`; aggregated points additionally contain `o`/`h`/`l` (with `v` as close). `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since`, `metaOnly`, or `resolution`.
 - `resolutionMinutes` reports the effective aggregation bucket (`null` for raw points). With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed) and `resolutionMinutes` is `null`.
-- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; SQLite snapshots stay raw, so resolution choices can change freely. Volume points use the same resolution buckets with simple bucket averages (`volumes` map in the response). Upstream APIs only provide current `volumePrimaryValue` (poe.ninja exchange categories) and no volume history, so history accrues from new snapshots; categories/providers without volume data return empty volume series and the UI shows a placeholder.
+- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; stored snapshots stay raw, so resolution choices can change freely. Volume points use the same resolution buckets with simple bucket averages (`volumes` map in the response). Upstream APIs only provide current `volumePrimaryValue` (poe.ninja exchange categories) and no volume history, so history accrues from new snapshots; categories/providers without volume data return empty volume series and the UI shows a placeholder.
 - Target options are grouped: **Typical currencies** (Divine/Exalted/Chaos) first, then the selected category's items. For non-Currency categories the typical primary values are derived from `core.primary` + `core.rates` (`targetPrimaryValue = 1 / rate`); when the category is `Currency`, its real lines take precedence and duplicate typical IDs are omitted from the category group.
 
 ## Snapshots
 
 ### What is stored
 
-Table `snapshots` (`server/database/schema.ts`, Drizzle ORM + Node `node:sqlite`):
+Table `snapshots` (`server/database/sqlite/schema.ts` / `server/database/postgres/schema.ts`, Drizzle ORM with Node `node:sqlite` or `pg`, selected by `NUXT_DATABASE_URL` in `server/utils/db.ts`):
 
 | Column | Meaning |
 | --- | --- |
@@ -191,11 +191,11 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `range`, `logScale`, `invertRate`, per-category `targetIdByType`/`selectedIdsByType`/`statCurrencyIdsByType`) | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
-| SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
+| SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) or PostgreSQL (`NUXT_DATABASE_URL`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
 
 ### Tracked items & GGG Trade integration
 
-- `server/utils/tradeConfig.ts` resolves the tracked items JSON path (`NUXT_TRADE_ITEMS_CONFIG`, default `tracked-items.json` next to the SQLite DB so Docker's `/data` volume persists it). The default template lives at `config/tracked-items.json` (tracked in git and copied into the Docker runtime image); on first start it is copied to the runtime path if missing. Profiles support `id`, `label`, `baseType` and/or `name` (at least one), `rarity`, `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`; changes are re-read on each scheduler run/API request.
+- `server/utils/tradeConfig.ts` resolves the tracked items JSON path (`NUXT_TRADE_ITEMS_CONFIG`, default `tracked-items.json` next to `NUXT_DATABASE_PATH` so Docker's `/data` volume persists it). The default template lives at `config/tracked-items.json` (tracked in git and copied into the Docker runtime image); on first start it is copied to the runtime path if missing. Profiles support `id`, `label`, `baseType` and/or `name` (at least one), `rarity`, `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`; changes are re-read on each scheduler run/API request.
 - `server/utils/tradeApi.ts` handles the GGG Trade website API (`POST /api/trade2/search/poe2/{league}`, `GET /api/trade2/fetch/{ids}?query={id}`) using a single global queue, dynamic `X-Rate-Limit-*` header parsing, `Retry-After`/429 cooldown and a descriptive `NUXT_TRADE_USER_AGENT`. Listing prices are converted to the provider's primary currency using the latest local `Currency` snapshot rates.
 - `server/plugins/tradeScheduler.ts` ensures the config file exists and schedules `snapshot:trade-items` (`server/tasks/snapshot/trade-items.ts`) shortly after startup and every `NUXT_TRADE_ITEM_INTERVAL_MINUTES` (default 120, env kill switch `NUXT_TRADE_ENABLED=false`). The task writes latest quotes to `tracked_item_quotes` and appends `TrackedItems` snapshots with profile prices plus typical currency reference values. Rate-limited runs stop remaining profiles and keep previous quotes.
 - `/api/exchange?type=TrackedItems` is handled locally (no upstream provider call) and builds lines from the quote table + config + 7-day tracked-item snapshots; only shown in the category selector when trade is enabled (`/api/config` reports `tradeEnabled`).
@@ -211,6 +211,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 Environment variables related to snapshots:
 
 - `NUXT_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
+- `NUXT_DATABASE_URL`: optional `postgres://`/`postgresql://` URL; when set, PostgreSQL is used instead of SQLite (migrations run automatically)
 - `NUXT_SNAPSHOT_RETENTION_DAYS`: how many days of snapshots are retained per league/type pair (default 125; e.g. 90)
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
@@ -221,4 +222,4 @@ Environment variables related to snapshots:
 
 Server logging uses `server/utils/serverLog.ts` and writes to stdout/stderr, so logs are visible in the `pnpm dev` terminal or via `docker logs`. `info` adds scheduler/run summaries and startup catch-up messages; `debug` adds per-request API logs, upstream provider fetches with status/duration, cache miss/revalidation hints, trade API requests and per-item scheduler details.
 
-Drizzle schema migrations live in `server/database/migrations` and are applied automatically on first database use. Keep migration files append-only once pre-release databases exist and add future schema changes with `pnpm db:generate`; legacy pre-cleanup databases require `pnpm db:export`/`pnpm db:import`.
+Drizzle schema migrations live in `server/database/sqlite/migrations` and `server/database/postgres/migrations` and are applied automatically on first database use. Keep migration files append-only once pre-release databases exist and add future schema changes with `pnpm db:generate`; legacy pre-cleanup databases require `pnpm db:export`/`pnpm db:import`.

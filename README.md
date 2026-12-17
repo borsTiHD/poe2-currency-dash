@@ -64,8 +64,8 @@ server/
   utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
   utils/serverLog.ts              # Env-controlled server logger (NUXT_SERVER_LOG_LEVEL)
   utils/providers/                # Exchange providers (poe.ninja default, poe2scout) + current-league flag
-  database/schema.ts              # Drizzle SQLite schema
-  database/migrations/            # Drizzle schema migrations (baseline + incremental pre-release changes)
+  database/sqlite/                # Drizzle SQLite schema + migrations (default database)
+  database/postgres/              # Drizzle PostgreSQL schema + migrations (NUXT_DATABASE_URL)
   utils/db.ts                     # Drizzle DB client + schema migration runner
   utils/snapshotStore.ts          # Snapshot read/write helpers
   utils/historyAggregate.ts       # Time-bucket OHLC aggregation for history responses
@@ -201,8 +201,8 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 
 To support longer ranges, the app collects its own history:
 
-- Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
-- Database schema migrations live in `server/database/migrations` and are applied automatically on startup (`pnpm db:migrate` remains available for manual runs). New schema changes are appended with `pnpm db:generate` instead of replacing existing migration files, so databases created from the current pre-release baseline migrate forward automatically. Legacy databases from the earlier pre-cleanup migration chain must be moved with `pnpm db:export`/`pnpm db:import`.
+- Snapshots are stored via Drizzle ORM (`server/utils/db.ts`) in the built-in SQLite database at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`, or in PostgreSQL when `NUXT_DATABASE_URL=postgres://…` is set (see [Docker / PostgreSQL](#postgresql-instead-of-sqlite)).
+- Database schema migrations live in `server/database/sqlite/migrations` and `server/database/postgres/migrations` and are applied automatically on startup (`pnpm db:migrate` remains available for manual runs). New schema changes are appended with `pnpm db:generate` instead of replacing existing migration files, so databases created from the current pre-release baseline migrate forward automatically. Legacy databases from the earlier pre-cleanup migration chain must be moved with `pnpm db:export`/`pnpm db:import`.
 - Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`). Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts (`TradeRateLimitError.retryAfterMs`, upstream 429 headers) and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline and are not accumulated forever—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown in the Server info diagnostics.
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
@@ -250,7 +250,7 @@ git push origin 1.0.0
 
 ## Database export & import (server transfer)
 
-Old local snapshot databases can be moved into a clean current-schema database with the standalone export/import scripts:
+Snapshot databases can be moved between servers, into a clean current-schema database, or from SQLite to PostgreSQL with the standalone export/import scripts:
 
 ```bash
 # Export any old or current SQLite database to portable JSON
@@ -258,12 +258,15 @@ pnpm db:export --db .data/snapshots-old.sqlite --out .data/snapshots-export.json
 
 # Import into a fresh database (or an already current-schema database for idempotent upserts)
 pnpm db:import --in .data/snapshots-export.json --db .data/snapshots.sqlite
+
+# Or import into PostgreSQL (empty database or one already managed by this app)
+pnpm db:import --in .data/snapshots-export.json --url postgres://poe2:secret@localhost:5432/poe2
 ```
 
-- Defaults: `--db` uses `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`; export writes `.data/snapshots-export.json` and import reads it when omitted.
+- Source/target: `--db <sqlite-path>` or `--url <postgres-url>`; without either, `NUXT_DATABASE_URL` is used if set, else `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`. Export writes `.data/snapshots-export.json` and import reads it when omitted.
 - The exporter reads snapshots (including databases from before the `volumes` column existed) and `tracked_item_quotes` (falling back to the legacy `tracked_base_quotes` table). Obsolete `TrackedBases` snapshot rows are skipped with a warning because the current app only uses `TrackedItems`.
 - The importer validates the export, initializes a new database with the current Drizzle migrations, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
-- The JSON export contains only SQLite data (snapshots, volumes, tracked item quotes). Copy your `tracked-items.json` config separately when moving to another server.
+- The JSON export contains only database data (snapshots, volumes, tracked item quotes). Copy your `tracked-items.json` config separately when moving to another server.
 
 ## Docker / persistent database
 
@@ -302,6 +305,25 @@ For public deployments:
 
 - Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that sets `X-Forwarded-For` (otherwise all users share the trade search cooldown of the proxy IP). Leave it `false` when the app is exposed directly, so clients cannot spoof their IP.
 - Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden.
+
+### PostgreSQL instead of SQLite
+
+SQLite is the default and needs no setup. To use PostgreSQL instead, set one variable:
+
+```yaml
+environment:
+  NUXT_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2   # append ?sslmode=require for TLS
+```
+
+Tables are created and migrated automatically on start; leave the variable empty to go back to SQLite. [`docker-compose.postgres.example.yml`](docker-compose.postgres.example.yml) is a ready-to-use setup with a `postgres:17` service, healthcheck and volumes:
+
+```bash
+cp docker-compose.postgres.example.yml docker-compose.yml
+echo "POSTGRES_PASSWORD=<a long random password>" > .env   # URL-safe characters only
+docker compose up -d
+```
+
+Existing SQLite history can be moved over with `pnpm db:export` / `pnpm db:import --url …` (see above). Keep the `/data` volume: it still stores `tracked-items.json`. Run only one dashboard instance per database, because every instance runs its own snapshot scheduler.
 
 The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image (the included Dockerfile uses Node 26).
 
@@ -363,6 +385,6 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
   - `fetchLeagues(): Promise<PoeLeague[]>`
   - `fetchExchange(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse>`
 - Storage/config interfaces:
-  - SQLite tables via Drizzle: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches)`
-  - Tracked-item config: `tracked-items.json` (default bundled template at `config/tracked-items.json`, runtime copy next to the SQLite DB / `/data/tracked-items.json` in Docker)
+  - Database tables via Drizzle (SQLite or PostgreSQL): `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches)`
+  - Tracked-item config: `tracked-items.json` (default bundled template at `config/tracked-items.json`, runtime copy next to `NUXT_DATABASE_PATH` / `/data/tracked-items.json` in Docker)
   - Demo SQLite DB: separate non-persistent temp file (`NUXT_DEMO_DATABASE_PATH`)

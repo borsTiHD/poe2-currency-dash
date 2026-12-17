@@ -1,7 +1,6 @@
 import { and, asc, count, eq, gt, lte } from 'drizzle-orm'
 import type { SchedulerRetryQueueItem } from '~~/shared/types/poe'
-import { useDb } from '~~/server/utils/db'
-import { schedulerRetryQueue } from '~~/server/database/schema'
+import { useDb, type DatabaseTables } from '~~/server/utils/db'
 
 export const MAX_RETRY_QUEUE_ENTRIES = 100
 export const MAX_RETRY_ATTEMPTS = 4
@@ -32,7 +31,7 @@ export function computeRetryDelayMs(attempts: number, error: unknown): number {
   return Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** exponent)
 }
 
-type RetryRow = typeof schedulerRetryQueue.$inferSelect
+type RetryRow = DatabaseTables['schedulerRetryQueue']['$inferSelect']
 
 function toRetryItem(row: RetryRow): SchedulerRetryQueueItem {
   return {
@@ -49,13 +48,15 @@ function toRetryItem(row: RetryRow): SchedulerRetryQueueItem {
 }
 
 export async function pruneExpiredSchedulerRetries(task: string, now = Date.now()): Promise<void> {
-  await useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
+  await db
     .delete(schedulerRetryQueue)
     .where(and(eq(schedulerRetryQueue.task, task), lte(schedulerRetryQueue.expiresAt, now)))
 }
 
 async function removeRetryRow(task: string, league: string, queryKey: string): Promise<void> {
-  await useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
+  await db
     .delete(schedulerRetryQueue)
     .where(and(
       eq(schedulerRetryQueue.task, task),
@@ -69,7 +70,7 @@ export async function removeSchedulerRetry(task: string, league: string, queryKe
 }
 
 async function trimQueue(task: string, key: { league: string, queryKey: string }): Promise<void> {
-  const db = useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
   const existing = await db
     .select({ league: schedulerRetryQueue.league, queryKey: schedulerRetryQueue.queryKey })
     .from(schedulerRetryQueue)
@@ -114,7 +115,7 @@ export async function enqueueSchedulerRetry(input: EnqueueInput): Promise<{
 }> {
   const now = input.now ?? Date.now()
   await pruneExpiredSchedulerRetries(input.task, now)
-  const db = useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
   const [existing] = await db
     .select()
     .from(schedulerRetryQueue)
@@ -172,7 +173,8 @@ export async function rescheduleSchedulerRetry(
     await removeRetryRow(item.task, item.league, item.queryKey)
     return { queued: false, attempts, nextRetryAt: null, expiresAt: item.expiresAt }
   }
-  await useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
+  await db
     .update(schedulerRetryQueue)
     .set({ attempts, lastAttemptAt: now, nextRetryAt, lastError: errorMessage })
     .where(and(
@@ -185,7 +187,8 @@ export async function rescheduleSchedulerRetry(
 
 export async function readDueSchedulerRetries(task: string, now = Date.now()): Promise<SchedulerRetryQueueItem[]> {
   await pruneExpiredSchedulerRetries(task, now)
-  const rows = await useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
+  const rows = await db
     .select()
     .from(schedulerRetryQueue)
     .where(and(
@@ -199,7 +202,8 @@ export async function readDueSchedulerRetries(task: string, now = Date.now()): P
 
 export async function listSchedulerRetries(task: string, now = Date.now()): Promise<SchedulerRetryQueueItem[]> {
   await pruneExpiredSchedulerRetries(task, now)
-  const rows = await useDb()
+  const { db, tables: { schedulerRetryQueue } } = await useDb()
+  const rows = await db
     .select()
     .from(schedulerRetryQueue)
     .where(and(eq(schedulerRetryQueue.task, task), gt(schedulerRetryQueue.expiresAt, now)))
