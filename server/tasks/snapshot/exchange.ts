@@ -41,7 +41,7 @@ export default defineTask({
       for (const type of types) {
         try {
           const data = await provider.fetchExchange(league, type)
-          await recordSnapshotFromOverview(league, type, data.lines, data.core.primary)
+          await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
           const all = await readSnapshots(league, type)
           results.push({ league, type, ok: true, points: all.length })
         } catch (err) {

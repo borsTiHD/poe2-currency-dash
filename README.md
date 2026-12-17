@@ -5,7 +5,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 ## Features
 
 - League selector (loaded dynamically from the poe.ninja leagues endpoint)
-- Target-currency selector: all prices are shown as a cross-rate against the selected target
+- Target-currency selector: all prices are shown as a cross-rate against the selected target; non-Currency categories can be compared against Divine/Exalted/Chaos or their own category items
 - Typical-currency quick picks (Divine / Exalted / Chaos / Vaal / Annul / Mirror) plus a searchable multi-select for any currency in the current category
 - Category (`type`) selector for non-currency markets (Fragments, Essences, Runes, Uncut Gems, etc.)
 - 7-day price chart from the provider sparkline (real API data)
@@ -84,6 +84,7 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
 - `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
   - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
+  - Non-Currency categories can use `target=divine|exalted|chaos`: historical snapshots store the typical currency reference rates, and older snapshots missing them are filled from matching/nearest `Currency` snapshots.
   - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points); the UI uses these to enable/disable ranges and render charts.
   - `demo=1` reads from the separate synthetic demo DB (if enabled); the production build keeps the helper lazily loaded in a server chunk, and no demo DB is created until a demo request arrives.
 
@@ -136,7 +137,7 @@ To support longer ranges, the app collects its own history:
 
 - Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
 - Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
-- Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`).
+- Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`). Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
 - `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window), `metaOnly=1` (count/bounds only, no rate rows), and `resolution=auto|raw|<minutes>` (read-time OHLC aggregation; stored rows stay raw).

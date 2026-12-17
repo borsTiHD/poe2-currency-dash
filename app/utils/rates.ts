@@ -1,4 +1,6 @@
 import type { CurrencyPoint, CurrencySeries, ExchangeApiResponse, ExchangeLine, ExchangeType } from '~~/shared/types/poe'
+import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
+import { compareByLabel } from '~/utils/sort'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
 export interface ResolvedLine {
@@ -11,6 +13,63 @@ export interface ResolvedLine {
   volumePrimaryValue?: number
   sparklineTotalChange?: number
   sparkline: Array<number | null>
+}
+
+export function resolveTypicalCurrencyLines(data: ExchangeApiResponse | undefined): ResolvedLine[] {
+  if (!data) return []
+  const values = resolveTypicalCurrencyPrimaryValues(data.core)
+  const out: ResolvedLine[] = []
+  for (const id of TYPICAL_CURRENCY_IDS) {
+    const value = values[id]
+    if (!isFinitePositive(value)) continue
+    const meta = TYPICAL_CURRENCY_META[id]
+    out.push({
+      id,
+      name: meta.name,
+      image: meta.image,
+      category: 'Currency',
+      type: 'Currency',
+      primaryValue: value,
+      sparkline: []
+    })
+  }
+  return out
+}
+
+export interface TargetOption {
+  label: string
+  value?: string
+  avatar?: { src: string, alt: string }
+  description?: string
+  type?: 'label'
+}
+
+export function buildTargetOptionGroups(
+  typicalLines: ResolvedLine[],
+  categoryLines: ResolvedLine[],
+  categoryLabel: string,
+  isSelectable: (line: ResolvedLine) => boolean = () => true
+): TargetOption[][] {
+  const toOption = (line: ResolvedLine): TargetOption => ({
+    label: line.name,
+    value: line.id,
+    avatar: line.image ? { src: line.image, alt: line.name } : undefined
+  })
+  const typicalIds = new Set(typicalLines.map(l => l.id))
+  const typicalOptions = typicalLines.filter(isSelectable).map(toOption).sort(compareByLabel)
+  const categoryOptions = categoryLines
+    .filter(l => !typicalIds.has(l.id))
+    .filter(isSelectable)
+    .map(toOption)
+    .sort(compareByLabel)
+  const groups: TargetOption[][] = []
+  if (typicalOptions.length) {
+    groups.push([{ type: 'label', label: 'Typical currencies' }, ...typicalOptions])
+  }
+  if (categoryOptions.length) {
+    groups.push([{ type: 'label', label: `${categoryLabel} items` }, ...categoryOptions])
+  }
+  return groups
 }
 
 export function resolveLines(data: ExchangeApiResponse): ResolvedLine[] {

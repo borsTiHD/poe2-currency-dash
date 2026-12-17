@@ -16,8 +16,8 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 | User action | Requests triggered | Notes |
 | --- | --- | --- |
 | Initial load / league list needed | `GET /api/leagues` | Client caches for 1h. If no saved league exists, the current league (`isCurrent`) is preselected. |
-| League or category (`type`) change | `GET /api/exchange?league=&type=` and `GET /api/history?…` for the new pair | New query keys. If the saved target no longer exists in the new category, it falls back to a default (`divine`, then `exalted`, then first line). |
-| Comparison/target currency change | `GET /api/history` | `/api/exchange` already contains every currency of the category, so only history is refetched for the new `target`. |
+| League or category (`type`) change | `GET /api/exchange?league=&type=` and `GET /api/history?…` for the new pair | New query keys. If the saved target no longer exists in the new category, it falls back to a default (`divine`, then `exalted`, then first line). Non-Currency categories can target `divine`/`exalted`/`chaos` via the grouped typical-currency reference options. |
+| Comparison/target currency change | `GET /api/history` | `/api/exchange` already contains the category items plus typical reference rates, so only history is refetched for the new `target`. |
 | Selected currencies change | `GET /api/history` | `ids` in the history query changes. No new exchange request. |
 | Time range change | `GET /api/history` | Sends `metaOnly=1` for `7d`; sends `since=<now − range>` and `resolution=auto` for snapshot ranges (`24h`, `3d`, `30d`, `90d`); `all` sends `resolution=auto` without `since`. |
 | Stat card currencies change | `GET /api/history` | Configured stat card IDs are included in the history request IDs. Settings are also persisted to `localStorage`. |
@@ -59,7 +59,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
   "source": "live",
   "provider": "poe.ninja",
   "sparklineWindowHours": 168,
-  "core": { "items": [], "rates": {}, "primary": "divine" },
+  "core": { "items": [], "rates": { "exalted": 204, "chaos": 28 }, "primary": "divine" },
   "lines": [
     {
       "id": "exalted",
@@ -84,7 +84,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 Provider specifics:
 
 - `poe.ninja` (default): `GET /poe2/api/economy/leagues` and `GET /poe2/api/economy/exchange/current/overview?league=&type=`. Sparkline is roughly 7 days of percent-change points; `sparklineWindowHours` is reported as 168.
-- `poe2scout`: `GET /poe2/Leagues` and `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
+- `poe2scout`: `GET /poe2/Leagues` and `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). For non-Currency categories the provider also fetches the `currency` category to expose Divine/Exalted/Chaos reference rates in `core.rates` (`1 / primaryValue`, i.e. units of currency per 1 primary). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
 
 ### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=&resolution=`
 
@@ -95,6 +95,7 @@ Provider specifics:
   - `since`: optional epoch milliseconds; only snapshots with `t >= since` are loaded and parsed
   - `metaOnly=1`: only compute and return metadata (`snapshotCount`, `availableFrom`, `availableTo`); no `rates` JSON is read/parsed
   - `resolution`: optional `raw` (default when omitted), `auto`, or a positive integer number of minutes. With a resolution, each series is grouped into time buckets and returned as OHLC points (`o`, `h`, `l`, close `v`); `auto` returns raw points up to 3.5 days of data, 4h up to 45 days, daily up to 400 days, and weekly beyond that.
+  - Non-Currency categories may use `target=divine|exalted|chaos`; older snapshots missing that reference rate are filled at read time from matching/nearest `Currency` snapshots (within 24h).
 - Returns:
 
 ```json
@@ -116,6 +117,7 @@ Provider specifics:
 - Each point value is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. Raw points only contain `t` and `v`; aggregated points additionally contain `o`/`h`/`l` (with `v` as close). `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since`, `metaOnly`, or `resolution`.
 - `resolutionMinutes` reports the effective aggregation bucket (`null` for raw points). With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed) and `resolutionMinutes` is `null`.
 - OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; SQLite snapshots stay raw, so resolution choices can change freely.
+- Target options are grouped: **Typical currencies** (Divine/Exalted/Chaos) first, then the selected category's items. For non-Currency categories the typical primary values are derived from `core.primary` + `core.rates` (`targetPrimaryValue = 1 / rate`); when the category is `Currency`, its real lines take precedence and duplicate typical IDs are omitted from the category group.
 
 ## Snapshots
 
@@ -147,10 +149,10 @@ Example row:
 }
 ```
 
-- **No comparison/target rate is stored.** Snapshots store raw `primaryValue` values in the provider's primary reference currency (for poe.ninja PoE2 currently `divine`, for poe2scout `exalted`). The target currency is only supplied when `/api/history` is read.
+- **No arbitrary target rate is stored.** Snapshots store raw `primaryValue` values in the provider's primary reference currency (for poe.ninja PoE2 currently `divine`, for poe2scout `exalted`); the target currency is supplied when `/api/history` is read. Non-Currency snapshots also include the three typical currency reference primary values (`divine`, `exalted`, `chaos`) so category items can be compared with them historically.
 - `primaryValue` of the reference currency is ensured to exist (set to `1` if missing). Only finite positive numbers are kept.
 - **Not stored:** target currency, selected currencies, inverted rates, sparkline/history arrays, volume, names, icons, or range/UI settings.
-- A snapshot contains all lines of the category for that league/type pair, so later reads can compute any coin/target pair without storing it for each pair.
+- A snapshot contains all lines of the category for that league/type pair, so later reads can compute any coin/target pair without storing it for each pair. `core.rates` uses the normalized provider semantics of units of target currency per 1 primary (poe.ninja returns e.g. `{ exalted: 204, chaos: 28 }` for `primary: divine`; poe2scout derives `1 / primaryValue` for typical currencies).
 
 ### Cross-rate math
 

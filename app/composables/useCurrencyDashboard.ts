@@ -1,10 +1,11 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, formatRate, invertCurrencySeries, rangeToMs, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { compareByLabel, compareText } from '~/utils/sort'
+import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 
 export function useCurrencyDashboard() {
   const {
@@ -60,14 +61,30 @@ export function useCurrencyDashboard() {
     return map
   })
 
-  const targetLine = computed(() => lineById.value.get(targetId.value))
+  const referenceLines = computed(() => {
+    const data = exchangeData.value
+    if (!data || data.type !== type.value || data.league !== league.value) return []
+    return resolveTypicalCurrencyLines(data)
+  })
+  const referenceLineById = computed(() => {
+    const map = new Map<string, ResolvedLine>()
+    for (const line of referenceLines.value) map.set(line.id, line)
+    return map
+  })
+  const targetLine = computed(() =>
+    lineById.value.get(targetId.value) ?? referenceLineById.value.get(targetId.value)
+  )
 
   watchEffect(() => {
     if (import.meta.client && !settingsLoaded.value) return
     const list = lines.value
     if (!list.length) return
-    if (lineById.value.has(targetId.value)) return
-    const fallback = list.find(l => l.id === DEFAULT_TARGET_ID) ?? list.find(l => l.id === 'exalted') ?? list[0]
+    if (lineById.value.has(targetId.value) || referenceLineById.value.has(targetId.value)) return
+    const fallback = lineById.value.get(DEFAULT_TARGET_ID)
+      ?? referenceLineById.value.get(DEFAULT_TARGET_ID)
+      ?? lineById.value.get('exalted')
+      ?? referenceLineById.value.get('exalted')
+      ?? list[0]
     if (fallback) targetId.value = fallback.id
   })
 
@@ -149,10 +166,14 @@ export function useCurrencyDashboard() {
       .sort(compareByLabel)
   )
 
+  const typicalTargetLines = computed(() =>
+    TYPICAL_CURRENCY_IDS
+      .map(id => lineById.value.get(id) ?? referenceLineById.value.get(id))
+      .filter((line): line is ResolvedLine => Boolean(line))
+  )
+
   const targetOptions = computed(() =>
-    lines.value
-      .map(l => ({ label: l.name, value: l.id, avatar: l.image ? { src: l.image, alt: l.name } : undefined }))
-      .sort(compareByLabel)
+    buildTargetOptionGroups(typicalTargetLines.value, lines.value, formatTypeLabel(type.value))
   )
 
   const leagueOptions = computed(() =>
@@ -258,7 +279,7 @@ export function useCurrencyDashboard() {
   const primaryCurrencyName = computed(() => {
     const primary = exchangeData.value?.core.primary
     if (!primary) return null
-    return lineById.value.get(primary)?.name ?? primary
+    return lineById.value.get(primary)?.name ?? referenceLineById.value.get(primary)?.name ?? primary
   })
   const displayUnit = computed(() => invertRate.value ? 'selected currency' : targetName.value)
   const formatValue = (line: ResolvedLine) => {

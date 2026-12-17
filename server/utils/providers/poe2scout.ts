@@ -1,5 +1,6 @@
 import type { ExchangeItem, ExchangeLine, ExchangeOverviewResponse, ExchangeType, PoeLeague } from '~~/shared/types/poe'
 import { POE2SCOUT_CATEGORY_BY_TYPE } from '~~/shared/types/constants'
+import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { fetchUpstreamJson } from '~~/server/utils/upstreamFetch'
 import type { ExchangeProvider } from '~~/server/utils/providers/types'
 
@@ -77,6 +78,41 @@ function toLine(item: ScoutCurrencyItem): ExchangeLine | null {
   return { id, primaryValue: price, sparkline: toSparkline(item) }
 }
 
+interface ScoutCategoryResult {
+  lines: ExchangeLine[]
+  items: ExchangeItem[]
+}
+
+async function fetchCategoryPages(league: string, category: string): Promise<ScoutCategoryResult> {
+  const lines: ExchangeLine[] = []
+  const items: ExchangeItem[] = []
+
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url = `${leaguePath(league)}/Currencies/ByCategory?category=${encodeURIComponent(category)}&perPage=${PER_PAGE_MAX}&page=${page}&dataPoints=${DATA_POINTS}&frequencyHours=${FREQUENCY_HOURS}`
+    const data = await fetchUpstreamJson<ScoutByCategoryResponse>(url, { userAgent: USER_AGENT })
+    const pageItems = data?.Items ?? []
+    for (const item of pageItems) {
+      if (typeof item.ApiId === 'string' && item.ApiId && typeof item.Text === 'string') {
+        items.push({ id: item.ApiId, name: item.Text, image: item.IconUrl ?? undefined, category: item.CategoryApiId })
+      }
+      const line = toLine(item)
+      if (line) lines.push(line)
+    }
+    if (!data || page >= (data.Pages ?? 1) || pageItems.length === 0) break
+  }
+
+  return { lines, items }
+}
+
+function typicalRatesFromLines(lines: ExchangeLine[]): Record<string, number> {
+  const rates: Record<string, number> = {}
+  for (const line of lines) {
+    if (!TYPICAL_CURRENCY_ID_SET.has(line.id) || line.primaryValue <= 0) continue
+    rates[line.id] = 1 / line.primaryValue
+  }
+  return rates
+}
+
 export const poe2scoutProvider: ExchangeProvider = {
   name: 'poe2scout',
 
@@ -91,31 +127,21 @@ export const poe2scoutProvider: ExchangeProvider = {
   async fetchExchange(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse> {
     const category = POE2SCOUT_CATEGORY_BY_TYPE[type]
     const primary = 'exalted'
-    const lines: ExchangeLine[] = []
-    const items: ExchangeItem[] = []
-
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const url = `${leaguePath(league)}/Currencies/ByCategory?category=${encodeURIComponent(category)}&perPage=${PER_PAGE_MAX}&page=${page}&dataPoints=${DATA_POINTS}&frequencyHours=${FREQUENCY_HOURS}`
-      const data = await fetchUpstreamJson<ScoutByCategoryResponse>(url, { userAgent: USER_AGENT })
-      const pageItems = data?.Items ?? []
-      for (const item of pageItems) {
-        if (typeof item.ApiId === 'string' && item.ApiId && typeof item.Text === 'string') {
-          items.push({ id: item.ApiId, name: item.Text, image: item.IconUrl ?? undefined, category: item.CategoryApiId })
-        }
-        const line = toLine(item)
-        if (line) lines.push(line)
-      }
-      if (!data || page >= (data.Pages ?? 1) || pageItems.length === 0) break
-    }
+    const categoryResult = await fetchCategoryPages(league, category)
+    const referenceLines = type === 'Currency'
+      ? categoryResult.lines
+      : (await fetchCategoryPages(league, POE2SCOUT_CATEGORY_BY_TYPE.Currency)).lines
+    const rates = typicalRatesFromLines(referenceLines)
+    if (rates[primary] === undefined) rates[primary] = 1
 
     return {
       core: {
-        items,
-        rates: Object.fromEntries(lines.map(l => [l.id, l.primaryValue])),
+        items: categoryResult.items,
+        rates,
         primary
       },
-      lines,
-      items,
+      lines: categoryResult.lines,
+      items: categoryResult.items,
       sparklineWindowHours: SPARKLINE_WINDOW_HOURS
     }
   }

@@ -1,5 +1,6 @@
-import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import type { ExchangeType, HistoryApiResponse, SnapshotRecord } from '~~/shared/types/poe'
+import { EXCHANGE_TYPES, SNAPSHOT_DAY_MS } from '~~/shared/types/constants'
+import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { extractSeriesPoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
@@ -40,12 +41,23 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly))
     : null
 
-  const [meta, snapshots] = demoData
+  const [meta, initialSnapshots] = demoData
     ? [demoData.meta, demoData.snapshots] as const
     : await Promise.all([
         readSnapshotMeta(league, typeRaw),
         metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since)
       ])
+  let snapshots = initialSnapshots
+  if (
+    !demoData
+    && !metaOnly
+    && typeRaw !== 'Currency'
+    && TYPICAL_CURRENCY_ID_SET.has(target)
+    && snapshots.some(s => !(typeof s.rates[target] === 'number' && Number.isFinite(s.rates[target]) && s.rates[target] > 0))
+  ) {
+    const referenceSnapshots = await readSnapshots(league, 'Currency', since)
+    snapshots = attachMissingReferenceRates(snapshots, referenceSnapshots, target)
+  }
   const ids = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : null
 
   let resolutionMinutes: number | null = null
@@ -77,6 +89,36 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     resolutionMinutes
   }
 })
+
+function attachMissingReferenceRates(
+  categorySnapshots: SnapshotRecord[],
+  referenceSnapshots: SnapshotRecord[],
+  targetId: string
+): SnapshotRecord[] {
+  const refPoints: Array<{ t: number, v: number }> = []
+  for (const snap of referenceSnapshots) {
+    const value = snap.rates[targetId]
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      refPoints.push({ t: snap.t, v: value })
+    }
+  }
+  if (!refPoints.length) return categorySnapshots
+
+  let refIndex = 0
+  return categorySnapshots.map((snap) => {
+    const existing = snap.rates[targetId]
+    if (typeof existing === 'number' && Number.isFinite(existing) && existing > 0) return snap
+    while (
+      refIndex + 1 < refPoints.length
+      && Math.abs(refPoints[refIndex + 1]!.t - snap.t) <= Math.abs(refPoints[refIndex]!.t - snap.t)
+    ) {
+      refIndex++
+    }
+    const ref = refPoints[refIndex]
+    if (!ref || Math.abs(ref.t - snap.t) > SNAPSHOT_DAY_MS) return snap
+    return { ...snap, rates: { ...snap.rates, [targetId]: ref.v } }
+  })
+}
 
 function parseResolution(raw: string): 'raw' | 'auto' | number {
   if (!raw || raw === 'raw') return 'raw'

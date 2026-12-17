@@ -4,16 +4,17 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 
 interface SelectOption {
   label: string
-  value: string
+  value?: string
   avatar?: { src: string, alt: string }
   description?: string
   disabled?: boolean
+  type?: 'label' | 'separator'
 }
 
 defineProps<{
   leagueOptions: Array<{ label: string, value: string }>
   typeOptions: Array<{ label: string, value: ExchangeType }>
-  targetOptions: SelectOption[]
+  targetOptions: SelectOption[][]
   rangeOptions: Array<{ label: string, value: RangeMode, disabled?: boolean }>
   leaguesLoading: boolean
   exchangeLoading: boolean

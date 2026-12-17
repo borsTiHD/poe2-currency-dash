@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, lt, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
+import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
 import { snapshots } from '~~/server/database/schema'
 
 type SnapshotRow = {
@@ -92,14 +93,21 @@ export async function recordSnapshotFromOverview(
   league: string,
   type: ExchangeType,
   lines: Array<{ id: string, primaryValue?: number }>,
-  primary?: string
+  primary?: string,
+  coreRates?: Record<string, number>
 ): Promise<void> {
   const rates: Record<string, number> = {}
   for (const line of lines) {
     const v = line.primaryValue
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) rates[line.id] = v
   }
-  if (primary && rates[primary] == null) rates[primary] = 1
+  if (primary) {
+    const typicalValues = resolveTypicalCurrencyPrimaryValues({ primary, rates: coreRates ?? {} })
+    for (const [id, value] of Object.entries(typicalValues)) {
+      if (rates[id] == null) rates[id] = value
+    }
+    if (rates[primary] == null) rates[primary] = 1
+  }
   if (Object.keys(rates).length === 0) return
   await appendSnapshot({ t: Date.now(), league, type, rates })
 }
