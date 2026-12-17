@@ -178,18 +178,41 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   }
 
   const targets = new Map<string, TrackedItemProfile[]>()
+  const freshResults: SchedulerRunResult[] = []
   for (const league of leagues) {
     if (!options.startup) {
       targets.set(league, items)
       continue
     }
     const quotes = await readTrackedItemQuotes(league)
-    const pending = items.filter(profile => (
-      !isTimestampInCurrentInterval(quotes.get(profile.id)?.updatedAt, startedAt, intervalMinutes)
-    ))
+    const pending: TrackedItemProfile[] = []
+    for (const profile of items) {
+      const quote = quotes.get(profile.id)
+      if (isTimestampInCurrentInterval(quote?.updatedAt, startedAt, intervalMinutes)) {
+        freshResults.push({
+          league,
+          profileId: profile.id,
+          ok: true,
+          price: quote?.price,
+          sampleCount: quote?.sampleCount,
+          totalMatches: quote?.totalMatches
+        })
+        continue
+      }
+      pending.push(profile)
+    }
     if (pending.length) targets.set(league, pending)
   }
   if (options.startup && !targets.size) {
+    const finishedAt = Date.now()
+    const skipped = 'tracked item quotes already present for current interval'
+    await recordSchedulerRunSafely({
+      task: TRADE_SNAPSHOT_TASK,
+      startedAt,
+      finishedAt,
+      status: 'skipped',
+      details: { configPath, leagues, skipped, results: freshResults }
+    })
     serverLog.info('[trade] startup check skipped: quotes already present for current interval', {
       leagues,
       intervalMinutes,
@@ -197,11 +220,11 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     })
     return {
       result: {
-        ranAt: new Date().toISOString(),
-        skipped: 'tracked item quotes already present for current interval',
+        ranAt: new Date(finishedAt).toISOString(),
+        skipped,
         configPath,
         leagues,
-        results: []
+        results: freshResults
       }
     }
   }
@@ -257,18 +280,19 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   }
 
   const finishedAt = Date.now()
-  const status = summarizeSchedulerStatus(results)
+  const reportedResults = options.startup ? [...freshResults, ...results] : results
+  const status = summarizeSchedulerStatus(reportedResults)
   await recordSchedulerRunSafely({
     task: TRADE_SNAPSHOT_TASK,
     startedAt,
     finishedAt,
     status,
-    details: { configPath, leagues, rateLimited: rateLimitedSeen, results }
+    details: { configPath, leagues, rateLimited: rateLimitedSeen, results: reportedResults }
   })
   serverLog.info(`[trade] tracked items run finished (${status})`, {
     durationMs: finishedAt - startedAt,
     rateLimited: rateLimitedSeen,
-    results: results.map(result => ({
+    results: reportedResults.map(result => ({
       league: result.league,
       profileId: result.profileId,
       ok: result.ok,
@@ -284,7 +308,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
       ranAt: new Date(finishedAt).toISOString(),
       configPath,
       leagues,
-      results
+      results: reportedResults
     }
   }
 }

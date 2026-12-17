@@ -83,30 +83,44 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   }
 
   const targets: Array<{ league: string, type: ExchangeType }> = []
+  const freshResults: SchedulerRunResult[] = []
   for (const league of leagues) {
     for (const type of types) {
       if (options.startup) {
         const latest = await readLatestSnapshot(league, type)
-        if (isTimestampInCurrentInterval(latest?.t, startedAt, intervalMinutes)) continue
+        if (isTimestampInCurrentInterval(latest?.t, startedAt, intervalMinutes)) {
+          freshResults.push({ league, type, ok: true })
+          continue
+        }
       }
       targets.push({ league, type })
     }
   }
   if (options.startup && !targets.length) {
+    const finishedAt = Date.now()
+    const interval = snapshotIntervalLabel()
+    const skipped = 'snapshots already present for current interval'
+    await recordSchedulerRunSafely({
+      task: EXCHANGE_SNAPSHOT_TASK,
+      startedAt,
+      finishedAt,
+      status: 'skipped',
+      details: { provider: provider.name, interval, leagues, types, skipped, results: freshResults }
+    })
     serverLog.info('[snapshot] startup check skipped: snapshots already present for current interval', {
       provider: provider.name,
       leagues,
-      types,
+      types: types.length,
       intervalMinutes
     })
     return {
       result: {
-        ranAt: new Date().toISOString(),
-        skipped: 'snapshots already present for current interval',
-        interval: snapshotIntervalLabel(),
+        ranAt: new Date(finishedAt).toISOString(),
+        skipped,
+        interval,
         provider: provider.name,
         leagues,
-        results: []
+        results: freshResults
       }
     }
   }
@@ -156,19 +170,20 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
 
   const finishedAt = Date.now()
   const interval = snapshotIntervalLabel()
-  const status = summarizeSchedulerStatus(results)
+  const reportedResults = options.startup ? [...freshResults, ...results] : results
+  const status = summarizeSchedulerStatus(reportedResults)
   await recordSchedulerRunSafely({
     task: EXCHANGE_SNAPSHOT_TASK,
     startedAt,
     finishedAt,
     status,
-    details: { provider: provider.name, interval, leagues, types, results }
+    details: { provider: provider.name, interval, leagues, types, results: reportedResults }
   })
   serverLog.info(`[snapshot] exchange run finished (${status})`, {
     provider: provider.name,
     interval,
     durationMs: finishedAt - startedAt,
-    results: results.map(result => ({
+    results: reportedResults.map(result => ({
       league: result.league,
       type: result.type,
       ok: result.ok,
@@ -178,7 +193,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
       error: result.error
     }))
   })
-  return { result: { ranAt: new Date(finishedAt).toISOString(), interval, provider: provider.name, leagues, results } }
+  return { result: { ranAt: new Date(finishedAt).toISOString(), interval, provider: provider.name, leagues, results: reportedResults } }
 }
 
 async function runRetryQueue(startedAt: number) {
