@@ -28,3 +28,8 @@ logs
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Local Docker Compose copy (see docker-compose.example.yml)
+docker-compose.yml
+compose.yml
+compose.yaml

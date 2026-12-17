@@ -1,0 +1,112 @@
+# Example Docker Compose setup for poe2-currency-dash.
+#
+# Usage:
+#   cp docker-compose.example.yml docker-compose.yml   # adjust values
+#   docker compose up -d
+#   docker compose logs -f dashboard
+#
+# The app starts without any environment variable: every setting has a default.
+# Labels used below:
+#   [recommended]  set it deliberately for a real deployment
+#   [optional]     only change it if you need something other than the default
+# Commented-out variables show their default value; uncomment to change them.
+# Docker Compose expects strings for booleans, so keep "true"/"false" quoted.
+
+services:
+  dashboard:
+    image: ghcr.io/borstihd/poe2-currency-dash:latest
+    # Build from this repository instead of pulling the published image:
+    # build: .
+    container_name: poe2-currency-dash
+    restart: unless-stopped
+    ports:
+      # Behind a reverse proxy on the same host, bind to localhost only:
+      # - "127.0.0.1:3000:3000"
+      - "3000:3000"
+    volumes:
+      # Persists the SQLite database (+ WAL files) and tracked-items.json.
+      # The container runs as uid/gid 1000. Named volumes work as-is; for a bind
+      # mount (e.g. ./data:/data) run `sudo chown -R 1000:1000 ./data` first.
+      - dashboard-data:/data
+    environment:
+      # ---------------------------------------------------------------------
+      # Data source
+      # ---------------------------------------------------------------------
+      # [optional] Exchange data provider: "poe.ninja" or "poe2scout".
+      # NUXT_EXCHANGE_PROVIDER: poe.ninja
+
+      # ---------------------------------------------------------------------
+      # Snapshot history (scheduler + SQLite)
+      # ---------------------------------------------------------------------
+      # [recommended] Comma-separated leagues the scheduler snapshots.
+      # Empty = the current non-hardcore league (detected automatically).
+      NUXT_SNAPSHOT_LEAGUES: ""
+
+      # [recommended] Comma-separated categories the scheduler snapshots.
+      # Each league x category costs one upstream request per interval, so keep it small.
+      # Categories: Currency, Fragments, Abyss, UncutGems, LineageSupportGems, Essences,
+      #   SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium,
+      #   UniqueWeapons, UniqueArmours, UniqueAccessories, UniqueFlasks, UniqueCharms,
+      #   UniqueJewels, UniqueSanctumRelics, UniqueTablets, PrecursorTablets
+      NUXT_SNAPSHOT_TYPES: Currency
+
+      # [optional] Snapshot cadence in minutes (also the storage bucket size). Default 60.
+      # NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
+
+      # [optional] Snapshots older than this many days are deleted. Default 125.
+      # NUXT_SNAPSHOT_RETENTION_DAYS: 125
+
+      # [optional] SQLite database file. Default /data/snapshots.sqlite (set in the image).
+      # Keep it inside the mounted volume.
+      # NUXT_DATABASE_PATH: /data/snapshots.sqlite
+
+      # ---------------------------------------------------------------------
+      # GGG Trade integration (tracked crafting items + item search page)
+      # ---------------------------------------------------------------------
+      # [optional] Enable the whole trade integration. Default "true".
+      # NUXT_TRADE_ENABLED: "true"
+
+      # [optional] Enable the free item search page. Default "true".
+      # Every search uses the shared rate-limit budget of this server's IP.
+      # NUXT_TRADE_SEARCH_ENABLED: "true"
+
+      # [optional] Refresh interval for tracked items in minutes (min 5). Default 120.
+      # NUXT_TRADE_ITEM_INTERVAL_MINUTES: 120
+
+      # [optional] Tracked items JSON config. Default /data/tracked-items.json
+      # (next to the database; created from the bundled template on first start).
+      # NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json
+
+      # [recommended] User-Agent for GGG trade requests; add contact info so GGG can
+      # reach you instead of blocking. Default "poe2-currency-dash/<version> (self-hosted dashboard)".
+      # NUXT_TRADE_USER_AGENT: "poe2-currency-dash (self-hosted; contact: you@example.com)"
+
+      # ---------------------------------------------------------------------
+      # Public deployment / security
+      # ---------------------------------------------------------------------
+      # [recommended] "true" only behind a reverse proxy that sets X-Forwarded-For
+      # (Traefik, nginx, Caddy). Without it, all users share the proxy IP's trade search
+      # cooldown. Keep "false" when the container is exposed directly. Default "false".
+      NUXT_TRUST_PROXY: "false"
+
+      # [recommended] "false" hides /server-info and /api/server-info (config paths,
+      # scheduler errors) for public deployments. Default "true".
+      NUXT_SERVER_INFO_ENABLED: "true"
+
+      # ---------------------------------------------------------------------
+      # Misc
+      # ---------------------------------------------------------------------
+      # [optional] Demo history toggle with synthetic data. Default "true".
+      # NUXT_DEMO_ENABLED: "true"
+
+      # [optional] Location of the non-persistent demo database. Default: OS temp dir.
+      # NUXT_DEMO_DATABASE_PATH: /tmp/poe2-currency-dash/snapshots-demo.sqlite
+
+      # [optional] Log verbosity: silent, error, warn, info, debug. Default warn.
+      # NUXT_SERVER_LOG_LEVEL: warn
+
+      # [optional] Port inside the container. Default 3000; update "ports" accordingly.
+      # PORT: 3000
+
+volumes:
+  dashboard-data:

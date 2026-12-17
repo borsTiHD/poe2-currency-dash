@@ -266,7 +266,14 @@ pnpm db:import --in .data/snapshots-export.json --db .data/snapshots.sqlite
 
 ## Docker / persistent database
 
-Mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example in `docker-compose.yml`:
+The quickest start is the documented example [`docker-compose.example.yml`](docker-compose.example.yml). It lists every environment variable with its default and marks each one as `[recommended]` or `[optional]`; none is strictly required:
+
+```bash
+cp docker-compose.example.yml docker-compose.yml   # adjust values; docker-compose.yml is git-ignored
+docker compose up -d
+```
+
+Minimal setup: mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example:
 
 ```yaml
 services:

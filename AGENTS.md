@@ -25,6 +25,7 @@ Project guide for AI agents working in this repository.
 ## CI/CD
 - `.github/workflows/ci.yml`: branch pushes/PRs run lint, typecheck, tests, then a non-pushing Docker image build check.
 - `.github/workflows/release.yml`: pushing a semver tag (`X.Y.Z` or `vX.Y.Z`) on the current default branch HEAD validates the tag, runs lint/typecheck/tests, bumps `package.json` and commits `chore(release): vX.Y.Z`, then builds/pushes the image to GHCR (`ghcr.io/<owner>/<repo>`, lowercase) with tags `latest`, `<major>`, `<major>.<minor>`, `<full version>`.
+- `docker-compose.example.yml` is the documented deployment example (every env var with default and `[recommended]`/`[optional]` label); keep it in sync with `.env.example` when adding env vars. Local `docker-compose.yml` is git-ignored.
 - Release jobs use `GITHUB_TOKEN` (`contents: write`, `packages: write`); version commits are not re-triggered by that token, so the same release workflow performs the image build after the bump.
 
 ## Architecture / Data Flow
