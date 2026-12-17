@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
@@ -37,11 +37,27 @@ function resolveDemoDbPath(): string {
   return join(tmpdir(), 'poe2-currency-dash', 'snapshots-demo.sqlite')
 }
 
+function resetDemoDbFile(path: string): void {
+  for (const suffix of ['', '-wal', '-shm']) {
+    rmSync(`${path}${suffix}`, { force: true })
+  }
+}
+
 function createDemoClient() {
   const path = resolveDemoDbPath()
   mkdirSync(dirname(path), { recursive: true })
+  const migrationsFolder = resolve(process.cwd(), 'server/database/migrations')
   const db = drizzle({ connection: { path } })
-  migrate(db, { migrationsFolder: resolve(process.cwd(), 'server/database/migrations') })
+  try {
+    migrate(db, { migrationsFolder })
+  } catch (err) {
+    console.warn('[demo] could not migrate existing demo database, recreating it', err)
+    db.$client.close()
+    resetDemoDbFile(path)
+    const freshDb = drizzle({ connection: { path } })
+    migrate(freshDb, { migrationsFolder })
+    return freshDb
+  }
   return db
 }
 
