@@ -17,6 +17,7 @@ Project guide for AI agents working in this repository.
 
 ## Commands
 - `pnpm dev` - run dev server
+- `pnpm db:export` / `pnpm db:import` - portable JSON export/import for migrating or transferring SQLite data into a fresh baseline database
 - `pnpm build` - production build
 - `pnpm lint` - ESLint
 - `pnpm typecheck` - Nuxt/TS typecheck (can exit 0 with minimal output; trust exit code)

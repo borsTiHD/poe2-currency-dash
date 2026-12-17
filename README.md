@@ -233,6 +233,23 @@ git push origin 1.0.0
 
 `pnpm version` is not required: the tag defines the version, and the release workflow updates `package.json` plus the app version baked into the build. Existing semver tags are not moved; a rerun of a release workflow is allowed when the default branch HEAD is the matching version bump commit for that tag.
 
+## Database export & import (server transfer)
+
+Old local snapshot databases can be moved into a clean current-schema database with the standalone export/import scripts:
+
+```bash
+# Export any old or current SQLite database to portable JSON
+pnpm db:export --db .data/snapshots-old.sqlite --out .data/snapshots-export.json
+
+# Import into a fresh database (or an already current-schema database for idempotent upserts)
+pnpm db:import --in .data/snapshots-export.json --db .data/snapshots.sqlite
+```
+
+- Defaults: `--db` uses `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`; export writes `.data/snapshots-export.json` and import reads it when omitted.
+- The exporter reads snapshots (including databases from before the `volumes` column existed) and `tracked_item_quotes` (falling back to the legacy `tracked_base_quotes` table). Obsolete `TrackedBases` snapshot rows are skipped with a warning because the current app only uses `TrackedItems`.
+- The importer validates the export, initializes a new database with the current baseline Drizzle migration, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
+- The JSON export contains only SQLite data (snapshots, volumes, tracked item quotes). Copy your `tracked-items.json` config separately when moving to another server.
+
 ## Docker / persistent database
 
 Mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example in `docker-compose.yml`:
