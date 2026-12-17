@@ -264,6 +264,13 @@
     "noListings": "No matching listings found.",
     "selectLeagueFirst": "Select a league first.",
     "enterCriteria": "Enter a base type or an item name.",
-    "failed": "Trade search failed."
+    "failed": "Trade search failed.",
+    "trackedMatchesTitle": "Tracked item matches",
+    "trackedExact": "Exact match",
+    "trackedPossible": "Possible match",
+    "viewTrackedHistory": "View history",
+    "trackedProfileLevel": "ilvl {value}+",
+    "trackedProfileQuality": "quality {value}%+",
+    "trackedProfileCorrupted": "corrupted"
   }
 }

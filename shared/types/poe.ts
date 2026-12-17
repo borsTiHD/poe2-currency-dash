@@ -125,6 +125,26 @@ export interface ExchangeApiResponse {
   items: ExchangeItem[]
 }
 
+export type TradeItemRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'any'
+
+export interface TrackedItemProfile {
+  id: string
+  label?: string
+  baseType?: string
+  name?: string
+  rarity?: TradeItemRarity
+  minItemLevel?: number
+  maxItemLevel?: number
+  minQuality?: number
+  corrupted?: boolean
+  onlineOnly?: boolean
+  enabled?: boolean
+}
+
+export interface TrackedItemsResponse {
+  items: TrackedItemProfile[]
+}
+
 export interface AppConfigResponse {
   demoEnabled: boolean
   tradeEnabled: boolean

@@ -1,21 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-
-export type TradeItemRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'any'
-
-export interface TradeItemProfile {
-  id: string
-  label?: string
-  baseType?: string
-  name?: string
-  rarity?: TradeItemRarity
-  minItemLevel?: number
-  maxItemLevel?: number
-  minQuality?: number
-  corrupted?: boolean
-  onlineOnly?: boolean
-  enabled?: boolean
-}
+import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
 const LEGACY_CONFIG_PATH_IN_DB_DIR = 'tracked-bases.json'
@@ -143,7 +128,7 @@ export async function ensureTrackedItemsConfigFile(): Promise<{ path: string, cr
   }
 }
 
-function parseProfile(raw: unknown, index: number): TradeItemProfile | null {
+function parseProfile(raw: unknown, index: number): TrackedItemProfile | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     console.warn(`[trade] skipped invalid item profile #${index}`)
     return null
@@ -164,7 +149,7 @@ function parseProfile(raw: unknown, index: number): TradeItemProfile | null {
     if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
     return Math.max(0, Math.floor(value))
   }
-  const profile: TradeItemProfile = {
+  const profile: TrackedItemProfile = {
     id,
     label: typeof item.label === 'string' && item.label.trim() ? item.label.trim() : undefined,
     baseType,
@@ -180,7 +165,7 @@ function parseProfile(raw: unknown, index: number): TradeItemProfile | null {
   return profile
 }
 
-export async function loadTrackedItemsConfig(): Promise<{ path: string, items: TradeItemProfile[] }> {
+export async function loadTrackedItemsConfig(): Promise<{ path: string, items: TrackedItemProfile[] }> {
   const { path } = await ensureTrackedItemsConfigFile()
   try {
     const raw = await readFile(path, 'utf8')
@@ -192,7 +177,7 @@ export async function loadTrackedItemsConfig(): Promise<{ path: string, items: T
       ? parsed
       : (Array.isArray(record?.items) ? record.items : (Array.isArray(record?.bases) ? record.bases : []))
     const seen = new Set<string>()
-    const items: TradeItemProfile[] = []
+    const items: TrackedItemProfile[] = []
     list.forEach((entry, index) => {
       const profile = parseProfile(entry, index)
       if (!profile) return

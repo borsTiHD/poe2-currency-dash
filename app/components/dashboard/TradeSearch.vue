@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { TradeSearchResponse } from '~~/shared/types/poe'
+import type { TrackedItemProfile, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
+import { findTrackedItemMatches } from '~~/shared/utils/trackedItemMatch'
 import { formatRate } from '~/utils/rates'
 
 type Rarity = 'normal' | 'magic' | 'rare' | 'unique' | 'any'
@@ -15,6 +16,11 @@ interface SearchQueryState {
 }
 
 const { t, locale } = useI18n()
+const { data: trackedItemsData } = useFetch<TrackedItemsResponse>('/api/tracked-items', {
+  key: 'tracked-items',
+  default: () => ({ items: [] })
+})
+const trackedItems = computed(() => trackedItemsData.value?.items ?? [])
 const route = useRoute()
 const router = useRouter()
 const league = defineModel<string>('league', { required: true })
@@ -78,6 +84,46 @@ const updatedLabel = computed(() => {
   const quote = result.value?.quote
   return quote ? new Date(quote.fetchedAt).toLocaleString(locale.value) : ''
 })
+
+function optionalNumber(value: string): number | undefined {
+  if (!value.trim()) return undefined
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+const trackedMatches = computed(() => findTrackedItemMatches({
+  baseType: baseType.value,
+  name: name.value,
+  rarity: rarity.value,
+  minItemLevel: optionalNumber(minItemLevel.value),
+  minQuality: optionalNumber(minQuality.value)
+}, trackedItems.value))
+
+function trackedProfileLabel(profile: TrackedItemProfile): string {
+  return profile.label?.trim()
+    || (profile.name && profile.baseType ? `${profile.name} (${profile.baseType})` : profile.name ?? profile.baseType ?? profile.id)
+}
+
+function trackedProfileMeta(profile: TrackedItemProfile): string {
+  const rarity = profile.rarity ?? (profile.name ? 'unique' : 'normal')
+  const parts = [t(`tradeSearch.rarities.${rarity}`)]
+  if (profile.minItemLevel !== undefined) parts.push(t('tradeSearch.trackedProfileLevel', { value: profile.minItemLevel }))
+  if (profile.minQuality !== undefined && profile.minQuality > 0) {
+    parts.push(t('tradeSearch.trackedProfileQuality', { value: profile.minQuality }))
+  }
+  if (profile.corrupted === true) parts.push(t('tradeSearch.trackedProfileCorrupted'))
+  return parts.join(' · ')
+}
+
+function trackedItemLink(profile: TrackedItemProfile) {
+  return {
+    path: `/currency/${encodeURIComponent(profile.id)}`,
+    query: {
+      ...(league.value ? { league: league.value } : {}),
+      type: 'TrackedItems'
+    }
+  }
+}
 
 const openTradeUrl = computed(() =>
   result.value?.quote?.tradeUrl ?? result.value?.tradeUrl ?? fallbackTradeUrl.value ?? null
@@ -309,6 +355,55 @@ async function submitSearch() {
         </UButton>
       </div>
     </form>
+
+    <div
+      v-if="trackedMatches.length"
+      class="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2"
+    >
+      <div class="flex items-center gap-2">
+        <UIcon
+          name="i-lucide-chart-candlestick"
+          class="size-4 text-primary"
+        />
+        <p class="text-xs font-semibold uppercase tracking-[0.06em] text-highlighted">
+          {{ t('tradeSearch.trackedMatchesTitle') }}
+        </p>
+      </div>
+      <div class="space-y-2">
+        <div
+          v-for="match in trackedMatches"
+          :key="match.profile.id"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-default/70 bg-elevated/70 px-3 py-2"
+        >
+          <div class="min-w-0 space-y-0.5">
+            <p class="truncate text-sm font-medium text-highlighted">
+              {{ trackedProfileLabel(match.profile) }}
+            </p>
+            <p class="text-xs text-muted">
+              {{ trackedProfileMeta(match.profile) }}
+            </p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <UBadge
+              :color="match.kind === 'exact' ? 'primary' : 'neutral'"
+              variant="subtle"
+              size="sm"
+            >
+              {{ match.kind === 'exact' ? t('tradeSearch.trackedExact') : t('tradeSearch.trackedPossible') }}
+            </UBadge>
+            <UButton
+              :to="trackedItemLink(match.profile)"
+              color="primary"
+              variant="soft"
+              size="xs"
+              icon="i-lucide-chart-candlestick"
+            >
+              {{ t('tradeSearch.viewTrackedHistory') }}
+            </UButton>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div
       v-if="error"

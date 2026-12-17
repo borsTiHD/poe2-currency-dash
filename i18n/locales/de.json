@@ -264,6 +264,13 @@
     "noListings": "Keine passenden Listings gefunden.",
     "selectLeagueFirst": "Wähle zuerst eine Liga aus.",
     "enterCriteria": "Gib einen Basistyp oder einen Item-Namen ein.",
-    "failed": "Trade-Suche fehlgeschlagen."
+    "failed": "Trade-Suche fehlgeschlagen.",
+    "trackedMatchesTitle": "Passende verfolgte Items",
+    "trackedExact": "Genaue Übereinstimmung",
+    "trackedPossible": "Mögliche Übereinstimmung",
+    "viewTrackedHistory": "Verlauf ansehen",
+    "trackedProfileLevel": "ilvl {value}+",
+    "trackedProfileQuality": "Qualität {value}%+",
+    "trackedProfileCorrupted": "verderbt"
   }
 }
