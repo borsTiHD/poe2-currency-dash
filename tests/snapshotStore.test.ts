@@ -1,0 +1,155 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { SNAPSHOT_DAY_MS } from '~~/shared/types/constants'
+import {
+  appendSnapshot,
+  extractSeriesPoints,
+  extractVolumePoints,
+  readLatestSnapshot,
+  readSnapshotMeta,
+  readSnapshots,
+  recordSnapshotFromOverview
+} from '~~/server/utils/snapshotStore'
+
+const tempDir = mkdtempSync(join(tmpdir(), 'poe2-snapshot-store-'))
+const originalDbPath = process.env.NUXT_DATABASE_PATH
+let runtimeSnapshot = { intervalMinutes: 60, retentionDays: 125 }
+
+function installRuntime() {
+  const runtime = {
+    exchangeProvider: 'poe.ninja',
+    snapshot: runtimeSnapshot
+  }
+  ;(globalThis as unknown as { useRuntimeConfig: () => unknown }).useRuntimeConfig = () => runtime
+}
+
+beforeAll(() => {
+  process.env.NUXT_DATABASE_PATH = join(tempDir, 'snapshots.sqlite')
+  installRuntime()
+})
+
+afterEach(() => {
+  runtimeSnapshot = { intervalMinutes: 60, retentionDays: 125 }
+  installRuntime()
+})
+
+afterAll(() => {
+  if (originalDbPath === undefined) delete process.env.NUXT_DATABASE_PATH
+  else process.env.NUXT_DATABASE_PATH = originalDbPath
+  rmSync(tempDir, { recursive: true, force: true })
+})
+
+describe('snapshot store', () => {
+  it('dedupes by bucket, upserts rates and preserves volumes on later upserts', async () => {
+    const league = 'Test-Upsert'
+    const base = Math.floor(Date.now() / 3600000) * 3600000
+    await appendSnapshot({
+      t: base + 10 * 60 * 1000,
+      league,
+      type: 'Currency',
+      rates: { divine: 1, coin: 2 },
+      volumes: { coin: 100 }
+    })
+    await appendSnapshot({
+      t: base + 40 * 60 * 1000,
+      league,
+      type: 'Currency',
+      rates: { divine: 1, coin: 3 }
+    })
+    const rows = await readSnapshots(league, 'Currency')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toEqual({
+      t: base,
+      league,
+      type: 'Currency',
+      rates: { divine: 1, coin: 3 },
+      volumes: { coin: 100 }
+    })
+  })
+
+  it('reads latest snapshot, metadata and since filters', async () => {
+    const league = 'Test-Meta'
+    const base = Math.floor(Date.now() / 3600000) * 3600000 - 2 * 3600000
+    await appendSnapshot({ t: base - 3600000, league, type: 'Currency', rates: { divine: 1, x: 1 } })
+    await appendSnapshot({ t: base, league, type: 'Currency', rates: { divine: 1, x: 2 } })
+    const meta = await readSnapshotMeta(league, 'Currency')
+    expect(meta.count).toBe(2)
+    expect(meta.availableFrom).toBe(base - 3600000)
+    expect(meta.availableTo).toBe(base)
+    const latest = await readLatestSnapshot(league, 'Currency')
+    expect(latest?.t).toBe(base)
+    expect(latest?.rates.x).toBe(2)
+    const sinceRows = await readSnapshots(league, 'Currency', base)
+    expect(sinceRows.map(r => r.t)).toEqual([base])
+    expect(await readLatestSnapshot('Unknown-League', 'Currency')).toBeUndefined()
+  })
+
+  it('records primary values, typical currency references and volume from lines', async () => {
+    const league = 'Test-Overview'
+    await recordSnapshotFromOverview(
+      league,
+      'Abyss',
+      [{ id: 'bone', primaryValue: 0.5, volumePrimaryValue: 42 }],
+      'divine',
+      { exalted: 200, chaos: 25 }
+    )
+    const latest = await readLatestSnapshot(league, 'Abyss')
+    expect(latest?.rates.bone).toBe(0.5)
+    expect(latest?.rates.divine).toBe(1)
+    expect(latest?.rates.exalted).toBeCloseTo(1 / 200)
+    expect(latest?.rates.chaos).toBeCloseTo(1 / 25)
+    expect(latest?.volumes?.bone).toBe(42)
+  })
+
+  it('extracts cross-rate price points and volume points separately', () => {
+    const snapshots = [
+      {
+        t: 1,
+        league: 'L',
+        type: 'Currency' as const,
+        rates: { coin: 2, target: 4 },
+        volumes: { coin: 10 }
+      },
+      {
+        t: 2,
+        league: 'L',
+        type: 'Currency' as const,
+        rates: { coin: 2, target: 2 }
+      }
+    ]
+    expect(extractSeriesPoints(snapshots, 'coin', 'target')).toEqual([
+      { t: 1, v: 0.5 },
+      { t: 2, v: 1 }
+    ])
+    expect(extractVolumePoints(snapshots, 'coin')).toEqual([{ t: 1, v: 10 }])
+    expect(extractVolumePoints(snapshots, 'missing')).toEqual([])
+  })
+
+  it('prunes rows older than the configured retention window on write', async () => {
+    const league = 'Test-Retention'
+    const now = Math.floor(Date.now() / 3600000) * 3600000
+    runtimeSnapshot = { intervalMinutes: 60, retentionDays: 125 }
+    installRuntime()
+    await appendSnapshot({
+      t: now - 3 * SNAPSHOT_DAY_MS,
+      league,
+      type: 'Currency',
+      rates: { divine: 1, coin: 1 }
+    })
+    expect(await readSnapshots(league, 'Currency')).toHaveLength(1)
+
+    runtimeSnapshot = { intervalMinutes: 60, retentionDays: 1 }
+    installRuntime()
+    await appendSnapshot({
+      t: now,
+      league,
+      type: 'Currency',
+      rates: { divine: 1, coin: 2 }
+    })
+    const rows = await readSnapshots(league, 'Currency')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.t).toBe(now)
+  })
+})

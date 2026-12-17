@@ -38,6 +38,7 @@ Quality checks:
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm test
 ```
 
 ## Project structure
@@ -65,6 +66,8 @@ server/
 shared/types/poe.ts               # Shared API/domain types
 shared/types/constants.ts         # Types, defaults, cache TTLs
 i18n/locales/                     # en.json / de.json translation messages
+tests/                            # Vitest unit tests (rates, history aggregation, snapshots, trade, i18n)
+vitest.config.ts                  # Vitest config + Nuxt alias setup
 ```
 
 ## Endpoints

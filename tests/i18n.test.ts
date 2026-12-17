@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+type Tree = { [key: string]: string | Tree }
+
+function loadLocale(code: string): Tree {
+  const path = fileURLToPath(new URL(`../i18n/locales/${code}.json`, import.meta.url))
+  return JSON.parse(readFileSync(path, 'utf8')) as Tree
+}
+
+function flatten(tree: Tree, prefix = ''): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(tree)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key
+    if (typeof value === 'string') out[fullKey] = value
+    else Object.assign(out, flatten(value, fullKey))
+  }
+  return out
+}
+
+function placeholders(value: string): string[] {
+  return Array.from(value.matchAll(/\{(\w+)\}/g), match => match[1]!).sort()
+}
+
+describe('i18n locale files', () => {
+  const en = flatten(loadLocale('en'))
+  const de = flatten(loadLocale('de'))
+
+  it('has identical message keys in all locales', () => {
+    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
+  })
+
+  it('has non-empty translations and matching interpolation placeholders', () => {
+    for (const [key, value] of Object.entries(en)) {
+      expect(value.trim(), `en:${key}`).not.toBe('')
+      expect(de[key]?.trim(), `de:${key}`).not.toBe('')
+      expect(placeholders(de[key] ?? ''), `placeholders for ${key}`).toEqual(placeholders(value))
+    }
+  })
+
+  it('contains the language labels and common translation groups', () => {
+    expect(en['languages.en']).toBeTruthy()
+    expect(en['languages.de']).toBeTruthy()
+    expect(de['languages.de']).toBeTruthy()
+    expect(Object.keys(en).some(key => key.startsWith('tradeSearch.'))).toBe(true)
+    expect(Object.keys(en).some(key => key.startsWith('chart.'))).toBe(true)
+  })
+})

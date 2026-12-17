@@ -1,0 +1,219 @@
+import { describe, expect, it } from 'vitest'
+import type { ExchangeApiResponse } from '~~/shared/types/poe'
+import {
+  buildSeriesWithTargetSparkline,
+  buildTargetOptionGroups,
+  computePercentChange,
+  filterHistory,
+  formatChange,
+  formatCompact,
+  formatRate,
+  invertCurrencySeries,
+  invertRateValue,
+  rangeToMs,
+  resolveTypicalCurrencyLines,
+  seriesForRange,
+  toTarget,
+  type ResolvedLine
+} from '~/utils/rates'
+
+function line(overrides: Partial<ResolvedLine> = {}): ResolvedLine {
+  return {
+    id: 'divine',
+    name: 'Divine Orb',
+    type: 'Currency',
+    primaryValue: 1,
+    sparkline: [],
+    ...overrides
+  }
+}
+
+describe('rates math', () => {
+  it('converts values through target primary value', () => {
+    expect(toTarget(2, 0.5)).toBe(4)
+    expect(toTarget(0.5, 2)).toBe(0.25)
+    expect(toTarget(0, 1)).toBeNull()
+    expect(toTarget(1, -1)).toBeNull()
+    expect(toTarget(1, Number.NaN)).toBeNull()
+  })
+
+  it('formats values and changes', () => {
+    expect(formatRate(1.234)).toBe('1.2')
+    expect(formatRate(0.04)).toBe('0')
+    expect(formatCompact(1500)).toBe('1.5k')
+    expect(formatCompact(2_000_000)).toBe('2m')
+    expect(formatChange(12.34)).toBe('+12.3%')
+    expect(formatChange(-5)).toBe('-5.0%')
+    expect(formatChange(undefined)).toBe('—')
+  })
+
+  it('inverts rate values safely', () => {
+    expect(invertRateValue(2)).toBe(0.5)
+    expect(invertRateValue(0)).toBeNull()
+    expect(invertRateValue(-1)).toBeNull()
+  })
+
+  it('computes percent change from positive values', () => {
+    expect(computePercentChange([100, null, 120])).toBeCloseTo(20)
+    expect(computePercentChange([100])).toBeUndefined()
+    expect(computePercentChange([0, 10])).toBeUndefined()
+  })
+
+  it('maps ranges to durations', () => {
+    expect(rangeToMs('24h')).toBe(24 * 60 * 60 * 1000)
+    expect(rangeToMs('90d')).toBe(90 * 24 * 60 * 60 * 1000)
+    expect(rangeToMs('all')).toBeNull()
+  })
+})
+
+describe('typical currencies', () => {
+  it('resolves typical lines from core rates', () => {
+    const data = {
+      league: 'Test',
+      type: 'Abyss',
+      fetchedAt: 1,
+      source: 'live',
+      provider: 'poe.ninja',
+      core: {
+        items: [],
+        primary: 'divine',
+        rates: { exalted: 204, chaos: 28 }
+      },
+      lines: [],
+      items: []
+    } as ExchangeApiResponse
+    const lines = resolveTypicalCurrencyLines(data)
+    expect(lines.map(l => l.id)).toEqual(['divine', 'exalted', 'chaos'])
+    expect(lines.find(l => l.id === 'divine')?.primaryValue).toBe(1)
+    expect(lines.find(l => l.id === 'exalted')?.primaryValue).toBeCloseTo(1 / 204)
+    expect(lines.find(l => l.id === 'chaos')?.primaryValue).toBeCloseTo(1 / 28)
+    expect(lines.find(l => l.id === 'divine')?.name).toBe('Divine Orb')
+  })
+
+  it('returns empty lines without exchange data', () => {
+    expect(resolveTypicalCurrencyLines(undefined)).toEqual([])
+  })
+})
+
+describe('target option groups', () => {
+  it('groups typical currencies first and deduplicates category items', () => {
+    const typical = [
+      line({ id: 'divine', name: 'Divine Orb' }),
+      line({ id: 'exalted', name: 'Exalted Orb' })
+    ]
+    const category = [
+      line({ id: 'divine', name: 'Divine Orb' }),
+      line({ id: 'abyss-a', name: 'Zeta Bone' }),
+      line({ id: 'abyss-b', name: 'Alpha Bone' })
+    ]
+    const groups = buildTargetOptionGroups({
+      typicalLines: typical,
+      categoryLines: category,
+      categoryLabel: 'Abyss',
+      typicalLabel: 'Typical currencies',
+      categoryItemsLabel: 'Abyss items'
+    })
+    expect(groups).toHaveLength(2)
+    expect(groups[0]?.[0]).toEqual({ type: 'label', label: 'Typical currencies' })
+    expect(groups[0]?.slice(1).map(o => o.label)).toEqual(['Divine Orb', 'Exalted Orb'])
+    expect(groups[1]?.[0]).toEqual({ type: 'label', label: 'Abyss items' })
+    expect(groups[1]?.slice(1).map(o => o.label)).toEqual(['Alpha Bone', 'Zeta Bone'])
+  })
+
+  it('respects selectable filter and omits empty groups', () => {
+    const groups = buildTargetOptionGroups({
+      typicalLines: [line({ id: 'divine', name: 'Divine Orb' })],
+      categoryLines: [line({ id: 'self', name: 'Self Item' })],
+      categoryLabel: 'Weapons',
+      isSelectable: l => l.id !== 'divine' && l.id !== 'self'
+    })
+    expect(groups).toEqual([])
+  })
+})
+
+describe('history series', () => {
+  it('builds cross-rate series, preserves OHLC history volumes and metadata', () => {
+    const coin = line({
+      id: 'coin',
+      name: 'Coin',
+      primaryValue: 2,
+      baseType: 'Belt',
+      listingCount: 7,
+      sparkline: [0, 100],
+      sparklineTotalChange: 100
+    })
+    const target = line({ id: 'target', name: 'Target', primaryValue: 0.5, sparkline: [] })
+    const series = buildSeriesWithTargetSparkline(coin, target, [
+      { t: 1000, v: 4, o: 3, h: 5, l: 2 },
+      { t: 2000, v: -1 }
+    ], [
+      { t: 1000, v: 50 },
+      { t: 2000, v: 0 }
+    ])
+    expect(series).not.toBeNull()
+    expect(series?.primaryValue).toBe(4)
+    expect(series?.baseType).toBe('Belt')
+    expect(series?.listingCount).toBe(7)
+    expect(series?.sparkline).toEqual([2, 4])
+    expect(series?.history).toEqual([{ t: 1000, v: 4, o: 3, h: 5, l: 2 }])
+    expect(series?.volumeHistory).toEqual([{ t: 1000, v: 50 }])
+  })
+
+  it('inverts prices/OHLC and swaps high/low but keeps volume history unchanged', () => {
+    const series = buildSeriesWithTargetSparkline(
+      line({
+        primaryValue: 2,
+        history: [],
+        sparkline: [0, 100],
+        sparklineTotalChange: 100
+      }),
+      line({ primaryValue: 1 }),
+      [
+        { t: 1, v: 2, o: 1, h: 4, l: 0.5 },
+        { t: 2, v: 4 }
+      ],
+      [{ t: 1, v: 100 }]
+    )!
+    const inverted = invertCurrencySeries(series)
+    expect(inverted.primaryValue).toBe(0.5)
+    expect(inverted.sparkline).toEqual([1, 0.5])
+    expect(inverted.history[0]).toEqual({ t: 1, v: 0.5, o: 1, h: 2, l: 0.25 })
+    expect(inverted.history[1]).toEqual({ t: 2, v: 0.25 })
+    expect(inverted.volumeHistory).toEqual([{ t: 1, v: 100 }])
+  })
+
+  it('computes snapshot range change from first open to last close', () => {
+    const series = buildSeriesWithTargetSparkline(
+      line({ primaryValue: 1 }),
+      line({ primaryValue: 1 }),
+      [
+        { t: 1, v: 105, o: 100, h: 110, l: 90 },
+        { t: 2, v: 120, o: 110, h: 125, l: 100 }
+      ]
+    )!
+    const mini = seriesForRange(series, '30d')
+    expect(mini.sparkline).toEqual([105, 120])
+    expect(mini.change).toBeCloseTo(20)
+  })
+
+  it('falls back to close values for raw history without open', () => {
+    const series = buildSeriesWithTargetSparkline(
+      line({ primaryValue: 1 }),
+      line({ primaryValue: 1 }),
+      [{ t: 1, v: 100 }, { t: 2, v: 150 }]
+    )!
+    const mini = seriesForRange(series, '24h')
+    expect(mini.change).toBeCloseTo(50)
+  })
+
+  it('filters history by range cutoff', () => {
+    const now = Date.now()
+    const points = [
+      { t: now - 2 * 24 * 60 * 60 * 1000, v: 1 },
+      { t: now - 60 * 60 * 1000, v: 2 }
+    ]
+    expect(filterHistory(points, '24h')).toHaveLength(1)
+    expect(filterHistory(points, 'all')).toHaveLength(2)
+    expect(filterHistory(points, '7d')).toEqual([])
+  })
+})

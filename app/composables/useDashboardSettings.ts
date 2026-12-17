@@ -8,7 +8,7 @@ const DEFAULT_STAT_CURRENCY_IDS = ['divine', 'exalted', 'chaos']
 
 type ExchangeTypeMap<T> = Partial<Record<ExchangeType, T>>
 
-interface DashboardSettings {
+export interface DashboardSettings {
   league: string
   type: ExchangeType
   range: RangeMode
@@ -54,11 +54,9 @@ function parseIdListMap(value: unknown): ExchangeTypeMap<string[]> | undefined {
   return out
 }
 
-function loadSettings(): Partial<DashboardSettings> {
-  if (!import.meta.client) return {}
+export function parseDashboardSettings(raw: string | null): Partial<DashboardSettings> {
+  if (!raw) return {}
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY)
-    if (!raw) return {}
     const s = JSON.parse(raw) as Record<string, unknown>
     const out: Partial<DashboardSettings> = {}
     if (typeof s.league === 'string') out.league = s.league
@@ -88,6 +86,15 @@ function loadSettings(): Partial<DashboardSettings> {
     }
 
     return out
+  } catch {
+    return {}
+  }
+}
+
+function loadSettings(): Partial<DashboardSettings> {
+  if (!import.meta.client) return {}
+  try {
+    return parseDashboardSettings(localStorage.getItem(SETTINGS_KEY))
   } catch {
     return {}
   }

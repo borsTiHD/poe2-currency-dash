@@ -83,4 +83,4 @@ Project guide for AI agents working in this repository.
 - Follow existing Nuxt UI/Tailwind patterns and local code style; no comments/emojis unless requested.
 - User reverted a previous "centralize card styling globally" refactor; do not reintroduce that structure.
 - SQLite/ORM: use Drizzle ORM with Node `node:sqlite` (Drizzle 1.0 RC); do not reintroduce raw SQL or db0. Migrations live in `server/database/migrations`; regenerate with `pnpm db:generate`. DB path is `NUXT_DATABASE_PATH` (absolute or relative to project root), fallback `.data/snapshots.sqlite`. Docker should persist that path via volume.
-- After changes, run `pnpm lint` and `pnpm typecheck`.
+- After changes, run `pnpm lint`, `pnpm typecheck`, and `pnpm test`.
