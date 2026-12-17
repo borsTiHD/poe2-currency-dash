@@ -8,6 +8,7 @@ import type { ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { snapshots } from '~~/server/database/schema'
 import { useDb } from '~~/server/utils/db'
 import type { SnapshotMeta } from '~~/server/utils/snapshotStore'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const DEMO_LEAGUE = '__demo__'
 const DEMO_TYPE: ExchangeType = 'Currency'
@@ -51,7 +52,7 @@ function createDemoClient() {
   try {
     migrate(db, { migrationsFolder })
   } catch (err) {
-    console.warn('[demo] could not migrate existing demo database, recreating it', err)
+    serverLog.warn('[demo] could not migrate existing demo database, recreating it', err)
     db.$client.close()
     resetDemoDbFile(path)
     const freshDb = drizzle({ connection: { path } })
@@ -165,7 +166,7 @@ async function resolveBaseRates(): Promise<Record<string, number>> {
       }
     }
   } catch (err) {
-    console.warn('[demo] could not read real snapshots for base rates, using fallback rates', err)
+    serverLog.warn('[demo] could not read real snapshots for base rates, using fallback rates', err)
   }
   return baseRates
 }
@@ -214,7 +215,7 @@ async function fullSeed(db: ReturnType<typeof useDemoDb>, endT: number): Promise
   await db.delete(snapshots).where(and(eq(snapshots.league, DEMO_LEAGUE), eq(snapshots.type, DEMO_TYPE)))
   const rows = buildRows(curves, startT, endT)
   await insertRows(db, rows)
-  console.info(`[demo] seeded ${rows.length} synthetic snapshot rows (${DEMO_DAYS} days, ${DEMO_INTERVAL_MINUTES} min) in ${Date.now() - startedAt} ms`)
+  serverLog.info(`[demo] seeded ${rows.length} synthetic snapshot rows (${DEMO_DAYS} days, ${DEMO_INTERVAL_MINUTES} min) in ${Date.now() - startedAt} ms`)
 }
 
 async function refreshDemoData(): Promise<void> {
@@ -259,7 +260,7 @@ async function refreshDemoData(): Promise<void> {
     const startedAt = Date.now()
     const rows = buildRows(curves, latestT + HOUR_MS, currentBucket)
     await insertRows(db, rows)
-    console.info(`[demo] appended ${rows.length} synthetic snapshot row(s) to keep demo history fresh in ${Date.now() - startedAt} ms`)
+    serverLog.info(`[demo] appended ${rows.length} synthetic snapshot row(s) to keep demo history fresh in ${Date.now() - startedAt} ms`)
   }
 
   await db.delete(snapshots).where(and(baseCondition, lt(snapshots.t, oldestAllowed)))

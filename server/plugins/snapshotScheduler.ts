@@ -1,4 +1,5 @@
 import { resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const TASK_NAME = 'snapshot:exchange'
 const RETRY_POLL_INTERVAL_MS = 15_000
@@ -17,7 +18,7 @@ export default defineNitroPlugin((nitroApp) => {
       try {
         await runTask(TASK_NAME, { payload })
       } catch (err) {
-        console.error('[snapshot] scheduled task failed', err)
+        serverLog.error('[snapshot] scheduled task failed', err)
       }
     })
     taskChain = run.then(() => undefined, () => undefined)
@@ -58,5 +59,5 @@ export default defineNitroPlugin((nitroApp) => {
     scheduleNext()
   }, STARTUP_DELAY_MS)
   scheduleRetry()
-  console.info(`[snapshot] exchange snapshot task scheduled every ${minutes} min`)
+  serverLog.info(`[snapshot] exchange snapshot task scheduled every ${minutes} min`)
 })

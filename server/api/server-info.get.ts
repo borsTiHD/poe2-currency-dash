@@ -11,6 +11,7 @@ import {
   resolveTradeItemIntervalMinutes,
   resolveTradeSearchEnabled
 } from '~~/server/utils/tradeConfig'
+import { serverLog } from '~~/server/utils/serverLog'
 
 function parseList(value: unknown, fallback: string[] = []): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
@@ -42,7 +43,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
   try {
     diagnostics = await readSchedulerDiagnostics()
   } catch (err) {
-    console.warn('[server-info] failed to read scheduler diagnostics', err)
+    serverLog.warn('[server-info] failed to read scheduler diagnostics', err)
   }
 
   return {

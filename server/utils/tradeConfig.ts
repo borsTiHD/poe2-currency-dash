@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', 'tracked-items.json')
@@ -94,7 +95,7 @@ export async function ensureTrackedItemsConfigFile(): Promise<{ path: string, cr
     const { content, source } = await resolveInitialConfigContent()
     try {
       await writeFile(path, content, { encoding: 'utf8', flag: 'wx' })
-      console.info(`[trade] created tracked items config at ${path} from ${source}`)
+      serverLog.info(`[trade] created tracked items config at ${path} from ${source}`)
       return { path, created: true }
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'EEXIST') return { path, created: false }
@@ -105,7 +106,7 @@ export async function ensureTrackedItemsConfigFile(): Promise<{ path: string, cr
 
 function parseProfile(raw: unknown, index: number): TrackedItemProfile | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    console.warn(`[trade] skipped invalid item profile #${index}`)
+    serverLog.warn(`[trade] skipped invalid item profile #${index}`)
     return null
   }
   const item = raw as Record<string, unknown>
@@ -113,7 +114,7 @@ function parseProfile(raw: unknown, index: number): TrackedItemProfile | null {
   const baseType = typeof item.baseType === 'string' && item.baseType.trim() ? item.baseType.trim() : undefined
   const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : undefined
   if (!id || (!baseType && !name)) {
-    console.warn(`[trade] skipped item profile #${index}: missing id or baseType/name`)
+    serverLog.warn(`[trade] skipped item profile #${index}: missing id or baseType/name`)
     return null
   }
   const defaultRarity: TradeItemRarity = name ? 'unique' : 'normal'
@@ -155,7 +156,7 @@ export async function loadTrackedItemsConfig(): Promise<{ path: string, items: T
       const profile = parseProfile(entry, index)
       if (!profile) return
       if (seen.has(profile.id)) {
-        console.warn(`[trade] skipped duplicate item profile id "${profile.id}"`)
+        serverLog.warn(`[trade] skipped duplicate item profile id "${profile.id}"`)
         return
       }
       seen.add(profile.id)
@@ -163,7 +164,7 @@ export async function loadTrackedItemsConfig(): Promise<{ path: string, items: T
     })
     return { path, items }
   } catch (err) {
-    console.warn(`[trade] failed to parse tracked items config at ${path}; treating as empty`, err)
+    serverLog.warn(`[trade] failed to parse tracked items config at ${path}; treating as empty`, err)
     return { path, items: [] }
   }
 }

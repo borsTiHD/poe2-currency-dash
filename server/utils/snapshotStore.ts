@@ -4,6 +4,7 @@ import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNA
 import { useDb } from '~~/server/utils/db'
 import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
 import { snapshots } from '~~/server/database/schema'
+import { serverLog } from '~~/server/utils/serverLog'
 
 type SnapshotRow = {
   league: string
@@ -24,7 +25,7 @@ export function resolveSnapshotIntervalMinutes(): number {
   if (raw === undefined || raw === null || String(raw).trim() === '') return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
-  console.warn(`[snapshot] Invalid NUXT_SNAPSHOT_INTERVAL_MINUTES "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_INTERVAL_MINUTES}.`)
+  serverLog.warn(`[snapshot] Invalid NUXT_SNAPSHOT_INTERVAL_MINUTES "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_INTERVAL_MINUTES}.`)
   return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
 }
 
@@ -33,7 +34,7 @@ export function resolveSnapshotRetentionDays(): number {
   if (raw === undefined || raw === null || String(raw).trim() === '') return DEFAULT_SNAPSHOT_RETENTION_DAYS
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
-  console.warn(`[snapshot] Invalid NUXT_SNAPSHOT_RETENTION_DAYS "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_RETENTION_DAYS}.`)
+  serverLog.warn(`[snapshot] Invalid NUXT_SNAPSHOT_RETENTION_DAYS "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_RETENTION_DAYS}.`)
   return DEFAULT_SNAPSHOT_RETENTION_DAYS
 }
 

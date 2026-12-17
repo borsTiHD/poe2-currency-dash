@@ -3,6 +3,7 @@ import { DEFAULT_EXCHANGE_PROVIDER, isExchangeProvider } from '~~/shared/types/c
 import { poeNinjaProvider } from '~~/server/utils/providers/poeNinja'
 import { poe2scoutProvider } from '~~/server/utils/providers/poe2scout'
 import type { ExchangeProvider } from '~~/server/utils/providers/types'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const providers: Record<ExchangeProviderName, ExchangeProvider> = {
   'poe.ninja': poeNinjaProvider,
@@ -16,7 +17,7 @@ export function resolveExchangeProviderName(value: unknown): ExchangeProviderNam
   if (isExchangeProvider(value)) return value
   if (!warned.has(String(value))) {
     warned.add(String(value))
-    console.warn(`[provider] Unknown NUXT_EXCHANGE_PROVIDER "${String(value)}", falling back to ${DEFAULT_EXCHANGE_PROVIDER}.`)
+    serverLog.warn(`[provider] Unknown NUXT_EXCHANGE_PROVIDER "${String(value)}", falling back to ${DEFAULT_EXCHANGE_PROVIDER}.`)
   }
   return DEFAULT_EXCHANGE_PROVIDER
 }

@@ -4,6 +4,7 @@ import { EXCHANGE_CACHE_MAX_AGE, EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/s
 import { resolveTradeEnabled } from '~~/server/utils/tradeConfig'
 import { buildTrackedItemsOverview } from '~~/server/utils/tradeItemsOverview'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
+import { serverLog } from '~~/server/utils/serverLog'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -33,11 +34,22 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   }
 
   const provider = getExchangeProvider()
+  const startedAt = Date.now()
+  serverLog.debug('[api] exchange handler executed (cache miss or stale revalidation)', {
+    provider: provider.name,
+    league,
+    type
+  })
   if (type === TRACKED_ITEMS_TYPE) {
     if (!resolveTradeEnabled()) {
       throw createError({ statusCode: 403, statusMessage: 'Trade integration is disabled' })
     }
     const data = await buildTrackedItemsOverview(league)
+    serverLog.debug('[api] exchange served local tracked items overview', {
+      league,
+      lines: data.lines.length,
+      durationMs: Date.now() - startedAt
+    })
     return {
       league,
       type,
@@ -55,8 +67,15 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   try {
     await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
   } catch (err) {
-    console.error('[snapshot] failed to record exchange snapshot', err)
+    serverLog.error('[snapshot] failed to record exchange snapshot', err)
   }
+  serverLog.debug('[api] exchange fetched upstream overview', {
+    provider: provider.name,
+    league,
+    type,
+    lines: data.lines.length,
+    durationMs: Date.now() - startedAt
+  })
 
   return {
     league,

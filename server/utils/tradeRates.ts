@@ -2,6 +2,7 @@ import type { ExchangeCore } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { readLatestSnapshot, recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
+import { serverLog } from '~~/server/utils/serverLog'
 
 export interface TradeCurrencyContext {
   primary: string
@@ -26,7 +27,7 @@ export async function readTradeCurrencyContext(
       await recordSnapshotFromOverview(league, 'Currency', data.lines, data.core.primary, data.core.rates)
       latest = await readLatestSnapshot(league, 'Currency')
     } catch (err) {
-      console.warn('[trade] could not load reference currency snapshot', err)
+      serverLog.warn('[trade] could not load reference currency snapshot', err)
     }
   }
 

@@ -11,6 +11,7 @@ import type {
 import { useDb } from '~~/server/utils/db'
 import { schedulerDiagnostics, schedulerTimeline } from '~~/server/database/schema'
 import { listSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
+import { serverLog } from '~~/server/utils/serverLog'
 
 export const EXCHANGE_SNAPSHOT_TASK = 'snapshot:exchange'
 export const TRADE_SNAPSHOT_TASK = 'snapshot:trade-items'
@@ -113,7 +114,7 @@ export async function recordSchedulerRun(input: SchedulerRunInput): Promise<void
   try {
     await recordSchedulerTimeline(input.task, finishedAt, details.results)
   } catch (err) {
-    console.warn('[diagnostics] failed to record scheduler timeline history', err)
+    serverLog.warn('[diagnostics] failed to record scheduler timeline history', err)
   }
 }
 
@@ -121,7 +122,7 @@ export async function recordSchedulerRunSafely(input: SchedulerRunInput): Promis
   try {
     await recordSchedulerRun(input)
   } catch (err) {
-    console.error(`[diagnostics] failed to record scheduler run for ${input.task}`, err)
+    serverLog.error(`[diagnostics] failed to record scheduler run for ${input.task}`, err)
   }
 }
 

@@ -61,6 +61,7 @@ server/
   tasks/snapshot/exchange.ts      # Snapshot task: collects snapshots
   plugins/snapshotScheduler.ts    # Runtime scheduler for the snapshot task
   utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
+  utils/serverLog.ts              # Env-controlled server logger (NUXT_SERVER_LOG_LEVEL)
   utils/providers/                # Exchange providers (poe.ninja default, poe2scout) + current-league flag
   database/schema.ts              # Drizzle SQLite schema
   database/migrations/            # Drizzle schema migrations (baseline + incremental pre-release changes)
@@ -182,6 +183,16 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
    - `NUXT_SNAPSHOT_INTERVAL_MINUTES=60` (default 60; e.g. `30` for half-hourly)
    - `NUXT_SNAPSHOT_RETENTION_DAYS=125` (default 125 days per league+type; e.g. `90`)
    - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
+
+## Server logging
+
+Server-side logs go to stdout (the `pnpm dev` terminal or `docker logs`). Quiet by default; control verbosity with `NUXT_SERVER_LOG_LEVEL`:
+
+- `silent` – no app logs
+- `error` – errors only
+- `warn` – warnings and errors (default)
+- `info` – plus scheduler lifecycle/catch-up and run/retry summaries
+- `debug` – plus API requests, cache miss/revalidation hints, upstream/provider fetches with status/duration, per-item details, and trade API request/rate-limit logs
 
 ## 7-day limitation & snapshot history
 

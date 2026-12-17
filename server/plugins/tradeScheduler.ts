@@ -1,4 +1,5 @@
 import { ensureTrackedItemsConfigFile, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const TASK_NAME = 'snapshot:trade-items'
 const RETRY_POLL_INTERVAL_MS = 15_000
@@ -8,7 +9,7 @@ export default defineNitroPlugin((nitroApp) => {
   if (!resolveTradeEnabled()) return
 
   void ensureTrackedItemsConfigFile().catch((err) => {
-    console.error('[trade] failed to ensure tracked items config file', err)
+    serverLog.error('[trade] failed to ensure tracked items config file', err)
   })
 
   const minutes = resolveTradeItemIntervalMinutes()
@@ -23,7 +24,7 @@ export default defineNitroPlugin((nitroApp) => {
       try {
         await runTask(TASK_NAME, { payload })
       } catch (err) {
-        console.error('[trade] scheduled tracked items task failed', err)
+        serverLog.error('[trade] scheduled tracked items task failed', err)
       }
     })
     taskChain = run.then(() => undefined, () => undefined)
@@ -65,5 +66,5 @@ export default defineNitroPlugin((nitroApp) => {
     retryTimer = null
   })
 
-  console.info(`[trade] tracked items task scheduled every ${minutes} min`)
+  serverLog.info(`[trade] tracked items task scheduled every ${minutes} min`)
 })

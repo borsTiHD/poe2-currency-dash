@@ -217,5 +217,8 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
 - `NUXT_DEMO_ENABLED`: enable/disable the synthetic demo history feature and UI toggle (default `true`; `false` returns 403 for demo requests)
 - `NUXT_DEMO_DATABASE_PATH`: optional path for the non-persistent synthetic demo SQLite DB (default OS temp dir `poe2-currency-dash/snapshots-demo.sqlite`)
+- `NUXT_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
+
+Server logging uses `server/utils/serverLog.ts` and writes to stdout/stderr, so logs are visible in the `pnpm dev` terminal or via `docker logs`. `info` adds scheduler/run summaries and startup catch-up messages; `debug` adds per-request API logs, upstream provider fetches with status/duration, cache miss/revalidation hints, trade API requests and per-item scheduler details.
 
 Drizzle schema migrations live in `server/database/migrations` and are applied automatically on first database use. Keep migration files append-only once pre-release databases exist and add future schema changes with `pnpm db:generate`; legacy pre-cleanup databases require `pnpm db:export`/`pnpm db:import`.

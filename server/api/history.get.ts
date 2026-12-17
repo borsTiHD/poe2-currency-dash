@@ -3,6 +3,7 @@ import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
+import { serverLog } from '~~/server/utils/serverLog'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -37,6 +38,17 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
 
   const requestedIds = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : []
+  const startedAt = Date.now()
+  serverLog.debug('[api] history request', {
+    league,
+    type: typeRaw,
+    target,
+    ids: requestedIds.length,
+    demo: demoRequested,
+    metaOnly,
+    since,
+    resolution: requestedResolution
+  })
   const demoData = demoRequested
     ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly, requestedIds))
     : null
@@ -68,6 +80,18 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     const rawVolumes = extractVolumePoints(snapshots, id)
     volumes[id] = resolutionMinutes === null ? rawVolumes : aggregateAveragePoints(rawVolumes, resolutionMinutes)
   }
+
+  serverLog.debug('[api] history response', {
+    league,
+    type: typeRaw,
+    target,
+    demo: demoRequested,
+    metaOnly,
+    snapshots: meta.count,
+    ids: Object.keys(points).length,
+    resolutionMinutes,
+    durationMs: Date.now() - startedAt
+  })
 
   return {
     league,

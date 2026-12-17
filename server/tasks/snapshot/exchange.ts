@@ -16,6 +16,7 @@ import {
   removeSchedulerRetry,
   rescheduleSchedulerRetry
 } from '~~/server/utils/schedulerRetryQueue'
+import { serverLog } from '~~/server/utils/serverLog'
 
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 
@@ -36,14 +37,21 @@ async function executeExchangeItem(
   const itemStartedAt = Date.now()
   try {
     const data = await provider.fetchExchange(league, type)
+    serverLog.debug(`[snapshot] fetched ${league}/${type} from ${provider.name}`, {
+      lines: data.lines.length,
+      durationMs: Date.now() - itemStartedAt
+    })
     await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
     const all = await readSnapshots(league, type)
+    const durationMs = Date.now() - itemStartedAt
+    serverLog.debug(`[snapshot] stored ${league}/${type}`, { snapshotCount: all.length, durationMs })
     return {
       ok: true,
-      result: { league, type, ok: true, points: all.length, durationMs: Date.now() - itemStartedAt }
+      result: { league, type, ok: true, points: all.length, durationMs }
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    serverLog.warn(`[snapshot] fetch failed for ${league}/${type}`, { error: message, durationMs: Date.now() - itemStartedAt })
     return {
       ok: false,
       result: { league, type, ok: false, error: message, durationMs: Date.now() - itemStartedAt },
@@ -56,7 +64,7 @@ async function clearQueuedRetry(league: string, type: string): Promise<void> {
   try {
     await removeSchedulerRetry(EXCHANGE_SNAPSHOT_TASK, league, type)
   } catch (err) {
-    console.warn('[snapshot] failed to clear retry queue entry', err)
+    serverLog.warn('[snapshot] failed to clear retry queue entry', err)
   }
 }
 
@@ -71,7 +79,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   try {
     await pruneExpiredSchedulerRetries(EXCHANGE_SNAPSHOT_TASK, startedAt)
   } catch (err) {
-    console.warn('[snapshot] failed to prune expired retry queue entries', err)
+    serverLog.warn('[snapshot] failed to prune expired retry queue entries', err)
   }
 
   const targets: Array<{ league: string, type: ExchangeType }> = []
@@ -85,6 +93,12 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     }
   }
   if (options.startup && !targets.length) {
+    serverLog.info('[snapshot] startup check skipped: snapshots already present for current interval', {
+      provider: provider.name,
+      leagues,
+      types,
+      intervalMinutes
+    })
     return {
       result: {
         ranAt: new Date().toISOString(),
@@ -97,7 +111,19 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     }
   }
   if (options.startup) {
-    console.info(`[snapshot] startup catch-up fetching ${targets.length} target(s) without current snapshot data`)
+    serverLog.info(`[snapshot] startup catch-up fetching ${targets.length} target(s) without current snapshot data`, {
+      targets,
+      provider: provider.name,
+      intervalMinutes
+    })
+  } else {
+    serverLog.debug('[snapshot] exchange run started', {
+      provider: provider.name,
+      leagues,
+      types,
+      targets: targets.length,
+      intervalMinutes
+    })
   }
 
   for (const { league, type } of targets) {
@@ -118,7 +144,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
         expiresAt
       })
     } catch (err) {
-      console.warn('[snapshot] failed to enqueue failed item for retry', err)
+      serverLog.warn('[snapshot] failed to enqueue failed item for retry', err)
     }
     results.push({
       ...outcome.result,
@@ -130,12 +156,27 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
 
   const finishedAt = Date.now()
   const interval = snapshotIntervalLabel()
+  const status = summarizeSchedulerStatus(results)
   await recordSchedulerRunSafely({
     task: EXCHANGE_SNAPSHOT_TASK,
     startedAt,
     finishedAt,
-    status: summarizeSchedulerStatus(results),
+    status,
     details: { provider: provider.name, interval, leagues, types, results }
+  })
+  serverLog.info(`[snapshot] exchange run finished (${status})`, {
+    provider: provider.name,
+    interval,
+    durationMs: finishedAt - startedAt,
+    results: results.map(result => ({
+      league: result.league,
+      type: result.type,
+      ok: result.ok,
+      points: result.points,
+      durationMs: result.durationMs,
+      queued: result.queued,
+      error: result.error
+    }))
   })
   return { result: { ranAt: new Date(finishedAt).toISOString(), interval, provider: provider.name, leagues, results } }
 }
@@ -143,10 +184,14 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
 async function runRetryQueue(startedAt: number) {
   const due = await readDueSchedulerRetries(EXCHANGE_SNAPSHOT_TASK, Date.now())
   if (!due.length) {
+    serverLog.debug('[snapshot] exchange retry queue empty')
     return { result: { ranAt: new Date().toISOString(), retried: 0, results: [] as SchedulerRunResult[] } }
   }
   const provider = getExchangeProvider()
   const results: SchedulerRunResult[] = []
+  serverLog.info(`[snapshot] processing ${due.length} queued exchange retry(s)`, {
+    items: due.map(item => ({ league: item.league, type: item.queryKey, attempts: item.attempts }))
+  })
 
   for (const item of due) {
     if (!isSnapshotType(item.queryKey)) {
@@ -168,7 +213,7 @@ async function runRetryQueue(startedAt: number) {
     try {
       rescheduled = await rescheduleSchedulerRetry(item, outcome.error, outcome.result.error ?? 'Unknown error')
     } catch (err) {
-      console.warn('[snapshot] failed to reschedule retry queue entry', err)
+      serverLog.warn('[snapshot] failed to reschedule retry queue entry', err)
     }
     results.push({
       ...outcome.result,
@@ -184,12 +229,26 @@ async function runRetryQueue(startedAt: number) {
   }
   const finishedAt = Date.now()
   const interval = snapshotIntervalLabel()
+  const status = summarizeSchedulerStatus(results)
   await recordSchedulerRunSafely({
     task: EXCHANGE_SNAPSHOT_TASK,
     startedAt,
     finishedAt,
-    status: summarizeSchedulerStatus(results),
+    status,
     details: { provider: provider.name, interval, retryRun: true, results }
+  })
+  serverLog.info(`[snapshot] exchange retry run finished (${status})`, {
+    durationMs: finishedAt - startedAt,
+    retried: results.length,
+    results: results.map(result => ({
+      league: result.league,
+      type: result.type,
+      ok: result.ok,
+      attempts: result.attempts,
+      queued: result.queued,
+      nextRetryAt: result.nextRetryAt,
+      error: result.error
+    }))
   })
   return { result: { ranAt: new Date(finishedAt).toISOString(), interval, provider: provider.name, retried: results.length, results } }
 }
@@ -215,7 +274,7 @@ export default defineTask<ExchangeTaskResult>({
       try {
         return await runRetryQueue(startedAt)
       } catch (err) {
-        console.error('[snapshot] exchange retry task failed', err)
+        serverLog.error('[snapshot] exchange retry task failed', err)
         throw err
       }
     }
@@ -240,7 +299,7 @@ async function resolveLeagues(configured: string[]): Promise<string[]> {
     const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
     if (current) return [current]
   } catch (err) {
-    console.error('[snapshot] failed to resolve current league, falling back to Standard', err)
+    serverLog.error('[snapshot] failed to resolve current league, falling back to Standard', err)
   }
   return ['Standard']
 }

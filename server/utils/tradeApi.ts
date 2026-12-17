@@ -1,5 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const BASE_URL = 'https://www.pathofexile.com/api/trade2'
 const REALM = 'poe2'
@@ -207,8 +208,10 @@ async function tradeRequestJson<T>(
       const wait = waitForSlot(kind, state, now)
       if (wait > 0) {
         if (maxWaitMs !== undefined && wait > maxWaitMs) {
+          serverLog.warn(`[trade] ${kind} request budget busy, waiting ${Math.ceil(wait / 1000)}s exceeds limit ${Math.ceil(maxWaitMs / 1000)}s`)
           throw new TradeRateLimitError(`Trade API budget busy; retry in ${Math.ceil(wait / 1000)}s`, wait, true)
         }
+        serverLog.debug(`[trade] waiting ${Math.ceil(wait)}ms before ${kind} request`)
         await sleep(wait)
         continue
       }
@@ -217,21 +220,30 @@ async function tradeRequestJson<T>(
     const requestNow = Date.now()
     state.hits.push(requestNow)
     lastRequestAt = requestNow
-    const response = await fetch(url, {
-      ...init,
-      redirect: 'follow',
-      headers: {
-        'Accept': 'application/json',
-        'User-Agent': resolveTradeUserAgent(),
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.headers ?? {})
-      },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    })
+    serverLog.debug(`[trade] ${kind} request ${init.method ?? 'GET'} ${url}`)
+    let response: Response
+    try {
+      response = await fetch(url, {
+        ...init,
+        redirect: 'follow',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': resolveTradeUserAgent(),
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(init.headers ?? {})
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      })
+    } catch (err) {
+      serverLog.warn(`[trade] ${kind} request failed after ${Date.now() - requestNow}ms`, err)
+      throw err
+    }
     const responseNow = Date.now()
+    serverLog.debug(`[trade] ${kind} response ${response.status} in ${responseNow - requestNow}ms`)
     updateRateLimitState(kind, response, responseNow)
     if (response.status === 429) {
       const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'), responseNow)
+      serverLog.warn(`[trade] ${kind} rate limited, retry in ${Math.ceil(retryAfterMs / 1000)}s`)
       throw new TradeRateLimitError(`Trade API rate limit reached; retry in ${Math.ceil(retryAfterMs / 1000)}s`, retryAfterMs, false)
     }
     if (!response.ok) {
@@ -243,6 +255,7 @@ async function tradeRequestJson<T>(
       } catch {
         // keep text
       }
+      serverLog.warn(`[trade] ${kind} request failed with HTTP ${response.status}`, { message })
       throw new TradeApiError(message || `Trade API request failed with HTTP ${response.status}`, response.status === 400 ? 400 : 502)
     }
     return await response.json() as T

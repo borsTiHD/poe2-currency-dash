@@ -1,3 +1,5 @@
+import { serverLog } from '~~/server/utils/serverLog'
+
 interface UpstreamOptions {
   minIntervalMs?: number
   userAgent?: string
@@ -37,7 +39,10 @@ async function waitForSlot(host: string, minIntervalMs: number): Promise<void> {
   const state = hostState(host)
   const run = state.queue.then(async () => {
     const wait = Math.max(0, state.lastRequestAt + minIntervalMs - Date.now())
-    if (wait > 0) await sleep(wait)
+    if (wait > 0) {
+      serverLog.debug(`[upstream] waiting ${Math.ceil(wait)}ms for ${host} rate limit slot`)
+      await sleep(wait)
+    }
     state.lastRequestAt = Date.now()
   })
   state.queue = run.catch(() => {})
@@ -61,13 +66,23 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
 
   for (let attempt = 0; ; attempt++) {
     await waitForSlot(host, minIntervalMs)
-    const res = await fetch(url, {
-      headers: {
-        accept: 'application/json',
-        ...(opts.userAgent ? { 'user-agent': opts.userAgent } : {})
-      },
-      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS)
-    })
+    const startedAt = Date.now()
+    serverLog.debug(`[upstream] GET ${url} (attempt ${attempt + 1}/${maxRetries + 1})`)
+    let res: Response
+    try {
+      res = await fetch(url, {
+        headers: {
+          accept: 'application/json',
+          ...(opts.userAgent ? { 'user-agent': opts.userAgent } : {})
+        },
+        signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+      })
+    } catch (err) {
+      serverLog.warn(`[upstream] request failed for ${host} after ${Date.now() - startedAt}ms`, err)
+      throw err
+    }
+    const durationMs = Date.now() - startedAt
+    serverLog.debug(`[upstream] ${res.status} ${host} in ${durationMs}ms (attempt ${attempt + 1})`)
 
     if (res.status === 429) {
       const retryAfter = Number(res.headers.get('retry-after'))
@@ -75,12 +90,14 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
         ? retryAfter * 1000
         : Math.min(30000, 5000 * 2 ** attempt)
       if (attempt >= maxRetries) {
+        serverLog.warn(`[upstream] rate limit exceeded by ${host}, giving up after ${attempt + 1} attempt(s)`)
         throw createError({
           statusCode: 429,
           statusMessage: `Rate limit exceeded by ${host}. Please try again later.`,
           data: { retryAfterMs: backoff }
         })
       }
+      serverLog.warn(`[upstream] rate limited by ${host}, retrying in ${backoff}ms (attempt ${attempt + 1}/${maxRetries + 1})`)
       await sleep(backoff)
       continue
     }
@@ -93,7 +110,10 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
     }
 
     const text = await res.text()
-    if (!text) return null
+    if (!text) {
+      serverLog.debug(`[upstream] empty response body from ${host}`)
+      return null
+    }
     try {
       return JSON.parse(text) as T
     } catch {

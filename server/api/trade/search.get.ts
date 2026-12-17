@@ -3,6 +3,7 @@ import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
 import { resolveTradeEnabled, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
+import { serverLog } from '~~/server/utils/serverLog'
 
 const CACHE_TTL_MS = 10 * 60 * 1000
 const EMPTY_CACHE_TTL_MS = 2 * 60 * 1000
@@ -78,6 +79,12 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
   const now = Date.now()
   const cached = searchCache.get(cacheKey)
   if (cached && cached.expiresAt > now) {
+    serverLog.debug('[api] trade search cache hit', {
+      league,
+      baseType,
+      name,
+      expiresInMs: cached.expiresAt - now
+    })
     return {
       league,
       query: { baseType, name, rarity, minItemLevel, minQuality },
@@ -87,6 +94,8 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     }
   }
   if (cached) searchCache.delete(cacheKey)
+  const searchStartedAt = Date.now()
+  serverLog.debug('[api] trade search cache miss, querying trade API', { league, baseType, name, rarity })
 
   const clientKey = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
   const lastSearch = clientLastSearch.get(clientKey) ?? 0
@@ -115,6 +124,12 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       { maxListings: 10, maxWaitMs: 8_000 }
     )
     if (!estimate) {
+      serverLog.debug('[api] trade search returned no listings', {
+        league,
+        baseType,
+        name,
+        durationMs: Date.now() - searchStartedAt
+      })
       const result: CachedSearch = { quote: null, message: 'No matching listings found.', expiresAt: Date.now() + EMPTY_CACHE_TTL_MS }
       searchCache.set(cacheKey, result)
       return {
@@ -146,6 +161,14 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     }
     const result: CachedSearch = { quote, expiresAt: Date.now() + CACHE_TTL_MS }
     searchCache.set(cacheKey, result)
+    serverLog.debug('[api] trade search quote fetched', {
+      league,
+      baseType,
+      name,
+      sampleCount: quote.sampleCount,
+      totalMatches: quote.totalMatches,
+      durationMs: Date.now() - searchStartedAt
+    })
     return {
       league,
       query: { baseType, name, rarity, minItemLevel, minQuality },

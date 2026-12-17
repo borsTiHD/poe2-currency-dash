@@ -19,6 +19,7 @@ import {
   removeSchedulerRetry,
   rescheduleSchedulerRetry
 } from '~~/server/utils/schedulerRetryQueue'
+import { serverLog } from '~~/server/utils/serverLog'
 
 function resolveCycleDeadline(startedAt: number, intervalMinutes: number): number {
   const intervalMs = intervalMinutes * 60 * 1000
@@ -49,6 +50,7 @@ async function executeTradeProfile(
       { maxListings: 10, maxWaitMs: 30_000 }
     )
     if (!estimate) {
+      serverLog.warn(`[trade] no matching listings for ${profile.id} in ${league}`, { durationMs: Date.now() - itemStartedAt })
       return {
         ok: false,
         rateLimited: false,
@@ -70,6 +72,13 @@ async function executeTradeProfile(
       sampleCount: estimate.sampleCount,
       totalMatches: estimate.totalMatches
     })
+    const durationMs = Date.now() - itemStartedAt
+    serverLog.debug(`[trade] fetched quote for ${profile.id} in ${league}`, {
+      price: estimate.medianPrimary,
+      sampleCount: estimate.sampleCount,
+      totalMatches: estimate.totalMatches,
+      durationMs
+    })
     return {
       ok: true,
       rateLimited: false,
@@ -80,11 +89,16 @@ async function executeTradeProfile(
         price: estimate.medianPrimary,
         sampleCount: estimate.sampleCount,
         totalMatches: estimate.totalMatches,
-        durationMs: Date.now() - itemStartedAt
+        durationMs
       }
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    serverLog.warn(`[trade] quote fetch failed for ${profile.id} in ${league}`, {
+      error: message,
+      rateLimited: err instanceof TradeRateLimitError,
+      durationMs: Date.now() - itemStartedAt
+    })
     return {
       ok: false,
       rateLimited: err instanceof TradeRateLimitError,
@@ -117,6 +131,7 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
       type: TRACKED_ITEMS_TYPE as ExchangeType,
       rates
     })
+    serverLog.debug(`[trade] stored tracked items snapshot for ${league}`, { quotes: quoteCount })
   }
 }
 
@@ -124,7 +139,7 @@ async function clearQueuedRetry(league: string, profileId: string): Promise<void
   try {
     await removeSchedulerRetry(TRADE_SNAPSHOT_TASK, league, profileId)
   } catch (err) {
-    console.warn('[trade] failed to clear retry queue entry', err)
+    serverLog.warn('[trade] failed to clear retry queue entry', err)
   }
 }
 
@@ -159,7 +174,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   try {
     await pruneExpiredSchedulerRetries(TRADE_SNAPSHOT_TASK, startedAt)
   } catch (err) {
-    console.warn('[trade] failed to prune expired retry queue entries', err)
+    serverLog.warn('[trade] failed to prune expired retry queue entries', err)
   }
 
   const targets = new Map<string, TrackedItemProfile[]>()
@@ -175,6 +190,11 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     if (pending.length) targets.set(league, pending)
   }
   if (options.startup && !targets.size) {
+    serverLog.info('[trade] startup check skipped: quotes already present for current interval', {
+      leagues,
+      intervalMinutes,
+      items: items.length
+    })
     return {
       result: {
         ranAt: new Date().toISOString(),
@@ -187,7 +207,17 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   }
   if (options.startup) {
     const pendingCount = Array.from(targets.values()).reduce((sum, pending) => sum + pending.length, 0)
-    console.info(`[trade] startup catch-up fetching ${pendingCount} profile(s) without current quote data`)
+    serverLog.info(`[trade] startup catch-up fetching ${pendingCount} profile(s) without current quote data`, {
+      leagues: Array.from(targets.keys()),
+      intervalMinutes
+    })
+  } else {
+    serverLog.debug('[trade] tracked items run started', {
+      configPath,
+      leagues,
+      items: items.length,
+      intervalMinutes
+    })
   }
 
   for (const [league, pendingProfiles] of targets) {
@@ -213,7 +243,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
           expiresAt
         })
       } catch (err) {
-        console.warn('[trade] failed to enqueue failed profile for retry', err)
+        serverLog.warn('[trade] failed to enqueue failed profile for retry', err)
       }
       results.push({
         ...outcome.result,
@@ -227,12 +257,27 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   }
 
   const finishedAt = Date.now()
+  const status = summarizeSchedulerStatus(results)
   await recordSchedulerRunSafely({
     task: TRADE_SNAPSHOT_TASK,
     startedAt,
     finishedAt,
-    status: summarizeSchedulerStatus(results),
+    status,
     details: { configPath, leagues, rateLimited: rateLimitedSeen, results }
+  })
+  serverLog.info(`[trade] tracked items run finished (${status})`, {
+    durationMs: finishedAt - startedAt,
+    rateLimited: rateLimitedSeen,
+    results: results.map(result => ({
+      league: result.league,
+      profileId: result.profileId,
+      ok: result.ok,
+      price: result.price,
+      sampleCount: result.sampleCount,
+      durationMs: result.durationMs,
+      queued: result.queued,
+      error: result.error
+    }))
   })
   return {
     result: {
@@ -252,12 +297,16 @@ async function runRetryQueue(startedAt: number) {
   const profileById = new Map(items.map(item => [item.id, item]))
   const due = await readDueSchedulerRetries(TRADE_SNAPSHOT_TASK, Date.now())
   if (!due.length) {
+    serverLog.debug('[trade] tracked items retry queue empty')
     return { result: { ranAt: new Date().toISOString(), configPath, retried: 0, results: [] as SchedulerRunResult[] } }
   }
   const results: SchedulerRunResult[] = []
   const contexts = new Map<string, TradeCurrencyContext>()
   const leaguesWithSuccess = new Set<string>()
   let rateLimitedSeen = false
+  serverLog.info(`[trade] processing ${due.length} queued tracked item retry(s)`, {
+    items: due.map(item => ({ league: item.league, profileId: item.queryKey, attempts: item.attempts }))
+  })
 
   for (const item of due) {
     const profile = profileById.get(item.queryKey)
@@ -287,7 +336,7 @@ async function runRetryQueue(startedAt: number) {
     try {
       rescheduled = await rescheduleSchedulerRetry(item, outcome.error, outcome.result.error ?? 'Unknown error')
     } catch (err) {
-      console.warn('[trade] failed to reschedule retry queue entry', err)
+      serverLog.warn('[trade] failed to reschedule retry queue entry', err)
     }
     results.push({
       ...outcome.result,
@@ -307,12 +356,26 @@ async function runRetryQueue(startedAt: number) {
     return { result: { ranAt: new Date().toISOString(), configPath, retried: 0, results } }
   }
   const finishedAt = Date.now()
+  const status = summarizeSchedulerStatus(results)
   await recordSchedulerRunSafely({
     task: TRADE_SNAPSHOT_TASK,
     startedAt,
     finishedAt,
-    status: summarizeSchedulerStatus(results),
+    status,
     details: { configPath, rateLimited: rateLimitedSeen, retryRun: true, results }
+  })
+  serverLog.info(`[trade] tracked items retry run finished (${status})`, {
+    durationMs: finishedAt - startedAt,
+    retried: results.length,
+    results: results.map(result => ({
+      league: result.league,
+      profileId: result.profileId,
+      ok: result.ok,
+      attempts: result.attempts,
+      queued: result.queued,
+      nextRetryAt: result.nextRetryAt,
+      error: result.error
+    }))
   })
   return { result: { ranAt: new Date(finishedAt).toISOString(), configPath, retried: results.length, results } }
 }
@@ -329,7 +392,7 @@ async function resolveLeagues(configured: string[]): Promise<string[]> {
     const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
     if (current) return [current]
   } catch (err) {
-    console.error('[trade] failed to resolve current league, falling back to Standard', err)
+    serverLog.error('[trade] failed to resolve current league, falling back to Standard', err)
   }
   return ['Standard']
 }
@@ -354,7 +417,7 @@ export default defineTask<TradeTaskResult>({
       try {
         return await runRetryQueue(startedAt)
       } catch (err) {
-        console.error('[trade] tracked items retry task failed', err)
+        serverLog.error('[trade] tracked items retry task failed', err)
         throw err
       }
     }
