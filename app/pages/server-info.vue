@@ -4,6 +4,7 @@ import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/con
 import { currencyDetailLink } from '~/utils/routes'
 
 const { t, locale } = useI18n()
+const toast = useToast()
 const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server-info', {
   key: 'server-info'
 })
@@ -132,7 +133,7 @@ function timelineUptime(entries: SchedulerTimelineEntry[]): string {
   return `${Math.round((okCount / entries.length) * 100)}%`
 }
 
-function timelineEntryTooltip(entry: SchedulerTimelineEntry): string {
+function timelineEntryText(entry: SchedulerTimelineEntry): string {
   const status = entry.ok
     ? t('serverInfo.diagnostics.ok')
     : (entry.queued ? t('serverInfo.diagnostics.failedQueued') : t('serverInfo.diagnostics.failed'))
@@ -142,6 +143,29 @@ function timelineEntryTooltip(entry: SchedulerTimelineEntry): string {
   if (entry.durationMs !== undefined) parts.push(t('serverInfo.diagnostics.duration', { duration: formatDuration(entry.durationMs) }))
   if (entry.error) parts.push(entry.error)
   return parts.join(' · ')
+}
+
+function timelineEntryTooltip(entry: SchedulerTimelineEntry): string {
+  const text = timelineEntryText(entry)
+  return entry.ok ? text : `${text} · ${t('serverInfo.diagnostics.copyHint')}`
+}
+
+async function copyTimelineEntry(entry: SchedulerTimelineEntry): Promise<void> {
+  if (entry.ok) return
+  const text = timelineEntryText(entry)
+  try {
+    if (!navigator.clipboard) throw new Error('Clipboard unavailable')
+    await navigator.clipboard.writeText(text)
+    toast.add({
+      title: t('serverInfo.diagnostics.copiedTitle'),
+      color: 'success'
+    })
+  } catch {
+    toast.add({
+      title: t('serverInfo.diagnostics.copyFailed'),
+      color: 'error'
+    })
+  }
 }
 
 useSeoMeta({
@@ -483,9 +507,14 @@ useSeoMeta({
                             :delay-duration="250"
                           >
                             <span
-                              class="inline-block h-5 w-1.5 cursor-default rounded-[2px] transition-opacity hover:opacity-75"
-                              :class="timelineEntryClass(entry)"
+                              class="inline-block h-5 w-1.5 rounded-[2px] transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                              :class="[timelineEntryClass(entry), entry.ok ? 'cursor-default' : 'cursor-pointer']"
+                              :role="entry.ok ? undefined : 'button'"
+                              :tabindex="entry.ok ? undefined : 0"
                               :aria-label="timelineEntryTooltip(entry)"
+                              @click="copyTimelineEntry(entry)"
+                              @keydown.enter="copyTimelineEntry(entry)"
+                              @keydown.space.prevent="copyTimelineEntry(entry)"
                             />
                           </UTooltip>
                         </div>

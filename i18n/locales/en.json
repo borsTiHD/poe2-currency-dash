@@ -341,7 +341,10 @@
       "retryAttempt": "Retry #{count}",
       "timelineTitle": "Recent runs",
       "queued": "Queued",
-      "failedQueued": "Failed (queued for retry)"
+      "failedQueued": "Failed (queued for retry)",
+      "copiedTitle": "Failure details copied to clipboard",
+      "copyFailed": "Could not copy failure details",
+      "copyHint": "Click to copy"
     }
   },
   "recommendation": {

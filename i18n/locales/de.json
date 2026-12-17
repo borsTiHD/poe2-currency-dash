@@ -341,7 +341,10 @@
       "retryAttempt": "Wiederholung #{count}",
       "timelineTitle": "Letzte Läufe",
       "queued": "In Queue",
-      "failedQueued": "Fehlgeschlagen (Retry geplant)"
+      "failedQueued": "Fehlgeschlagen (Retry geplant)",
+      "copiedTitle": "Fehlerdetails in die Zwischenablage kopiert",
+      "copyFailed": "Fehlerdetails konnten nicht kopiert werden",
+      "copyHint": "Zum Kopieren klicken"
     }
   },
   "recommendation": {
