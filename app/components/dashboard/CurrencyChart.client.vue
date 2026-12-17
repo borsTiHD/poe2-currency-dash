@@ -20,6 +20,7 @@ import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
+import { compareText } from '~/utils/sort'
 
 ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
 
@@ -429,7 +430,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           usePointStyle: true,
           pointStyle: 'circle',
           padding: 14,
-          font: { size: 11 }
+          font: { size: 11 },
+          sort: (a, b) => compareText(a.text, b.text)
         }
       },
       zoom: {

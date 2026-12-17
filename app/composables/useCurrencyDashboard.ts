@@ -4,6 +4,7 @@ import { buildSeriesWithTargetSparkline, formatRate, invertCurrencySeries, range
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
+import { compareByLabel, compareText } from '~/utils/sort'
 
 export function useCurrencyDashboard() {
   const {
@@ -69,28 +70,35 @@ export function useCurrencyDashboard() {
   const selectedExistingIds = computed(() => selectedIds.value.filter(id => availableIdSet.value.has(id)))
 
   const currencyOptions = computed(() =>
-    lines.value.map(l => ({
-      label: l.name,
-      value: l.id,
-      avatar: l.image ? { src: l.image, alt: l.name } : undefined,
-      description: l.category
-    }))
+    lines.value
+      .map(l => ({
+        label: l.name,
+        value: l.id,
+        avatar: l.image ? { src: l.image, alt: l.name } : undefined,
+        description: l.category
+      }))
+      .sort(compareByLabel)
   )
 
   const targetOptions = computed(() =>
     lines.value
       .filter(l => showExtreme.value || !EXTREME_VALUE_IDS.has(l.id))
       .map(l => ({ label: l.name, value: l.id, avatar: l.image ? { src: l.image, alt: l.name } : undefined }))
+      .sort(compareByLabel)
   )
 
   const leagueOptions = computed(() =>
-    (leaguesQuery.data.value ?? []).map(l => ({
-      label: l.isCurrent ? `${l.name} (current)` : l.name,
-      value: l.name
-    }))
+    (leaguesQuery.data.value ?? [])
+      .map(l => ({
+        label: l.isCurrent ? `${l.name} (current)` : l.name,
+        value: l.name
+      }))
+      .sort((a, b) => compareText(a.value, b.value))
   )
 
-  const typeOptions = EXCHANGE_TYPES.map(t => ({ label: formatTypeLabel(t), value: t }))
+  const typeOptions = EXCHANGE_TYPES
+    .map(t => ({ label: formatTypeLabel(t), value: t }))
+    .sort(compareByLabel)
 
   const usesSnapshots = computed(() => range.value !== '7d')
   const wantsHistory = usesSnapshots

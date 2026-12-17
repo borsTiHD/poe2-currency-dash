@@ -12,6 +12,7 @@ import {
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
+import { compareByLabel } from '~/utils/sort'
 
 const RANGE_MODES: RangeMode[] = ['24h', '3d', '7d', '30d', '90d', 'all']
 
@@ -108,6 +109,7 @@ export function useCurrencyDetail() {
         value: l.id,
         avatar: l.image ? { src: l.image, alt: l.name } : undefined
       }))
+      .sort(compareByLabel)
   )
 
   const historyIds = computed(() => Array.from(new Set([currencyId.value, targetId.value].filter(Boolean))))
