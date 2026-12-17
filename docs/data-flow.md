@@ -104,7 +104,8 @@ Provider specifics:
   },
   "availableFrom": 1797000000000,
   "availableTo": 1797431400000,
-  "snapshotCount": 1400
+  "snapshotCount": 1400,
+  "snapshotIntervalMinutes": 30
 }
 ```
 
@@ -121,7 +122,7 @@ Table `snapshots` (`server/database/schema.ts`, Drizzle ORM + Node `node:sqlite`
 | --- | --- |
 | `league` | League name, e.g. `Conquerors of Wraeclast` |
 | `type` | Category, e.g. `Currency`, `Fragments`, … |
-| `t` | Unix timestamp in milliseconds, floored to the 30-minute bucket (`snapshotBucket`) |
+| `t` | Unix timestamp in milliseconds, floored to the configured snapshot bucket (`snapshotBucket`, default 30 min) |
 | `rates` | JSON object `{ [currencyId]: primaryValue }` for every line in the category at fetch time |
 
 Example row:
@@ -161,12 +162,13 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 ### When snapshots are written
 
 - From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation), for whatever `(league, type)` was requested. This means user-driven browsing contributes to shared history without extra upstream calls.
-- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`) every 30 minutes (`*/30 * * * *`). The task calls the configured provider directly and records snapshots for `NUXT_SNAPSHOT_LEAGUES` × `NUXT_SNAPSHOT_TYPES`. If `NUXT_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
-- Writes are idempotent per 30-minute bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
+- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 30, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `NUXT_SNAPSHOT_LEAGUES` × `NUXT_SNAPSHOT_TYPES`. If `NUXT_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
+- Writes are idempotent per configured interval bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
+- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval, fixed-range charts use that grid, and `all` uses the raw stored timestamps.
 
 ### Retention & growth
 
-- At most `NUXT_SNAPSHOT_MAX_POINTS` rows are kept per `(league, type)` pair. Default: **6000** (~125 days at 30-minute cadence). On overflow the oldest rows for that pair are deleted.
+- At most `NUXT_SNAPSHOT_MAX_POINTS` rows are kept per `(league, type)` pair. Default: **6000** (~125 days at 30-min cadence; ~250 days at 60-min cadence). On overflow the oldest rows for that pair are deleted.
 - Max unique rows per pair per day: 48. A single category snapshot currently stores roughly 1–3 KB of JSON for `Currency` (~53 lines); 6000 rows are therefore a few MB per pair for typical categories.
 - Many league/type pairs can be created by user traffic across categories. The cap bounds each pair individually, but there is no global cap across pairs.
 - Read performance: `metaOnly=1` avoids reading rate rows (used for the default `7d` view, which only needs the snapshot count/bounds for the range selector); `since` limits rows to the selected snapshot range. `all` reads all stored rows for the pair.
@@ -186,5 +188,6 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_MAX_POINTS`: max rows retained per league/type pair (default 6000)
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
+- `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 30; e.g. 60 for hourly)
 
 Schema migrations are managed with Drizzle Kit (`pnpm db:generate`, `pnpm db:migrate`); the server also applies migrations on first database use.

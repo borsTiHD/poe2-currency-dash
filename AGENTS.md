@@ -33,10 +33,10 @@ Project guide for AI agents working in this repository.
   - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${provider}:${league}:${type}`), validates `league`/`type`; on real upstream fetch it records a local snapshot (best-effort, no extra upstream call). Response carries `provider` and `sparklineWindowHours`.
   - `server/api/history.get.ts` - reads local snapshot history for league/type/ids; supports optional `since=<epoch ms>` and `metaOnly=1` (count/bounds only); `snapshotCount` is the total stored count for the pair.
 - Snapshot history (shared, SQLite via Drizzle):
-  - `server/utils/snapshotStore.ts` - snapshot read/write helpers on top of `server/utils/db.ts` (`.data/snapshots.sqlite` or `NUXT_DATABASE_PATH`). 30min bucket dedupe (`snapshotBucket`), max `NUXT_SNAPSHOT_MAX_POINTS` points per league/type (default 6000, ~125 days); `readSnapshotMeta`/`readSnapshots(since)` for filtered reads.
-  - `server/tasks/snapshot/exchange.ts` - scheduled task (`*/30 * * * *`) snapshots configured leagues/types as backstop, using the configured provider.
+  - `server/utils/snapshotStore.ts` - snapshot read/write helpers on top of `server/utils/db.ts` (`.data/snapshots.sqlite` or `NUXT_DATABASE_PATH`). Interval bucket dedupe (`snapshotBucket`, default 30min, configurable via `NUXT_SNAPSHOT_INTERVAL_MINUTES`), max `NUXT_SNAPSHOT_MAX_POINTS` points per league/type (default 6000, ~125 days); `readSnapshotMeta`/`readSnapshots(since)` for filtered reads.
+  - `server/tasks/snapshot/exchange.ts` - snapshot task for configured leagues/types as backstop, using the configured provider; scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `NUXT_SNAPSHOT_INTERVAL_MINUTES` (default 30).
   - Snapshots are also ingested from user-driven `/api/exchange` cache misses/revalidations, so active leagues gain history without extra upstream calls.
-  - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`), `NUXT_SNAPSHOT_MAX_POINTS` (default 6000). Keep product small to respect rate limits.
+  - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`), `NUXT_SNAPSHOT_INTERVAL_MINUTES` (default 30; also bucket size; mixed old/new cadences coexist), `NUXT_SNAPSHOT_MAX_POINTS` (default 6000). Keep product small to respect rate limits.
 
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`).
@@ -58,7 +58,7 @@ Project guide for AI agents working in this repository.
 - Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Mini sparklines and the table change % are derived from the displayed series values for the selected range (`seriesForRange` in `app/utils/rates.ts`): 7d API sparkline for `7d`, snapshot history for the other ranges.
 - Table has a Conversion column showing `1 <from> ↔ price <to>` with currency icons (hover tooltip shows names); it follows `invertRate` (off: 1 selected coin ↔ price target; on: 1 target ↔ price selected coin).
 - Numbers are formatted with max 1 decimal (`formatRate`, `formatChartNumber`, `formatChange`).
-- Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the 30-min snapshot grid (`historyWindow` in `CurrencyChart.client.vue`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses the raw snapshot timestamps.
+- Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the configured snapshot grid (`historyWindow` in `CurrencyChart.client.vue`, using `snapshotIntervalMinutes` from `/api/history`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses the raw snapshot timestamps.
 - Chart tooltips sort items by displayed value descending (`tooltip.itemSort`), matching the visual top-to-bottom order of the lines.
 - Chart zoom via `chartjs-plugin-zoom` (`CurrencyChart.client.vue`): drag-to-zoom, Ctrl/⌘+wheel (platform-mapped modifier), pinch, Shift+drag pan, double-click or "Reset zoom" button to reset. Zoom state is emitted via `zoom-change` and reset on range/mode change; zoom is x-only with `limits.x` original bounds and `minRange: 2`.
 - `EXTREME_VALUE_IDS` (e.g. mirror) are hidden by default unless selected or `showExtreme` is enabled; chart supports log scale.

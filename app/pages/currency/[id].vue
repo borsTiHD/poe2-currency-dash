@@ -10,6 +10,7 @@ const {
   range,
   invert,
   exchangeQuery,
+  historyQuery,
   lineById,
   currencyLine,
   targetLine,
@@ -295,6 +296,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :invert-rate="invert"
           :provider="provider ?? 'poe.ninja'"
           :sparkline-window-hours="sparklineWindowHours"
+          :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :loading="loading"
           :extreme-selected="[]"
           :line-by-id="lineById"

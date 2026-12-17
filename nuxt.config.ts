@@ -26,10 +26,12 @@ export default defineNuxtConfig({
     // NUXT_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
     // NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast" (empty = current league)
     // NUXT_SNAPSHOT_TYPES="Currency"
+    // NUXT_SNAPSHOT_INTERVAL_MINUTES=30 (30 or 60, etc.)
     exchangeProvider: 'poe.ninja',
     snapshot: {
       leagues: '',
-      types: 'Currency'
+      types: 'Currency',
+      intervalMinutes: 30
     }
   },
 
@@ -40,14 +42,11 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-30',
 
   nitro: {
-    // Enable Nitro tasks + a 30-min snapshot schedule.
+    // Enable Nitro tasks. Snapshot cadence is scheduled at runtime in
+    // server/plugins/snapshotScheduler.ts via NUXT_SNAPSHOT_INTERVAL_MINUTES.
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.
     experimental: {
       tasks: true
-    },
-    scheduledTasks: {
-      // every 30 minutes; mind the 12 req / 5 min rate limit.
-      '*/30 * * * *': ['snapshot:exchange']
     }
   },
 

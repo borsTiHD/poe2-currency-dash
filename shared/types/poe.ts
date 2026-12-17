@@ -102,6 +102,7 @@ export interface HistoryApiResponse {
   availableFrom?: number
   availableTo?: number
   snapshotCount: number
+  snapshotIntervalMinutes: number
 }
 
 export interface SnapshotRecord {

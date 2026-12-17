@@ -2,8 +2,9 @@
 import type { CurrencySeries } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
-defineProps<{
+const props = defineProps<{
   series: CurrencySeries[]
   range: RangeMode
   targetName: string
@@ -11,10 +12,15 @@ defineProps<{
   invertRate: boolean
   provider: string
   sparklineWindowHours: number
+  snapshotIntervalMinutes?: number
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
 }>()
+
+const snapshotIntervalLabel = computed(() =>
+  formatSnapshotIntervalLabel(props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
+)
 
 const logScale = defineModel<boolean>('logScale', { required: true })
 
@@ -57,7 +63,7 @@ function resetZoom() {
           </div>
           <p class="text-xs text-muted">
             <span v-if="range === '7d'">7-day trend from the upstream API ({{ provider }}).</span>
-            <span v-else>Locally collected snapshots (30 min). Points are added by live requests and the scheduled task.</span>
+            <span v-else>Locally collected snapshots ({{ snapshotIntervalLabel }}). Points are added by live requests and the scheduled task.</span>
           </p>
         </div>
 
@@ -104,6 +110,7 @@ function resetZoom() {
         :invert-rate="invertRate"
         :log-scale="logScale"
         :sparkline-window-hours="sparklineWindowHours"
+        :snapshot-interval-minutes="snapshotIntervalMinutes"
         :loading="loading"
         @zoom-change="zoomed = $event"
       />

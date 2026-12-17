@@ -17,7 +17,7 @@ import {
   type Plugin
 } from 'chart.js'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { SNAPSHOT_BUCKET_MS, snapshotBucket } from '~~/shared/types/constants'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
 
@@ -32,6 +32,7 @@ const props = defineProps<{
   invertRate: boolean
   logScale: boolean
   sparklineWindowHours?: number
+  snapshotIntervalMinutes?: number
   loading?: boolean
 }>()
 
@@ -111,14 +112,17 @@ function pointStyleFor(url: string | undefined): HTMLCanvasElement | 'circle' {
   return 'circle'
 }
 
+const bucketMs = computed(() => snapshotBucketMs(props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES))
+
 // Fixed snapshot range (24h/3d/30d/90d): the x axis always spans the full
-// selected window on the 30-min snapshot grid, even if snapshots are missing.
+// selected window on the configured snapshot grid, even if snapshots are missing.
 const historyWindow = computed<{ start: number, end: number } | null>(() => {
   if (props.mode !== 'history' || props.range === '7d') return null
   const ms = rangeToMs(props.range)
   if (ms === null) return null
-  const end = snapshotBucket(Date.now())
-  return { start: end - ms, end }
+  const step = bucketMs.value
+  const end = snapshotBucket(Date.now(), step)
+  return { start: snapshotBucket(end - ms, step), end }
 })
 
 function isolatedPointRadius(data: Array<number | null>) {
@@ -138,7 +142,8 @@ const chartData = computed<ChartData<'line'>>(() => {
     let timestamps: number[]
     if (window) {
       timestamps = []
-      for (let t = window.start; t <= window.end; t += SNAPSHOT_BUCKET_MS) timestamps.push(t)
+      const step = bucketMs.value
+      for (let t = window.start; t <= window.end; t += step) timestamps.push(t)
     } else {
       // "All collected": merge actual timestamps across series for a shared x axis.
       const tsSet = new Set<number>()

@@ -1,6 +1,6 @@
 import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
-import { extractSeriesPoints, readSnapshotMeta, readSnapshots } from '~~/server/utils/snapshotStore'
+import { extractSeriesPoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -48,6 +48,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     points,
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
-    snapshotCount: meta.count
+    snapshotCount: meta.count,
+    snapshotIntervalMinutes: resolveSnapshotIntervalMinutes()
   }
 })

@@ -71,9 +71,26 @@ export const EXCHANGE_CACHE_MAX_AGE = 10 * 60 // 10 min
 export const LEAGUES_CACHE_MAX_AGE = 6 * 60 * 60 // 6 h
 
 // Snapshot storage
-export const SNAPSHOT_BUCKET_MS = 30 * 60 * 1000 // 30 minutes
+export const DEFAULT_SNAPSHOT_INTERVAL_MINUTES = 30
+export const SNAPSHOT_BUCKET_MS = DEFAULT_SNAPSHOT_INTERVAL_MINUTES * 60 * 1000
 export const SNAPSHOT_MAX_POINTS = 6000 // ~125 days at 30-min cadence
 
-export function snapshotBucket(ts: number): number {
-  return Math.floor(ts / SNAPSHOT_BUCKET_MS) * SNAPSHOT_BUCKET_MS
+export function snapshotBucketMs(intervalMinutes: number): number {
+  const minutes = Number.isFinite(intervalMinutes) && intervalMinutes >= 1
+    ? Math.floor(intervalMinutes)
+    : DEFAULT_SNAPSHOT_INTERVAL_MINUTES
+  return minutes * 60 * 1000
+}
+
+export function snapshotBucket(ts: number, bucketMs: number = SNAPSHOT_BUCKET_MS): number {
+  const step = Number.isFinite(bucketMs) && bucketMs > 0 ? bucketMs : SNAPSHOT_BUCKET_MS
+  return Math.floor(ts / step) * step
+}
+
+export function formatSnapshotIntervalLabel(intervalMinutes: number): string {
+  const minutes = Number.isFinite(intervalMinutes) && intervalMinutes >= 1
+    ? Math.floor(intervalMinutes)
+    : DEFAULT_SNAPSHOT_INTERVAL_MINUTES
+  if (minutes % 60 === 0) return `${minutes / 60} h`
+  return `${minutes} min`
 }

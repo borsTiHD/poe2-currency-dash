@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gte, inArray, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
-import { SNAPSHOT_MAX_POINTS, snapshotBucket } from '~~/shared/types/constants'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, SNAPSHOT_MAX_POINTS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
 import { snapshots } from '~~/server/database/schema'
 
@@ -15,6 +15,15 @@ export interface SnapshotMeta {
   count: number
   availableFrom?: number
   availableTo?: number
+}
+
+export function resolveSnapshotIntervalMinutes(): number {
+  const raw = useRuntimeConfig().snapshot.intervalMinutes
+  if (raw === undefined || raw === null || String(raw).trim() === '') return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
+  const parsed = Number(raw)
+  if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
+  console.warn(`[snapshot] Invalid NUXT_SNAPSHOT_INTERVAL_MINUTES "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_INTERVAL_MINUTES}.`)
+  return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
 }
 
 function resolveMaxSnapshotPoints(): number {
@@ -60,7 +69,7 @@ export async function readSnapshots(
 
 export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
   const db = useDb()
-  const t = snapshotBucket(record.t)
+  const t = snapshotBucket(record.t, snapshotBucketMs(resolveSnapshotIntervalMinutes()))
   const rates = normalizeRates(record.rates)
   await db
     .insert(snapshots)
@@ -125,7 +134,7 @@ export function extractSeriesPoints(
 }
 
 export function snapshotIntervalLabel(): string {
-  return '30 min'
+  return formatSnapshotIntervalLabel(resolveSnapshotIntervalMinutes())
 }
 
 function normalizeRates(rates: unknown): Record<string, number> {
