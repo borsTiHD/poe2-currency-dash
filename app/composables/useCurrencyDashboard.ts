@@ -187,10 +187,22 @@ export function useCurrencyDashboard() {
       .sort((a, b) => compareText(a.value, b.value))
   )
 
-  const typeOptions = EXCHANGE_TYPES
-    .filter(t => t !== TRACKED_ITEMS_TYPE || tradeEnabled.value)
-    .map(t => ({ label: formatTypeLabel(t), value: t }))
-    .sort(compareByLabel)
+  const typeOptions = computed<Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>>>(() => {
+    const primary = [
+      { label: formatTypeLabel('Currency'), value: 'Currency' as ExchangeType },
+      ...(tradeEnabled.value
+        ? [{ label: formatTypeLabel(TRACKED_ITEMS_TYPE), value: TRACKED_ITEMS_TYPE as ExchangeType }]
+        : [])
+    ]
+    const others = EXCHANGE_TYPES
+      .filter(t => t !== 'Currency' && t !== TRACKED_ITEMS_TYPE)
+      .map(t => ({ label: formatTypeLabel(t), value: t }))
+      .sort(compareByLabel)
+    const groups: Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>> = []
+    if (primary.length) groups.push([{ type: 'label', label: 'Primary' }, ...primary])
+    if (others.length) groups.push([{ type: 'label', label: 'Other categories' }, ...others])
+    return groups
+  })
 
   watchEffect(() => {
     if (!appFeaturesLoaded.value) return

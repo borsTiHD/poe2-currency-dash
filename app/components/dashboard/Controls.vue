@@ -11,9 +11,15 @@ interface SelectOption {
   type?: 'label' | 'separator'
 }
 
+interface TypeOption {
+  label: string
+  value?: ExchangeType
+  type?: 'label' | 'separator'
+}
+
 defineProps<{
   leagueOptions: Array<{ label: string, value: string }>
-  typeOptions: Array<{ label: string, value: ExchangeType }>
+  typeOptions: TypeOption[][]
   targetOptions: SelectOption[][]
   rangeOptions: Array<{ label: string, value: RangeMode, disabled?: boolean }>
   leaguesLoading: boolean
