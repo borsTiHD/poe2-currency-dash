@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ExchangeApiResponse, ExchangeOverviewResponse } from '~~/shared/types/poe'
+import { createTestError, installNitroGlobals } from './helpers/nitro'
+
+const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOverviewResponse>>()
+const assertKnownLeague = vi.fn<(league: string) => Promise<void>>()
+const recordSnapshotFromOverview = vi.fn<(...args: unknown[]) => Promise<void>>()
+const buildTrackedItemsOverview = vi.fn<(league: string) => Promise<ExchangeOverviewResponse>>()
+
+vi.mock('~~/server/utils/providers', () => ({
+  getExchangeProvider: () => ({ name: 'poe.ninja', fetchExchange })
+}))
+vi.mock('~~/server/utils/leagues', () => ({
+  assertKnownLeague: (league: string) => assertKnownLeague(league)
+}))
+vi.mock('~~/server/utils/snapshotStore', () => ({
+  recordSnapshotFromOverview: (...args: unknown[]) => recordSnapshotFromOverview(...args)
+}))
+vi.mock('~~/server/utils/tradeItemsOverview', () => ({
+  buildTrackedItemsOverview: (league: string) => buildTrackedItemsOverview(league)
+}))
+
+let query: Record<string, unknown> = {}
+const runtime = { trade: { enabled: true } }
+installNitroGlobals(runtime, () => query)
+
+const handler = (await import('~~/server/api/exchange.get')).default as unknown as (event: unknown) => Promise<ExchangeApiResponse>
+
+const OVERVIEW: ExchangeOverviewResponse = {
+  core: { items: [], rates: { exalted: 400 }, primary: 'divine' },
+  lines: [{ id: 'exalted', primaryValue: 0.0025 }],
+  items: [{ id: 'exalted', name: 'Exalted Orb' }],
+  sparklineWindowHours: 168
+}
+
+beforeEach(() => {
+  query = {}
+  runtime.trade.enabled = true
+  fetchExchange.mockReset().mockResolvedValue(OVERVIEW)
+  assertKnownLeague.mockReset().mockResolvedValue(undefined)
+  recordSnapshotFromOverview.mockReset().mockResolvedValue(undefined)
+  buildTrackedItemsOverview.mockReset()
+})
+
+describe('GET /api/exchange', () => {
+  it('validates league and type before any upstream call', async () => {
+    await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
+    query = { league: 'L', type: 'Nope' }
+    await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
+    expect(assertKnownLeague).not.toHaveBeenCalled()
+
+    query = { league: 'random-league', type: 'Currency' }
+    assertKnownLeague.mockRejectedValueOnce(createTestError({ statusCode: 400, statusMessage: 'Unknown league' }))
+    await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
+    expect(fetchExchange).not.toHaveBeenCalled()
+  })
+
+  it('fetches upstream, records a snapshot and returns a live response', async () => {
+    query = { league: 'Rise', type: 'Currency' }
+    const response = await handler({})
+    expect(assertKnownLeague).toHaveBeenCalledWith('Rise')
+    expect(fetchExchange).toHaveBeenCalledWith('Rise', 'Currency')
+    expect(recordSnapshotFromOverview).toHaveBeenCalledWith('Rise', 'Currency', OVERVIEW.lines, 'divine', { exalted: 400 })
+    expect(response).toMatchObject({
+      league: 'Rise',
+      type: 'Currency',
+      source: 'live',
+      provider: 'poe.ninja',
+      sparklineWindowHours: 168,
+      lines: OVERVIEW.lines
+    })
+  })
+
+  it('defaults the type to Currency and survives snapshot write failures', async () => {
+    query = { league: 'Rise' }
+    recordSnapshotFromOverview.mockRejectedValueOnce(new Error('disk full'))
+    await expect(handler({})).resolves.toMatchObject({ type: 'Currency', source: 'live' })
+  })
+
+  it('serves tracked items locally without calling the provider', async () => {
+    query = { league: 'Rise', type: 'TrackedItems' }
+    buildTrackedItemsOverview.mockResolvedValueOnce({ ...OVERVIEW, lines: [{ id: 'belt', primaryValue: 0.1 }] })
+    const response = await handler({})
+    expect(fetchExchange).not.toHaveBeenCalled()
+    expect(recordSnapshotFromOverview).not.toHaveBeenCalled()
+    expect(response).toMatchObject({ source: 'cache', lines: [{ id: 'belt', primaryValue: 0.1 }] })
+
+    runtime.trade.enabled = false
+    await expect(handler({})).rejects.toMatchObject({ statusCode: 403 })
+  })
+})

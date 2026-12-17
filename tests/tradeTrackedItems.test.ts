@@ -1,0 +1,200 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ExchangeOverviewResponse, SchedulerRunResult } from '~~/shared/types/poe'
+import type { TradePriceEstimate, TradeQueryParams } from '~~/server/utils/tradeApi'
+import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
+
+const getTradePriceEstimate = vi.fn<(league: string, params: TradeQueryParams, values: Record<string, number>) => Promise<TradePriceEstimate | null>>()
+const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOverviewResponse>>()
+
+vi.mock('~~/server/utils/tradeApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('~~/server/utils/tradeApi')>()
+  return {
+    ...actual,
+    getTradePriceEstimate: (league: string, params: TradeQueryParams, values: Record<string, number>) => getTradePriceEstimate(league, params, values)
+  }
+})
+vi.mock('~~/server/utils/providers', () => ({
+  getExchangeProvider: () => ({ name: 'poe.ninja', fetchExchange })
+}))
+vi.mock('~~/server/utils/providers/poe2scout', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('~~/server/utils/providers/poe2scout')>()
+  return { ...actual, fetchCurrentLeagueNames: async () => ['Rise'] }
+})
+
+const db = useTempDatabase('trade-tracked')
+const configPath = join(db.dir, 'tracked-items.json')
+const runtime = {
+  snapshot: { leagues: 'Rise', types: 'Currency', intervalMinutes: 60, retentionDays: 125 },
+  trade: { enabled: true, searchEnabled: true, itemIntervalMinutes: 120, itemsConfig: configPath, userAgent: 'test' }
+}
+installNitroGlobals(runtime)
+
+function writeConfig(items: Array<Record<string, unknown>>) {
+  writeFileSync(configPath, JSON.stringify({ items }))
+}
+
+interface TaskResult { result: { skipped?: string, retried?: number, results: SchedulerRunResult[] } }
+const task = (await import('~~/server/tasks/snapshot/trade-items')).default as unknown as { run: (event: { payload?: Record<string, unknown> }) => Promise<TaskResult> }
+const { TradeRateLimitError } = await import('~~/server/utils/tradeApi')
+const { readTradeCurrencyContext } = await import('~~/server/utils/tradeRates')
+const { readTrackedItemQuote, readTrackedItemQuotes, upsertTrackedItemQuote } = await import('~~/server/utils/tradeItemQuotes')
+const { buildTrackedItemsOverview } = await import('~~/server/utils/tradeItemsOverview')
+const { appendSnapshot, readLatestSnapshot } = await import('~~/server/utils/snapshotStore')
+const { listSchedulerRetries } = await import('~~/server/utils/schedulerRetryQueue')
+const { TRADE_SNAPSHOT_TASK: TRADE_TASK } = await import('~~/server/utils/schedulerDiagnostics')
+
+const BASE_TIME = Date.UTC(2026, 11, 17, 10, 5, 0)
+const HOUR_MS = 60 * 60 * 1000
+const CURRENCY_RATES = { divine: 1, exalted: 0.0025, chaos: 0.01, regal: 0.002 }
+
+function estimate(price: number): TradePriceEstimate {
+  return {
+    medianPrimary: price,
+    minPrimary: price / 2,
+    sampleCount: 5,
+    totalMatches: 50,
+    searchId: 'q',
+    tradeUrl: 'https://trade',
+    fetchedAt: Date.now(),
+    listings: []
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(BASE_TIME)
+  getTradePriceEstimate.mockReset()
+  fetchExchange.mockReset()
+  runtime.trade.enabled = true
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+afterAll(() => db.cleanup())
+
+describe('trade currency context', () => {
+  it('fetches and stores a reference Currency snapshot only when ensure is requested', async () => {
+    const withoutEnsure = await readTradeCurrencyContext('Empty League')
+    expect(withoutEnsure.currencyValues).toEqual({ divine: 1 })
+    expect(fetchExchange).not.toHaveBeenCalled()
+
+    fetchExchange.mockRejectedValueOnce(new Error('down'))
+    await expect(readTradeCurrencyContext('Empty League', { ensure: true })).resolves.toMatchObject({ primary: 'divine' })
+
+    fetchExchange.mockResolvedValueOnce({
+      core: { items: [], rates: { exalted: 400, chaos: 100 }, primary: 'divine' },
+      lines: [{ id: 'exalted', primaryValue: 0.0025 }, { id: 'regal', primaryValue: 0.002 }],
+      items: []
+    })
+    const ensured = await readTradeCurrencyContext('Rise', { ensure: true })
+    expect(fetchExchange).toHaveBeenLastCalledWith('Rise', 'Currency')
+    expect(ensured.currencyValues).toMatchObject({ divine: 1, exalted: 0.0025, regal: 0.002, chaos: 0.01 })
+    expect(ensured.typicalPrimaryValues).toEqual({ divine: 1, exalted: 0.0025, chaos: 0.01 })
+    expect(ensured.core.rates.exalted).toBeCloseTo(400)
+    expect(ensured.core.items.map(item => item.id)).toEqual(['divine', 'exalted', 'chaos'])
+    expect(await readLatestSnapshot('Rise', 'Currency')).toBeTruthy()
+  })
+})
+
+describe('tracked item quotes', () => {
+  it('upserts quotes and maps optional fields', async () => {
+    await upsertTrackedItemQuote({ league: 'Q', profileId: 'p', updatedAt: 1, price: 2, listingCount: 3 })
+    expect(await readTrackedItemQuote('Q', 'p')).toEqual({
+      league: 'Q', profileId: 'p', updatedAt: 1, price: 2, listingCount: 3, sampleCount: undefined, totalMatches: undefined
+    })
+    await upsertTrackedItemQuote({ league: 'Q', profileId: 'p', updatedAt: 5, price: 4, sampleCount: 6, totalMatches: 7 })
+    const quotes = await readTrackedItemQuotes('Q')
+    expect(quotes.get('p')).toMatchObject({ updatedAt: 5, price: 4, listingCount: undefined, sampleCount: 6, totalMatches: 7 })
+    expect(await readTrackedItemQuote('Q', 'missing')).toBeUndefined()
+  })
+})
+
+describe('snapshot:trade-items task', () => {
+  it('skips when trade is disabled or no items are configured', async () => {
+    runtime.trade.enabled = false
+    await expect(task.run({ payload: {} })).resolves.toMatchObject({ result: { skipped: 'trade disabled' } })
+    runtime.trade.enabled = true
+    writeConfig([])
+    await expect(task.run({ payload: {} })).resolves.toMatchObject({ result: { skipped: 'no enabled items configured' } })
+    expect(getTradePriceEstimate).not.toHaveBeenCalled()
+  })
+
+  it('stores quotes, stops the league after a rate limit, queues the failure and snapshots tracked items', async () => {
+    await appendSnapshot({ t: BASE_TIME, league: 'Rise', type: 'Currency', rates: CURRENCY_RATES })
+    writeConfig([
+      { id: 'belt', label: 'Heavy Belt', baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82 },
+      { id: 'ring', baseType: 'Gold Ring' },
+      { id: 'amulet', baseType: 'Gold Amulet' }
+    ])
+    getTradePriceEstimate
+      .mockResolvedValueOnce(estimate(0.04))
+      .mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
+
+    const { result } = await task.run({ payload: {} })
+
+    expect(getTradePriceEstimate).toHaveBeenCalledTimes(2)
+    const [league, params, values] = getTradePriceEstimate.mock.calls[0]!
+    expect(league).toBe('Rise')
+    expect(params).toMatchObject({ baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82 })
+    expect(values).toMatchObject(CURRENCY_RATES)
+    expect(result.results).toEqual([
+      expect.objectContaining({ profileId: 'belt', ok: true, price: 0.04 }),
+      expect.objectContaining({ profileId: 'ring', ok: false, queued: true })
+    ])
+    expect((await readTrackedItemQuote('Rise', 'belt'))?.price).toBe(0.04)
+    expect((await listSchedulerRetries(TRADE_TASK)).map(item => item.queryKey)).toEqual(['ring'])
+
+    const tracked = await readLatestSnapshot('Rise', 'TrackedItems')
+    expect(tracked?.rates).toEqual({ divine: 1, exalted: 0.0025, chaos: 0.01, belt: 0.04 })
+  })
+
+  it('retries queued profiles once due and refreshes the tracked snapshot', async () => {
+    vi.setSystemTime(BASE_TIME + 2 * 60 * 1000)
+    getTradePriceEstimate.mockResolvedValueOnce(estimate(0.2))
+    const { result } = await task.run({ payload: { retry: true } })
+    expect(getTradePriceEstimate).toHaveBeenCalledTimes(1)
+    expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ baseType: 'Gold Ring' })
+    expect(result.results).toEqual([expect.objectContaining({ profileId: 'ring', ok: true, retried: true })])
+    expect(await listSchedulerRetries(TRADE_TASK)).toEqual([])
+    expect((await readLatestSnapshot('Rise', 'TrackedItems'))?.rates).toMatchObject({ belt: 0.04, ring: 0.2 })
+  })
+
+  it('only fetches profiles without a quote in the current interval on startup', async () => {
+    vi.setSystemTime(BASE_TIME + 5 * 60 * 1000)
+    getTradePriceEstimate.mockResolvedValueOnce(estimate(1.5))
+    const { result } = await task.run({ payload: { startup: true } })
+    expect(getTradePriceEstimate).toHaveBeenCalledTimes(1)
+    expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ baseType: 'Gold Amulet' })
+    expect(result.results.map(r => r.profileId)).toEqual(['belt', 'ring', 'amulet'])
+  })
+})
+
+describe('tracked items overview', () => {
+  it('builds lines from quotes with labels and a 7d sparkline from snapshots', async () => {
+    writeConfig([
+      { id: 'belt', label: 'Heavy Belt', baseType: 'Heavy Belt' },
+      { id: 'hh', name: 'Headhunter', baseType: 'Leather Belt' },
+      { id: 'no-quote', baseType: 'Nothing' }
+    ])
+    await upsertTrackedItemQuote({ league: 'Rise', profileId: 'hh', updatedAt: BASE_TIME, price: 100, totalMatches: 3 })
+    await appendSnapshot({ t: BASE_TIME - 2 * HOUR_MS, league: 'Rise', type: 'TrackedItems', rates: { belt: 0.02 } })
+    await appendSnapshot({ t: BASE_TIME - HOUR_MS, league: 'Rise', type: 'TrackedItems', rates: { belt: 0.03 } })
+
+    const overview = await buildTrackedItemsOverview('Rise')
+    expect(overview.lines.map(line => [line.id, line.name, line.listingCount])).toEqual([
+      ['belt', 'Heavy Belt', 50],
+      ['hh', 'Headhunter (Leather Belt)', 3]
+    ])
+    const belt = overview.lines[0]!
+    expect(belt.sparkline?.data[0]).toBe(0)
+    expect(belt.sparkline?.data[1]).toBeCloseTo(50)
+    expect(belt.sparkline?.totalChange).toBeCloseTo(100)
+    expect(overview.lines[1]!.sparkline).toEqual({ totalChange: 0, data: [0, 0] })
+    expect(overview.core.primary).toBe('divine')
+    expect(overview.sparklineWindowHours).toBe(168)
+  })
+})

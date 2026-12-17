@@ -159,11 +159,45 @@ describe('history series', () => {
     expect(series?.volumeHistory).toEqual([{ t: 1000, v: 50 }])
   })
 
+  it('reconstructs cross-rate sparklines when coin and target both have percent sparklines', () => {
+    const coin = line({ id: 'coin', primaryValue: 3, sparkline: [0, 20, 50], sparklineTotalChange: 50 })
+    const target = line({ id: 'target', primaryValue: 1.5, sparkline: [0, -25, 50], sparklineTotalChange: 50 })
+    const series = buildSeriesWithTargetSparkline(coin, target, undefined)
+    expect(series?.primaryValue).toBe(2)
+    const values = series?.sparkline ?? []
+    expect(values).toHaveLength(3)
+    expect(values[0]).toBeCloseTo(2)
+    expect(values[1]).toBeCloseTo(2.4 / 0.75)
+    expect(values[2]).toBeCloseTo(2)
+  })
+
+  it('uses the last sparkline point as total change when totalChange is missing', () => {
+    const coin = line({ id: 'coin', primaryValue: 4, sparkline: [0, 100] })
+    const target = line({ id: 'target', primaryValue: 1, sparkline: [] })
+    expect(buildSeriesWithTargetSparkline(coin, target, undefined)?.sparkline).toEqual([2, 4])
+  })
+
+  it('keeps gaps for missing points and impossible percent changes', () => {
+    const coin = line({ id: 'coin', primaryValue: 2, sparkline: [0, null, 10], sparklineTotalChange: 10 })
+    const target = line({ id: 'target', primaryValue: 1, sparkline: [0, 0, 0], sparklineTotalChange: -100 })
+    expect(buildSeriesWithTargetSparkline(coin, target, undefined)?.sparkline).toEqual([null, null, null])
+
+    const longerTarget = line({ id: 'target', primaryValue: 1, sparkline: [0, 0, 0, 0], sparklineTotalChange: 0 })
+    const series = buildSeriesWithTargetSparkline(coin, longerTarget, undefined)
+    expect(series?.sparkline).toHaveLength(4)
+    expect(series?.sparkline[1]).toBeNull()
+    expect(series?.sparkline[3]).toBeNull()
+  })
+
+  it('returns null when the coin or target has no usable primary value', () => {
+    expect(buildSeriesWithTargetSparkline(line({ primaryValue: 0 }), line(), undefined)).toBeNull()
+    expect(buildSeriesWithTargetSparkline(line(), line({ primaryValue: Number.NaN }), undefined)).toBeNull()
+  })
+
   it('inverts prices/OHLC and swaps high/low but keeps volume history unchanged', () => {
     const series = buildSeriesWithTargetSparkline(
       line({
         primaryValue: 2,
-        history: [],
         sparkline: [0, 100],
         sparklineTotalChange: 100
       }),

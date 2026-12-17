@@ -142,6 +142,17 @@ export function toTarget(value: number, targetPrimaryValue: number): number | nu
  * (last value ~= totalChange, 0 = baseline). We anchor to the current
  * primaryValue to get an approximate absolute price at each point.
  */
+function resolveSparklineTotalChange(line: ResolvedLine): number | undefined {
+  if (typeof line.sparklineTotalChange === 'number' && Number.isFinite(line.sparklineTotalChange)) {
+    return line.sparklineTotalChange
+  }
+  for (let i = line.sparkline.length - 1; i >= 0; i--) {
+    const value = line.sparkline[i]
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+  }
+  return undefined
+}
+
 function sparklineToPrimaryValue(
   currentPrimaryValue: number,
   sparkPercent: number | null,
@@ -149,10 +160,8 @@ function sparklineToPrimaryValue(
 ): number | null {
   if (sparkPercent === null || sparkPercent === undefined) return null
   if (!isFinitePositive(currentPrimaryValue)) return null
-  const total = typeof totalChangePercent === 'number' && Number.isFinite(totalChangePercent)
-    ? totalChangePercent
-    : sparkPercent
-  const denom = 1 + total / 100
+  if (typeof totalChangePercent !== 'number' || !Number.isFinite(totalChangePercent)) return null
+  const denom = 1 + totalChangePercent / 100
   if (!Number.isFinite(denom) || denom <= 0) return null
   const base = currentPrimaryValue / denom
   const value = base * (1 + sparkPercent / 100)
@@ -168,6 +177,8 @@ export function buildSeriesWithTargetSparkline(
   const converted = toTarget(line.primaryValue, target.primaryValue)
   if (converted === null) return null
 
+  const coinTotalChange = resolveSparklineTotalChange(line)
+  const targetTotalChange = resolveSparklineTotalChange(target)
   const maxLen = Math.max(line.sparkline.length, target.sparkline.length)
   const sparkline: Array<number | null> = []
   for (let i = 0; i < maxLen; i++) {
@@ -177,11 +188,11 @@ export function buildSeriesWithTargetSparkline(
       continue
     }
     const targetPct = target.sparkline[i] ?? null
-    const coinAtT = sparklineToPrimaryValue(line.primaryValue, coinPct, line.sparklineTotalChange)
+    const coinAtT = sparklineToPrimaryValue(line.primaryValue, coinPct, coinTotalChange)
     // If target has no sparkline point, fall back to current target value
     // (assumes target stable) so we still render the coin's trend.
     const targetAtT = targetPct !== null
-      ? sparklineToPrimaryValue(target.primaryValue, targetPct, target.sparklineTotalChange)
+      ? sparklineToPrimaryValue(target.primaryValue, targetPct, targetTotalChange)
       : target.primaryValue
     if (coinAtT === null || targetAtT === null) {
       sparkline.push(null)

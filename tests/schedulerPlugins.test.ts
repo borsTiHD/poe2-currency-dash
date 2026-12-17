@@ -1,0 +1,132 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installNitroGlobals } from './helpers/nitro'
+
+const runTask = vi.fn<(name: string, options: { payload: Record<string, unknown> }) => Promise<unknown>>()
+const ensureTrackedItemsConfigFile = vi.fn(async () => ({ path: '/tmp/tracked-items.json', created: false }))
+let tradeEnabled = true
+
+vi.mock('~~/server/utils/tradeConfig', () => ({
+  ensureTrackedItemsConfigFile: () => ensureTrackedItemsConfigFile(),
+  resolveTradeEnabled: () => tradeEnabled,
+  resolveTradeItemIntervalMinutes: () => 120
+}))
+
+installNitroGlobals({ snapshot: { intervalMinutes: 60 } })
+const globals = globalThis as unknown as Record<string, unknown>
+globals.defineNitroPlugin = (plugin: unknown) => plugin
+globals.runTask = (name: string, options: { payload: Record<string, unknown> }) => runTask(name, options)
+
+type Plugin = (nitroApp: { hooks: { hook: (name: string, fn: () => void) => void } }) => void
+const snapshotPlugin = (await import('~~/server/plugins/snapshotScheduler')).default as unknown as Plugin
+const tradePlugin = (await import('~~/server/plugins/tradeScheduler')).default as unknown as Plugin
+
+const START = Date.UTC(2026, 11, 17, 10, 59, 50)
+let closeHooks: Array<() => void> = []
+
+function startPlugin(plugin: Plugin) {
+  plugin({ hooks: { hook: (name, fn) => {
+    if (name === 'close') closeHooks.push(fn)
+  } } })
+}
+
+function regularPayloads(task: string) {
+  return runTask.mock.calls
+    .filter(([name, options]) => name === task && options.payload.retry !== true)
+    .map(([, options]) => options.payload)
+}
+
+function retryCount(task: string) {
+  return runTask.mock.calls.filter(([name, options]) => name === task && options.payload.retry === true).length
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  vi.setSystemTime(START)
+  runTask.mockReset().mockResolvedValue({ result: {} })
+  ensureTrackedItemsConfigFile.mockClear()
+  tradeEnabled = true
+  closeHooks = []
+})
+
+afterEach(() => {
+  for (const hook of closeHooks) hook()
+  vi.useRealTimers()
+})
+
+describe('snapshot scheduler plugin', () => {
+  it('runs a startup catch-up, then aligns runs to interval boundaries and polls retries', async () => {
+    startPlugin(snapshotPlugin)
+    expect(runTask).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(regularPayloads('snapshot:exchange')).toEqual([{ startup: true }])
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(regularPayloads('snapshot:exchange')).toEqual([{ startup: true }, { scheduledTime: Date.UTC(2026, 11, 17, 11, 0, 0) }])
+    expect(retryCount('snapshot:exchange')).toBe(0)
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(retryCount('snapshot:exchange')).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    expect(regularPayloads('snapshot:exchange')).toHaveLength(3)
+    expect(regularPayloads('snapshot:exchange')[2]).toEqual({ scheduledTime: Date.UTC(2026, 11, 17, 12, 0, 0) })
+  })
+
+  it('never runs task executions in parallel', async () => {
+    let release: () => void = () => {}
+    runTask.mockImplementationOnce(() => new Promise((resolve) => {
+      release = () => resolve({ result: {} })
+    }))
+    startPlugin(snapshotPlugin)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(runTask).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(runTask).toHaveBeenCalledTimes(1)
+
+    release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(runTask.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('keeps scheduling after a failing task and stops on close', async () => {
+    runTask.mockRejectedValueOnce(new Error('boom'))
+    startPlugin(snapshotPlugin)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(regularPayloads('snapshot:exchange')).toHaveLength(2)
+
+    for (const hook of closeHooks) hook()
+    const calls = runTask.mock.calls.length
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1000)
+    expect(runTask.mock.calls.length).toBe(calls)
+  })
+})
+
+describe('trade scheduler plugin', () => {
+  it('does nothing when trade is disabled', async () => {
+    tradeEnabled = false
+    startPlugin(tradePlugin)
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1000)
+    expect(runTask).not.toHaveBeenCalled()
+    expect(ensureTrackedItemsConfigFile).not.toHaveBeenCalled()
+  })
+
+  it('ensures the config file, runs at startup and on 120 minute boundaries', async () => {
+    startPlugin(tradePlugin)
+    expect(ensureTrackedItemsConfigFile).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(regularPayloads('snapshot:trade-items')).toEqual([{ startup: true }])
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    expect(regularPayloads('snapshot:trade-items')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(regularPayloads('snapshot:trade-items')).toEqual([{ startup: true }, { scheduledTime: Date.UTC(2026, 11, 17, 12, 0, 0) }])
+
+    await vi.advanceTimersByTimeAsync(119 * 60 * 1000)
+    expect(regularPayloads('snapshot:trade-items')).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(60 * 1000)
+    expect(regularPayloads('snapshot:trade-items')[2]).toEqual({ scheduledTime: Date.UTC(2026, 11, 17, 14, 0, 0) })
+    expect(retryCount('snapshot:trade-items')).toBeGreaterThan(0)
+  })
+})

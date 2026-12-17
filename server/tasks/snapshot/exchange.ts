@@ -1,6 +1,6 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
-import { readLatestSnapshot, readSnapshots, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
+import { readLatestSnapshot, readSnapshotMeta, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
 import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import type { ExchangeType, SchedulerRunResult } from '~~/shared/types/poe'
@@ -42,12 +42,12 @@ async function executeExchangeItem(
       durationMs: Date.now() - itemStartedAt
     })
     await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
-    const all = await readSnapshots(league, type)
+    const meta = await readSnapshotMeta(league, type)
     const durationMs = Date.now() - itemStartedAt
-    serverLog.debug(`[snapshot] stored ${league}/${type}`, { snapshotCount: all.length, durationMs })
+    serverLog.debug(`[snapshot] stored ${league}/${type}`, { snapshotCount: meta.count, durationMs })
     return {
       ok: true,
-      result: { league, type, ok: true, points: all.length, durationMs }
+      result: { league, type, ok: true, points: meta.count, durationMs }
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)

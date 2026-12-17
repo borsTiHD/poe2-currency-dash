@@ -1,0 +1,69 @@
+import { join } from 'node:path'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
+
+const db = useTempDatabase('info-endpoints')
+const runtime = {
+  public: { appVersion: '9.8.7' },
+  exchangeProvider: 'poe2scout',
+  demo: { enabled: true as unknown },
+  serverInfo: { enabled: true as unknown },
+  snapshot: { leagues: 'Rise, Standard', types: 'Currency,Bogus,Runes', intervalMinutes: 30, retentionDays: 90 },
+  trade: { enabled: true as unknown, searchEnabled: 'false' as unknown, itemIntervalMinutes: 120, itemsConfig: join(db.dir, 'tracked-items.json'), userAgent: 'test' }
+}
+installNitroGlobals(runtime)
+
+const serverInfo = (await import('~~/server/api/server-info.get')).default as unknown as () => Promise<ServerInfoResponse>
+const appConfig = (await import('~~/server/api/config.get')).default as unknown as () => AppConfigResponse
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(Date.UTC(2026, 11, 17, 10, 10, 0))
+  runtime.serverInfo.enabled = true
+  runtime.trade.enabled = true
+})
+
+afterAll(() => {
+  vi.useRealTimers()
+  db.cleanup()
+})
+
+describe('GET /api/config', () => {
+  it('reports feature flags, with trade search depending on trade', () => {
+    expect(appConfig()).toEqual({ demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: false, serverInfoEnabled: true })
+    runtime.trade.enabled = 'false'
+    runtime.serverInfo.enabled = 'off'
+    expect(appConfig()).toMatchObject({ tradeEnabled: false, tradeSearchEnabled: false, serverInfoEnabled: false })
+  })
+})
+
+describe('GET /api/server-info', () => {
+  it('returns 404 when disabled', async () => {
+    runtime.serverInfo.enabled = false
+    await expect(serverInfo()).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('summarizes config, tracked items, diagnostics and next runs', async () => {
+    const info = await serverInfo()
+    expect(info).toMatchObject({
+      version: '9.8.7',
+      provider: 'poe2scout',
+      demoEnabled: true,
+      tradeEnabled: true,
+      tradeSearchEnabled: false,
+      snapshots: { intervalMinutes: 30, retentionDays: 90, leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes'] },
+      trackedItems: { intervalMinutes: 120, configPath: join(db.dir, 'tracked-items.json') },
+      diagnostics: { exchange: null, trade: null },
+      nextRuns: { exchange: Date.UTC(2026, 11, 17, 10, 30, 0), trade: Date.UTC(2026, 11, 17, 12, 0, 0) }
+    })
+    expect(info.trackedItems.items.map(item => item.id)).toEqual(['heavy-belt-normal-ilvl82'])
+  })
+
+  it('omits tracked items and the trade schedule when trade is disabled', async () => {
+    runtime.trade.enabled = false
+    const info = await serverInfo()
+    expect(info.trackedItems.items).toEqual([])
+    expect(info.nextRuns.trade).toBeNull()
+  })
+})

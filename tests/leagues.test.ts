@@ -31,7 +31,7 @@ beforeEach(() => {
 
 describe('assertKnownLeague', () => {
   it('accepts leagues listed by the provider and rejects unknown ones', async () => {
-    fetchLeagues.mockResolvedValue([{ name: 'Standard' }, { name: 'Rise of the Abyssal', isCurrent: true }])
+    fetchLeagues.mockResolvedValue([{ id: 'standard', name: 'Standard' }, { id: 'abyss', name: 'Rise of the Abyssal', isCurrent: true }])
     await expect(assertKnownLeague('Rise of the Abyssal')).resolves.toBeUndefined()
     await expect(assertKnownLeague('random-league-123')).rejects.toMatchObject({ statusCode: 400 })
     expect(hasSnapshotsForLeague).not.toHaveBeenCalled()
