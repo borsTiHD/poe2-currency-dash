@@ -1,6 +1,7 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
-import { readSnapshots, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
+import { readLatestSnapshot, readSnapshots, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
+import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import type { ExchangeType, SchedulerRunResult } from '~~/shared/types/poe'
 import {
@@ -59,12 +60,13 @@ async function clearQueuedRetry(league: string, type: string): Promise<void> {
   }
 }
 
-async function runRegular(startedAt: number) {
+async function runRegular(startedAt: number, options: { startup?: boolean } = {}) {
   const config = useRuntimeConfig()
   const leagues = await resolveLeagues(parseList(config.snapshot.leagues, []))
   const types = parseTypes(parseList(config.snapshot.types, ['Currency']))
   const provider = getExchangeProvider()
-  const expiresAt = resolveCycleDeadline(startedAt, resolveSnapshotIntervalMinutes())
+  const intervalMinutes = resolveSnapshotIntervalMinutes()
+  const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
   const results: SchedulerRunResult[] = []
   try {
     await pruneExpiredSchedulerRetries(EXCHANGE_SNAPSHOT_TASK, startedAt)
@@ -72,34 +74,58 @@ async function runRegular(startedAt: number) {
     console.warn('[snapshot] failed to prune expired retry queue entries', err)
   }
 
+  const targets: Array<{ league: string, type: ExchangeType }> = []
   for (const league of leagues) {
     for (const type of types) {
-      const outcome = await executeExchangeItem(provider, league, type)
-      if (outcome.ok) {
-        await clearQueuedRetry(league, type)
-        results.push(outcome.result)
-        continue
+      if (options.startup) {
+        const latest = await readLatestSnapshot(league, type)
+        if (isTimestampInCurrentInterval(latest?.t, startedAt, intervalMinutes)) continue
       }
-      let queueResult: Awaited<ReturnType<typeof enqueueSchedulerRetry>> | null = null
-      try {
-        queueResult = await enqueueSchedulerRetry({
-          task: EXCHANGE_SNAPSHOT_TASK,
-          league,
-          queryKey: type,
-          error: outcome.error,
-          errorMessage: outcome.result.error ?? 'Unknown error',
-          expiresAt
-        })
-      } catch (err) {
-        console.warn('[snapshot] failed to enqueue failed item for retry', err)
-      }
-      results.push({
-        ...outcome.result,
-        attempts: queueResult?.attempts,
-        queued: queueResult?.queued ?? false,
-        nextRetryAt: queueResult?.nextRetryAt ?? undefined
-      })
+      targets.push({ league, type })
     }
+  }
+  if (options.startup && !targets.length) {
+    return {
+      result: {
+        ranAt: new Date().toISOString(),
+        skipped: 'snapshots already present for current interval',
+        interval: snapshotIntervalLabel(),
+        provider: provider.name,
+        leagues,
+        results: []
+      }
+    }
+  }
+  if (options.startup) {
+    console.info(`[snapshot] startup catch-up fetching ${targets.length} target(s) without current snapshot data`)
+  }
+
+  for (const { league, type } of targets) {
+    const outcome = await executeExchangeItem(provider, league, type)
+    if (outcome.ok) {
+      await clearQueuedRetry(league, type)
+      results.push(outcome.result)
+      continue
+    }
+    let queueResult: Awaited<ReturnType<typeof enqueueSchedulerRetry>> | null = null
+    try {
+      queueResult = await enqueueSchedulerRetry({
+        task: EXCHANGE_SNAPSHOT_TASK,
+        league,
+        queryKey: type,
+        error: outcome.error,
+        errorMessage: outcome.result.error ?? 'Unknown error',
+        expiresAt
+      })
+    } catch (err) {
+      console.warn('[snapshot] failed to enqueue failed item for retry', err)
+    }
+    results.push({
+      ...outcome.result,
+      attempts: queueResult?.attempts,
+      queued: queueResult?.queued ?? false,
+      nextRetryAt: queueResult?.nextRetryAt ?? undefined
+    })
   }
 
   const finishedAt = Date.now()
@@ -194,7 +220,7 @@ export default defineTask<ExchangeTaskResult>({
       }
     }
     try {
-      return await runRegular(startedAt)
+      return await runRegular(startedAt, { startup: event.payload?.startup === true })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       await recordSchedulerRunSafely({

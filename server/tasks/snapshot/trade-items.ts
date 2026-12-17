@@ -2,6 +2,7 @@ import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'
+import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
 import { loadTrackedItemsConfig, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
 import { getTradePriceEstimate, TradeRateLimitError } from '~~/server/utils/tradeApi'
 import { readTradeCurrencyContext, type TradeCurrencyContext } from '~~/server/utils/tradeRates'
@@ -127,7 +128,7 @@ async function clearQueuedRetry(league: string, profileId: string): Promise<void
   }
 }
 
-async function runRegular(startedAt: number) {
+async function runRegular(startedAt: number, options: { startup?: boolean } = {}) {
   if (!resolveTradeEnabled()) {
     const skipped = 'trade disabled'
     await recordSchedulerRunSafely({
@@ -151,7 +152,8 @@ async function runRegular(startedAt: number) {
     return { result: { ranAt: new Date().toISOString(), configPath, skipped, results: [] } }
   }
   const leagues = await resolveLeagues(parseList(config.snapshot.leagues))
-  const expiresAt = resolveCycleDeadline(startedAt, resolveTradeItemIntervalMinutes())
+  const intervalMinutes = resolveTradeItemIntervalMinutes()
+  const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
   const results: SchedulerRunResult[] = []
   let rateLimitedSeen = false
   try {
@@ -160,10 +162,38 @@ async function runRegular(startedAt: number) {
     console.warn('[trade] failed to prune expired retry queue entries', err)
   }
 
+  const targets = new Map<string, TrackedItemProfile[]>()
   for (const league of leagues) {
+    if (!options.startup) {
+      targets.set(league, items)
+      continue
+    }
+    const quotes = await readTrackedItemQuotes(league)
+    const pending = items.filter(profile => (
+      !isTimestampInCurrentInterval(quotes.get(profile.id)?.updatedAt, startedAt, intervalMinutes)
+    ))
+    if (pending.length) targets.set(league, pending)
+  }
+  if (options.startup && !targets.size) {
+    return {
+      result: {
+        ranAt: new Date().toISOString(),
+        skipped: 'tracked item quotes already present for current interval',
+        configPath,
+        leagues,
+        results: []
+      }
+    }
+  }
+  if (options.startup) {
+    const pendingCount = Array.from(targets.values()).reduce((sum, pending) => sum + pending.length, 0)
+    console.info(`[trade] startup catch-up fetching ${pendingCount} profile(s) without current quote data`)
+  }
+
+  for (const [league, pendingProfiles] of targets) {
     const currencyContext = await readTradeCurrencyContext(league, { ensure: true })
     let leagueRateLimited = false
-    for (const profile of items) {
+    for (const profile of pendingProfiles) {
       if (leagueRateLimited) break
       const outcome = await executeTradeProfile(league, profile, currencyContext)
       if (outcome.rateLimited) leagueRateLimited = true
@@ -329,7 +359,7 @@ export default defineTask<TradeTaskResult>({
       }
     }
     try {
-      return await runRegular(startedAt)
+      return await runRegular(startedAt, { startup: event.payload?.startup === true })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       await recordSchedulerRunSafely({
