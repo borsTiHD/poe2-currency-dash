@@ -241,6 +241,10 @@ export interface ServerInfoResponse {
     items: TrackedItemProfile[]
   }
   diagnostics: SchedulerDiagnosticsResponse
+  nextRuns: {
+    exchange: number | null
+    trade: number | null
+  }
 }
 
 export interface TrackedItemsResponse {

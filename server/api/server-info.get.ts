@@ -12,6 +12,7 @@ import {
   resolveTradeSearchEnabled
 } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
+import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 
 function parseList(value: unknown, fallback: string[] = []): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
@@ -46,6 +47,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     serverLog.warn('[server-info] failed to read scheduler diagnostics', err)
   }
 
+  const now = Date.now()
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
@@ -63,6 +65,10 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
       configPath: trackedConfigPath,
       items: trackedItems
     },
-    diagnostics
+    diagnostics,
+    nextRuns: {
+      exchange: nextIntervalStart(now, resolveSnapshotIntervalMinutes()),
+      trade: tradeEnabled ? nextIntervalStart(now, resolveTradeItemIntervalMinutes()) : null
+    }
   }
 })

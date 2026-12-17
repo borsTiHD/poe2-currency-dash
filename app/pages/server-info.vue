@@ -38,8 +38,18 @@ function trackedItemLink(profile: TrackedItemProfile) {
 
 const diagnostics = computed(() => info.value?.diagnostics)
 const diagnosticCards = computed(() => [
-  { key: 'exchange' as const, title: t('serverInfo.diagnostics.exchangeTitle'), run: diagnostics.value?.exchange ?? null },
-  { key: 'trade' as const, title: t('serverInfo.diagnostics.tradeTitle'), run: diagnostics.value?.trade ?? null }
+  {
+    key: 'exchange' as const,
+    title: t('serverInfo.diagnostics.exchangeTitle'),
+    run: diagnostics.value?.exchange ?? null,
+    nextRunAt: info.value?.nextRuns.exchange ?? null
+  },
+  {
+    key: 'trade' as const,
+    title: t('serverInfo.diagnostics.tradeTitle'),
+    run: diagnostics.value?.trade ?? null,
+    nextRunAt: info.value?.nextRuns.trade ?? null
+  }
 ])
 
 function diagnosticRetryQueue(cardKey: 'exchange' | 'trade'): SchedulerRetryQueueItem[] {
@@ -359,14 +369,15 @@ useSeoMeta({
                   </template>
                 </div>
                 <div
-                  v-if="card.run"
+                  v-if="card.run || card.nextRunAt"
                   class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
                 >
-                  <span>{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(card.run.finishedAt) }) }}</span>
-                  <span>{{ t('serverInfo.diagnostics.duration', { duration: formatDuration(card.run.durationMs) }) }}</span>
-                  <span v-if="card.run.results.length">
+                  <span v-if="card.run">{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(card.run.finishedAt) }) }}</span>
+                  <span v-if="card.run">{{ t('serverInfo.diagnostics.duration', { duration: formatDuration(card.run.durationMs) }) }}</span>
+                  <span v-if="card.run?.results.length">
                     {{ t('serverInfo.diagnostics.successCount', { success: diagnosticSuccessCount(card.run), total: card.run.results.length }) }}
                   </span>
+                  <span v-if="card.nextRunAt">{{ t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.nextRunAt) }) }}</span>
                 </div>
               </div>
 

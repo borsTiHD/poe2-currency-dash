@@ -316,6 +316,7 @@
       "tradeTitle": "Tracked-Items-Scheduler",
       "noRun": "Es wurde noch kein Scheduler-Lauf aufgezeichnet. Die Diagnose erscheint nach dem nächsten geplanten Lauf.",
       "lastRun": "Letzter Lauf: {time}",
+      "nextRun": "Nächster Lauf: {time}",
       "duration": "Dauer: {duration}",
       "successCount": "{success} von {total} erfolgreich",
       "skipped": "Übersprungen: {reason}",
