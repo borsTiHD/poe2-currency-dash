@@ -310,7 +310,7 @@
     "trackedCorrupted": "Corrupted",
     "appVersion": "App version",
     "diagnosticsTitle": "Scheduler diagnostics",
-    "diagnosticsSubtitle": "Latest recorded run per scheduler, including successes, failures, durations and skip reasons.",
+    "diagnosticsSubtitle": "Compact timeline of recent runs per scheduler item, including successes, failures, retries and skip reasons.",
     "diagnostics": {
       "exchangeTitle": "Exchange snapshot scheduler",
       "tradeTitle": "Tracked items scheduler",
@@ -337,7 +337,10 @@
       "nextRetry": "Next attempt: {time}",
       "attempts": "{count} attempt(s)",
       "expiresAt": "Expires: {time}",
-      "retryAttempt": "Retry #{count}"
+      "retryAttempt": "Retry #{count}",
+      "timelineTitle": "Recent runs",
+      "queued": "Queued",
+      "failedQueued": "Failed (queued for retry)"
     }
   },
   "recommendation": {

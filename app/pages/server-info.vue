@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunResult, SchedulerRunStatus, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
+import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
 const { t, locale } = useI18n()
@@ -83,20 +83,57 @@ function diagnosticTradeProfileLabel(profileId: string): string {
   return profile ? trackedProfileLabel(profile) : profileId || t('serverInfo.diagnostics.unknownProfile')
 }
 
-function diagnosticResultLabel(cardKey: 'exchange' | 'trade', result: SchedulerRunResult): string {
+function diagnosticQueryLabel(cardKey: 'exchange' | 'trade', queryKey: string): string {
   if (cardKey === 'exchange') {
-    return result.type ? t(`categories.${result.type}`) : t('serverInfo.diagnostics.unknownCategory')
+    return (EXCHANGE_TYPES as string[]).includes(queryKey)
+      ? t(`categories.${queryKey}`)
+      : t('serverInfo.diagnostics.unknownCategory')
   }
-  return diagnosticTradeProfileLabel(result.profileId ?? '')
+  return diagnosticTradeProfileLabel(queryKey)
 }
 
 function diagnosticRetryLabel(cardKey: 'exchange' | 'trade', item: SchedulerRetryQueueItem): string {
+  return diagnosticQueryLabel(cardKey, item.queryKey)
+}
+
+function diagnosticTimeline(cardKey: 'exchange' | 'trade'): SchedulerTimelineItem[] {
+  const rows = [...(diagnostics.value?.timeline[cardKey] ?? [])]
   if (cardKey === 'exchange') {
-    return (EXCHANGE_TYPES as string[]).includes(item.queryKey)
-      ? t(`categories.${item.queryKey}`)
-      : t('serverInfo.diagnostics.unknownCategory')
+    const order = new Map((info.value?.snapshots.types ?? []).map((type, index) => [type as string, index]))
+    return rows.sort((a, b) => (
+      (order.get(a.queryKey) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.queryKey) ?? Number.MAX_SAFE_INTEGER)
+      || a.league.localeCompare(b.league)
+    ))
   }
-  return diagnosticTradeProfileLabel(item.queryKey)
+  const order = new Map((info.value?.trackedItems.items ?? []).map((item, index) => [item.id, index]))
+  return rows.sort((a, b) => (
+    (order.get(a.queryKey) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.queryKey) ?? Number.MAX_SAFE_INTEGER)
+    || a.league.localeCompare(b.league)
+  ))
+}
+
+function timelineEntryClass(entry: SchedulerTimelineEntry): string {
+  if (entry.ok) return 'bg-success'
+  if (entry.queued) return 'bg-warning'
+  return 'bg-error'
+}
+
+function timelineUptime(entries: SchedulerTimelineEntry[]): string {
+  if (!entries.length) return '—'
+  const okCount = entries.filter(entry => entry.ok).length
+  return `${Math.round((okCount / entries.length) * 100)}%`
+}
+
+function timelineEntryTooltip(entry: SchedulerTimelineEntry): string {
+  const status = entry.ok
+    ? t('serverInfo.diagnostics.ok')
+    : (entry.queued ? t('serverInfo.diagnostics.failedQueued') : t('serverInfo.diagnostics.failed'))
+  const parts = [formatDateTime(entry.runAt), status]
+  if (entry.retried) parts.push(t('serverInfo.diagnostics.retryAttempt', { count: entry.attempts ?? 2 }))
+  if (entry.points !== undefined) parts.push(t('serverInfo.diagnostics.snapshotCount', { count: entry.points }))
+  if (entry.durationMs !== undefined) parts.push(t('serverInfo.diagnostics.duration', { duration: formatDuration(entry.durationMs) }))
+  if (entry.error) parts.push(entry.error)
+  return parts.join(' · ')
 }
 
 useSeoMeta({
@@ -392,54 +429,57 @@ useSeoMeta({
                 </p>
 
                 <div
-                  v-if="card.run.results.length"
-                  class="max-h-80 divide-y divide-default/60 overflow-y-auto rounded-lg border border-default/70 bg-elevated/40"
+                  v-if="diagnosticTimeline(card.key).length"
+                  class="space-y-1.5"
                 >
-                  <div
-                    v-for="(result, index) in card.run.results"
-                    :key="`${card.key}-${index}`"
-                    class="flex items-start justify-between gap-3 px-3 py-2"
-                  >
-                    <div class="min-w-0 flex-1 space-y-0.5">
-                      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <p class="min-w-0 truncate text-sm font-medium text-highlighted">
-                          {{ diagnosticResultLabel(card.key, result) }}
-                        </p>
-                        <span class="min-w-0 truncate text-[11px] text-dimmed">{{ result.league }}</span>
-                      </div>
-                      <p
-                        v-if="!result.ok && result.error"
-                        class="break-words text-xs text-error"
-                      >
-                        {{ result.error }}
-                      </p>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-[10px] font-medium uppercase tracking-[0.08em] text-muted">
+                      {{ t('serverInfo.diagnostics.timelineTitle') }}
+                    </p>
+                    <div class="flex items-center gap-2 text-[10px] text-dimmed">
+                      <span class="inline-flex items-center gap-1">
+                        <span class="size-1.5 rounded-sm bg-success" />
+                        {{ t('serverInfo.diagnostics.ok') }}
+                      </span>
+                      <span class="inline-flex items-center gap-1">
+                        <span class="size-1.5 rounded-sm bg-warning" />
+                        {{ t('serverInfo.diagnostics.queued') }}
+                      </span>
+                      <span class="inline-flex items-center gap-1">
+                        <span class="size-1.5 rounded-sm bg-error" />
+                        {{ t('serverInfo.diagnostics.failed') }}
+                      </span>
                     </div>
-                    <div class="flex shrink-0 items-center gap-2">
-                      <span
-                        v-if="result.points !== undefined"
-                        class="text-[11px] text-muted tabular-nums"
-                      >
-                        {{ t('serverInfo.diagnostics.snapshotCount', { count: result.points }) }}
-                      </span>
-                      <span
-                        v-if="result.retried"
-                        class="text-[11px] text-primary tabular-nums"
-                      >
-                        {{ t('serverInfo.diagnostics.retryAttempt', { count: result.attempts ?? 2 }) }}
-                      </span>
-                      <span
-                        v-if="result.durationMs !== undefined"
-                        class="text-[11px] text-dimmed tabular-nums"
-                      >
-                        {{ formatDuration(result.durationMs) }}
-                      </span>
-                      <UBadge
-                        :color="result.ok ? 'success' : 'error'"
-                        variant="subtle"
-                        size="sm"
-                      >
-                        {{ result.ok ? t('serverInfo.diagnostics.ok') : t('serverInfo.diagnostics.failed') }}
-                      </UBadge>
+                  </div>
+                  <div class="divide-y divide-default/60 rounded-lg border border-default/70 bg-elevated/40">
+                    <div
+                      v-for="item in diagnosticTimeline(card.key)"
+                      :key="`${card.key}-${item.league}-${item.queryKey}`"
+                      class="grid gap-1 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3"
+                    >
+                      <div class="min-w-0">
+                        <p class="truncate text-xs font-medium text-highlighted">
+                          {{ diagnosticQueryLabel(card.key, item.queryKey) }}
+                        </p>
+                        <p class="truncate text-[10px] text-dimmed">
+                          {{ item.league }}
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-2 sm:justify-end">
+                        <div class="flex items-center gap-0.5">
+                          <span
+                            v-for="(entry, index) in item.entries"
+                            :key="`${item.queryKey}-${index}`"
+                            class="inline-block h-5 w-1.5 cursor-default rounded-[2px] transition-opacity hover:opacity-75"
+                            :class="timelineEntryClass(entry)"
+                            :title="timelineEntryTooltip(entry)"
+                            :aria-label="timelineEntryTooltip(entry)"
+                          />
+                        </div>
+                        <span class="w-8 text-right text-[10px] text-dimmed tabular-nums">
+                          {{ timelineUptime(item.entries) }}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>

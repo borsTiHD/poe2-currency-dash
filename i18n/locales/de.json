@@ -310,7 +310,7 @@
     "trackedCorrupted": "Verderbt",
     "appVersion": "App-Version",
     "diagnosticsTitle": "Scheduler-Diagnose",
-    "diagnosticsSubtitle": "Zuletzt aufgezeichneter Lauf pro Scheduler mit Erfolgen, Fehlern, Laufzeiten und Überspring-Gründen.",
+    "diagnosticsSubtitle": "Kompakte Timeline der letzten Läufe pro Scheduler-Eintrag mit Erfolgen, Fehlern, Retries und Überspring-Gründen.",
     "diagnostics": {
       "exchangeTitle": "Exchange-Snapshot-Scheduler",
       "tradeTitle": "Tracked-Items-Scheduler",
@@ -337,7 +337,10 @@
       "nextRetry": "Nächster Versuch: {time}",
       "attempts": "{count} Versuch(e)",
       "expiresAt": "Läuft ab: {time}",
-      "retryAttempt": "Wiederholung #{count}"
+      "retryAttempt": "Wiederholung #{count}",
+      "timelineTitle": "Letzte Läufe",
+      "queued": "In Queue",
+      "failedQueued": "Fehlgeschlagen (Retry geplant)"
     }
   },
   "recommendation": {

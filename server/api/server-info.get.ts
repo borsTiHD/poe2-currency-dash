@@ -38,7 +38,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     trackedItems = loaded.items
   }
 
-  let diagnostics: SchedulerDiagnosticsResponse = { exchange: null, trade: null, retryQueue: { exchange: [], trade: [] } }
+  let diagnostics: SchedulerDiagnosticsResponse = { exchange: null, trade: null, retryQueue: { exchange: [], trade: [] }, timeline: { exchange: [], trade: [] } }
   try {
     diagnostics = await readSchedulerDiagnostics()
   } catch (err) {

@@ -46,3 +46,21 @@ export const schedulerRetryQueue = sqliteTable('scheduler_retry_queue', {
   primaryKey({ columns: [table.task, table.league, table.queryKey] }),
   index('idx_scheduler_retry_due').on(table.task, table.nextRetryAt)
 ])
+
+export const schedulerTimeline = sqliteTable('scheduler_timeline', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  task: text('task').notNull(),
+  runAt: integer('run_at').notNull(),
+  league: text('league').notNull(),
+  queryKey: text('query_key').notNull(),
+  ok: integer('ok', { mode: 'boolean' }).notNull(),
+  durationMs: integer('duration_ms'),
+  points: integer('points'),
+  attempts: integer('attempts'),
+  retried: integer('retried', { mode: 'boolean' }),
+  queued: integer('queued', { mode: 'boolean' }),
+  error: text('error')
+}, table => [
+  index('idx_scheduler_timeline_item').on(table.task, table.league, table.queryKey, table.runAt),
+  index('idx_scheduler_timeline_run').on(table.runAt)
+])

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   EXCHANGE_SNAPSHOT_TASK,
+  TIMELINE_HISTORY_LIMIT,
   TRADE_SNAPSHOT_TASK,
   readSchedulerDiagnostics,
   recordSchedulerRun,
@@ -72,6 +73,16 @@ describe('scheduler diagnostics', () => {
       skipped: 'trade disabled',
       results: []
     })
+    expect(diagnostics.timeline.exchange.find(item => item.queryKey === 'Currency')).toMatchObject({
+      league: 'Standard',
+      entries: [{ runAt: 1600, ok: true, points: 2, durationMs: 100 }]
+    })
+    expect(diagnostics.timeline.exchange.find(item => item.queryKey === 'Fragments')?.entries[0]).toMatchObject({
+      runAt: 1600,
+      ok: false,
+      error: '429 Too Many Requests'
+    })
+    expect(diagnostics.timeline.trade).toEqual([])
 
     await recordSchedulerRun({
       task: EXCHANGE_SNAPSHOT_TASK,
@@ -92,5 +103,23 @@ describe('scheduler diagnostics', () => {
       provider: 'poe2scout'
     })
     expect(diagnostics.trade?.status).toBe('skipped')
+    expect(diagnostics.timeline.exchange.find(item => item.queryKey === 'Currency')?.entries.map(entry => entry.runAt)).toEqual([1600, 3200])
+  })
+
+  it('caps timeline history per scheduler item', async () => {
+    for (let index = 0; index < TIMELINE_HISTORY_LIMIT + 6; index++) {
+      await recordSchedulerRun({
+        task: EXCHANGE_SNAPSHOT_TASK,
+        startedAt: 10_000 + index,
+        finishedAt: 10_000 + index,
+        details: {
+          results: [{ league: 'Timeline-Cap', type: 'Currency', ok: true, points: index }]
+        }
+      })
+    }
+    const diagnostics = await readSchedulerDiagnostics()
+    const item = diagnostics.timeline.exchange.find(entry => entry.league === 'Timeline-Cap' && entry.queryKey === 'Currency')
+    expect(item?.entries).toHaveLength(TIMELINE_HISTORY_LIMIT)
+    expect(item?.entries.at(-1)?.runAt).toBe(10_000 + TIMELINE_HISTORY_LIMIT + 5)
   })
 })

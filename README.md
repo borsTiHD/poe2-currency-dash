@@ -20,6 +20,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
 - App version managed in `package.json` and exposed via `runtimeConfig.public.appVersion` in the footer and Server info page
 - Bounded scheduler retry queue for failed exchange/trade snapshot queries: respects rate-limit retry timeouts, dedupes per query, expires at the end of the configured interval (next regular run covers it), and surfaces pending retries plus failure details in Server info diagnostics
+- Compact Uptime-style scheduler timeline on Server info: per category/tracked profile, recent runs render as colored status bars with hover details (timestamp, status, points/duration, retry attempts, error) and uptime percentage; history is capped at the last 24 entries per item
 - Trend-based trade recommendation card that ranks the selected currencies by rate movement in the active range and follows the current display/invert direction (historical signal only, not financial advice)
 
 ## Setup

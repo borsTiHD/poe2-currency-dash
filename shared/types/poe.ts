@@ -186,6 +186,23 @@ export interface SchedulerRetryQueueItem {
   lastError: string
 }
 
+export interface SchedulerTimelineEntry {
+  runAt: number
+  ok: boolean
+  durationMs?: number
+  points?: number
+  attempts?: number
+  retried?: boolean
+  queued?: boolean
+  error?: string
+}
+
+export interface SchedulerTimelineItem {
+  league: string
+  queryKey: string
+  entries: SchedulerTimelineEntry[]
+}
+
 export interface SchedulerRunDiagnostic extends SchedulerRunDetails {
   task: string
   startedAt: number
@@ -199,6 +216,10 @@ export interface SchedulerDiagnosticsResponse {
   retryQueue: {
     exchange: SchedulerRetryQueueItem[]
     trade: SchedulerRetryQueueItem[]
+  }
+  timeline: {
+    exchange: SchedulerTimelineItem[]
+    trade: SchedulerTimelineItem[]
   }
 }
 
