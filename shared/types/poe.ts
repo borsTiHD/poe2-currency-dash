@@ -153,6 +153,10 @@ export interface SchedulerRunResult {
   sampleCount?: number
   totalMatches?: number
   durationMs?: number
+  attempts?: number
+  retried?: boolean
+  queued?: boolean
+  nextRetryAt?: number
   error?: string
 }
 
@@ -166,7 +170,20 @@ export interface SchedulerRunDetails {
   skipped?: string
   error?: string
   rateLimited?: boolean
+  retryRun?: boolean
   results: SchedulerRunResult[]
+}
+
+export interface SchedulerRetryQueueItem {
+  task: string
+  league: string
+  queryKey: string
+  attempts: number
+  firstFailedAt: number
+  lastAttemptAt: number
+  nextRetryAt: number
+  expiresAt: number
+  lastError: string
 }
 
 export interface SchedulerRunDiagnostic extends SchedulerRunDetails {
@@ -179,6 +196,10 @@ export interface SchedulerRunDiagnostic extends SchedulerRunDetails {
 export interface SchedulerDiagnosticsResponse {
   exchange: SchedulerRunDiagnostic | null
   trade: SchedulerRunDiagnostic | null
+  retryQueue: {
+    exchange: SchedulerRetryQueueItem[]
+    trade: SchedulerRetryQueueItem[]
+  }
 }
 
 export interface ServerInfoResponse {

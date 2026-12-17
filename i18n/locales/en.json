@@ -332,7 +332,12 @@
         "partial": "Partial",
         "error": "Error",
         "skipped": "Skipped"
-      }
+      },
+      "retryQueueTitle": "Retry queue ({count})",
+      "nextRetry": "Next attempt: {time}",
+      "attempts": "{count} attempt(s)",
+      "expiresAt": "Expires: {time}",
+      "retryAttempt": "Retry #{count}"
     }
   },
   "recommendation": {

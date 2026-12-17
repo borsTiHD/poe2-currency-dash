@@ -1,13 +1,17 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "38033f06-661b-4658-bd73-a219840c0430",
+  "id": "0f727ee7-b1cb-4842-b6f1-9e4d3cc015de",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
     {
       "name": "scheduler_diagnostics",
+      "entityType": "tables"
+    },
+    {
+      "name": "scheduler_retry_queue",
       "entityType": "tables"
     },
     {
@@ -61,6 +65,96 @@
     {
       "table": "scheduler_diagnostics",
       "name": "details",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "task",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "league",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "query_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "attempts",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "first_failed_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "last_attempt_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "next_retry_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "expires_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "last_error",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -189,6 +283,24 @@
       "entityType": "columns"
     },
     {
+      "table": "scheduler_retry_queue",
+      "name": "idx_scheduler_retry_due",
+      "columns": [
+        {
+          "value": "task",
+          "isExpression": false
+        },
+        {
+          "value": "next_retry_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "snapshots",
       "name": "idx_snapshots_lookup",
       "columns": [
@@ -209,6 +321,17 @@
       "where": null,
       "origin": "manual",
       "entityType": "indexes"
+    },
+    {
+      "table": "scheduler_retry_queue",
+      "name": "scheduler_retry_queue_pk",
+      "columns": [
+        "task",
+        "league",
+        "query_key"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
     },
     {
       "table": "snapshots",

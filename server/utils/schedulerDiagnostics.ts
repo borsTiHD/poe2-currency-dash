@@ -7,6 +7,7 @@ import type {
 } from '~~/shared/types/poe'
 import { useDb } from '~~/server/utils/db'
 import { schedulerDiagnostics } from '~~/server/database/schema'
+import { listSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
 
 export const EXCHANGE_SNAPSHOT_TASK = 'snapshot:exchange'
 export const TRADE_SNAPSHOT_TASK = 'snapshot:trade-items'
@@ -56,9 +57,17 @@ export async function recordSchedulerRunSafely(input: SchedulerRunInput): Promis
 export async function readSchedulerDiagnostics(): Promise<SchedulerDiagnosticsResponse> {
   const rows = await useDb().select().from(schedulerDiagnostics)
   const byTask = new Map(rows.map(row => [row.task, toDiagnostic(row)]))
+  const [exchangeQueue, tradeQueue] = await Promise.all([
+    listSchedulerRetries(EXCHANGE_SNAPSHOT_TASK),
+    listSchedulerRetries(TRADE_SNAPSHOT_TASK)
+  ])
   return {
     exchange: byTask.get(EXCHANGE_SNAPSHOT_TASK) ?? null,
-    trade: byTask.get(TRADE_SNAPSHOT_TASK) ?? null
+    trade: byTask.get(TRADE_SNAPSHOT_TASK) ?? null,
+    retryQueue: {
+      exchange: exchangeQueue,
+      trade: tradeQueue
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { SchedulerRunDiagnostic, SchedulerRunResult, SchedulerRunStatus, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
-import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunResult, SchedulerRunStatus, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
+import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
 const { t, locale } = useI18n()
 const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server-info', {
@@ -44,6 +44,10 @@ const diagnosticCards = computed(() => [
   { key: 'trade' as const, title: t('serverInfo.diagnostics.tradeTitle'), run: diagnostics.value?.trade ?? null }
 ])
 
+function diagnosticRetryQueue(cardKey: 'exchange' | 'trade'): SchedulerRetryQueueItem[] {
+  return diagnostics.value?.retryQueue[cardKey] ?? []
+}
+
 function diagnosticStatusColor(status: SchedulerRunStatus): 'success' | 'warning' | 'error' | 'neutral' {
   if (status === 'success') return 'success'
   if (status === 'partial') return 'warning'
@@ -84,6 +88,15 @@ function diagnosticResultLabel(cardKey: 'exchange' | 'trade', result: SchedulerR
     return result.type ? t(`categories.${result.type}`) : t('serverInfo.diagnostics.unknownCategory')
   }
   return diagnosticTradeProfileLabel(result.profileId ?? '')
+}
+
+function diagnosticRetryLabel(cardKey: 'exchange' | 'trade', item: SchedulerRetryQueueItem): string {
+  if (cardKey === 'exchange') {
+    return (EXCHANGE_TYPES as string[]).includes(item.queryKey)
+      ? t(`categories.${item.queryKey}`)
+      : t('serverInfo.diagnostics.unknownCategory')
+  }
+  return diagnosticTradeProfileLabel(item.queryKey)
 }
 
 useSeoMeta({
@@ -323,6 +336,39 @@ useSeoMeta({
               </div>
 
               <div
+                v-if="diagnosticRetryQueue(card.key).length"
+                class="space-y-1.5"
+              >
+                <p class="text-xs font-medium text-highlighted">
+                  {{ t('serverInfo.diagnostics.retryQueueTitle', { count: diagnosticRetryQueue(card.key).length }) }}
+                </p>
+                <div class="max-h-48 divide-y divide-default/60 overflow-y-auto rounded-lg border border-warning/30 bg-warning/5">
+                  <div
+                    v-for="(item, index) in diagnosticRetryQueue(card.key)"
+                    :key="`${card.key}-retry-${index}`"
+                    class="flex items-start justify-between gap-3 px-3 py-2"
+                  >
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <p class="truncate text-xs font-medium text-highlighted">
+                        {{ diagnosticRetryLabel(card.key, item) }}
+                        <span class="font-normal text-dimmed">· {{ item.league }}</span>
+                      </p>
+                      <p class="text-[11px] text-muted">
+                        {{ t('serverInfo.diagnostics.nextRetry', { time: formatDateTime(item.nextRetryAt) }) }}
+                      </p>
+                      <p class="break-words text-[11px] text-error">
+                        {{ item.lastError }}
+                      </p>
+                    </div>
+                    <div class="shrink-0 text-right text-[11px] text-dimmed tabular-nums">
+                      <p>{{ t('serverInfo.diagnostics.attempts', { count: item.attempts }) }}</p>
+                      <p>{{ t('serverInfo.diagnostics.expiresAt', { time: formatDateTime(item.expiresAt) }) }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
                 v-if="!card.run"
                 class="rounded-lg border border-dashed border-default/80 px-3 py-6 text-center text-xs text-muted"
               >
@@ -374,6 +420,12 @@ useSeoMeta({
                         class="text-[11px] text-muted tabular-nums"
                       >
                         {{ t('serverInfo.diagnostics.snapshotCount', { count: result.points }) }}
+                      </span>
+                      <span
+                        v-if="result.retried"
+                        class="text-[11px] text-primary tabular-nums"
+                      >
+                        {{ t('serverInfo.diagnostics.retryAttempt', { count: result.attempts ?? 2 }) }}
                       </span>
                       <span
                         v-if="result.durationMs !== undefined"

@@ -332,7 +332,12 @@
         "partial": "Teilweise",
         "error": "Fehler",
         "skipped": "Übersprungen"
-      }
+      },
+      "retryQueueTitle": "Wiederholungs-Queue ({count})",
+      "nextRetry": "Nächster Versuch: {time}",
+      "attempts": "{count} Versuch(e)",
+      "expiresAt": "Läuft ab: {time}",
+      "retryAttempt": "Wiederholung #{count}"
     }
   },
   "recommendation": {

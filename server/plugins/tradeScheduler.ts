@@ -1,6 +1,7 @@
 import { ensureTrackedItemsConfigFile, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
 
 const TASK_NAME = 'snapshot:trade-items'
+const RETRY_POLL_INTERVAL_MS = 15_000
 
 export default defineNitroPlugin((nitroApp) => {
   if (!resolveTradeEnabled()) return
@@ -12,14 +13,20 @@ export default defineNitroPlugin((nitroApp) => {
   const minutes = resolveTradeItemIntervalMinutes()
   const intervalMs = minutes * 60 * 1000
   let timer: ReturnType<typeof setTimeout> | null = null
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
   let stopped = false
+  let taskChain: Promise<unknown> = Promise.resolve()
 
-  async function execute() {
-    try {
-      await runTask(TASK_NAME, { payload: { scheduledTime: Date.now() } })
-    } catch (err) {
-      console.error('[trade] scheduled tracked items task failed', err)
-    }
+  function enqueueTask(payload: Record<string, unknown>): Promise<unknown> {
+    const run = taskChain.then(async () => {
+      try {
+        await runTask(TASK_NAME, { payload })
+      } catch (err) {
+        console.error('[trade] scheduled tracked items task failed', err)
+      }
+    })
+    taskChain = run.then(() => undefined, () => undefined)
+    return run
   }
 
   function scheduleNext() {
@@ -28,21 +35,33 @@ export default defineNitroPlugin((nitroApp) => {
     const next = Math.floor(now / intervalMs) * intervalMs + intervalMs
     timer = setTimeout(async () => {
       if (stopped) return
-      await execute()
+      await enqueueTask({ scheduledTime: Date.now() })
       scheduleNext()
     }, Math.max(1000, next - now))
   }
 
+  function scheduleRetry() {
+    if (stopped) return
+    retryTimer = setTimeout(async () => {
+      if (stopped) return
+      await enqueueTask({ retry: true })
+      scheduleRetry()
+    }, RETRY_POLL_INTERVAL_MS)
+  }
+
   timer = setTimeout(async () => {
     if (stopped) return
-    await execute()
+    await enqueueTask({ scheduledTime: Date.now() })
     scheduleNext()
   }, 5000)
+  scheduleRetry()
 
   nitroApp.hooks.hook('close', () => {
     stopped = true
     if (timer) clearTimeout(timer)
+    if (retryTimer) clearTimeout(retryTimer)
     timer = null
+    retryTimer = null
   })
 
   console.info(`[trade] tracked items task scheduled every ${minutes} min`)

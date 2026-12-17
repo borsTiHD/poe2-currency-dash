@@ -31,3 +31,18 @@ export const schedulerDiagnostics = sqliteTable('scheduler_diagnostics', {
   status: text('status').$type<SchedulerRunStatus>().notNull(),
   details: text('details', { mode: 'json' }).$type<SchedulerRunDetails>().notNull()
 })
+
+export const schedulerRetryQueue = sqliteTable('scheduler_retry_queue', {
+  task: text('task').notNull(),
+  league: text('league').notNull(),
+  queryKey: text('query_key').notNull(),
+  attempts: integer('attempts').notNull(),
+  firstFailedAt: integer('first_failed_at').notNull(),
+  lastAttemptAt: integer('last_attempt_at').notNull(),
+  nextRetryAt: integer('next_retry_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  lastError: text('last_error').notNull()
+}, table => [
+  primaryKey({ columns: [table.task, table.league, table.queryKey] }),
+  index('idx_scheduler_retry_due').on(table.task, table.nextRetryAt)
+])

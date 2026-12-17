@@ -70,16 +70,17 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
     })
 
     if (res.status === 429) {
-      if (attempt >= maxRetries) {
-        throw createError({
-          statusCode: 429,
-          statusMessage: `Rate limit exceeded by ${host}. Please try again later.`
-        })
-      }
       const retryAfter = Number(res.headers.get('retry-after'))
       const backoff = Number.isFinite(retryAfter) && retryAfter > 0
         ? retryAfter * 1000
         : Math.min(30000, 5000 * 2 ** attempt)
+      if (attempt >= maxRetries) {
+        throw createError({
+          statusCode: 429,
+          statusMessage: `Rate limit exceeded by ${host}. Please try again later.`,
+          data: { retryAfterMs: backoff }
+        })
+      }
       await sleep(backoff)
       continue
     }
