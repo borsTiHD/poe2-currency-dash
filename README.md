@@ -234,7 +234,7 @@ volumes:
   snapshot-data:
 ```
 
-The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image.
+The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image (the included Dockerfile uses Node 26).
 
 ## Notes
 
