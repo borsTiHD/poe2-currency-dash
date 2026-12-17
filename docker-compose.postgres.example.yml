@@ -11,11 +11,10 @@
 # the same way and can be copied into the environment block below.
 # Leave NUXT_DATABASE_URL empty (or remove it) to go back to the built-in SQLite file.
 #
-# Moving existing SQLite history into PostgreSQL (run from a checkout of this repository):
-#   pnpm db:export --db ./data/snapshots.sqlite --out snapshots-export.json
-#   pnpm db:import --in snapshots-export.json --url postgres://poe2:<password>@localhost:5432/poe2
-# The import target must be empty or already managed by this app; publish the postgres
-# port temporarily (ports: - "127.0.0.1:5432:5432") or run the import on the same network.
+# Switching from the built-in SQLite database: keep the same /data volume, add the postgres
+# service + NUXT_DATABASE_URL and set NUXT_DATABASE_IMPORT_SQLITE: "true" once. On start the
+# dashboard copies /data/snapshots.sqlite into PostgreSQL (one time, recorded in the database;
+# existing PostgreSQL rows win) and leaves the SQLite file untouched as a backup.
 
 services:
   dashboard:
@@ -30,12 +29,17 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      # Still used for tracked-items.json (created from the bundled template on first start).
+      # Still used for tracked-items.json and, when switching from SQLite, the old database file.
       - dashboard-data:/data
     environment:
       # [recommended] PostgreSQL connection. Tables are created/migrated automatically.
       # Append ?sslmode=require for a remote server that needs TLS.
       NUXT_DATABASE_URL: postgres://poe2:${POSTGRES_PASSWORD:-change-me}@postgres:5432/poe2
+
+      # [optional] Import an existing SQLite database (NUXT_DATABASE_PATH, default
+      # /data/snapshots.sqlite) into PostgreSQL once on start. Unset = only log a hint when
+      # such a file exists; "false" = no hint. Safe to leave on: later starts skip it.
+      # NUXT_DATABASE_IMPORT_SQLITE: "true"
 
       # [recommended] See docker-compose.example.yml for all other options.
       NUXT_SNAPSHOT_LEAGUES: ""

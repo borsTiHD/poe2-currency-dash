@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { installNitroGlobals } from './helpers/nitro'
-import { closeDb, setDatabaseFactory, useDb } from '~~/server/utils/db'
+import { closeDb, openDatabase, setDatabaseFactory, useDb } from '~~/server/utils/db'
 import { appendSnapshot, readSnapshotMeta, readSnapshots } from '~~/server/utils/snapshotStore'
 import { enqueueSchedulerRetry, listSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
 import { EXCHANGE_SNAPSHOT_TASK, readSchedulerDiagnostics, recordSchedulerRun } from '~~/server/utils/schedulerDiagnostics'
@@ -17,7 +17,16 @@ const url = process.env.TEST_POSTGRES_URL?.trim()
 const runIntegration = Boolean(url) && process.env.TEST_DATABASE !== 'postgres'
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const tempDir = mkdtempSync(join(tmpdir(), 'poe2-postgres-integration-'))
-const originalUrl = process.env.NUXT_DATABASE_URL
+const originalEnv = {
+  url: process.env.NUXT_DATABASE_URL,
+  path: process.env.NUXT_DATABASE_PATH,
+  importSqlite: process.env.NUXT_DATABASE_IMPORT_SQLITE
+}
+
+function restoreEnv(key: string, value: string | undefined) {
+  if (value === undefined) Reflect.deleteProperty(process.env, key)
+  else process.env[key] = value
+}
 
 async function resetDatabase(connectionString: string) {
   const client = new pg.Client({ connectionString })
@@ -45,14 +54,17 @@ describe.skipIf(!runIntegration)('PostgreSQL integration (TEST_POSTGRES_URL, dat
   beforeAll(async () => {
     await resetDatabase(url!)
     process.env.NUXT_DATABASE_URL = url
+    process.env.NUXT_DATABASE_PATH = join(tempDir, 'absent.sqlite')
+    Reflect.deleteProperty(process.env, 'NUXT_DATABASE_IMPORT_SQLITE')
     setDatabaseFactory(null)
     installNitroGlobals({ snapshot: { intervalMinutes: 60, retentionDays: 100000 } })
   })
 
   afterAll(async () => {
     await closeDb()
-    if (originalUrl === undefined) Reflect.deleteProperty(process.env, 'NUXT_DATABASE_URL')
-    else process.env.NUXT_DATABASE_URL = originalUrl
+    restoreEnv('NUXT_DATABASE_URL', originalEnv.url)
+    restoreEnv('NUXT_DATABASE_PATH', originalEnv.path)
+    restoreEnv('NUXT_DATABASE_IMPORT_SQLITE', originalEnv.importSqlite)
     rmSync(tempDir, { recursive: true, force: true })
   })
 
@@ -131,5 +143,26 @@ describe.skipIf(!runIntegration)('PostgreSQL integration (TEST_POSTGRES_URL, dat
     const refused = runScript('db-import.mjs', ['--in', exportPath, '--url', url!])
     expect(refused.status).toBe(1)
     expect(refused.stderr).toContain('no recognized migration history')
+  })
+
+  it('imports an existing SQLite database on startup when requested', async () => {
+    await closeDb()
+    await resetDatabase(url!)
+    const sqlitePath = join(tempDir, 'legacy.sqlite')
+    const sqliteHandle = await openDatabase({ dialect: 'sqlite', path: sqlitePath })
+    await sqliteHandle.db.insert(sqliteHandle.tables.snapshots).values([
+      { league: 'Standard', type: 'Currency', t: base, rates: { divine: 1, chaos: 0.03 }, volumes: { divine: 5 } },
+      { league: 'Standard', type: 'Currency', t: base + 3600000, rates: { divine: 1, chaos: 0.04 } }
+    ])
+    await sqliteHandle.close()
+
+    process.env.NUXT_DATABASE_PATH = sqlitePath
+    process.env.NUXT_DATABASE_IMPORT_SQLITE = 'true'
+    expect(await readSnapshotMeta('Standard', 'Currency')).toEqual({ count: 2, availableFrom: base, availableTo: base + 3600000 })
+    expect((await readSnapshots('Standard', 'Currency', undefined, ['chaos']))[1]?.rates).toEqual({ chaos: 0.04 })
+
+    await closeDb()
+    await appendSnapshot({ t: base + 7200000, league: 'Standard', type: 'Currency', rates: { divine: 1 } })
+    expect((await readSnapshotMeta('Standard', 'Currency')).count).toBe(3)
   })
 })

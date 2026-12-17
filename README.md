@@ -323,7 +323,7 @@ echo "POSTGRES_PASSWORD=<a long random password>" > .env   # URL-safe characters
 docker compose up -d
 ```
 
-Existing SQLite history can be moved over with `pnpm db:export` / `pnpm db:import --url …` (see above). Keep the `/data` volume: it still stores `tracked-items.json`. Run only one dashboard instance per database, because every instance runs its own snapshot scheduler.
+**Switching an existing SQLite deployment:** keep the `/data` volume, add the postgres service and `NUXT_DATABASE_URL`, and set `NUXT_DATABASE_IMPORT_SQLITE: "true"`. On the next start the dashboard copies the SQLite history (`NUXT_DATABASE_PATH`, default `/data/snapshots.sqlite`) into PostgreSQL in one transaction, records the import in the database so later starts skip it, keeps PostgreSQL rows that already exist, and leaves the SQLite file untouched as a backup. Without the variable it only logs a hint when such a file has data (`"false"` silences it). If the import fails, the app does not start, so nothing is half-migrated. Alternatively use `pnpm db:export` / `pnpm db:import --url …` from a checkout (see above). Keep the `/data` volume: it also stores `tracked-items.json`. Run only one dashboard instance per database, because every instance runs its own snapshot scheduler.
 
 The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image (the included Dockerfile uses Node 26).
 

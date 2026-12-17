@@ -212,6 +212,7 @@ Environment variables related to snapshots:
 
 - `NUXT_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
 - `NUXT_DATABASE_URL`: optional `postgres://`/`postgresql://` URL; when set, PostgreSQL is used instead of SQLite (migrations run automatically)
+- `NUXT_DATABASE_IMPORT_SQLITE`: with PostgreSQL, `true` imports the SQLite file at `NUXT_DATABASE_PATH` once on startup (recorded in `app_meta`, existing rows kept); unset logs a hint if that file has data, `false` skips the check
 - `NUXT_SNAPSHOT_RETENTION_DAYS`: how many days of snapshots are retained per league/type pair (default 125; e.g. 90)
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)

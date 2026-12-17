@@ -63,3 +63,8 @@ export const schedulerTimeline = pgTable('scheduler_timeline', {
   index('idx_scheduler_timeline_item').on(table.task, table.league, table.queryKey, table.runAt),
   index('idx_scheduler_timeline_run').on(table.runAt)
 ])
+
+export const appMeta = pgTable('app_meta', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull()
+})

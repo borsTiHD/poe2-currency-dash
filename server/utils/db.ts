@@ -6,6 +6,7 @@ import type { PgAsyncDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import * as postgresSchema from '~~/server/database/postgres/schema'
 import * as sqliteSchema from '~~/server/database/sqlite/schema'
 import { serverLog } from '~~/server/utils/serverLog'
+import { importSqliteIntoPostgres, resolveSqliteImportMode } from '~~/server/utils/sqliteImport'
 
 export type DatabaseDialect = 'sqlite' | 'postgres'
 
@@ -59,6 +60,33 @@ async function openSqlite(path: string): Promise<DatabaseHandle> {
   }
 }
 
+export async function importExistingSqlite(db: AppDatabase, tables: DatabaseTables, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  const sqlitePath = resolveSqlitePath(env)
+  const mode = resolveSqliteImportMode(env)
+  if (mode === 'disabled') return
+  const enabled = mode === 'enabled'
+  let outcome
+  try {
+    outcome = await importSqliteIntoPostgres({ db, tables, sqlitePath, enabled })
+  } catch (err) {
+    if (!enabled) {
+      serverLog.warn(`[db] could not inspect existing SQLite database at ${sqlitePath}`, err)
+      return
+    }
+    throw new Error(`Importing the SQLite database at ${sqlitePath} into PostgreSQL failed; nothing was imported. Fix the file or set NUXT_DATABASE_IMPORT_SQLITE=false to skip the import.`, { cause: err })
+  }
+  if (outcome.status === 'imported') {
+    const skipped = outcome.skipped ? `, skipped ${outcome.skipped} invalid/obsolete row(s)` : ''
+    serverLog.warn(`[db] imported ${outcome.snapshots} snapshot(s) and ${outcome.quotes} tracked item quote(s) from ${sqlitePath} into PostgreSQL${skipped}; existing PostgreSQL rows were kept. The SQLite file was left unchanged; NUXT_DATABASE_IMPORT_SQLITE can be removed.`)
+  } else if (outcome.status === 'disabled') {
+    serverLog.warn(`[db] found an existing SQLite database at ${sqlitePath} that was not imported into PostgreSQL. Set NUXT_DATABASE_IMPORT_SQLITE=true and restart to import its history, or NUXT_DATABASE_IMPORT_SQLITE=false to silence this hint.`)
+  } else if (enabled && outcome.status === 'already-imported') {
+    serverLog.info('[db] the SQLite database was already imported into PostgreSQL; NUXT_DATABASE_IMPORT_SQLITE can be removed.')
+  } else if (enabled) {
+    serverLog.warn(`[db] NUXT_DATABASE_IMPORT_SQLITE is set but no SQLite data was found at ${sqlitePath}; nothing to import.`)
+  }
+}
+
 async function openPostgres(url: string): Promise<DatabaseHandle> {
   const { Pool } = await import('pg')
   const { drizzle } = await import('drizzle-orm/node-postgres')
@@ -68,6 +96,7 @@ async function openPostgres(url: string): Promise<DatabaseHandle> {
   try {
     const db = drizzle({ client: pool })
     await migrate(db, { migrationsFolder: databaseMigrationsFolder('postgres') })
+    await importExistingSqlite(db, postgresSchema)
     return {
       dialect: 'postgres',
       db,

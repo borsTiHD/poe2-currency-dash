@@ -64,3 +64,8 @@ export const schedulerTimeline = sqliteTable('scheduler_timeline', {
   index('idx_scheduler_timeline_item').on(table.task, table.league, table.queryKey, table.runAt),
   index('idx_scheduler_timeline_run').on(table.runAt)
 ])
+
+export const appMeta = sqliteTable('app_meta', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull()
+})

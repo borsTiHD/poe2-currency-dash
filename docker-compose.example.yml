@@ -75,6 +75,10 @@ services:
       # See docker-compose.postgres.example.yml for a ready-to-use setup.
       # NUXT_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2
 
+      # [optional] With NUXT_DATABASE_URL: import the existing SQLite file at
+      # NUXT_DATABASE_PATH into PostgreSQL once on start ("true"); "false" silences the hint.
+      # NUXT_DATABASE_IMPORT_SQLITE: "true"
+
       # ---------------------------------------------------------------------
       # GGG Trade integration (tracked crafting items + item search page)
       # ---------------------------------------------------------------------
