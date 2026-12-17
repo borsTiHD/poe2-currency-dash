@@ -102,7 +102,8 @@ function conversionPair(row: CurrencyTableRow) {
               v-for="header in headerGroup.headers"
               :key="header.id"
               scope="col"
-              class="px-4 sm:px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted whitespace-nowrap border-b border-default/80"
+              class="px-4 sm:px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted whitespace-nowrap border-b border-default/80"
+              :class="header.column.id === 'volume' ? 'text-right' : 'text-left'"
               :aria-sort="ariaSort(header.column.id)"
             >
               <button
@@ -183,6 +184,7 @@ function conversionPair(row: CurrencyTableRow) {
               v-for="cell in row.getVisibleCells()"
               :key="cell.id"
               class="px-4 sm:px-5 py-3 whitespace-nowrap align-middle"
+              :class="cell.column.id === 'volume' ? 'text-right' : ''"
             >
               <template v-if="cell.column.id === 'name'">
                 <div class="flex items-center gap-3 min-w-0">
