@@ -108,7 +108,7 @@ cross-rate model (`primaryValue` per currency in the provider's reference curren
 | Provider | `NUXT_EXCHANGE_PROVIDER` | Sparkline | Notes |
 |---|---|---|---|
 | [poe.ninja](https://poe.ninja) (default) | `poe.ninja` | ~7 days, percent-change per point | documented rate limit (~12 req / 5 min); currency markets use `/exchange/current/overview`, uniques use `/stash/current/item/overview` |
-| [poe2scout](https://www.poe2scout.com) | `poe2scout` | 8 daily points (7 days), absolute prices | no documented rate limit; currency markets use `/Currencies/ByCategory`, uniques use `/Uniques/ByCategory`; non-default categories also fetch the currency reference category |
+| [poe2scout](https://poe2scout.com/) | `poe2scout` | 8 daily points (7 days), absolute prices | no documented rate limit; currency markets use `/Currencies/ByCategory`, uniques use `/Uniques/ByCategory`; non-default categories also fetch the currency reference category |
 
 - Provider code lives in `server/utils/providers/` behind a small `ExchangeProvider` interface; all
   upstream calls go through the per-host rate limiter in `server/utils/upstreamFetch.ts`.
@@ -251,7 +251,7 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 ### Data sources & credits
 
 - **poe.ninja** ([poe.ninja](https://poe.ninja), [API docs](https://poe.ninja/docs/api)) – Path of Exile 2 economy data: leagues, exchange overviews for currency-market categories, and stash-item overviews for unique items. Rate-limit aware, cached server-side, with conditional request/backoff handling.
-- **poe2scout** ([poe2scout.com](https://www.poe2scout.com), [API](https://api.poe2scout.com/swagger/index.html)) – League list/current-league flags, optional currency-market provider, unique item prices, and historical price logs for 7-day sparkline reconstruction.
+- **poe2scout** ([poe2scout.com](https://poe2scout.com/), [API](https://api.poe2scout.com/swagger/index.html)) – League list/current-league flags, optional currency-market provider, unique item prices, and historical price logs for 7-day sparkline reconstruction.
 - **Grinding Gear Games** – [Path of Exile 2](https://www.pathofexile.com/poe2) and the official [Trade website](https://www.pathofexile.com/trade2/search/poe2). The tracked-items scheduler and item search use the Trade website API read-only for price estimates. This project is not affiliated with or endorsed by Grinding Gear Games.
 - **Open-source stack** – [Nuxt](https://nuxt.com/), [Vue](https://vuejs.org/), [Nuxt UI](https://ui.nuxt.com/), [Tailwind CSS](https://tailwindcss.com/), [TanStack Vue Query](https://tanstack.com/query), [TanStack Table](https://tanstack.com/table), [Chart.js](https://www.chartjs.org/), [vue-chartjs](https://vue-chartjs.org/), [chartjs-plugin-zoom](https://github.com/chartjs/chartjs-plugin-zoom), [Drizzle ORM](https://orm.drizzle.team/) with Node.js `node:sqlite`, [@nuxtjs/i18n](https://i18n.nuxtjs.org/), [Lucide](https://lucide.dev/) / [Iconify](https://iconify.design/), [pnpm](https://pnpm.io/), [Vitest](https://vitest.dev/), and Docker.
 
