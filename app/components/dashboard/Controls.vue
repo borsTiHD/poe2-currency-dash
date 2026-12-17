@@ -21,6 +21,7 @@ defineProps<{
   lastUpdated: string | null
   snapshotCount: number
   demoAvailable?: boolean
+  demoPreparing?: boolean
 }>()
 
 const league = defineModel<string>('league', { required: true })
@@ -148,7 +149,14 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
           v-model="demoMode"
           size="xs"
         />
-        <span>Demo history</span>
+        <span class="inline-flex items-center gap-1.5">
+          <UIcon
+            v-if="demoPreparing"
+            name="i-lucide-loader-circle"
+            class="size-3.5 animate-spin text-primary"
+          />
+          {{ demoPreparing ? 'Preparing demo data…' : 'Demo history' }}
+        </span>
       </label>
     </div>
   </UCard>

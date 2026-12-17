@@ -187,12 +187,12 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
 | SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
 
-### Dev-only demo history
+### Demo history
 
-- Available only with `import.meta.dev` (`pnpm dev`). The dashboard/detail UI shows a **Demo history** switch persisted in `localStorage` (`poe2-dashboard:demo-mode`).
-- When enabled, `useHistory()` adds `demo=1` to `/api/history` (and the query key), so only that client reads demo data. The response reports `snapshotIntervalMinutes: 60` and the synthetic rows are seeded into a separate SQLite file (`.data/snapshots-demo.sqlite`, overridable via `NUXT_DEMO_DATABASE_PATH`) over 120 days at hourly cadence, based on the latest real `Currency` rates with deterministic waves/trends per currency id.
-- Seeding happens lazily on the first demo history request and is skipped if the demo DB already has rows; delete the file to regenerate. The real DB, `/api/exchange`, and `server/plugins/snapshotScheduler.ts` are never affected by demo mode.
-- The demo branch uses a dynamic import behind `import.meta.dev`; the production build removes the branch, helper, and toggle.
+- Available in dev and production unless `NUXT_DEMO_ENABLED=false` (default true). `GET /api/config` reports `demoEnabled`; the dashboard/detail UI shows a **Demo history** switch only when enabled, persisted in `localStorage` (`poe2-dashboard:demo-mode`). With the switch off/disabled, `demo=1` is never sent; when disabled the server returns HTTP 403 for demo requests and does not create the demo DB.
+- When enabled, `useHistory()` adds `demo=1` to `/api/history` (and the query key), so only that client reads demo data. The response reports `snapshotIntervalMinutes: 60` and the synthetic rows come from a separate SQLite file in a non-persistent OS temp directory (`poe2-currency-dash/snapshots-demo.sqlite`, overridable via `NUXT_DEMO_DATABASE_PATH`), covering 120 days at hourly cadence with deterministic absolute-time waves based on the latest real `Currency` rates.
+- Freshness: each demo request checks the newest demo row against the current hour. An empty/too-old DB is fully reseeded; a slightly stale DB gets the missing hourly rows appended and old rows pruned so fixed ranges stay populated without full regeneration. Seeding is guarded by an in-process promise to avoid concurrent writes.
+- The real DB, `/api/exchange`, and `server/plugins/snapshotScheduler.ts` are never affected by demo mode. The production build lazy-loads the demo helper only when a `demo=1` request arrives; the UI shows **Preparing demo data…** while the first demo query is in flight.
 
 Environment variables related to snapshots:
 
@@ -201,6 +201,7 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
-- `NUXT_DEMO_DATABASE_PATH`: dev-only path for the synthetic demo SQLite DB (default `.data/snapshots-demo.sqlite`)
+- `NUXT_DEMO_ENABLED`: enable/disable the synthetic demo history feature and UI toggle (default `true`; `false` returns 403 for demo requests)
+- `NUXT_DEMO_DATABASE_PATH`: optional path for the non-persistent synthetic demo SQLite DB (default OS temp dir `poe2-currency-dash/snapshots-demo.sqlite`)
 
 Schema migrations are managed with Drizzle Kit (`pnpm db:generate`, `pnpm db:migrate`); the server also applies migrations on first database use.

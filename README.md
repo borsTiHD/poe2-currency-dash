@@ -79,10 +79,13 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
   - Proxies exchange overview for one league + type.
   - Cached 10 minutes per `league+type` (`defineCachedEventHandler`, SWR).
   - Validates `type` against known poe.ninja PoE2 types.
+- `GET /api/config`
+  - Returns public feature flags, currently `{ "demoEnabled": boolean }` (controlled by `NUXT_DEMO_ENABLED`, default `true`).
 - `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
   - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
   - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points); the UI uses these to enable/disable ranges and render charts.
+  - `demo=1` reads from the separate synthetic demo DB (if enabled); the production build keeps the helper lazily loaded in a server chunk, and no demo DB is created until a demo request arrives.
 
 ## Exchange data provider
 
@@ -140,13 +143,15 @@ To support longer ranges, the app collects its own history:
 - Long ranges are aggregated server-side into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
 
-### Dev-only demo history
+### Demo history
 
-In development (`pnpm dev`), the dashboard and detail page expose a **Demo history** switch. When enabled, the client sends `demo=1` on history requests and reads from a separate synthetic SQLite database (`.data/snapshots-demo.sqlite` by default; override with `NUXT_DEMO_DATABASE_PATH`), seeded on first use with 120 days of hourly pseudo-random-walk data based on the latest real `Currency` snapshot rates (fallback rates if none exist). The real snapshot database and the snapshot scheduler are untouched.
+The dashboard and detail page expose a **Demo history** switch (available in dev and production; disable via `NUXT_DEMO_ENABLED=false`). When enabled, the client sends `demo=1` on history requests and reads from a separate synthetic SQLite database in a non-persistent OS temp path (`poe2-currency-dash/snapshots-demo.sqlite`; override with `NUXT_DEMO_DATABASE_PATH`). The real snapshot database, `/api/exchange`, and the snapshot scheduler are untouched.
 
+- On the first demo request the app lazily creates 120 days of hourly synthetic data based on the latest real `Currency` snapshot rates (fallback rates if none exist). On later requests it checks whether the newest demo row is stale; missing hours are appended and rows older than 120 days are pruned, so fixed ranges stay populated without full regeneration. Cold seeding takes only a few milliseconds for the fallback set (typically well under a second with a full currency list).
+- While demo data is being prepared, the UI shows a **Preparing demo data…** indicator (Controls toggle and chart loading text); persisted client state uses `localStorage` key `poe2-dashboard:demo-mode`.
 - Demo mode only affects history responses for that browser client; live exchange data and all scheduled snapshot writes remain real.
-- Delete `.data/snapshots-demo.sqlite` to reseed the demo data.
-- The demo code path, DB helper, and UI toggle are gated by `import.meta.dev` and are removed from production builds.
+- With `NUXT_DEMO_ENABLED=false`, `GET /api/config` reports `demoEnabled: false`, the toggle is hidden, demo requests return HTTP 403, and no demo DB is created.
+- Delete the temp demo DB to force a full reseed.
 
 ## Cross-rate calculation
 

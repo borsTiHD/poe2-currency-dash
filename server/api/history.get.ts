@@ -2,6 +2,7 @@ import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import { extractSeriesPoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
+import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -24,6 +25,10 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   const sinceRaw = typeof q.since === 'string' ? Number(q.since) : Number.NaN
   const since = Number.isFinite(sinceRaw) && sinceRaw > 0 ? sinceRaw : undefined
   const metaOnly = q.metaOnly === '1' || q.metaOnly === 'true'
+  const demoRequested = q.demo === '1' || q.demo === 'true'
+  if (demoRequested && !resolveDemoEnabled()) {
+    throw createError({ statusCode: 403, statusMessage: 'Demo mode is disabled' })
+  }
   const resolutionQuery = typeof q.resolution === 'string' ? q.resolution.trim().toLowerCase() : ''
   const requestedResolution = parseResolution(resolutionQuery)
 
@@ -31,7 +36,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!target) throw createError({ statusCode: 400, statusMessage: 'Missing target' })
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
 
-  const demoData = import.meta.dev && q.demo === '1'
+  const demoData = demoRequested
     ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly))
     : null
 

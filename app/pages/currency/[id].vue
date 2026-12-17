@@ -208,7 +208,14 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                   v-model="demoMode"
                   size="sm"
                 />
-                <span>Demo history</span>
+                <span class="inline-flex items-center gap-1.5">
+                  <UIcon
+                    v-if="demoMode && historyQuery.isLoading.value"
+                    name="i-lucide-loader-circle"
+                    class="size-3.5 animate-spin text-primary"
+                  />
+                  {{ demoMode && historyQuery.isLoading.value ? 'Preparing demo data…' : 'Demo history' }}
+                </span>
               </label>
             </div>
             <p class="text-[11px] text-dimmed">
@@ -313,6 +320,8 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"
           allow-candles
+          :demo-mode="demoMode"
+          :demo-preparing="demoMode && historyQuery.isLoading.value"
           :loading="loading"
           :extreme-selected="[]"
           :line-by-id="lineById"

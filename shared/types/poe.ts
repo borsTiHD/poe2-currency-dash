@@ -99,6 +99,10 @@ export interface ExchangeApiResponse {
   items: ExchangeItem[]
 }
 
+export interface AppConfigResponse {
+  demoEnabled: boolean
+}
+
 export interface HistoryApiResponse {
   league: string
   type: ExchangeType

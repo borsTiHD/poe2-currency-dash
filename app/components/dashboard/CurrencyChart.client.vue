@@ -36,6 +36,7 @@ const props = defineProps<{
   resolutionMinutes?: number | null
   chartType?: 'line' | 'candles'
   loading?: boolean
+  loadingLabel?: string
 }>()
 
 const emit = defineEmits<{ 'zoom-change': [zoomed: boolean] }>()
@@ -546,7 +547,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           name="i-lucide-loader-circle"
           class="size-4 animate-spin"
         />
-        Loading chart…
+        {{ loadingLabel ?? 'Loading chart…' }}
       </div>
     </div>
     <div

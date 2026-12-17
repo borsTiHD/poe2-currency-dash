@@ -139,6 +139,7 @@ function openCurrency(id: string) {
         v-model:invert-rate="invertRate"
         v-model:demo-mode="demoMode"
         :demo-available="demoAvailable"
+        :demo-preparing="demoMode && historyQuery.isLoading.value"
         :league-options="leagueOptions"
         :type-options="typeOptions"
         :target-options="targetOptions"
@@ -169,7 +170,9 @@ function openCurrency(id: string) {
           :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"
           :display-unit="displayUnit"
           :invert-rate="invertRate"
-          :loading="exchangeQuery.isLoading.value || (wantsHistory && historyQuery.isLoading.value)"
+          :demo-mode="demoMode"
+          :demo-preparing="demoMode && historyQuery.isLoading.value"
+          :loading="exchangeQuery.isLoading.value || ((wantsHistory || demoMode) && historyQuery.isLoading.value)"
           :extreme-selected="extremeSelected"
           :line-by-id="lineById"
         />

@@ -15,6 +15,8 @@ const props = defineProps<{
   snapshotIntervalMinutes?: number
   resolutionMinutes?: number | null
   allowCandles?: boolean
+  demoMode?: boolean
+  demoPreparing?: boolean
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
@@ -73,11 +75,16 @@ function resetZoom() {
               size="sm"
               class="text-dimmed"
             >
-              {{ range === '7d' ? '7d API' : 'Snapshots' }}
+              {{ range === '7d' ? '7d API' : demoMode ? 'Demo' : 'Snapshots' }}
             </UBadge>
           </div>
           <p class="text-xs text-muted">
             <span v-if="range === '7d'">7-day trend from the upstream API ({{ provider }}).</span>
+            <span v-else-if="demoMode">
+              Synthetic demo history ({{ snapshotIntervalLabel }}), generated locally.
+              <template v-if="resolutionLabel"> Aggregated as {{ resolutionLabel }} OHLC.</template>
+              Switch demo history off to return to real snapshots.
+            </span>
             <span v-else>
               Locally collected snapshots ({{ snapshotIntervalLabel }}).
               <template v-if="resolutionLabel"> Aggregated as {{ resolutionLabel }} OHLC.</template>
@@ -156,6 +163,7 @@ function resetZoom() {
         :resolution-minutes="resolutionMinutes"
         :chart-type="effectiveChartType"
         :loading="loading"
+        :loading-label="demoPreparing ? 'Preparing demo history…' : 'Loading chart…'"
         @zoom-change="zoomed = $event"
       />
     </div>
