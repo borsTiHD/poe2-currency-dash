@@ -1,0 +1,172 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "id": "3c20377a-15de-4438-ac21-cc0a34ac8a37",
+  "prevIds": [
+    "c9e436fd-8689-4558-ab01-c9082b7ae57c"
+  ],
+  "ddl": [
+    {
+      "name": "snapshots",
+      "entityType": "tables"
+    },
+    {
+      "name": "tracked_base_quotes",
+      "entityType": "tables"
+    },
+    {
+      "table": "snapshots",
+      "name": "league",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "snapshots",
+      "name": "type",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "snapshots",
+      "name": "t",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "snapshots",
+      "name": "rates",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "league",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "profile_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "updated_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "price",
+      "type": "real",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "listing_count",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "sample_count",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "total_matches",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "snapshots",
+      "name": "idx_snapshots_lookup",
+      "columns": [
+        {
+          "value": "league",
+          "isExpression": false
+        },
+        {
+          "value": "type",
+          "isExpression": false
+        },
+        {
+          "value": "t",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "snapshots",
+      "name": "snapshots_pk",
+      "columns": [
+        "league",
+        "type",
+        "t"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "tracked_base_quotes",
+      "name": "tracked_base_quotes_pk",
+      "columns": [
+        "league",
+        "profile_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ],
+  "renames": []
+}

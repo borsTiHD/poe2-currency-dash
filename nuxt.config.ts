@@ -29,9 +29,20 @@ export default defineNuxtConfig({
     // NUXT_SNAPSHOT_INTERVAL_MINUTES=60 (default 60; e.g. 30 for half-hourly)
     // NUXT_SNAPSHOT_RETENTION_DAYS=125 (default 125; e.g. 90)
     // NUXT_DEMO_ENABLED=false (default true; show/hide the synthetic demo history toggle)
+    // NUXT_TRADE_ENABLED=true | false
+    // NUXT_TRADE_SEARCH_ENABLED=true | false
+    // NUXT_TRADE_ITEM_INTERVAL_MINUTES=120
+    // NUXT_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
     exchangeProvider: 'poe.ninja',
     demo: {
       enabled: true
+    },
+    trade: {
+      enabled: true,
+      searchEnabled: true,
+      itemIntervalMinutes: 120,
+      itemsConfig: '',
+      userAgent: 'poe2-currency-dash/0.1 (self-hosted dashboard)'
     },
     snapshot: {
       leagues: '',

@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 export const snapshots = sqliteTable('snapshots', {
   league: text('league').notNull(),
@@ -8,4 +8,16 @@ export const snapshots = sqliteTable('snapshots', {
 }, table => [
   primaryKey({ columns: [table.league, table.type, table.t] }),
   index('idx_snapshots_lookup').on(table.league, table.type, table.t)
+])
+
+export const trackedItemQuotes = sqliteTable('tracked_item_quotes', {
+  league: text('league').notNull(),
+  profileId: text('profile_id').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+  price: real('price').notNull(),
+  listingCount: integer('listing_count'),
+  sampleCount: integer('sample_count'),
+  totalMatches: integer('total_matches')
+}, table => [
+  primaryKey({ columns: [table.league, table.profileId] })
 ])

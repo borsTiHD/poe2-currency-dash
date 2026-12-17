@@ -17,6 +17,8 @@ export const MARKET_EXCHANGE_TYPES: ExchangeType[] = [
   'Verisium'
 ]
 
+export const TRACKED_ITEMS_TYPE: ExchangeType = 'TrackedItems'
+
 export const UNIQUE_ITEM_TYPES: ExchangeType[] = [
   'UniqueWeapons',
   'UniqueArmours',
@@ -29,7 +31,7 @@ export const UNIQUE_ITEM_TYPES: ExchangeType[] = [
   'PrecursorTablets'
 ]
 
-export const EXCHANGE_TYPES: ExchangeType[] = [...MARKET_EXCHANGE_TYPES, ...UNIQUE_ITEM_TYPES]
+export const EXCHANGE_TYPES: ExchangeType[] = [...MARKET_EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, ...UNIQUE_ITEM_TYPES]
 export const UNIQUE_ITEM_TYPE_SET = new Set<string>(UNIQUE_ITEM_TYPES)
 
 export function isUniqueItemType(value: unknown): value is ExchangeType {
@@ -66,7 +68,8 @@ export const POE2SCOUT_CATEGORY_BY_TYPE: Record<ExchangeType, string> = {
   UniqueJewels: 'jewel',
   UniqueSanctumRelics: 'sanctum',
   UniqueTablets: 'map',
-  PrecursorTablets: 'map'
+  PrecursorTablets: 'map',
+  TrackedItems: 'trackeditems'
 }
 
 // Typical PoE2 currencies to preselect by default

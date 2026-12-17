@@ -1,0 +1,1 @@
+ALTER TABLE `tracked_base_quotes` RENAME TO `tracked_item_quotes`;

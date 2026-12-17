@@ -1,0 +1,357 @@
+import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
+
+const BASE_URL = 'https://www.pathofexile.com/api/trade2'
+const REALM = 'poe2'
+const MIN_REQUEST_SPACING_MS = 750
+const REQUEST_TIMEOUT_MS = 15_000
+
+export type TradeRequestKind = 'search' | 'fetch'
+
+export interface TradeQueryParams {
+  baseType?: string
+  name?: string
+  rarity?: 'normal' | 'magic' | 'rare' | 'unique' | 'any'
+  minItemLevel?: number
+  maxItemLevel?: number
+  minQuality?: number
+  corrupted?: boolean
+  onlineOnly?: boolean
+}
+
+export interface TradeListingPrice {
+  amount: number
+  currency: string
+}
+
+export interface TradePriceEstimate {
+  medianPrimary: number
+  minPrimary: number
+  sampleCount: number
+  totalMatches: number
+  searchId: string
+  tradeUrl: string
+  fetchedAt: number
+  listings: Array<TradeListingPrice & { primaryValue: number }>
+}
+
+export class TradeApiError extends Error {
+  statusCode: number
+
+  constructor(message: string, statusCode = 502) {
+    super(message)
+    this.name = 'TradeApiError'
+    this.statusCode = statusCode
+  }
+}
+
+export class TradeRateLimitError extends Error {
+  retryAfterMs: number
+  budgetExceeded: boolean
+
+  constructor(message: string, retryAfterMs: number, budgetExceeded = false) {
+    super(message)
+    this.name = 'TradeRateLimitError'
+    this.retryAfterMs = retryAfterMs
+    this.budgetExceeded = budgetExceeded
+  }
+}
+
+interface RateRule {
+  maxHits: number
+  periodMs: number
+  timeoutMs: number
+}
+
+interface RateState {
+  rules: RateRule[]
+  hits: number[]
+}
+
+const DEFAULT_RULES: Record<TradeRequestKind, RateRule[]> = {
+  search: [{ maxHits: 10, periodMs: 60_000, timeoutMs: 60_000 }],
+  fetch: [{ maxHits: 12, periodMs: 12_000, timeoutMs: 60_000 }]
+}
+
+const rateStates = new Map<TradeRequestKind, RateState>()
+let queueTail: Promise<unknown> = Promise.resolve()
+let lastRequestAt = 0
+let cooldownUntil = 0
+
+interface TradeSearchHttpResponse {
+  id?: string
+  result?: string[]
+  total?: number
+  inexact?: boolean
+  error?: { code?: number, message?: string }
+}
+
+interface TradeFetchHttpResponse {
+  result?: Array<{
+    listing?: {
+      price?: {
+        amount?: number
+        currency?: string
+      }
+    }
+  } | null>
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, Math.max(0, ms)))
+}
+
+function getState(kind: TradeRequestKind): RateState {
+  let state = rateStates.get(kind)
+  if (!state) {
+    state = { rules: [...DEFAULT_RULES[kind]], hits: [] }
+    rateStates.set(kind, state)
+  }
+  return state
+}
+
+function parseLimitRules(header: string | null): RateRule[] {
+  if (!header) return []
+  const rules: RateRule[] = []
+  for (const part of header.split(',')) {
+    const segments = part.trim().split(':').map(Number)
+    const hitsRaw = segments[0] ?? Number.NaN
+    const periodRaw = segments[1] ?? Number.NaN
+    const timeoutRaw = segments[2] ?? 0
+    if (!Number.isFinite(hitsRaw) || !Number.isFinite(periodRaw) || hitsRaw <= 0 || periodRaw <= 0) continue
+    rules.push({
+      maxHits: Math.floor(hitsRaw),
+      periodMs: Math.floor(periodRaw) * 1000,
+      timeoutMs: Number.isFinite(timeoutRaw) ? Math.max(0, Math.floor(timeoutRaw) * 1000) : 0
+    })
+  }
+  return rules
+}
+
+function parseRetryAfter(value: string | null, now: number): number {
+  if (!value) return 5_000
+  const seconds = Number(value)
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.max(0, seconds * 1000)
+  const date = Date.parse(value)
+  if (Number.isFinite(date)) return Math.max(0, date - now)
+  return 5_000
+}
+
+function parseRestrictionSeconds(header: string | null): number {
+  if (!header) return 0
+  let maxSeconds = 0
+  for (const part of header.split(',')) {
+    const segments = part.trim().split(':').map(Number)
+    const restricted = segments[2] ?? 0
+    if (Number.isFinite(restricted) && restricted > maxSeconds) maxSeconds = restricted
+  }
+  return maxSeconds
+}
+
+function pruneHits(state: RateState, now: number) {
+  const maxPeriod = Math.max(60_000, ...state.rules.map(rule => rule.periodMs))
+  state.hits = state.hits.filter(t => now - t < maxPeriod)
+}
+
+function waitForSlot(kind: TradeRequestKind, state: RateState, now: number): number {
+  pruneHits(state, now)
+  let wait = Math.max(0, cooldownUntil - now, lastRequestAt + MIN_REQUEST_SPACING_MS - now)
+  for (const rule of state.rules) {
+    const hitsInPeriod = state.hits.filter(t => now - t < rule.periodMs)
+    if (hitsInPeriod.length >= rule.maxHits) {
+      const oldest = hitsInPeriod[hitsInPeriod.length - rule.maxHits]
+      if (oldest !== undefined) {
+        wait = Math.max(wait, oldest + rule.periodMs - now)
+      }
+    }
+  }
+  return wait
+}
+
+function updateRateLimitState(kind: TradeRequestKind, response: Response, now: number) {
+  const state = getState(kind)
+  const rules = parseLimitRules(
+    response.headers.get('x-rate-limit-ip')
+    ?? response.headers.get('x-rate-limit-account')
+    ?? response.headers.get('x-rate-limit-client')
+  )
+  if (rules.length) state.rules = rules
+  const restriction = parseRestrictionSeconds(
+    response.headers.get('x-rate-limit-ip-state')
+    ?? response.headers.get('x-rate-limit-account-state')
+    ?? response.headers.get('x-rate-limit-client-state')
+  )
+  if (restriction > 0) cooldownUntil = Math.max(cooldownUntil, now + restriction * 1000)
+  if (response.status === 429) {
+    const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'), now)
+    cooldownUntil = Math.max(cooldownUntil, now + retryAfterMs)
+  }
+}
+
+function scheduleTradeRequest<T>(task: () => Promise<T>): Promise<T> {
+  const run = queueTail.then(task, task)
+  queueTail = run.then(() => undefined, () => undefined)
+  return run
+}
+
+async function tradeRequestJson<T>(
+  kind: TradeRequestKind,
+  url: string,
+  init: RequestInit,
+  maxWaitMs?: number
+): Promise<T> {
+  return scheduleTradeRequest(async () => {
+    const state = getState(kind)
+    while (true) {
+      const now = Date.now()
+      const wait = waitForSlot(kind, state, now)
+      if (wait > 0) {
+        if (maxWaitMs !== undefined && wait > maxWaitMs) {
+          throw new TradeRateLimitError(`Trade API budget busy; retry in ${Math.ceil(wait / 1000)}s`, wait, true)
+        }
+        await sleep(wait)
+        continue
+      }
+      break
+    }
+    const requestNow = Date.now()
+    state.hits.push(requestNow)
+    lastRequestAt = requestNow
+    const response = await fetch(url, {
+      ...init,
+      redirect: 'follow',
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': resolveTradeUserAgent(),
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.headers ?? {})
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    })
+    const responseNow = Date.now()
+    updateRateLimitState(kind, response, responseNow)
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'), responseNow)
+      throw new TradeRateLimitError(`Trade API rate limit reached; retry in ${Math.ceil(retryAfterMs / 1000)}s`, retryAfterMs, false)
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      let message = text.slice(0, 300)
+      try {
+        const parsed = JSON.parse(text) as { error?: { message?: string }, message?: string }
+        message = parsed.error?.message ?? parsed.message ?? message
+      } catch {
+        // keep text
+      }
+      throw new TradeApiError(message || `Trade API request failed with HTTP ${response.status}`, response.status === 400 ? 400 : 502)
+    }
+    return await response.json() as T
+  })
+}
+
+export function buildTradeSearchBody(params: TradeQueryParams): Record<string, unknown> {
+  const query: Record<string, unknown> = {
+    status: { option: params.onlineOnly === false ? 'any' : 'available' }
+  }
+  if (params.baseType) query.type = params.baseType
+  if (params.name) query.name = params.name
+
+  const typeFilters: Record<string, unknown> = {}
+  if (params.rarity && params.rarity !== 'any') typeFilters.rarity = { option: params.rarity }
+  if (params.minItemLevel !== undefined || params.maxItemLevel !== undefined) {
+    typeFilters.ilvl = {
+      ...(params.minItemLevel !== undefined ? { min: params.minItemLevel } : {}),
+      ...(params.maxItemLevel !== undefined ? { max: params.maxItemLevel } : {})
+    }
+  }
+  if (params.minQuality !== undefined) typeFilters.quality = { min: params.minQuality }
+
+  const filters: Record<string, unknown> = {}
+  if (Object.keys(typeFilters).length) filters.type_filters = { filters: typeFilters }
+  if (typeof params.corrupted === 'boolean') {
+    filters.misc_filters = { filters: { corrupted: { option: params.corrupted ? 'true' : 'false' } } }
+  }
+  if (Object.keys(filters).length) query.filters = filters
+
+  return { query, sort: { price: 'asc' } }
+}
+
+async function searchTrade(
+  league: string,
+  params: TradeQueryParams,
+  maxWaitMs?: number
+): Promise<TradeSearchHttpResponse> {
+  const url = `${BASE_URL}/search/${REALM}/${encodeURIComponent(league)}`
+  return tradeRequestJson<TradeSearchHttpResponse>(
+    'search',
+    url,
+    { method: 'POST', body: JSON.stringify(buildTradeSearchBody(params)) },
+    maxWaitMs
+  )
+}
+
+async function fetchTradeListings(
+  hashes: string[],
+  queryId: string,
+  maxWaitMs?: number
+): Promise<TradeFetchHttpResponse> {
+  const url = `${BASE_URL}/fetch/${hashes.slice(0, 10).join(',')}?query=${encodeURIComponent(queryId)}&realm=${REALM}`
+  return tradeRequestJson<TradeFetchHttpResponse>('fetch', url, { method: 'GET' }, maxWaitMs)
+}
+
+export async function getTradePriceEstimate(
+  league: string,
+  params: TradeQueryParams,
+  currencyValues: Record<string, number>,
+  options: { maxListings?: number, maxWaitMs?: number } = {}
+): Promise<TradePriceEstimate | null> {
+  const maxListings = Math.max(1, Math.min(10, options.maxListings ?? 10))
+  const search = await searchTrade(league, params, options.maxWaitMs)
+  if (search.error) {
+    throw new TradeApiError(search.error.message ?? 'Trade search failed', 400)
+  }
+  const searchId = search.id
+  const resultIds = Array.isArray(search.result)
+    ? search.result.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : []
+  if (!searchId || !resultIds.length) return null
+
+  const fetched = await fetchTradeListings(resultIds.slice(0, maxListings), searchId, options.maxWaitMs)
+  const listings: Array<TradeListingPrice & { primaryValue: number }> = []
+  for (const entry of fetched.result ?? []) {
+    if (!entry) continue
+    const price = entry.listing?.price
+    const amount = typeof price?.amount === 'number' ? price.amount : Number(price?.amount)
+    const currency = typeof price?.currency === 'string' ? price.currency.toLowerCase() : ''
+    if (!Number.isFinite(amount) || amount <= 0 || !currency) continue
+    const unitValue = currencyValues[currency]
+    if (typeof unitValue !== 'number' || !Number.isFinite(unitValue) || unitValue <= 0) continue
+    const primaryValue = amount * unitValue
+    if (!Number.isFinite(primaryValue) || primaryValue <= 0) continue
+    listings.push({ amount, currency, primaryValue })
+  }
+  if (!listings.length) return null
+
+  const sorted = listings.map(l => l.primaryValue).sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  const median = sorted.length % 2 === 0
+    ? (sorted[middle - 1]! + sorted[middle]!) / 2
+    : sorted[middle]!
+  const totalMatches = typeof search.total === 'number' && Number.isFinite(search.total) ? search.total : resultIds.length
+  return {
+    medianPrimary: median,
+    minPrimary: sorted[0]!,
+    sampleCount: listings.length,
+    totalMatches,
+    searchId,
+    tradeUrl: `https://www.pathofexile.com/trade2/search/${REALM}/${encodeURIComponent(league)}/${searchId}`,
+    fetchedAt: Date.now(),
+    listings
+  }
+}
+
+export function resetTradeRateLimiterForTests() {
+  rateStates.clear()
+  queueTail = Promise.resolve()
+  lastRequestAt = 0
+  cooldownUntil = 0
+}

@@ -14,6 +14,7 @@ const {
   statCurrencyIds,
   demoMode,
   demoAvailable,
+  tradeSearchEnabled,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
@@ -37,6 +38,7 @@ const {
   showRateLimitBanner,
   stats,
   extremeSelected,
+  sourceNote,
   wantsHistory,
   selectDefaults,
   clearSelection,
@@ -150,6 +152,11 @@ function openCurrency(id: string) {
         :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
       />
 
+      <DashboardTradeSearch
+        v-if="tradeSearchEnabled"
+        :league="league"
+      />
+
       <DashboardStats
         v-model:stat-currency-ids="statCurrencyIds"
         :items="stats"
@@ -173,6 +180,7 @@ function openCurrency(id: string) {
           :demo-preparing="demoMode && historyQuery.isLoading.value"
           :loading="exchangeQuery.isLoading.value || ((wantsHistory || demoMode) && historyQuery.isLoading.value)"
           :extreme-selected="extremeSelected"
+          :source-note="sourceNote"
           :line-by-id="lineById"
         />
 

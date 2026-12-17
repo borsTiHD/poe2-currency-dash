@@ -1,0 +1,164 @@
+import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
+import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
+import { getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
+import { resolveTradeEnabled, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
+import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
+
+const CACHE_TTL_MS = 10 * 60 * 1000
+const EMPTY_CACHE_TTL_MS = 2 * 60 * 1000
+const CLIENT_COOLDOWN_MS = 10_000
+
+interface CachedSearch {
+  quote: TradeSearchQuote | null
+  message?: string
+  expiresAt: number
+}
+
+const searchCache = new Map<string, CachedSearch>()
+const clientLastSearch = new Map<string, number>()
+
+function parseOptionalInt(value: unknown, min: number, max: number): number | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return undefined
+  return Math.min(max, Math.max(min, Math.floor(parsed)))
+}
+
+function parseOptionalText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim().slice(0, 120)
+  return trimmed || undefined
+}
+
+function parseRarity(value: unknown): TradeQueryParams['rarity'] {
+  if (typeof value !== 'string') return 'normal'
+  const normalized = value.trim().toLowerCase()
+  if (['normal', 'magic', 'rare', 'unique', 'any'].includes(normalized)) return normalized as TradeQueryParams['rarity']
+  throw createError({ statusCode: 400, statusMessage: 'Invalid rarity. Use normal, magic, rare, unique, or any.' })
+}
+
+function parseOptionalBoolean(value: unknown): boolean | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined
+  const normalized = value.trim().toLowerCase()
+  if (['true', '1', 'yes', 'on'].includes(normalized)) return true
+  if (['false', '0', 'no', 'off'].includes(normalized)) return false
+  return undefined
+}
+
+export default defineEventHandler(async (event): Promise<TradeSearchResponse> => {
+  const query = getQuery(event)
+  const league = typeof query.league === 'string' ? query.league.trim() : ''
+  if (!league) throw createError({ statusCode: 400, statusMessage: 'Missing required query parameter: league' })
+  if (!resolveTradeEnabled()) throw createError({ statusCode: 403, statusMessage: 'Trade integration is disabled' })
+  if (!resolveTradeSearchEnabled()) throw createError({ statusCode: 403, statusMessage: 'Trade search is disabled' })
+
+  const baseType = parseOptionalText(query.baseType)
+  const name = parseOptionalText(query.name)
+  if (!baseType && !name) {
+    throw createError({ statusCode: 400, statusMessage: 'Enter at least a base type or an item name.' })
+  }
+  const rarity = parseRarity(query.rarity)
+  const minItemLevel = parseOptionalInt(query.minItemLevel, 0, 100)
+  const maxItemLevel = parseOptionalInt(query.maxItemLevel, 0, 100)
+  const minQuality = parseOptionalInt(query.minQuality, 0, 100)
+  const corrupted = parseOptionalBoolean(query.corrupted)
+  const params: TradeQueryParams = {
+    baseType,
+    name,
+    rarity,
+    minItemLevel,
+    maxItemLevel,
+    minQuality,
+    corrupted,
+    onlineOnly: true
+  }
+
+  const cacheKey = JSON.stringify({ league: league.toLowerCase(), params })
+  const now = Date.now()
+  const cached = searchCache.get(cacheKey)
+  if (cached && cached.expiresAt > now) {
+    return {
+      league,
+      query: { baseType, name, rarity, minItemLevel, minQuality },
+      quote: cached.quote ? { ...cached.quote, cached: true } : null,
+      message: cached.message
+    }
+  }
+  if (cached) searchCache.delete(cacheKey)
+
+  const clientKey = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+  const lastSearch = clientLastSearch.get(clientKey) ?? 0
+  if (now - lastSearch < CLIENT_COOLDOWN_MS) {
+    const waitSeconds = Math.ceil((CLIENT_COOLDOWN_MS - (now - lastSearch)) / 1000)
+    setResponseHeader(event, 'Retry-After', waitSeconds)
+    throw createError({
+      statusCode: 429,
+      statusMessage: `Please wait ${waitSeconds}s before starting another trade search.`
+    })
+  }
+  clientLastSearch.set(clientKey, now)
+  if (clientLastSearch.size > 1000) {
+    for (const [key, timestamp] of clientLastSearch) {
+      if (now - timestamp > 60 * 60 * 1000) clientLastSearch.delete(key)
+    }
+  }
+
+  try {
+    const currencyContext = await readTradeCurrencyContext(league, { ensure: true })
+    const estimate = await getTradePriceEstimate(
+      league,
+      params,
+      currencyContext.currencyValues,
+      { maxListings: 10, maxWaitMs: 8_000 }
+    )
+    if (!estimate) {
+      const result: CachedSearch = { quote: null, message: 'No matching listings found.', expiresAt: Date.now() + EMPTY_CACHE_TTL_MS }
+      searchCache.set(cacheKey, result)
+      return {
+        league,
+        query: { baseType, name, rarity, minItemLevel, minQuality },
+        quote: null,
+        message: result.message
+      }
+    }
+
+    const prices: Record<string, number> = {}
+    for (const id of TYPICAL_CURRENCY_IDS) {
+      const targetValue = currencyContext.typicalPrimaryValues[id]
+      if (typeof targetValue !== 'number' || !Number.isFinite(targetValue) || targetValue <= 0) continue
+      prices[id] = estimate.medianPrimary / targetValue
+    }
+    const quote: TradeSearchQuote = {
+      primary: currencyContext.primary,
+      median: estimate.medianPrimary,
+      min: estimate.minPrimary,
+      prices,
+      listingCount: estimate.totalMatches,
+      sampleCount: estimate.sampleCount,
+      totalMatches: estimate.totalMatches,
+      fetchedAt: estimate.fetchedAt,
+      tradeUrl: estimate.tradeUrl,
+      cached: false
+    }
+    const result: CachedSearch = { quote, expiresAt: Date.now() + CACHE_TTL_MS }
+    searchCache.set(cacheKey, result)
+    return {
+      league,
+      query: { baseType, name, rarity, minItemLevel, minQuality },
+      quote
+    }
+  } catch (err) {
+    if (err instanceof TradeRateLimitError) {
+      const retrySeconds = Math.max(1, Math.ceil(err.retryAfterMs / 1000))
+      setResponseHeader(event, 'Retry-After', retrySeconds)
+      throw createError({
+        statusCode: err.budgetExceeded ? 503 : 429,
+        statusMessage: err.message
+      })
+    }
+    if (err instanceof TradeApiError) {
+      throw createError({ statusCode: err.statusCode, statusMessage: err.message })
+    }
+    throw err
+  }
+})

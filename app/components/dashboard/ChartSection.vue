@@ -17,6 +17,7 @@ const props = defineProps<{
   allowCandles?: boolean
   demoMode?: boolean
   demoPreparing?: boolean
+  sourceNote?: string | null
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
@@ -78,6 +79,12 @@ function resetZoom() {
               {{ range === '7d' ? '7d API' : demoMode ? 'Demo' : 'Snapshots' }}
             </UBadge>
           </div>
+          <p
+            v-if="sourceNote"
+            class="text-[11px] text-dimmed"
+          >
+            {{ sourceNote }}
+          </p>
           <p class="text-xs text-muted">
             <span v-if="range === '7d'">7-day trend from the upstream API ({{ provider }}).</span>
             <span v-else-if="demoMode">

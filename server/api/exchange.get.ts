@@ -1,6 +1,8 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
-import { EXCHANGE_CACHE_MAX_AGE, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { EXCHANGE_CACHE_MAX_AGE, EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { resolveTradeEnabled } from '~~/server/utils/tradeConfig'
+import { buildTrackedItemsOverview } from '~~/server/utils/tradeItemsOverview'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
 
 function isExchangeType(value: unknown): value is ExchangeType {
@@ -31,6 +33,23 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   }
 
   const provider = getExchangeProvider()
+  if (type === TRACKED_ITEMS_TYPE) {
+    if (!resolveTradeEnabled()) {
+      throw createError({ statusCode: 403, statusMessage: 'Trade integration is disabled' })
+    }
+    const data = await buildTrackedItemsOverview(league)
+    return {
+      league,
+      type,
+      fetchedAt: Date.now(),
+      source: 'cache',
+      provider: provider.name,
+      sparklineWindowHours: data.sparklineWindowHours,
+      core: data.core,
+      lines: data.lines,
+      items: data.items
+    }
+  }
   const data = await provider.fetchExchange(league, type)
   // best-effort: snapshot ingestion must never break the live response
   try {

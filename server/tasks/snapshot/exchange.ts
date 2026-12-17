@@ -1,7 +1,7 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { readSnapshots, recordSnapshotFromOverview, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import type { ExchangeType } from '~~/shared/types/poe'
 
 /**
@@ -77,6 +77,6 @@ function parseList(value: unknown, fallback: string[]): string[] {
 
 function parseTypes(values: string[]): ExchangeType[] {
   const allowed = new Set<string>(EXCHANGE_TYPES)
-  const filtered = values.filter(v => allowed.has(v)) as ExchangeType[]
+  const filtered = values.filter(v => allowed.has(v) && v !== TRACKED_ITEMS_TYPE) as ExchangeType[]
   return filtered.length ? filtered : ['Currency']
 }

@@ -1,9 +1,10 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
+import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
+import { useAppFeatures } from '~/composables/useAppFeatures'
 import { compareByLabel, compareText } from '~/utils/sort'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 
@@ -23,6 +24,7 @@ export function useCurrencyDashboard() {
   } = useDashboardSettings()
 
   const { demoMode, demoAvailable } = useDemoMode()
+  const { tradeEnabled, tradeSearchEnabled, loaded: appFeaturesLoaded } = useAppFeatures()
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
 
@@ -186,8 +188,14 @@ export function useCurrencyDashboard() {
   )
 
   const typeOptions = EXCHANGE_TYPES
+    .filter(t => t !== TRACKED_ITEMS_TYPE || tradeEnabled.value)
     .map(t => ({ label: formatTypeLabel(t), value: t }))
     .sort(compareByLabel)
+
+  watchEffect(() => {
+    if (!appFeaturesLoaded.value) return
+    if (type.value === TRACKED_ITEMS_TYPE && !tradeEnabled.value) type.value = 'Currency'
+  })
 
   const usesSnapshots = computed(() => range.value !== '7d')
   const wantsHistory = usesSnapshots
@@ -355,6 +363,9 @@ export function useCurrencyDashboard() {
   })
 
   const extremeSelected = computed(() => selectedExistingIds.value.filter(id => EXTREME_VALUE_IDS.has(id)))
+  const sourceNote = computed(() => type.value === TRACKED_ITEMS_TYPE
+    ? 'Tracked item estimates come from GGG Trade listings (median of recent listings), refreshed by the server scheduler.'
+    : null)
 
   function formatTypeLabel(t: ExchangeType): string {
     return t.replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -387,6 +398,7 @@ export function useCurrencyDashboard() {
     statCurrencyIds,
     demoMode,
     demoAvailable,
+    tradeSearchEnabled,
     // queries
     leaguesQuery,
     exchangeQuery,
@@ -413,6 +425,7 @@ export function useCurrencyDashboard() {
     showRateLimitBanner,
     stats,
     extremeSelected,
+    sourceNote,
     wantsHistory,
     // actions
     selectDefaults,

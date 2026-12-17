@@ -1,0 +1,17 @@
+{
+  "description": "Tracked Path of Exile 2 items for the GGG trade price task. Edit this file; changes apply on the next scheduler run. A profile needs baseType and/or name.",
+  "items": [
+    {
+      "id": "heavy-belt-normal-ilvl82",
+      "label": "Heavy Belt (Normal, ilvl 82+)",
+      "baseType": "Heavy Belt",
+      "rarity": "normal",
+      "minItemLevel": 82,
+      "maxItemLevel": null,
+      "minQuality": 0,
+      "corrupted": false,
+      "onlineOnly": true,
+      "enabled": true
+    }
+  ]
+}

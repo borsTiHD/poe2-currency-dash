@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, lt, max, min } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
@@ -51,6 +51,20 @@ export async function readSnapshotMeta(league: string, type: ExchangeType): Prom
     availableFrom: row?.from == null ? undefined : Number(row.from),
     availableTo: row?.to == null ? undefined : Number(row.to)
   }
+}
+
+export async function readLatestSnapshot(
+  league: string,
+  type: ExchangeType
+): Promise<SnapshotRecord | undefined> {
+  const db = useDb()
+  const [row] = await db
+    .select()
+    .from(snapshots)
+    .where(and(eq(snapshots.league, league), eq(snapshots.type, type)))
+    .orderBy(desc(snapshots.t))
+    .limit(1)
+  return row ? toRecord(row as SnapshotRow) : undefined
 }
 
 export async function readSnapshots(

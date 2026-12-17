@@ -1,9 +1,10 @@
 import type { ExchangeType, HistoryApiResponse, SnapshotRecord } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, SNAPSHOT_DAY_MS } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, SNAPSHOT_DAY_MS, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { extractSeriesPoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
+import { resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -86,7 +87,8 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
     snapshotCount: meta.count,
-    snapshotIntervalMinutes: demoData?.intervalMinutes ?? resolveSnapshotIntervalMinutes(),
+    snapshotIntervalMinutes: demoData?.intervalMinutes
+      ?? (typeRaw === TRACKED_ITEMS_TYPE ? resolveTradeItemIntervalMinutes() : resolveSnapshotIntervalMinutes()),
     resolutionMinutes
   }
 })

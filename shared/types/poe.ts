@@ -32,6 +32,7 @@ export type ExchangeType
     | 'UniqueSanctumRelics'
     | 'UniqueTablets'
     | 'PrecursorTablets'
+    | 'TrackedItems'
 
 export interface ExchangeCore {
   items: ExchangeItem[]
@@ -124,6 +125,34 @@ export interface ExchangeApiResponse {
 
 export interface AppConfigResponse {
   demoEnabled: boolean
+  tradeEnabled: boolean
+  tradeSearchEnabled: boolean
+}
+
+export interface TradeSearchQuote {
+  primary: string
+  median: number
+  min: number
+  prices: Record<string, number>
+  listingCount: number
+  sampleCount: number
+  totalMatches: number
+  fetchedAt: number
+  tradeUrl: string
+  cached: boolean
+}
+
+export interface TradeSearchResponse {
+  league: string
+  query: {
+    baseType?: string
+    name?: string
+    rarity?: string
+    minItemLevel?: number
+    minQuality?: number
+  }
+  quote: TradeSearchQuote | null
+  message?: string
 }
 
 export interface HistoryApiResponse {

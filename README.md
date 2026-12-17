@@ -12,6 +12,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Interactive chart zoom: drag a range, Ctrl/⌘+scroll, pinch, Shift+drag to pan, double-click or button to reset
 - Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
 - Adaptive OHLC aggregation for long snapshot ranges: min/max bands on comparison charts and a Line/Candles toggle on the detail page
+- Tracked crafting bases from the GGG Trade API via an editable JSON config (auto-created, persistent in the Docker data volume) and an on-demand Trade price check with server-side caching/rate limiting
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
@@ -81,12 +82,16 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
   - Validates `type` against the supported PoE2 types.
 - `GET /api/config`
   - Returns public feature flags, currently `{ "demoEnabled": boolean }` (controlled by `NUXT_DEMO_ENABLED`, default `true`).
+- `GET /api/trade/search?league=<name>&baseType=<base>&name=<optional>&rarity=<normal|magic|rare|unique|any>&minItemLevel=<n>&minQuality=<n>`
+  - On-demand GGG Trade price estimate (median of up to 10 sampled listings converted to Divine/Exalted/Chaos) with a 10s per-client cooldown, 10-minute query cache and a clear UI disclaimer that it uses the shared server-side trade budget.
+  - Returns typical-currency prices, listing/sample counts, timestamp, and an official trade URL; disabled via `NUXT_TRADE_ENABLED=false` or `NUXT_TRADE_SEARCH_ENABLED=false`.
 - `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
   - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
   - Non-Currency categories can use `target=divine|exalted|chaos`: historical snapshots store the typical currency reference rates, and older snapshots missing them are filled from matching/nearest `Currency` snapshots.
   - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points); the UI uses these to enable/disable ranges and render charts.
   - `demo=1` reads from the separate synthetic demo DB (if enabled); the production build keeps the helper lazily loaded in a server chunk, and no demo DB is created until a demo request arrives.
+  - `type=TrackedItems` returns the latest prices stored by the tracked-items scheduler task for the configured items (normalized into the same core/line shape, including listing counts and 7-day sparkline from tracked-item snapshots).
 
 ## Exchange data provider
 
@@ -105,6 +110,42 @@ cross-rate model (`primaryValue` per currency in the provider's reference curren
   `/api/leagues`, so the dashboard preselects the current league regardless of provider. A saved
   league is kept until the provider no longer serves it.
 - `NUXT_SNAPSHOT_LEAGUES` empty makes the snapshot task target the current (non-hardcore) league.
+
+## Tracked items & GGG Trade price check
+
+The GGG Trade integration is optional (`NUXT_TRADE_ENABLED`, default `true`). It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and a descriptive User-Agent (`NUXT_TRADE_USER_AGENT`). Note that this Trade API is the website API, not a documented public developer platform API; keep usage conservative.
+
+### Tracked items config
+
+`server/plugins/tradeScheduler.ts` ensures the JSON config exists on startup and runs the Nitro task `snapshot:trade-items` initially shortly after boot and then every `NUXT_TRADE_ITEM_INTERVAL_MINUTES` minutes (default 120). The default template is tracked in the repository/build at `config/tracked-items.json` (copied into the Docker runtime image). On first start it is copied to the runtime config path if that file does not exist yet; the runtime path defaults to `tracked-items.json` next to `NUXT_DATABASE_PATH` — in the Docker image that is `/data/tracked-items.json`, so it persists with the existing `/data` volume. Override with `NUXT_TRADE_ITEMS_CONFIG`; an existing legacy `tracked-bases.json` is migrated automatically when present.
+
+Default bundled config:
+
+```json
+{
+  "description": "Tracked Path of Exile 2 items for the GGG trade price task. Edit this file; changes apply on the next scheduler run. A profile needs baseType and/or name.",
+  "items": [
+    {
+      "id": "heavy-belt-normal-ilvl82",
+      "label": "Heavy Belt (Normal, ilvl 82+)",
+      "baseType": "Heavy Belt",
+      "rarity": "normal",
+      "minItemLevel": 82,
+      "maxItemLevel": null,
+      "minQuality": 0,
+      "corrupted": false,
+      "onlineOnly": true,
+      "enabled": true
+    }
+  ]
+}
+```
+
+Supported profile fields: `id` (stable unique key), `label`, `baseType` and/or `name` (at least one), `rarity` (`normal|magic|rare|unique|any`), `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`. With `baseType` alone the default rarity is `normal`; with `name` it is `unique` unless specified. This means tracked profiles are not limited to crafting bases — unique items or other trade-searchable items can be configured too. The task stores latest quotes in `tracked_item_quotes` and appends snapshots under type `TrackedItems` (including Divine/Exalted/Chaos reference values); `type=TrackedItems` appears as the **Tracked Items** category in the dashboard when trade is enabled. If a trade request is rate-limited, the remaining profiles in that run are skipped and the last stored values remain visible.
+
+### Free price check
+
+The **Trade price check** card calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns median/min estimates in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
 
 ## Caching & rate-limit strategy
 
@@ -180,6 +221,7 @@ services:
       NUXT_SNAPSHOT_TYPES: Currency
       NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
       NUXT_SNAPSHOT_RETENTION_DAYS: 90
+      NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json
     volumes:
       - snapshot-data:/data
 
