@@ -1,8 +1,9 @@
-import type { ExchangeType, ServerInfoResponse } from '~~/shared/types/poe'
+import type { ExchangeType, SchedulerDiagnosticsResponse, ServerInfoResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
+import { readSchedulerDiagnostics } from '~~/server/utils/schedulerDiagnostics'
 import {
   loadTrackedItemsConfig,
   resolveTrackedItemsConfigPath,
@@ -37,6 +38,13 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     trackedItems = loaded.items
   }
 
+  let diagnostics: SchedulerDiagnosticsResponse = { exchange: null, trade: null }
+  try {
+    diagnostics = await readSchedulerDiagnostics()
+  } catch (err) {
+    console.warn('[server-info] failed to read scheduler diagnostics', err)
+  }
+
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
@@ -53,6 +61,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
       intervalMinutes: resolveTradeItemIntervalMinutes(),
       configPath: trackedConfigPath,
       items: trackedItems
-    }
+    },
+    diagnostics
   }
 })

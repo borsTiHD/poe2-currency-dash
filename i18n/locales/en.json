@@ -308,7 +308,32 @@
     "trackedLevel": "Min ilvl {value}",
     "trackedQuality": "Min quality {value}%",
     "trackedCorrupted": "Corrupted",
-    "appVersion": "App version"
+    "appVersion": "App version",
+    "diagnosticsTitle": "Scheduler diagnostics",
+    "diagnosticsSubtitle": "Latest recorded run per scheduler, including successes, failures, durations and skip reasons.",
+    "diagnostics": {
+      "exchangeTitle": "Exchange snapshot scheduler",
+      "tradeTitle": "Tracked items scheduler",
+      "noRun": "No scheduler run has been recorded yet. Diagnostics appear after the next scheduled run.",
+      "lastRun": "Last run: {time}",
+      "duration": "Duration: {duration}",
+      "successCount": "{success} of {total} successful",
+      "skipped": "Skipped: {reason}",
+      "runError": "Run failed: {error}",
+      "rateLimited": "GGG rate limit reached",
+      "snapshotCount": "{count} snapshots",
+      "ok": "OK",
+      "failed": "Failed",
+      "unknownCategory": "Unknown category",
+      "unknownProfile": "Unknown tracked item",
+      "noResults": "No individual results were recorded for this run.",
+      "status": {
+        "success": "Success",
+        "partial": "Partial",
+        "error": "Error",
+        "skipped": "Skipped"
+      }
+    }
   },
   "recommendation": {
     "title": "Trend recommendation",

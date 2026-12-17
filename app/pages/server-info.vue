@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
+import type { SchedulerRunDiagnostic, SchedulerRunResult, SchedulerRunStatus, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server-info', {
   key: 'server-info'
 })
@@ -36,6 +36,54 @@ function trackedItemLink(profile: TrackedItemProfile) {
     path: `/currency/${encodeURIComponent(profile.id)}`,
     query: { type: 'TrackedItems' }
   }
+}
+
+const diagnostics = computed(() => info.value?.diagnostics)
+const diagnosticCards = computed(() => [
+  { key: 'exchange' as const, title: t('serverInfo.diagnostics.exchangeTitle'), run: diagnostics.value?.exchange ?? null },
+  { key: 'trade' as const, title: t('serverInfo.diagnostics.tradeTitle'), run: diagnostics.value?.trade ?? null }
+])
+
+function diagnosticStatusColor(status: SchedulerRunStatus): 'success' | 'warning' | 'error' | 'neutral' {
+  if (status === 'success') return 'success'
+  if (status === 'partial') return 'warning'
+  if (status === 'error') return 'error'
+  return 'neutral'
+}
+
+function diagnosticStatusLabel(status: SchedulerRunStatus): string {
+  return t(`serverInfo.diagnostics.status.${status}`)
+}
+
+function formatDateTime(ts?: number): string {
+  if (!ts || !Number.isFinite(ts)) return '—'
+  return new Date(ts).toLocaleString(locale.value)
+}
+
+function formatDuration(ms?: number): string {
+  if (ms === undefined || !Number.isFinite(ms) || ms < 0) return '—'
+  if (ms < 1000) return `${Math.round(ms)} ms`
+  const seconds = ms / 1000
+  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} s`
+  const minutes = Math.floor(seconds / 60)
+  const remaining = Math.round(seconds % 60)
+  return `${minutes} min ${remaining} s`
+}
+
+function diagnosticSuccessCount(run: SchedulerRunDiagnostic): number {
+  return run.results.filter(result => result.ok).length
+}
+
+function diagnosticTradeProfileLabel(profileId: string): string {
+  const profile = info.value?.trackedItems.items.find(item => item.id === profileId)
+  return profile ? trackedProfileLabel(profile) : profileId || t('serverInfo.diagnostics.unknownProfile')
+}
+
+function diagnosticResultLabel(cardKey: 'exchange' | 'trade', result: SchedulerRunResult): string {
+  if (cardKey === 'exchange') {
+    return result.type ? t(`categories.${result.type}`) : t('serverInfo.diagnostics.unknownCategory')
+  }
+  return diagnosticTradeProfileLabel(result.profileId ?? '')
 }
 
 useSeoMeta({
@@ -214,6 +262,145 @@ useSeoMeta({
             </dl>
           </UCard>
         </div>
+
+        <UCard
+          :ui="{
+            root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
+            header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
+            body: 'p-4 sm:p-5'
+          }"
+        >
+          <template #header>
+            <div class="space-y-1">
+              <h2 class="text-base font-semibold text-highlighted">
+                {{ t('serverInfo.diagnosticsTitle') }}
+              </h2>
+              <p class="text-xs text-muted">
+                {{ t('serverInfo.diagnosticsSubtitle') }}
+              </p>
+            </div>
+          </template>
+
+          <div class="grid gap-4 lg:grid-cols-2">
+            <section
+              v-for="card in diagnosticCards"
+              :key="card.key"
+              class="flex min-w-0 flex-col gap-3 rounded-xl border border-default/80 bg-default/20 p-4"
+            >
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-semibold text-highlighted">
+                    {{ card.title }}
+                  </h3>
+                  <template v-if="card.run">
+                    <UBadge
+                      :color="diagnosticStatusColor(card.run.status)"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ diagnosticStatusLabel(card.run.status) }}
+                    </UBadge>
+                    <UBadge
+                      v-if="card.run.rateLimited"
+                      color="warning"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ t('serverInfo.diagnostics.rateLimited') }}
+                    </UBadge>
+                  </template>
+                </div>
+                <div
+                  v-if="card.run"
+                  class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
+                >
+                  <span>{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(card.run.finishedAt) }) }}</span>
+                  <span>{{ t('serverInfo.diagnostics.duration', { duration: formatDuration(card.run.durationMs) }) }}</span>
+                  <span v-if="card.run.results.length">
+                    {{ t('serverInfo.diagnostics.successCount', { success: diagnosticSuccessCount(card.run), total: card.run.results.length }) }}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                v-if="!card.run"
+                class="rounded-lg border border-dashed border-default/80 px-3 py-6 text-center text-xs text-muted"
+              >
+                {{ t('serverInfo.diagnostics.noRun') }}
+              </div>
+
+              <template v-else>
+                <UAlert
+                  v-if="card.run.error"
+                  color="error"
+                  variant="subtle"
+                  icon="i-lucide-circle-alert"
+                  :description="t('serverInfo.diagnostics.runError', { error: card.run.error })"
+                  class="rounded-lg"
+                />
+                <p
+                  v-else-if="card.run.skipped"
+                  class="rounded-lg border border-default/70 bg-elevated/40 px-3 py-2 text-xs text-muted"
+                >
+                  {{ t('serverInfo.diagnostics.skipped', { reason: card.run.skipped }) }}
+                </p>
+
+                <div
+                  v-if="card.run.results.length"
+                  class="max-h-80 divide-y divide-default/60 overflow-y-auto rounded-lg border border-default/70 bg-elevated/40"
+                >
+                  <div
+                    v-for="(result, index) in card.run.results"
+                    :key="`${card.key}-${index}`"
+                    class="flex items-start justify-between gap-3 px-3 py-2"
+                  >
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <p class="min-w-0 truncate text-sm font-medium text-highlighted">
+                          {{ diagnosticResultLabel(card.key, result) }}
+                        </p>
+                        <span class="min-w-0 truncate text-[11px] text-dimmed">{{ result.league }}</span>
+                      </div>
+                      <p
+                        v-if="!result.ok && result.error"
+                        class="break-words text-xs text-error"
+                      >
+                        {{ result.error }}
+                      </p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <span
+                        v-if="result.points !== undefined"
+                        class="text-[11px] text-muted tabular-nums"
+                      >
+                        {{ t('serverInfo.diagnostics.snapshotCount', { count: result.points }) }}
+                      </span>
+                      <span
+                        v-if="result.durationMs !== undefined"
+                        class="text-[11px] text-dimmed tabular-nums"
+                      >
+                        {{ formatDuration(result.durationMs) }}
+                      </span>
+                      <UBadge
+                        :color="result.ok ? 'success' : 'error'"
+                        variant="subtle"
+                        size="sm"
+                      >
+                        {{ result.ok ? t('serverInfo.diagnostics.ok') : t('serverInfo.diagnostics.failed') }}
+                      </UBadge>
+                    </div>
+                  </div>
+                </div>
+                <p
+                  v-else-if="!card.run.error && !card.run.skipped"
+                  class="text-xs text-muted"
+                >
+                  {{ t('serverInfo.diagnostics.noResults') }}
+                </p>
+              </template>
+            </section>
+          </div>
+        </UCard>
 
         <UCard
           :ui="{

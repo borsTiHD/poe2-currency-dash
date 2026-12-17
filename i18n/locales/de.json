@@ -308,7 +308,32 @@
     "trackedLevel": "Min. ilvl {value}",
     "trackedQuality": "Min. Qualität {value}%",
     "trackedCorrupted": "Verderbt",
-    "appVersion": "App-Version"
+    "appVersion": "App-Version",
+    "diagnosticsTitle": "Scheduler-Diagnose",
+    "diagnosticsSubtitle": "Zuletzt aufgezeichneter Lauf pro Scheduler mit Erfolgen, Fehlern, Laufzeiten und Überspring-Gründen.",
+    "diagnostics": {
+      "exchangeTitle": "Exchange-Snapshot-Scheduler",
+      "tradeTitle": "Tracked-Items-Scheduler",
+      "noRun": "Es wurde noch kein Scheduler-Lauf aufgezeichnet. Die Diagnose erscheint nach dem nächsten geplanten Lauf.",
+      "lastRun": "Letzter Lauf: {time}",
+      "duration": "Dauer: {duration}",
+      "successCount": "{success} von {total} erfolgreich",
+      "skipped": "Übersprungen: {reason}",
+      "runError": "Lauf fehlgeschlagen: {error}",
+      "rateLimited": "GGG-Rate-Limit erreicht",
+      "snapshotCount": "{count} Snapshots",
+      "ok": "OK",
+      "failed": "Fehlgeschlagen",
+      "unknownCategory": "Unbekannte Kategorie",
+      "unknownProfile": "Unbekanntes Tracked-Item",
+      "noResults": "Für diesen Lauf wurden keine Einzelergebnisse aufgezeichnet.",
+      "status": {
+        "success": "Erfolgreich",
+        "partial": "Teilweise",
+        "error": "Fehler",
+        "skipped": "Übersprungen"
+      }
+    }
   },
   "recommendation": {
     "title": "Trend-Empfehlung",

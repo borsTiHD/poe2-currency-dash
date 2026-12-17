@@ -1,4 +1,5 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import type { SchedulerRunDetails, SchedulerRunStatus } from '../../shared/types/poe'
 
 export const snapshots = sqliteTable('snapshots', {
   league: text('league').notNull(),
@@ -22,3 +23,11 @@ export const trackedItemQuotes = sqliteTable('tracked_item_quotes', {
 }, table => [
   primaryKey({ columns: [table.league, table.profileId] })
 ])
+
+export const schedulerDiagnostics = sqliteTable('scheduler_diagnostics', {
+  task: text('task').primaryKey(),
+  startedAt: integer('started_at').notNull(),
+  finishedAt: integer('finished_at').notNull(),
+  status: text('status').$type<SchedulerRunStatus>().notNull(),
+  details: text('details', { mode: 'json' }).$type<SchedulerRunDetails>().notNull()
+})

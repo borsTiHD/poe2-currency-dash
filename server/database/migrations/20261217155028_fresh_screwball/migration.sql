@@ -1,3 +1,11 @@
+CREATE TABLE `scheduler_diagnostics` (
+	`task` text PRIMARY KEY,
+	`started_at` integer NOT NULL,
+	`finished_at` integer NOT NULL,
+	`status` text NOT NULL,
+	`details` text NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `snapshots` (
 	`league` text NOT NULL,
 	`type` text NOT NULL,

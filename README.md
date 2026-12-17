@@ -90,7 +90,7 @@ See **Credits & Interfaces** below for the complete endpoint list across poe.nin
 - `GET /api/config`
   - Returns public feature flags: `demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`.
 - `GET /api/server-info`
-  - Returns the active provider, snapshot scheduler settings (interval/retention/leagues/types), feature flags, tracked-items config path/refresh interval, and configured tracked-item profiles. Powers the **Server info** page (`/server-info`, linked in the header and filter footer) so users can inspect what the scheduler tracks.
+  - Returns the active provider, snapshot scheduler settings (interval/retention/leagues/types), feature flags, tracked-items config path/refresh interval, configured tracked-item profiles, and the latest scheduler diagnostics (`diagnostics.exchange` / `diagnostics.trade`: per-run status, duration, per-category/profile successes/failures, errors, rate-limit and skip reasons). Powers the **Server info** page (`/server-info`, linked in the header and filter footer) so users can inspect what the schedulers track and what succeeded or failed on their last run.
 - `GET /api/trade/search?league=<name>&baseType=<base>&name=<optional>&rarity=<normal|magic|rare|unique|any>&minItemLevel=<n>&minQuality=<n>`
   - On-demand GGG Trade price estimate (median of up to 10 sampled listings converted to Divine/Exalted/Chaos) with a 10s per-client cooldown, 10-minute query cache and a clear UI disclaimer that it uses the shared server-side trade budget.
   - Returns typical-currency prices, listing/sample counts, timestamp, and an official trade URL; disabled via `NUXT_TRADE_ENABLED=false` or `NUXT_TRADE_SEARCH_ENABLED=false`.
@@ -320,7 +320,7 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
 ### App HTTP endpoints
 
 - `GET /api/config` – public feature flags: `demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`
-- `GET /api/server-info` – active provider, snapshot scheduler settings (interval, retention, leagues, types), feature flags, tracked-items config path/interval and configured profiles
+- `GET /api/server-info` – active provider, snapshot scheduler settings (interval, retention, leagues, types), feature flags, tracked-items config path/interval, configured profiles and latest scheduler run diagnostics
 - `GET /api/leagues` – league list (cached 6h SWR)
 - `GET /api/exchange?league={league}&type={type}` – normalized exchange/unique overview (cached 10min SWR). `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config; other types use the configured provider
 - `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}&demo=1` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and typical-currency targets

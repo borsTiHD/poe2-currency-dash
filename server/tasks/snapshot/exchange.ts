@@ -2,7 +2,12 @@ import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { readSnapshots, recordSnapshotFromOverview, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
-import type { ExchangeType } from '~~/shared/types/poe'
+import type { ExchangeType, SchedulerRunResult } from '~~/shared/types/poe'
+import {
+  EXCHANGE_SNAPSHOT_TASK,
+  recordSchedulerRunSafely,
+  summarizeSchedulerStatus
+} from '~~/server/utils/schedulerDiagnostics'
 
 /**
  * Nitro scheduled task: snapshots exchange rates into local storage.
@@ -30,28 +35,49 @@ export default defineTask({
     description: 'Fetch current exchange rates from the configured provider and store a local snapshot for long-term history'
   },
   async run() {
-    const config = useRuntimeConfig()
-    const leagues = await resolveLeagues(parseList(config.snapshot.leagues, []))
-    const types = parseTypes(parseList(config.snapshot.types, ['Currency']))
-    const provider = getExchangeProvider()
+    const startedAt = Date.now()
+    try {
+      const config = useRuntimeConfig()
+      const leagues = await resolveLeagues(parseList(config.snapshot.leagues, []))
+      const types = parseTypes(parseList(config.snapshot.types, ['Currency']))
+      const provider = getExchangeProvider()
+      const results: SchedulerRunResult[] = []
 
-    const results: Array<{ league: string, type: string, ok: boolean, points?: number, error?: string }> = []
-
-    for (const league of leagues) {
-      for (const type of types) {
-        try {
-          const data = await provider.fetchExchange(league, type)
-          await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
-          const all = await readSnapshots(league, type)
-          results.push({ league, type, ok: true, points: all.length })
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err)
-          results.push({ league, type, ok: false, error: message })
+      for (const league of leagues) {
+        for (const type of types) {
+          const itemStartedAt = Date.now()
+          try {
+            const data = await provider.fetchExchange(league, type)
+            await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
+            const all = await readSnapshots(league, type)
+            results.push({ league, type, ok: true, points: all.length, durationMs: Date.now() - itemStartedAt })
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err)
+            results.push({ league, type, ok: false, error: message, durationMs: Date.now() - itemStartedAt })
+          }
         }
       }
-    }
 
-    return { result: { ranAt: new Date().toISOString(), interval: snapshotIntervalLabel(), provider: provider.name, leagues, results } }
+      const finishedAt = Date.now()
+      const interval = snapshotIntervalLabel()
+      await recordSchedulerRunSafely({
+        task: EXCHANGE_SNAPSHOT_TASK,
+        startedAt,
+        finishedAt,
+        status: summarizeSchedulerStatus(results),
+        details: { provider: provider.name, interval, leagues, types, results }
+      })
+      return { result: { ranAt: new Date(finishedAt).toISOString(), interval, provider: provider.name, leagues, results } }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      await recordSchedulerRunSafely({
+        task: EXCHANGE_SNAPSHOT_TASK,
+        startedAt,
+        status: 'error',
+        details: { error: message, results: [] }
+      })
+      throw err
+    }
   }
 })
 

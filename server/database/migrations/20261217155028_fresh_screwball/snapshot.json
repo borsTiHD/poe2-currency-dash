@@ -1,11 +1,15 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "06b81b89-fb46-4783-b688-9fd81818e5bc",
+  "id": "38033f06-661b-4658-bd73-a219840c0430",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
+    {
+      "name": "scheduler_diagnostics",
+      "entityType": "tables"
+    },
     {
       "name": "snapshots",
       "entityType": "tables"
@@ -13,6 +17,56 @@
     {
       "name": "tracked_item_quotes",
       "entityType": "tables"
+    },
+    {
+      "table": "scheduler_diagnostics",
+      "name": "task",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_diagnostics",
+      "name": "started_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_diagnostics",
+      "name": "finished_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_diagnostics",
+      "name": "status",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "scheduler_diagnostics",
+      "name": "details",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
     },
     {
       "table": "snapshots",
@@ -173,6 +227,15 @@
       "columns": [
         "league",
         "profile_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "scheduler_diagnostics",
+      "name": "scheduler_diagnostics_pk",
+      "columns": [
+        "task"
       ],
       "nameExplicit": false,
       "entityType": "pks"

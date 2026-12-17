@@ -141,6 +141,46 @@ export interface TrackedItemProfile {
   enabled?: boolean
 }
 
+export type SchedulerRunStatus = 'success' | 'partial' | 'error' | 'skipped'
+
+export interface SchedulerRunResult {
+  league: string
+  ok: boolean
+  type?: ExchangeType
+  profileId?: string
+  points?: number
+  price?: number
+  sampleCount?: number
+  totalMatches?: number
+  durationMs?: number
+  error?: string
+}
+
+export interface SchedulerRunDetails {
+  durationMs: number
+  provider?: ExchangeProviderName
+  interval?: string
+  leagues?: string[]
+  types?: ExchangeType[]
+  configPath?: string
+  skipped?: string
+  error?: string
+  rateLimited?: boolean
+  results: SchedulerRunResult[]
+}
+
+export interface SchedulerRunDiagnostic extends SchedulerRunDetails {
+  task: string
+  startedAt: number
+  finishedAt: number
+  status: SchedulerRunStatus
+}
+
+export interface SchedulerDiagnosticsResponse {
+  exchange: SchedulerRunDiagnostic | null
+  trade: SchedulerRunDiagnostic | null
+}
+
 export interface ServerInfoResponse {
   version: string
   provider: ExchangeProviderName
@@ -158,6 +198,7 @@ export interface ServerInfoResponse {
     configPath: string
     items: TrackedItemProfile[]
   }
+  diagnostics: SchedulerDiagnosticsResponse
 }
 
 export interface TrackedItemsResponse {
