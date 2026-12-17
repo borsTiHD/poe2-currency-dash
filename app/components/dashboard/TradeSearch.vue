@@ -3,16 +3,53 @@ import type { TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { formatRate } from '~/utils/rates'
 
-const props = defineProps<{ league: string }>()
+type Rarity = 'normal' | 'magic' | 'rare' | 'unique' | 'any'
 
-const baseType = ref('')
-const name = ref('')
-const rarity = ref<'normal' | 'magic' | 'rare' | 'unique' | 'any'>('normal')
-const minItemLevel = ref('')
-const minQuality = ref('')
+interface SearchQueryState {
+  league: string
+  baseType: string
+  name: string
+  rarity: Rarity
+  minItemLevel: string
+  minQuality: string
+}
+
+const route = useRoute()
+const router = useRouter()
+const league = defineModel<string>('league', { required: true })
+
+function queryText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function parseRarityValue(value: unknown): Rarity {
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  return ['normal', 'magic', 'rare', 'unique', 'any'].includes(normalized) ? normalized as Rarity : 'normal'
+}
+
+function parseRouteQuery(query: Record<string, unknown>): SearchQueryState {
+  return {
+    league: queryText(query.league),
+    baseType: queryText(query.baseType),
+    name: queryText(query.name),
+    rarity: parseRarityValue(query.rarity),
+    minItemLevel: queryText(query.minItemLevel),
+    minQuality: queryText(query.minQuality)
+  }
+}
+
+const initialQuery = parseRouteQuery(route.query)
+const baseType = ref(initialQuery.baseType)
+const name = ref(initialQuery.name)
+const rarity = ref<Rarity>(initialQuery.rarity)
+const minItemLevel = ref(initialQuery.minItemLevel)
+const minQuality = ref(initialQuery.minQuality)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const result = ref<TradeSearchResponse | null>(null)
+const pendingAutoSearch = ref(import.meta.client && Boolean(initialQuery.baseType || initialQuery.name))
+const lastSyncedKey = ref('')
+let syncTimer: ReturnType<typeof setTimeout> | null = null
 
 const rarityOptions = [
   { label: 'Normal', value: 'normal' },
@@ -40,13 +77,89 @@ const updatedLabel = computed(() => {
   return quote ? new Date(quote.fetchedAt).toLocaleString() : ''
 })
 
-watch(() => props.league, () => {
+function currentQueryState(): SearchQueryState {
+  return {
+    league: league.value.trim(),
+    baseType: baseType.value.trim(),
+    name: name.value.trim(),
+    rarity: rarity.value,
+    minItemLevel: minItemLevel.value.trim(),
+    minQuality: minQuality.value.trim()
+  }
+}
+
+function toUrlQuery(state: SearchQueryState): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (state.league) query.league = state.league
+  if (state.baseType) query.baseType = state.baseType
+  if (state.name) query.name = state.name
+  if (state.rarity !== 'normal') query.rarity = state.rarity
+  if (state.minItemLevel) query.minItemLevel = state.minItemLevel
+  if (state.minQuality) query.minQuality = state.minQuality
+  return query
+}
+
+function queryKey(state: SearchQueryState): string {
+  return JSON.stringify(state)
+}
+
+function syncUrl() {
+  if (!import.meta.client) return
+  const state = currentQueryState()
+  const nextKey = queryKey(state)
+  if (nextKey === lastSyncedKey.value) return
+  lastSyncedKey.value = nextKey
+  const currentKey = queryKey(parseRouteQuery(route.query))
+  if (currentKey === nextKey) return
+  void router.replace({ query: toUrlQuery(state) })
+}
+
+function runAutoSearchIfReady() {
+  if (!import.meta.client || !pendingAutoSearch.value || !league.value) return
+  pendingAutoSearch.value = false
+  void submitSearch()
+}
+
+watch(() => league.value, () => {
   result.value = null
   error.value = null
+  runAutoSearchIfReady()
+})
+
+watch([baseType, name, rarity, minItemLevel, minQuality, league], () => {
+  if (!import.meta.client) return
+  if (syncTimer) clearTimeout(syncTimer)
+  syncTimer = setTimeout(syncUrl, 120)
+})
+
+watch(() => route.query, (query) => {
+  if (!import.meta.client) return
+  const parsed = parseRouteQuery(query)
+  const key = queryKey(parsed)
+  if (key === lastSyncedKey.value) return
+  lastSyncedKey.value = key
+  if (parsed.league && parsed.league !== league.value) league.value = parsed.league
+  baseType.value = parsed.baseType
+  name.value = parsed.name
+  rarity.value = parsed.rarity
+  minItemLevel.value = parsed.minItemLevel
+  minQuality.value = parsed.minQuality
+  result.value = null
+  error.value = null
+  pendingAutoSearch.value = Boolean(parsed.baseType || parsed.name)
+  runAutoSearchIfReady()
+})
+
+onMounted(() => {
+  runAutoSearchIfReady()
+})
+
+onBeforeUnmount(() => {
+  if (syncTimer) clearTimeout(syncTimer)
 })
 
 async function submitSearch() {
-  if (!props.league) {
+  if (!league.value) {
     error.value = 'Select a league first.'
     return
   }
@@ -56,8 +169,9 @@ async function submitSearch() {
     error.value = 'Enter a base type or an item name.'
     return
   }
+  syncUrl()
   const query: Record<string, string | number> = {
-    league: props.league,
+    league: league.value,
     rarity: rarity.value
   }
   if (base) query.baseType = base

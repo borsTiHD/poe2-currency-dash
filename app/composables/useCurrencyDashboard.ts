@@ -24,7 +24,7 @@ export function useCurrencyDashboard() {
   } = useDashboardSettings()
 
   const { demoMode, demoAvailable } = useDemoMode()
-  const { tradeEnabled, tradeSearchEnabled, loaded: appFeaturesLoaded } = useAppFeatures()
+  const { tradeEnabled, loaded: appFeaturesLoaded } = useAppFeatures()
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
 
@@ -410,7 +410,6 @@ export function useCurrencyDashboard() {
     statCurrencyIds,
     demoMode,
     demoAvailable,
-    tradeSearchEnabled,
     // queries
     leaguesQuery,
     exchangeQuery,

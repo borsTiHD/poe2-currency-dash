@@ -11,6 +11,10 @@ useHead({
   }
 })
 
+const route = useRoute()
+const isMarket = computed(() => route.path === '/' || route.path.startsWith('/currency/'))
+const isItemSearch = computed(() => route.path === '/item-search')
+
 const title = 'PoE2 Currency Dashboard'
 const description = 'Self-hosted Path of Exile 2 currency tracker powered by poe.ninja data.'
 
@@ -35,25 +39,57 @@ useSeoMeta({
         }"
       >
         <template #left>
-          <NuxtLink
-            to="/"
-            class="flex items-center gap-3 min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-          >
-            <div class="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm">
-              <UIcon
-                name="i-lucide-chart-candlestick"
-                class="size-4.5"
-              />
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold tracking-tight text-highlighted truncate">
-                PoE2 Currency Dashboard
-              </p>
-              <p class="text-[11px] text-muted truncate hidden sm:block">
-                Exchange rates tracked from poe.ninja
-              </p>
-            </div>
-          </NuxtLink>
+          <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+            <NuxtLink
+              to="/"
+              class="flex items-center gap-3 min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            >
+              <div class="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm shrink-0">
+                <UIcon
+                  name="i-lucide-chart-candlestick"
+                  class="size-4.5"
+                />
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold tracking-tight text-highlighted truncate">
+                  PoE2 Currency Dashboard
+                </p>
+                <p class="text-[11px] text-muted truncate hidden sm:block">
+                  Exchange rates tracked from poe.ninja
+                </p>
+              </div>
+            </NuxtLink>
+
+            <nav
+              class="flex items-center gap-1 shrink-0"
+              aria-label="Main navigation"
+            >
+              <NuxtLink
+                to="/"
+                aria-label="Market overview"
+                class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="isMarket ? 'bg-muted/70 text-highlighted' : 'text-muted hover:text-highlighted hover:bg-muted/30'"
+              >
+                <UIcon
+                  name="i-lucide-layout-dashboard"
+                  class="size-3.5"
+                />
+                <span class="hidden lg:inline">Market overview</span>
+              </NuxtLink>
+              <NuxtLink
+                to="/item-search"
+                aria-label="Item search"
+                class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="isItemSearch ? 'bg-muted/70 text-highlighted' : 'text-muted hover:text-highlighted hover:bg-muted/30'"
+              >
+                <UIcon
+                  name="i-lucide-search"
+                  class="size-3.5"
+                />
+                <span class="hidden lg:inline">Item search</span>
+              </NuxtLink>
+            </nav>
+          </div>
         </template>
 
         <template #right>

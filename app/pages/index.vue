@@ -14,7 +14,6 @@ const {
   statCurrencyIds,
   demoMode,
   demoAvailable,
-  tradeSearchEnabled,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
@@ -150,11 +149,6 @@ function openCurrency(id: string) {
         :exchange-fetching="exchangeQuery.isFetching.value"
         :last-updated="lastUpdated"
         :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
-      />
-
-      <DashboardTradeSearch
-        v-if="tradeSearchEnabled"
-        :league="league"
       />
 
       <DashboardStats

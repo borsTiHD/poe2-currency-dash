@@ -93,8 +93,8 @@ function loadSettings(): Partial<DashboardSettings> {
   }
 }
 
-export function useDashboardSettings() {
-  const league = ref<string>('')
+export function useDashboardSettings(options?: { leagueOverride?: string }) {
+  const league = ref<string>(options?.leagueOverride || '')
   const type = ref<ExchangeType>('Currency')
   const range = ref<RangeMode>('7d')
   const logScale = ref(false)
@@ -146,7 +146,8 @@ export function useDashboardSettings() {
 
   onMounted(() => {
     const saved = loadSettings()
-    if (saved.league !== undefined) league.value = saved.league
+    if (options?.leagueOverride) league.value = options.leagueOverride
+    else if (saved.league !== undefined) league.value = saved.league
     if (saved.type !== undefined) type.value = saved.type
     if (saved.range !== undefined) range.value = saved.range
     if (saved.logScale !== undefined) logScale.value = saved.logScale

@@ -12,7 +12,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Interactive chart zoom: drag a range, Ctrl/⌘+scroll, pinch, Shift+drag to pan, double-click or button to reset
 - Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
 - Adaptive OHLC aggregation for long snapshot ranges: min/max bands on comparison charts and a Line/Candles toggle on the detail page
-- Tracked crafting bases from the GGG Trade API via an editable JSON config (auto-created, persistent in the Docker data volume) and an on-demand Trade price check with server-side caching/rate limiting
+- Tracked crafting items from the GGG Trade API via an editable JSON config (auto-created, persistent in the Docker data volume) and a dedicated Item search page with server-side caching/rate limiting
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
@@ -145,7 +145,9 @@ Supported profile fields: `id` (stable unique key), `label`, `baseType` and/or `
 
 ### Free price check
 
-The **Trade price check** card calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns median/min estimates in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
+The dedicated **Item search** page (`/item-search`, linked in the header alongside **Market overview**) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns median/min estimates in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
+
+Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically.
 
 ## Caching & rate-limit strategy
 
