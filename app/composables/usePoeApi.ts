@@ -35,6 +35,7 @@ export function useHistory(options: {
   enabled: Ref<boolean>
   since?: Ref<number | null | undefined>
   metaOnly?: Ref<boolean>
+  demo?: Ref<boolean>
 }) {
   return useQuery({
     queryKey: computed(() => [
@@ -43,7 +44,8 @@ export function useHistory(options: {
       options.type.value,
       options.target.value,
       [...options.ids.value].sort().join(','),
-      options.metaOnly?.value ? 'meta' : (options.since?.value ?? 'all')
+      options.metaOnly?.value ? 'meta' : (options.since?.value ?? 'all'),
+      options.demo?.value ? 'demo' : 'real'
     ]),
     queryFn: () => $fetch<HistoryApiResponse>('/api/history', {
       query: {
@@ -52,7 +54,8 @@ export function useHistory(options: {
         target: options.target.value,
         ids: options.ids.value.join(','),
         ...(options.since?.value ? { since: options.since.value } : {}),
-        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: 'auto' })
+        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: 'auto' }),
+        ...(options.demo?.value ? { demo: '1' } : {})
       }
     }),
     enabled: computed(() => options.enabled.value && Boolean(options.league.value) && Boolean(options.target.value)),

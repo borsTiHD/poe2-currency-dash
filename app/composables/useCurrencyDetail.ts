@@ -11,6 +11,7 @@ import {
 } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import type { RangeMode } from '~/composables/useDashboardSettings'
+import { useDemoMode } from '~/composables/useDemoMode'
 
 const RANGE_MODES: RangeMode[] = ['24h', '3d', '7d', '30d', '90d', 'all']
 
@@ -61,6 +62,7 @@ export function useCurrencyDetail() {
 
   watch([league, type, targetId, range], syncQuery)
 
+  const { demoMode, demoAvailable } = useDemoMode()
   const leaguesQuery = useLeagues()
   watchEffect(() => {
     if (league.value) return
@@ -121,6 +123,7 @@ export function useCurrencyDetail() {
     ids: historyIds,
     since: historySince,
     metaOnly: historyMetaOnly,
+    demo: demoMode,
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
@@ -189,6 +192,8 @@ export function useCurrencyDetail() {
     targetId,
     range,
     invert,
+    demoMode,
+    demoAvailable,
     exchangeQuery,
     historyQuery,
     exchangeData,

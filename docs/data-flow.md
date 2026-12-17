@@ -187,6 +187,13 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
 | SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
 
+### Dev-only demo history
+
+- Available only with `import.meta.dev` (`pnpm dev`). The dashboard/detail UI shows a **Demo history** switch persisted in `localStorage` (`poe2-dashboard:demo-mode`).
+- When enabled, `useHistory()` adds `demo=1` to `/api/history` (and the query key), so only that client reads demo data. The response reports `snapshotIntervalMinutes: 60` and the synthetic rows are seeded into a separate SQLite file (`.data/snapshots-demo.sqlite`, overridable via `NUXT_DEMO_DATABASE_PATH`) over 120 days at hourly cadence, based on the latest real `Currency` rates with deterministic waves/trends per currency id.
+- Seeding happens lazily on the first demo history request and is skipped if the demo DB already has rows; delete the file to regenerate. The real DB, `/api/exchange`, and `server/plugins/snapshotScheduler.ts` are never affected by demo mode.
+- The demo branch uses a dynamic import behind `import.meta.dev`; the production build removes the branch, helper, and toggle.
+
 Environment variables related to snapshots:
 
 - `NUXT_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
@@ -194,5 +201,6 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
+- `NUXT_DEMO_DATABASE_PATH`: dev-only path for the synthetic demo SQLite DB (default `.data/snapshots-demo.sqlite`)
 
 Schema migrations are managed with Drizzle Kit (`pnpm db:generate`, `pnpm db:migrate`); the server also applies migrations on first database use.

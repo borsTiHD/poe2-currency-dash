@@ -20,6 +20,7 @@ defineProps<{
   exchangeFetching: boolean
   lastUpdated: string | null
   snapshotCount: number
+  demoAvailable?: boolean
 }>()
 
 const league = defineModel<string>('league', { required: true })
@@ -27,6 +28,7 @@ const type = defineModel<ExchangeType>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
 const range = defineModel<RangeMode>('range', { required: true })
 const invertRate = defineModel<boolean>('invertRate', { required: true })
+const demoMode = defineModel<boolean>('demoMode', { default: false })
 </script>
 
 <template>
@@ -138,6 +140,16 @@ const invertRate = defineModel<boolean>('invertRate', { required: true })
         />
         <span>{{ snapshotCount }} snapshots stored</span>
       </span>
+      <label
+        v-if="demoAvailable"
+        class="inline-flex items-center gap-2 cursor-pointer select-none sm:ml-auto"
+      >
+        <USwitch
+          v-model="demoMode"
+          size="xs"
+        />
+        <span>Demo history</span>
+      </label>
     </div>
   </UCard>
 </template>

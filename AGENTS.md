@@ -37,6 +37,10 @@ Project guide for AI agents working in this repository.
   - `server/tasks/snapshot/exchange.ts` - snapshot task for configured leagues/types as backstop, using the configured provider; scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `NUXT_SNAPSHOT_INTERVAL_MINUTES` (default 60).
   - Snapshots are also ingested from user-driven `/api/exchange` cache misses/revalidations, so active leagues gain history without extra upstream calls.
   - Env config: `NUXT_SNAPSHOT_LEAGUES` (empty = current non-hardcore league), `NUXT_SNAPSHOT_TYPES` (default `Currency`), `NUXT_SNAPSHOT_INTERVAL_MINUTES` (default 60; also bucket size; mixed old/new cadences coexist), `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125; older rows pruned per league/type). Keep product small to respect rate limits.
+- Dev-only demo history (removed from production builds via `import.meta.dev`):
+  - `app/composables/useDemoMode.ts` - shared client toggle (`localStorage` key `poe2-dashboard:demo-mode`); when on, `useHistory` sends `demo=1` and query key includes demo/real.
+  - `server/utils/demoDb.ts` - lazily seeds a separate SQLite file (`NUXT_DEMO_DATABASE_PATH`, default `.data/snapshots-demo.sqlite`) with 120 days of hourly synthetic snapshots derived from the latest real `Currency` rates; read by `/api/history` only when `import.meta.dev && demo=1`.
+  - Demo mode never touches the real DB, `/api/exchange`, or the snapshot scheduler; UI toggle appears in `Controls.vue` and the detail page only in dev.
 
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`).

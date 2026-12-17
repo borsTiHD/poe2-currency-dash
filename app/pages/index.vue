@@ -13,6 +13,8 @@ const {
   showExtreme,
   invertRate,
   statCurrencyIds,
+  demoMode,
+  demoAvailable,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
@@ -135,6 +137,8 @@ function openCurrency(id: string) {
         v-model:target-id="targetId"
         v-model:range="range"
         v-model:invert-rate="invertRate"
+        v-model:demo-mode="demoMode"
+        :demo-available="demoAvailable"
         :league-options="leagueOptions"
         :type-options="typeOptions"
         :target-options="targetOptions"

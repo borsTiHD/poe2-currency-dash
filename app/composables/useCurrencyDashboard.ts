@@ -3,6 +3,7 @@ import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_
 import { buildSeriesWithTargetSparkline, formatRate, invertCurrencySeries, rangeToMs, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
+import { useDemoMode } from '~/composables/useDemoMode'
 
 export function useCurrencyDashboard() {
   const {
@@ -18,6 +19,7 @@ export function useCurrencyDashboard() {
     settingsLoaded
   } = useDashboardSettings()
 
+  const { demoMode, demoAvailable } = useDemoMode()
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
 
@@ -115,6 +117,7 @@ export function useCurrencyDashboard() {
     ids: historyIds,
     since: historySince,
     metaOnly: historyMetaOnly,
+    demo: demoMode,
     // Always fetch (when league/target known) so snapshot availability/ranges are visible.
     enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
   })
@@ -279,6 +282,8 @@ export function useCurrencyDashboard() {
     showExtreme,
     invertRate,
     statCurrencyIds,
+    demoMode,
+    demoAvailable,
     // queries
     leaguesQuery,
     exchangeQuery,

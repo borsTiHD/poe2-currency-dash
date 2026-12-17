@@ -140,6 +140,14 @@ To support longer ranges, the app collects its own history:
 - Long ranges are aggregated server-side into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
 
+### Dev-only demo history
+
+In development (`pnpm dev`), the dashboard and detail page expose a **Demo history** switch. When enabled, the client sends `demo=1` on history requests and reads from a separate synthetic SQLite database (`.data/snapshots-demo.sqlite` by default; override with `NUXT_DEMO_DATABASE_PATH`), seeded on first use with 120 days of hourly pseudo-random-walk data based on the latest real `Currency` snapshot rates (fallback rates if none exist). The real snapshot database and the snapshot scheduler are untouched.
+
+- Demo mode only affects history responses for that browser client; live exchange data and all scheduled snapshot writes remain real.
+- Delete `.data/snapshots-demo.sqlite` to reseed the demo data.
+- The demo code path, DB helper, and UI toggle are gated by `import.meta.dev` and are removed from production builds.
+
 ## Cross-rate calculation
 
 `primaryValue` from poe.ninja is the value of 1 unit of an item in the endpoint's reference/primary denomination (same reference for all lines in a response). To display a price in a chosen target currency:

@@ -31,10 +31,16 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!target) throw createError({ statusCode: 400, statusMessage: 'Missing target' })
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
 
-  const [meta, snapshots] = await Promise.all([
-    readSnapshotMeta(league, typeRaw),
-    metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since)
-  ])
+  const demoData = import.meta.dev && q.demo === '1'
+    ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly))
+    : null
+
+  const [meta, snapshots] = demoData
+    ? [demoData.meta, demoData.snapshots] as const
+    : await Promise.all([
+        readSnapshotMeta(league, typeRaw),
+        metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since)
+      ])
   const ids = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : null
 
   let resolutionMinutes: number | null = null
@@ -62,7 +68,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
     snapshotCount: meta.count,
-    snapshotIntervalMinutes: resolveSnapshotIntervalMinutes(),
+    snapshotIntervalMinutes: demoData?.intervalMinutes ?? resolveSnapshotIntervalMinutes(),
     resolutionMinutes
   }
 })

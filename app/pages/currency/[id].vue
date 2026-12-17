@@ -9,6 +9,8 @@ const {
   targetId,
   range,
   invert,
+  demoMode,
+  demoAvailable,
   exchangeQuery,
   historyQuery,
   lineById,
@@ -190,13 +192,25 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             </div>
           </div>
           <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-default/80 pt-3">
-            <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
-              <USwitch
-                v-model="invert"
-                size="sm"
-              />
-              <span>Invert chart direction</span>
-            </label>
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
+                <USwitch
+                  v-model="invert"
+                  size="sm"
+                />
+                <span>Invert chart direction</span>
+              </label>
+              <label
+                v-if="demoAvailable"
+                class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none"
+              >
+                <USwitch
+                  v-model="demoMode"
+                  size="sm"
+                />
+                <span>Demo history</span>
+              </label>
+            </div>
             <p class="text-[11px] text-dimmed">
               {{ invert ? `Showing ${coinName} per 1 ${targetName}` : `Showing ${targetName} per 1 ${coinName}` }}
             </p>
