@@ -3,17 +3,14 @@ import type { TrackedItemProfile, TrackedItemsResponse, TradeSearchResponse } fr
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { findTrackedItemMatches } from '~~/shared/utils/trackedItemMatch'
 import { formatRate } from '~/utils/rates'
-
-type Rarity = 'normal' | 'magic' | 'rare' | 'unique' | 'any'
-
-interface SearchQueryState {
-  league: string
-  baseType: string
-  name: string
-  rarity: Rarity
-  minItemLevel: string
-  minQuality: string
-}
+import {
+  normalizeTradeSearchForm,
+  parseTradeSearchRouteQuery as parseRouteQuery,
+  tradeSearchOptionalNumber,
+  tradeSearchToUrlQuery as toUrlQuery,
+  type TradeSearchFormState as SearchQueryState,
+  type TradeSearchRarity as Rarity
+} from '~/utils/tradeSearchForm'
 
 const { t, locale } = useI18n()
 const { data: trackedItemsData } = useFetch<TrackedItemsResponse>('/api/tracked-items', {
@@ -24,26 +21,6 @@ const trackedItems = computed(() => trackedItemsData.value?.items ?? [])
 const route = useRoute()
 const router = useRouter()
 const league = defineModel<string>('league', { required: true })
-
-function queryText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-function parseRarityValue(value: unknown): Rarity {
-  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return ['normal', 'magic', 'rare', 'unique', 'any'].includes(normalized) ? normalized as Rarity : 'normal'
-}
-
-function parseRouteQuery(query: Record<string, unknown>): SearchQueryState {
-  return {
-    league: queryText(query.league),
-    baseType: queryText(query.baseType),
-    name: queryText(query.name),
-    rarity: parseRarityValue(query.rarity),
-    minItemLevel: queryText(query.minItemLevel),
-    minQuality: queryText(query.minQuality)
-  }
-}
 
 const initialQuery = parseRouteQuery(route.query)
 const baseType = ref(initialQuery.baseType)
@@ -85,18 +62,12 @@ const updatedLabel = computed(() => {
   return quote ? new Date(quote.fetchedAt).toLocaleString(locale.value) : ''
 })
 
-function optionalNumber(value: string): number | undefined {
-  if (!value.trim()) return undefined
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : undefined
-}
-
 const trackedMatches = computed(() => findTrackedItemMatches({
   baseType: baseType.value,
   name: name.value,
   rarity: rarity.value,
-  minItemLevel: optionalNumber(minItemLevel.value),
-  minQuality: optionalNumber(minQuality.value)
+  minItemLevel: tradeSearchOptionalNumber(minItemLevel.value),
+  minQuality: tradeSearchOptionalNumber(minQuality.value)
 }, trackedItems.value))
 
 function trackedProfileLabel(profile: TrackedItemProfile): string {
@@ -130,25 +101,14 @@ const openTradeUrl = computed(() =>
 )
 
 function currentQueryState(): SearchQueryState {
-  return {
-    league: league.value.trim(),
-    baseType: baseType.value.trim(),
-    name: name.value.trim(),
+  return normalizeTradeSearchForm({
+    league: league.value,
+    baseType: baseType.value,
+    name: name.value,
     rarity: rarity.value,
-    minItemLevel: minItemLevel.value.trim(),
-    minQuality: minQuality.value.trim()
-  }
-}
-
-function toUrlQuery(state: SearchQueryState): Record<string, string> {
-  const query: Record<string, string> = {}
-  if (state.league) query.league = state.league
-  if (state.baseType) query.baseType = state.baseType
-  if (state.name) query.name = state.name
-  if (state.rarity !== 'normal') query.rarity = state.rarity
-  if (state.minItemLevel) query.minItemLevel = state.minItemLevel
-  if (state.minQuality) query.minQuality = state.minQuality
-  return query
+    minItemLevel: minItemLevel.value,
+    minQuality: minQuality.value
+  })
 }
 
 function queryKey(state: SearchQueryState): string {
@@ -230,8 +190,10 @@ async function submitSearch() {
   }
   if (base) query.baseType = base
   if (itemName) query.name = itemName
-  if (minItemLevel.value.trim()) query.minItemLevel = Number(minItemLevel.value)
-  if (minQuality.value.trim()) query.minQuality = Number(minQuality.value)
+  const minItemLevelValue = tradeSearchOptionalNumber(minItemLevel.value)
+  const minQualityValue = tradeSearchOptionalNumber(minQuality.value)
+  if (minItemLevelValue !== undefined) query.minItemLevel = minItemLevelValue
+  if (minQualityValue !== undefined) query.minQuality = minQualityValue
 
   loading.value = true
   error.value = null
