@@ -28,6 +28,20 @@ services:
       # The container runs as uid/gid 1000. Named volumes work as-is; for a bind
       # mount (e.g. ./data:/data) run `sudo chown -R 1000:1000 ./data` first.
       - dashboard-data:/data
+    # Same check as the image's built-in HEALTHCHECK (shown here to make it visible
+    # and tunable). It calls /api/config inside the container and follows PORT, so it
+    # keeps working when PORT is changed below. Status: `docker compose ps`.
+    # Remove this block to use the image default, or set `disable: true` to turn it off.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:' + (process.env.PORT || process.env.NITRO_PORT || 3000) + '/api/config').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
     environment:
       # ---------------------------------------------------------------------
       # Data source
