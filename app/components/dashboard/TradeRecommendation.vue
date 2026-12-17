@@ -7,9 +7,9 @@ const props = defineProps<{
   recommendation: TradeRecommendation
   range: RangeMode
   invertRate: boolean
+  linkFor: (id: string) => { path: string, query: Record<string, string> }
 }>()
 
-const emit = defineEmits<{ open: [id: string] }>()
 const { t } = useI18n()
 
 const rangeLabel = computed(() => t(`recommendation.ranges.${props.range}`))
@@ -152,13 +152,13 @@ const summary = computed(() => props.recommendation.change >= 0
         </div>
 
         <UButton
+          :to="linkFor(recommendation.coinId)"
           size="sm"
           color="neutral"
           variant="soft"
           trailing-icon="i-lucide-arrow-up-right"
           :aria-label="t('recommendation.openCoin', { coin: recommendation.coinName })"
           class="cursor-pointer self-start sm:self-center"
-          @click="emit('open', recommendation.coinId)"
         >
           {{ recommendation.coinName }}
         </UButton>

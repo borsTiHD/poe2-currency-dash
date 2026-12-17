@@ -3,6 +3,7 @@ import type { TrackedItemProfile, TrackedItemsResponse, TradeSearchResponse } fr
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { findTrackedItemMatches } from '~~/shared/utils/trackedItemMatch'
 import { formatRate } from '~/utils/rates'
+import { currencyDetailLink } from '~/utils/routes'
 import {
   normalizeTradeSearchForm,
   parseTradeSearchRouteQuery as parseRouteQuery,
@@ -87,13 +88,10 @@ function trackedProfileMeta(profile: TrackedItemProfile): string {
 }
 
 function trackedItemLink(profile: TrackedItemProfile) {
-  return {
-    path: `/currency/${encodeURIComponent(profile.id)}`,
-    query: {
-      ...(league.value ? { league: league.value } : {}),
-      type: 'TrackedItems'
-    }
-  }
+  return currencyDetailLink(profile.id, {
+    league: league.value,
+    type: 'TrackedItems'
+  })
 }
 
 const openTradeUrl = computed(() =>

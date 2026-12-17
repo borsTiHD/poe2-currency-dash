@@ -21,10 +21,10 @@ const { t } = useI18n()
 const props = defineProps<{
   items: StatItem[]
   currencyOptions: CurrencyOption[]
+  linkFor: (id: string) => { path: string, query: Record<string, string> }
 }>()
 
 const statCurrencyIds = defineModel<string[]>('statCurrencyIds', { required: true })
-const emit = defineEmits<{ open: [id: string] }>()
 
 const availableIds = computed(() => new Set(props.currencyOptions.map(o => o.value)))
 
@@ -80,17 +80,17 @@ const cards = computed(() => props.items.map((stat) => {
       <UCard
         v-for="card in cards"
         :key="card.id"
-        role="link"
-        tabindex="0"
-        class="group relative isolate h-full cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:shadow-black/35"
+        class="group relative isolate h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/35"
         :ui="{
           root: 'ring-1 ring-default/80 shadow-sm dark:shadow-black/25 bg-elevated rounded-2xl',
           body: 'relative flex h-full min-h-[132px] flex-col justify-between gap-4 p-4 sm:p-5'
         }"
-        @click="emit('open', card.id)"
-        @keydown.enter="emit('open', card.id)"
-        @keydown.space.prevent="emit('open', card.id)"
       >
+        <NuxtLink
+          :to="linkFor(card.id)"
+          :aria-label="card.label"
+          class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        />
         <div
           class="pointer-events-none absolute inset-0 z-0 bg-gradient-to-br from-elevated/30 via-transparent to-muted/50"
           aria-hidden="true"
@@ -118,7 +118,7 @@ const cards = computed(() => props.items.map((stat) => {
           />
         </div>
 
-        <div class="relative z-10 flex items-start justify-between gap-2">
+        <div class="pointer-events-none relative z-20 flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1 space-y-1">
             <p
               class="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
@@ -147,14 +147,14 @@ const cards = computed(() => props.items.map((stat) => {
             variant="ghost"
             icon="i-lucide-x"
             :aria-label="t('stats.hideCard', { label: card.label })"
-            class="shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            class="pointer-events-auto shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
             @click.stop="hideCard(card.id)"
             @keydown.enter.stop
             @keydown.space.stop
           />
         </div>
 
-        <div class="relative z-10 flex min-w-0 flex-wrap items-center gap-2">
+        <div class="pointer-events-none relative z-20 flex min-w-0 flex-wrap items-center gap-2">
           <UBadge
             v-if="card.change !== undefined"
             :color="changeColor(card.change)"

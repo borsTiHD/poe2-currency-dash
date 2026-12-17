@@ -12,11 +12,11 @@ const props = defineProps<{
   target?: { id: string, name: string, image?: string }
   volumeUnit?: string | null
   loading?: boolean
+  linkFor: (id: string) => { path: string, query: Record<string, string> }
 }>()
 
 const { t } = useI18n()
 const invertRate = defineModel<boolean>('invertRate', { required: true })
-const emit = defineEmits<{ open: [id: string] }>()
 
 const seriesRef = toRef(props, 'series')
 const rangeRef = toRef(props, 'range')
@@ -176,8 +176,7 @@ function conversionPair(row: CurrencyTableRow) {
           <tr
             v-for="row in table.getRowModel().rows"
             :key="row.id"
-            class="cursor-pointer hover:bg-muted/30 transition-colors"
-            @click="emit('open', row.original.id)"
+            class="relative cursor-pointer hover:bg-muted/30 transition-colors"
           >
             <td
               v-for="cell in row.getVisibleCells()"
@@ -202,13 +201,12 @@ function conversionPair(row: CurrencyTableRow) {
                     />
                   </div>
                   <div class="min-w-0">
-                    <button
-                      type="button"
-                      class="block max-w-full truncate text-left text-sm font-medium text-highlighted hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      @click.stop="emit('open', row.original.id)"
+                    <NuxtLink
+                      :to="linkFor(row.original.id)"
+                      class="block max-w-full truncate text-left text-sm font-medium text-highlighted hover:underline cursor-pointer after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
                     >
                       {{ row.original.name }}
-                    </button>
+                    </NuxtLink>
                     <p
                       class="text-[11px] text-dimmed truncate"
                       :class="row.original.baseType ? '' : 'font-mono'"
@@ -227,10 +225,10 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else-if="cell.column.id === 'comparison'">
-                <div class="flex items-center gap-1.5">
+                <div class="pointer-events-none relative z-10 flex items-center gap-1.5">
                   <span class="text-dimmed text-xs tabular-nums">1</span>
                   <UTooltip :text="conversionPair(row.original).from.name">
-                    <span class="inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                    <span class="pointer-events-auto inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
                       <img
                         v-if="conversionPair(row.original).from.image"
                         :src="conversionPair(row.original).from.image"
@@ -251,7 +249,7 @@ function conversionPair(row: CurrencyTableRow) {
                   />
                   <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
                   <UTooltip :text="conversionPair(row.original).to.name">
-                    <span class="inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                    <span class="pointer-events-auto inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
                       <img
                         v-if="conversionPair(row.original).to.image"
                         :src="conversionPair(row.original).to.image"

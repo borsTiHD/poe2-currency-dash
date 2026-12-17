@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useCurrencyDashboard } from '~/composables/useCurrencyDashboard'
+import { currencyDetailLink } from '~/utils/routes'
 
 const { t } = useI18n()
-const router = useRouter()
 
 const {
   league,
@@ -46,10 +46,12 @@ const {
   toggleCurrency
 } = useCurrencyDashboard()
 
-function openCurrency(id: string) {
-  router.push({
-    path: `/currency/${encodeURIComponent(id)}`,
-    query: { league: league.value, type: type.value, target: targetId.value, range: range.value }
+function currencyLink(id: string) {
+  return currencyDetailLink(id, {
+    league: league.value,
+    type: type.value,
+    target: targetId.value,
+    range: range.value
   })
 }
 </script>
@@ -157,14 +159,14 @@ function openCurrency(id: string) {
         :recommendation="tradeRecommendation"
         :range="range"
         :invert-rate="invertRate"
-        @open="openCurrency"
+        :link-for="currencyLink"
       />
 
       <DashboardStats
         v-model:stat-currency-ids="statCurrencyIds"
         :items="stats"
         :currency-options="currencyOptions"
-        @open="openCurrency"
+        :link-for="currencyLink"
       />
 
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -208,7 +210,7 @@ function openCurrency(id: string) {
         :target="targetLine"
         :volume-unit="primaryCurrencyName"
         :loading="exchangeQuery.isLoading.value"
-        @open="openCurrency"
+        :link-for="currencyLink"
       />
     </div>
   </UContainer>

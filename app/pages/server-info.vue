@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { currencyDetailLink } from '~/utils/routes'
 
 const { t, locale } = useI18n()
 const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server-info', {
@@ -32,10 +33,7 @@ function trackedProfileRarity(profile: TrackedItemProfile): string {
 }
 
 function trackedItemLink(profile: TrackedItemProfile) {
-  return {
-    path: `/currency/${encodeURIComponent(profile.id)}`,
-    query: { type: 'TrackedItems' }
-  }
+  return currencyDetailLink(profile.id, { type: 'TrackedItems' })
 }
 
 const diagnostics = computed(() => info.value?.diagnostics)
@@ -467,14 +465,18 @@ useSeoMeta({
                       </div>
                       <div class="flex items-center gap-2 sm:justify-end">
                         <div class="flex items-center gap-0.5">
-                          <span
+                          <UTooltip
                             v-for="(entry, index) in item.entries"
                             :key="`${item.queryKey}-${index}`"
-                            class="inline-block h-5 w-1.5 cursor-default rounded-[2px] transition-opacity hover:opacity-75"
-                            :class="timelineEntryClass(entry)"
-                            :title="timelineEntryTooltip(entry)"
-                            :aria-label="timelineEntryTooltip(entry)"
-                          />
+                            :text="timelineEntryTooltip(entry)"
+                            :delay-duration="250"
+                          >
+                            <span
+                              class="inline-block h-5 w-1.5 cursor-default rounded-[2px] transition-opacity hover:opacity-75"
+                              :class="timelineEntryClass(entry)"
+                              :aria-label="timelineEntryTooltip(entry)"
+                            />
+                          </UTooltip>
                         </div>
                         <span class="w-8 text-right text-[10px] text-dimmed tabular-nums">
                           {{ timelineUptime(item.entries) }}
