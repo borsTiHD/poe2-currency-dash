@@ -20,7 +20,7 @@ Project guide for AI agents working in this repository.
 - `pnpm db:export` / `pnpm db:import` - portable JSON export/import for migrating or transferring SQLite data into a fresh baseline database
 - `pnpm build` - production build
 - `pnpm lint` - ESLint
-- `pnpm typecheck` - Nuxt/TS typecheck (can exit 0 with minimal output; trust exit code)
+- `pnpm typecheck` - Nuxt/TS typecheck (can exit 0 with minimal output; trust exit code); also checks tests: `tests/app/**` (tests importing `app/` code) with the app tsconfig, all other `tests/**` with the server tsconfig (see `typescript.tsConfig` and `nitro.typescript.tsConfig` in `nuxt.config.ts`). Put new tests for `app/` code into `tests/app/`.
 - `pnpm test` - Vitest; `pnpm test:coverage` - Vitest with V8 coverage (text summary + HTML report in `coverage/`, git-ignored; covers `app/`, `server/`, `shared/` `.ts` files, `.vue` files are not instrumented)
 
 ## CI/CD

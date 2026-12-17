@@ -77,6 +77,20 @@ export default defineNuxtConfig({
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.
     experimental: {
       tasks: true
+    },
+    typescript: {
+      tsConfig: {
+        // Type-check server-side Vitest files with the server context (`pnpm typecheck`).
+        include: ['../tests/**/*.ts'],
+        exclude: ['../tests/app/**']
+      }
+    }
+  },
+
+  typescript: {
+    tsConfig: {
+      // Type-check Vitest files for app code (tests/app) with the app context (`pnpm typecheck`).
+      include: ['../tests/app/**/*.ts']
     }
   },
 

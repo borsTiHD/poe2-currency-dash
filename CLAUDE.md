@@ -8,10 +8,10 @@ The canonical project guide (stack, architecture, data flow, domain semantics, c
 
 ## Additional notes for Claude Code
 
-- Tests: Vitest (`vitest.config.ts`), node environment, only `tests/**/*.test.ts` are picked up. Path aliases `~/`/`@/` map to `app/`, `~~/`/`@@/` map to the repo root; Nuxt auto-imports are not available in tests, so tested code must be importable via explicit paths.
+- Tests: Vitest (`vitest.config.ts`), node environment, only `tests/**/*.test.ts` are picked up. Path aliases `~/`/`@/` map to `app/`, `~~/`/`@@/` map to the repo root; Nuxt auto-imports are not available in tests, so tested code must be importable via explicit paths. Tests are type-checked by `pnpm typecheck`: `tests/app/` (tests for `app/` code) in the app context, all other tests in the server context (configured in `nuxt.config.ts` via `typescript.tsConfig` / `nitro.typescript.tsConfig`).
   - All tests: `pnpm test`
-  - Single file: `pnpm vitest run tests/rates.test.ts`
-  - Single test by name: `pnpm vitest run tests/rates.test.ts -t "<test name>"`
+  - Single file: `pnpm vitest run tests/app/rates.test.ts`
+  - Single test by name: `pnpm vitest run tests/app/rates.test.ts -t "<test name>"`
   - Watch mode: `pnpm test:watch`
   - Coverage: `pnpm test:coverage` (HTML report in `coverage/index.html`; `.vue` files are not included)
 - Database: `pnpm db:generate` creates a new migration after editing the Drizzle schema (see `drizzle.config.ts`); `pnpm db:studio` opens Drizzle Studio.
