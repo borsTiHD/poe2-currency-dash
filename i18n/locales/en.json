@@ -309,5 +309,25 @@
     "trackedQuality": "Min quality {value}%",
     "trackedCorrupted": "Corrupted",
     "appVersion": "App version"
+  },
+  "recommendation": {
+    "title": "Trend recommendation",
+    "badge": "Trend signal",
+    "subtitleOff": "Best trend among selected currencies; rates evaluated as target per 1 selected, matching the current direction.",
+    "subtitleOn": "Best trend among selected currencies; rates evaluated as selected per 1 target, matching the current direction.",
+    "summaryPositive": "{coin} shows the best trend in the current display direction against {target} over {range}. The trade below currently yields more than at the start of the period.",
+    "summaryNegative": "No selected conversion gained in the current display direction over {range}; showing the closest relative trend.",
+    "disclaimer": "Based solely on historical rate movement in the selected range, not a guarantee or financial advice.",
+    "direction": "Trade direction",
+    "changeLabel": "{range} trend",
+    "openCoin": "Open {coin}",
+    "ranges": {
+      "24h": "24h",
+      "3d": "3d",
+      "7d": "7d API trend",
+      "30d": "30d",
+      "90d": "90d",
+      "all": "All collected"
+    }
   }
 }

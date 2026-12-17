@@ -7,6 +7,7 @@ import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { compareByLabel, compareText } from '~/utils/sort'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
+import { buildTradeRecommendation } from '~/utils/tradeRecommendation'
 
 export function useCurrencyDashboard() {
   const { t, locale } = useI18n()
@@ -302,6 +303,15 @@ export function useCurrencyDashboard() {
   })
 
   const targetName = computed(() => targetLine.value?.name || targetId.value || t('common.target'))
+  const tradeRecommendation = computed(() => buildTradeRecommendation(displaySeries.value, {
+    range: range.value,
+    invertRate: invertRate.value,
+    target: {
+      id: targetId.value,
+      name: targetName.value,
+      image: targetLine.value?.image
+    }
+  }))
   const primaryCurrencyName = computed(() => {
     const primary = exchangeData.value?.core.primary
     if (!primary) return null
@@ -436,6 +446,7 @@ export function useCurrencyDashboard() {
     typeOptions,
     rangeOptions,
     displaySeries,
+    tradeRecommendation,
     lastUpdated,
     isEmptyPayload,
     rateLimitHint,

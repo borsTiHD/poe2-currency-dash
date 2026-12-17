@@ -309,5 +309,25 @@
     "trackedQuality": "Min. Qualität {value}%",
     "trackedCorrupted": "Verderbt",
     "appVersion": "App-Version"
+  },
+  "recommendation": {
+    "title": "Trend-Empfehlung",
+    "badge": "Trend-Signal",
+    "subtitleOff": "Stärkster Trend der ausgewählten Währungen; Kurse als Zielwährung pro 1 ausgewählte Währung, passend zur aktuellen Richtung.",
+    "subtitleOn": "Stärkster Trend der ausgewählten Währungen; Kurse als ausgewählte Währung pro 1 Zielwährung, passend zur aktuellen Richtung.",
+    "summaryPositive": "{coin} zeigt im Zeitraum {range} den besten Trend in der aktuellen Anzeigerichtung gegenüber {target}. Der Handel unten liefert aktuell mehr als zu Beginn des Zeitraums.",
+    "summaryNegative": "Keine ausgewählte Umrechnung hat in der aktuellen Anzeigerichtung über {range} zugelegt; angezeigt wird der relativ beste Trend.",
+    "disclaimer": "Basiert ausschließlich auf der historischen Kursentwicklung im gewählten Zeitraum – keine Garantie und keine Anlageberatung.",
+    "direction": "Handelsrichtung",
+    "changeLabel": "Trend {range}",
+    "openCoin": "{coin} öffnen",
+    "ranges": {
+      "24h": "24h",
+      "3d": "3d",
+      "7d": "7d API-Trend",
+      "30d": "30d",
+      "90d": "90d",
+      "all": "Gesamter Zeitraum"
+    }
   }
 }

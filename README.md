@@ -19,6 +19,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
 - App version managed in `package.json` and exposed via `runtimeConfig.public.appVersion` in the footer and Server info page
+- Trend-based trade recommendation card that ranks the selected currencies by rate movement in the active range and follows the current display/invert direction (historical signal only, not financial advice)
 
 ## Setup
 

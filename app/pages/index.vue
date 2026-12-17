@@ -32,6 +32,7 @@ const {
   typeOptions,
   rangeOptions,
   displaySeries,
+  tradeRecommendation,
   lastUpdated,
   isEmptyPayload,
   rateLimitHint,
@@ -149,6 +150,14 @@ function openCurrency(id: string) {
         :exchange-fetching="exchangeQuery.isFetching.value"
         :last-updated="lastUpdated"
         :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
+      />
+
+      <DashboardTradeRecommendation
+        v-if="tradeRecommendation"
+        :recommendation="tradeRecommendation"
+        :range="range"
+        :invert-rate="invertRate"
+        @open="openCurrency"
       />
 
       <DashboardStats
