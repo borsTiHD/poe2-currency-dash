@@ -60,6 +60,7 @@ Project guide for AI agents working in this repository.
 - `app/utils/rates.ts` - rate math, history/sparkline reconstruction, formatting.
 - `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, click opens detail, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue` (line + min/max bands, OHLC tooltips, candlestick overlay), `CurrencyVolumeChart.client.vue` (stacked trade-volume bar chart), `CurrencyPicker.vue`, `CurrencyTable.vue` (row click opens detail), `Sparkline.vue`, `TradeSearch.vue` (on-demand GGG Trade price check card).
 - `shared/types/poe.ts`, `shared/types/constants.ts` - shared API/domain types and constants.
+- App version comes from `package.json` (`version`), is baked into `runtimeConfig.public.appVersion` in `nuxt.config.ts`, and is shown in the footer plus `/api/server-info` / `/server-info`.
 - `i18n/locales/en.json`, `i18n/locales/de.json` + `@nuxtjs/i18n` (`strategy: no_prefix`, default `en`, cookie `poe2-dashboard:locale`): all frontend UI strings use `useI18n()`/`t()`; header language dropdown in `app/app.vue` shows flag + locale name and updates `<html lang>`/SEO.
 
 ## Domain / Display Semantics

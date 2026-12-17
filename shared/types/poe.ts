@@ -142,6 +142,7 @@ export interface TrackedItemProfile {
 }
 
 export interface ServerInfoResponse {
+  version: string
   provider: ExchangeProviderName
   demoEnabled: boolean
   tradeEnabled: boolean

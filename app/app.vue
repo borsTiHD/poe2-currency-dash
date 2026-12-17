@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale, setLocale } = useI18n()
+const appVersion = useRuntimeConfig().public.appVersion
 
 useHead(() => ({
   meta: [
@@ -163,7 +164,7 @@ useSeoMeta({
         </template>
         <template #right>
           <p class="text-xs text-dimmed">
-            {{ t('footer.proxied') }}
+            {{ t('footer.proxied') }} · v{{ appVersion }}
           </p>
         </template>
       </UFooter>

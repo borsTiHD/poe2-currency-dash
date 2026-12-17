@@ -38,6 +38,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
   }
 
   return {
+    version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
     demoEnabled: resolveDemoEnabled(),
     tradeEnabled,

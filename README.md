@@ -18,6 +18,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - English/German i18n via `@nuxtjs/i18n` with a header language dropdown (flag + locale name), persisted via cookie and reflected in `<html lang>`
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
+- App version managed in `package.json` and exposed via `runtimeConfig.public.appVersion` in the footer and Server info page
 
 ## Setup
 

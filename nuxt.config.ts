@@ -1,4 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const packageInfo = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as { version?: string }
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
@@ -23,6 +28,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    public: {
+      appVersion: packageInfo.version ?? '0.0.0'
+    },
     // Server-only config. Override via env:
     // NUXT_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
     // NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast" (empty = current league)

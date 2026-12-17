@@ -163,6 +163,14 @@ useSeoMeta({
             <dl class="divide-y divide-default/70 text-sm">
               <div class="flex items-center justify-between gap-4 py-2.5">
                 <dt class="text-muted">
+                  {{ t('serverInfo.appVersion') }}
+                </dt>
+                <dd class="font-mono text-xs font-medium text-highlighted">
+                  v{{ info.version }}
+                </dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 py-2.5">
+                <dt class="text-muted">
                   {{ t('serverInfo.demo') }}
                 </dt>
                 <dd>

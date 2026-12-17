@@ -307,6 +307,7 @@
     "trackedId": "ID: {id}",
     "trackedLevel": "Min ilvl {value}",
     "trackedQuality": "Min quality {value}%",
-    "trackedCorrupted": "Corrupted"
+    "trackedCorrupted": "Corrupted",
+    "appVersion": "App version"
   }
 }
