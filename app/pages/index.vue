@@ -162,6 +162,7 @@ function openCurrency(id: string) {
           :provider="provider ?? 'poe.ninja'"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
+          :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"
           :display-unit="displayUnit"
           :invert-rate="invertRate"
           :loading="exchangeQuery.isLoading.value || (wantsHistory && historyQuery.isLoading.value)"

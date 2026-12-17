@@ -2,7 +2,6 @@ import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
-  filterHistory,
   invertCurrencySeries,
   rangeToMs,
   resolveLines,
@@ -144,7 +143,7 @@ export function useCurrencyDetail() {
     const target = targetLine.value
     if (!coin || !target) return null
     const hist = historyQuery.data.value?.points ?? {}
-    const points = filterHistory(hist[coin.id] ?? [], range.value)
+    const points = range.value === '7d' ? [] : (hist[coin.id] ?? [])
     return buildSeriesWithTargetSparkline(coin, target, points)
   })
 

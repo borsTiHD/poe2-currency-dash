@@ -1,6 +1,6 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, filterHistory, formatRate, rangeToMs, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, formatRate, invertCurrencySeries, rangeToMs, resolveLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 
@@ -140,25 +140,14 @@ export function useCurrencyDashboard() {
 
   function applyRateMode(series: ReturnType<typeof buildSeriesWithTargetSparkline>) {
     if (!series) return null
-    if (!invertRate.value) return series
-    return {
-      ...series,
-      primaryValue: convertRate(series.primaryValue) ?? series.primaryValue,
-      sparkline: series.sparkline.map(v => convertRate(v)),
-      history: series.history
-        .map((p) => {
-          const v = convertRate(p.v)
-          return v === null ? null : { t: p.t, v }
-        })
-        .filter((p): p is { t: number, v: number } => p !== null)
-    }
+    return invertRate.value ? invertCurrencySeries(series) : series
   }
 
   function buildDisplaySeriesFor(line: ResolvedLine): CurrencySeries | null {
     const t = targetLine.value
     if (!t) return null
     const hist = historyQuery.data.value?.points ?? {}
-    const points = filterHistory(hist[line.id] ?? [], range.value)
+    const points = range.value === '7d' ? [] : (hist[line.id] ?? [])
     // Use both coin+target sparkline percent series to reconstruct absolute
     // values per point, then compute the cross-rate (sparkline is % change, not price).
     return applyRateMode(buildSeriesWithTargetSparkline(line, t, points))

@@ -19,7 +19,7 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 | League or category (`type`) change | `GET /api/exchange?league=&type=` and `GET /api/history?…` for the new pair | New query keys. If the saved target no longer exists in the new category, it falls back to a default (`divine`, then `exalted`, then first line). |
 | Comparison/target currency change | `GET /api/history` | `/api/exchange` already contains every currency of the category, so only history is refetched for the new `target`. |
 | Selected currencies change | `GET /api/history` | `ids` in the history query changes. No new exchange request. |
-| Time range change | `GET /api/history` | Sends `metaOnly=1` for `7d`; sends `since=<now − range>` for snapshot ranges (`24h`, `3d`, `30d`, `90d`); `all` sends neither. |
+| Time range change | `GET /api/history` | Sends `metaOnly=1` for `7d`; sends `since=<now − range>` and `resolution=auto` for snapshot ranges (`24h`, `3d`, `30d`, `90d`); `all` sends `resolution=auto` without `since`. |
 | Stat card currencies change | `GET /api/history` | Configured stat card IDs are included in the history request IDs. Settings are also persisted to `localStorage`. |
 | Invert rate, log scale, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
 | Click a currency row or market card | navigation to `/currency/:id?league=…&type=…&target=…&range=…` plus `GET /api/history` if needed | Exchange data can be reused from the client query cache; detail history uses `[currencyId, targetId]`. |
@@ -31,9 +31,11 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 After `/api/exchange` and `/api/history` arrive, the dashboard derives display data in the browser:
 
 - `resolveLines()` turns exchange lines/items into `ResolvedLine[]`.
-- `displaySeries` combines the exchange data (current values and API sparkline) with snapshot points filtered to the selected range, reconstructs cross-rate sparkline values, and applies inversion client-side.
+- `displaySeries` combines the exchange data (current values and API sparkline) with the snapshot points returned by the server for the selected range, reconstructs cross-rate sparkline values, and applies inversion client-side.
+- For aggregated history points, inversion reciprocates values and swaps high/low (`invertHistoryPoint`); the range change uses the first point's open and the last point's close, while mini sparklines use close values.
 - Chart, table, stat cards, range labels, and tooltips are computed from these client-side series.
 - The selected range's percentage change and mini sparklines come from `seriesForRange()` in `app/utils/rates.ts`: the API sparkline for `7d`, snapshot history for the other ranges.
+- History charts (`CurrencyChart.client.vue`) draw close lines with min/max bands for aggregated OHLC points and show O/H/L/C in tooltips. Fixed-range grids use `resolutionMinutes` when present, falling back to `snapshotIntervalMinutes`. The detail page (`ChartSection.vue`) adds a Line/Candles toggle; the candle overlay renders wicks (high/low) and bodies (open/close) from the OHLC points.
 
 ## Nuxt server endpoints
 
@@ -84,7 +86,7 @@ Provider specifics:
 - `poe.ninja` (default): `GET /poe2/api/economy/leagues` and `GET /poe2/api/economy/exchange/current/overview?league=&type=`. Sparkline is roughly 7 days of percent-change points; `sparklineWindowHours` is reported as 168.
 - `poe2scout`: `GET /poe2/Leagues` and `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
 
-### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=`
+### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=&resolution=`
 
 - Reads local snapshots from SQLite through Drizzle (`server/utils/snapshotStore.ts`). This endpoint is **not cached** and never calls upstream APIs or writes snapshots.
 - Query parameters:
@@ -92,6 +94,7 @@ Provider specifics:
   - `ids`: comma-separated currency IDs to compute; if omitted, all IDs seen in the loaded snapshots are returned
   - `since`: optional epoch milliseconds; only snapshots with `t >= since` are loaded and parsed
   - `metaOnly=1`: only compute and return metadata (`snapshotCount`, `availableFrom`, `availableTo`); no `rates` JSON is read/parsed
+  - `resolution`: optional `raw` (default when omitted), `auto`, or a positive integer number of minutes. With a resolution, each series is grouped into time buckets and returned as OHLC points (`o`, `h`, `l`, close `v`); `auto` returns raw points up to 3.5 days of data, 4h up to 45 days, daily up to 400 days, and weekly beyond that.
 - Returns:
 
 ```json
@@ -100,17 +103,19 @@ Provider specifics:
   "type": "Currency",
   "target": "divine",
   "points": {
-    "exalted": [{ "t": 1797431400000, "v": 0.004427 }]
+    "exalted": [{ "t": 1797009600000, "o": 0.0044, "h": 0.0045, "l": 0.0043, "v": 0.004427 }]
   },
   "availableFrom": 1797000000000,
   "availableTo": 1797431400000,
   "snapshotCount": 1400,
-  "snapshotIntervalMinutes": 30
+  "snapshotIntervalMinutes": 60,
+  "resolutionMinutes": 1440
 }
 ```
 
-- Each point value `v` is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since` or `metaOnly`.
-- With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed).
+- Each point value is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. Raw points only contain `t` and `v`; aggregated points additionally contain `o`/`h`/`l` (with `v` as close). `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since`, `metaOnly`, or `resolution`.
+- `resolutionMinutes` reports the effective aggregation bucket (`null` for raw points). With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed) and `resolutionMinutes` is `null`.
+- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; SQLite snapshots stay raw, so resolution choices can change freely.
 
 ## Snapshots
 
@@ -164,7 +169,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 - From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation), for whatever `(league, type)` was requested. This means user-driven browsing contributes to shared history without extra upstream calls.
 - From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `NUXT_SNAPSHOT_LEAGUES` × `NUXT_SNAPSHOT_TYPES`. If `NUXT_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
 - Writes are idempotent per configured interval bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
-- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval, fixed-range charts use that grid, and `all` uses the raw stored timestamps.
+- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval and effective resolution, fixed-range charts use the resolution grid (falling back to the snapshot interval for raw points), and `all` uses the actual returned timestamps.
 
 ### Retention & growth
 

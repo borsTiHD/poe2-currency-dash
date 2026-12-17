@@ -297,6 +297,8 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :provider="provider ?? 'poe.ninja'"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
+          :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"
+          allow-candles
           :loading="loading"
           :extreme-selected="[]"
           :line-by-id="lineById"

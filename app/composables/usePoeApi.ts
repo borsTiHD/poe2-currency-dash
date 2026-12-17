@@ -52,7 +52,7 @@ export function useHistory(options: {
         target: options.target.value,
         ids: options.ids.value.join(','),
         ...(options.since?.value ? { since: options.since.value } : {}),
-        ...(options.metaOnly?.value ? { metaOnly: '1' } : {})
+        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: 'auto' })
       }
     }),
     enabled: computed(() => options.enabled.value && Boolean(options.league.value) && Boolean(options.target.value)),

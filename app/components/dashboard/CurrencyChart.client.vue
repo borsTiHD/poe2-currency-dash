@@ -16,7 +16,7 @@ import {
   type ChartOptions,
   type Plugin
 } from 'chart.js'
-import type { CurrencySeries } from '~~/shared/types/poe'
+import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
@@ -33,6 +33,8 @@ const props = defineProps<{
   logScale: boolean
   sparklineWindowHours?: number
   snapshotIntervalMinutes?: number
+  resolutionMinutes?: number | null
+  chartType?: 'line' | 'candles'
   loading?: boolean
 }>()
 
@@ -112,7 +114,9 @@ function pointStyleFor(url: string | undefined): HTMLCanvasElement | 'circle' {
   return 'circle'
 }
 
-const bucketMs = computed(() => snapshotBucketMs(props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES))
+const bucketMs = computed(() => snapshotBucketMs(
+  props.resolutionMinutes ?? props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES
+))
 
 // Fixed snapshot range (24h/3d/30d/90d): the x axis always spans the full
 // selected window on the configured snapshot grid, even if snapshots are missing.
@@ -123,6 +127,30 @@ const historyWindow = computed<{ start: number, end: number } | null>(() => {
   const step = bucketMs.value
   const end = snapshotBucket(Date.now(), step)
   return { start: snapshotBucket(end - ms, step), end }
+})
+
+interface HistoryTimeline {
+  timestamps: number[]
+  window: { start: number, end: number } | null
+  pointMaps: Array<Map<number, CurrencyPoint>>
+}
+
+const historyTimeline = computed<HistoryTimeline | null>(() => {
+  if (props.mode !== 'history') return null
+  const window = historyWindow.value
+  let timestamps: number[]
+  if (window) {
+    timestamps = []
+    const step = bucketMs.value
+    for (let t = window.start; t <= window.end; t += step) timestamps.push(t)
+  } else {
+    // "All collected": merge actual timestamps across series for a shared x axis.
+    const tsSet = new Set<number>()
+    for (const s of props.series) for (const p of s.history) tsSet.add(p.t)
+    timestamps = Array.from(tsSet).sort((a, b) => a - b)
+  }
+  const pointMaps = props.series.map(s => new Map(s.history.map(p => [p.t, p])))
+  return { timestamps, window, pointMaps }
 })
 
 function isolatedPointRadius(data: Array<number | null>) {
@@ -138,27 +166,35 @@ const chartData = computed<ChartData<'line'>>(() => {
   // depend on async icon loads so chart re-renders when icons become available
   void iconTick.value
   if (props.mode === 'history') {
-    const window = historyWindow.value
-    let timestamps: number[]
-    if (window) {
-      timestamps = []
-      const step = bucketMs.value
-      for (let t = window.start; t <= window.end; t += step) timestamps.push(t)
-    } else {
-      // "All collected": merge actual timestamps across series for a shared x axis.
-      const tsSet = new Set<number>()
-      for (const s of props.series) for (const p of s.history) tsSet.add(p.t)
-      timestamps = Array.from(tsSet).sort((a, b) => a - b)
-    }
+    const timeline = historyTimeline.value
+    if (!timeline) return { labels: [], datasets: [] }
+    const { timestamps, window, pointMaps } = timeline
     const labels = historyLabels(timestamps.map(t => ({ t, v: 0 })))
+    const isCandles = props.chartType === 'candles'
 
     return {
       labels,
       datasets: props.series.map((s, i) => {
-        const byT = new Map(s.history.map(p => [p.t, p.v]))
+        const byT = pointMaps[i] ?? new Map<number, CurrencyPoint>()
         const c = colorFor(s.id, i)
+        const data = timestamps.map((t) => {
+          const p = byT.get(t)
+          return p ? p.v : null
+        })
+        if (isCandles) {
+          return {
+            label: s.name,
+            data,
+            borderColor: c,
+            backgroundColor: 'transparent',
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            borderWidth: 0,
+            tension: 0,
+            spanGaps: false
+          }
+        }
         const icon = pointStyleFor(s.image)
-        const data = timestamps.map(t => byT.has(t) ? (byT.get(t) as number) : null)
         return {
           label: s.name,
           data,
@@ -168,7 +204,7 @@ const chartData = computed<ChartData<'line'>>(() => {
           pointHoverRadius: 4,
           pointStyle: icon,
           borderWidth: 2,
-          tension: 0.25,
+          tension: props.resolutionMinutes ? 0.15 : 0.25,
           spanGaps: !window
         }
       })
@@ -256,11 +292,126 @@ const missingDataPlugin: Plugin<'line'> = {
   }
 }
 
+function hexToRgba(hex: string, alpha: number): string {
+  const normalized = hex.replace('#', '')
+  if (normalized.length !== 6) return hex
+  const r = Number.parseInt(normalized.slice(0, 2), 16)
+  const g = Number.parseInt(normalized.slice(2, 4), 16)
+  const b = Number.parseInt(normalized.slice(4, 6), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+function isFinitePositiveNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+const historyOverlayPlugin: Plugin<'line'> = {
+  id: 'historyOhlcOverlay',
+  beforeDatasetsDraw(chart) {
+    const timeline = historyTimeline.value
+    if (!timeline || props.mode !== 'history') return
+    const { ctx, chartArea, scales } = chart
+    const x = scales.x
+    const y = scales.y
+    if (!x || !y || !timeline.timestamps.length) return
+    const step = timeline.timestamps.length > 1
+      ? x.getPixelForValue(1) - x.getPixelForValue(0)
+      : chartArea.right - chartArea.left
+
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top)
+    ctx.clip()
+
+    if (props.chartType === 'candles') {
+      const bodyWidth = Math.max(1, Math.min(12, Math.abs(step) * 0.6))
+      const up = '#22c55e'
+      const down = '#ef4444'
+      timeline.timestamps.forEach((t, index) => {
+        const xCenter = x.getPixelForValue(index)
+        for (const map of timeline.pointMaps) {
+          const p = map.get(t)
+          if (!p) continue
+          const open = p.o ?? p.v
+          const high = p.h ?? p.v
+          const low = p.l ?? p.v
+          const close = p.v
+          if (![open, high, low, close].every(isFinitePositiveNumber)) continue
+          const color = close >= open ? up : down
+          ctx.strokeStyle = color
+          ctx.fillStyle = color
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.moveTo(xCenter, y.getPixelForValue(high))
+          ctx.lineTo(xCenter, y.getPixelForValue(low))
+          ctx.stroke()
+          const yOpen = y.getPixelForValue(open)
+          const yClose = y.getPixelForValue(close)
+          const top = Math.min(yOpen, yClose)
+          const height = Math.max(1, Math.abs(yClose - yOpen))
+          ctx.fillRect(xCenter - bodyWidth / 2, top, bodyWidth, height)
+        }
+      })
+    } else {
+      const bandWidth = Math.max(1, Math.abs(step) * 0.9)
+      timeline.pointMaps.forEach((map, seriesIndex) => {
+        const s = props.series[seriesIndex]
+        if (!s) return
+        ctx.fillStyle = hexToRgba(colorFor(s.id, seriesIndex), isDark.value ? 0.16 : 0.12)
+        timeline.timestamps.forEach((t, index) => {
+          const p = map.get(t)
+          if (!p || p.h === undefined || p.l === undefined) return
+          if (!isFinitePositiveNumber(p.h) || !isFinitePositiveNumber(p.l) || p.h <= p.l) return
+          const xCenter = x.getPixelForValue(index)
+          const yHigh = y.getPixelForValue(p.h)
+          const yLow = y.getPixelForValue(p.l)
+          ctx.fillRect(xCenter - bandWidth / 2, yHigh, bandWidth, yLow - yHigh)
+        })
+      })
+    }
+
+    ctx.restore()
+  }
+}
+
+const candleBounds = computed<{ min: number, max: number } | null>(() => {
+  if (props.mode !== 'history' || props.chartType !== 'candles') return null
+  const timeline = historyTimeline.value
+  if (!timeline) return null
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+  for (const map of timeline.pointMaps) {
+    for (const p of map.values()) {
+      for (const value of [p.o, p.h, p.l, p.v]) {
+        if (!isFinitePositiveNumber(value)) continue
+        min = Math.min(min, value)
+        max = Math.max(max, value)
+      }
+    }
+  }
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null
+  if (props.logScale) {
+    const pad = Math.max(min * 0.02, 1e-9)
+    return { min: Math.max(1e-9, min - pad), max: max + pad }
+  }
+  const pad = max === min ? max * 0.05 : (max - min) * 0.05
+  return { min: Math.max(0, min - pad), max: max + pad }
+})
+
+function pointAt(datasetIndex: number, dataIndex: number): CurrencyPoint | undefined {
+  const timeline = historyTimeline.value
+  if (!timeline) return undefined
+  const t = timeline.timestamps[dataIndex]
+  if (t === undefined) return undefined
+  return timeline.pointMaps[datasetIndex]?.get(t)
+}
+
 const chartOptions = computed<ChartOptions<'line'>>(() => {
   const grid = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
   const tick = isDark.value ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)'
   const window = historyWindow.value
   const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
+  const bounds = candleBounds.value
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -314,9 +465,24 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             const y = item.parsed.y
             const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
             const unit = props.invertRate ? item.dataset.label : props.targetName
-            return props.invertRate
+            const main = props.invertRate
               ? ` ${item.dataset.label}: ${val} ${unit} per 1 ${props.targetName}`
               : ` ${item.dataset.label}: ${val} ${props.targetName}`
+            if (props.mode !== 'history') return main
+            const point = pointAt(item.datasetIndex, item.dataIndex)
+            if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return main
+            if (props.chartType === 'candles') {
+              return [
+                ` Open: ${formatChartNumber(point.o)}`,
+                ` High: ${formatChartNumber(point.h)}`,
+                ` Low: ${formatChartNumber(point.l)}`,
+                ` Close: ${formatChartNumber(point.v)}`
+              ]
+            }
+            return [
+              main,
+              ` O ${formatChartNumber(point.o)} · H ${formatChartNumber(point.h)} · L ${formatChartNumber(point.l)} · C ${formatChartNumber(point.v)}`
+            ]
           }
         }
       }
@@ -342,6 +508,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       },
       y: {
         type: props.logScale ? 'logarithmic' : 'linear',
+        min: bounds?.min,
+        max: bounds?.max,
         grid: { color: grid },
         ticks: {
           color: tick,
@@ -394,7 +562,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       ref="chartRef"
       :data="chartData"
       :options="chartOptions"
-      :plugins="[missingDataPlugin]"
+      :plugins="[missingDataPlugin, historyOverlayPlugin]"
     />
   </div>
 </template>

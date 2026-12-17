@@ -183,17 +183,27 @@ export function invertRateValue(value: number | null | undefined): number | null
   return 1 / value
 }
 
+function invertHistoryPoint(p: CurrencyPoint): CurrencyPoint | null {
+  const v = invertRateValue(p.v)
+  if (v === null) return null
+  const point: CurrencyPoint = { t: p.t, v }
+  const open = invertRateValue(p.o)
+  if (open !== null) point.o = open
+  const high = invertRateValue(p.l)
+  if (high !== null) point.h = high
+  const low = invertRateValue(p.h)
+  if (low !== null) point.l = low
+  return point
+}
+
 export function invertCurrencySeries(series: CurrencySeries): CurrencySeries {
   return {
     ...series,
     primaryValue: invertRateValue(series.primaryValue) ?? series.primaryValue,
     sparkline: series.sparkline.map(v => invertRateValue(v)),
     history: series.history
-      .map((p) => {
-        const v = invertRateValue(p.v)
-        return v === null ? null : { t: p.t, v }
-      })
-      .filter((p): p is { t: number, v: number } => p !== null)
+      .map(invertHistoryPoint)
+      .filter((p): p is CurrencyPoint => p !== null)
   }
 }
 
@@ -214,7 +224,17 @@ export function seriesForRange(
   const sparkline: Array<number | null> = range === '7d'
     ? series.sparkline
     : series.history.map(p => p.v)
-  return { sparkline, change: computePercentChange(sparkline) }
+  if (range === '7d') return { sparkline, change: computePercentChange(sparkline) }
+
+  const points = series.history.filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
+  const first = points[0]
+  const last = points[points.length - 1]
+  if (!first || !last) return { sparkline, change: undefined }
+  const start = isFinitePositive(first.o) ? first.o : first.v
+  const end = last.v
+  if (!isFinitePositive(start) || !isFinitePositive(end)) return { sparkline, change: undefined }
+  const change = ((end - start) / start) * 100
+  return { sparkline, change: Number.isFinite(change) ? change : undefined }
 }
 
 export function formatChange(value: number | undefined): string {

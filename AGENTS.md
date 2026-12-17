@@ -31,7 +31,7 @@ Project guide for AI agents working in this repository.
 - Server proxy/cache:
   - `server/api/leagues.get.ts` - leagues from the configured provider, cached 6h SWR (`leagues:${provider}`); `isCurrent` is always merged from poe2scout `IsCurrent`.
   - `server/api/exchange.get.ts` - exchange overview proxy, cached 10min SWR (`exchange:${provider}:${league}:${type}`), validates `league`/`type`; on real upstream fetch it records a local snapshot (best-effort, no extra upstream call). Response carries `provider` and `sparklineWindowHours`.
-  - `server/api/history.get.ts` - reads local snapshot history for league/type/ids; supports optional `since=<epoch ms>` and `metaOnly=1` (count/bounds only); `snapshotCount` is the total stored count for the pair.
+  - `server/api/history.get.ts` - reads local snapshot history for league/type/ids; supports optional `since=<epoch ms>`, `metaOnly=1` (count/bounds only), and `resolution=raw|auto|<minutes>` (read-time OHLC aggregation via `server/utils/historyAggregate.ts`); `snapshotCount` is the total stored count for the pair and `resolutionMinutes` reports the effective aggregation bucket.
 - Snapshot history (shared, SQLite via Drizzle):
   - `server/utils/snapshotStore.ts` - snapshot read/write helpers on top of `server/utils/db.ts` (`.data/snapshots.sqlite` or `NUXT_DATABASE_PATH`). Interval bucket dedupe (`snapshotBucket`, default 60min, configurable via `NUXT_SNAPSHOT_INTERVAL_MINUTES`), time-based retention via `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days per league/type); `readSnapshotMeta`/`readSnapshots(since)` for filtered reads.
   - `server/tasks/snapshot/exchange.ts` - snapshot task for configured leagues/types as backstop, using the configured provider; scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `NUXT_SNAPSHOT_INTERVAL_MINUTES` (default 60).
@@ -46,7 +46,7 @@ Project guide for AI agents working in this repository.
 - `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
 - `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
 - `app/utils/rates.ts` - rate math, history/sparkline reconstruction, formatting.
-- `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, click opens detail, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue`, `CurrencyPicker.vue`, `CurrencyTable.vue` (row click opens detail), `Sparkline.vue`.
+- `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, click opens detail, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue` (line + min/max bands, OHLC tooltips, candlestick overlay), `CurrencyPicker.vue`, `CurrencyTable.vue` (row click opens detail), `Sparkline.vue`.
 - `shared/types/poe.ts`, `shared/types/constants.ts` - shared API/domain types and constants.
 
 ## Domain / Display Semantics
@@ -55,10 +55,10 @@ Project guide for AI agents working in this repository.
 - `invertRate` toggles display direction globally for selected currencies:
   - off: target currency per 1 selected currency (default)
   - on: selected currency units per 1 target currency
-- Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels. Mini sparklines and the table change % are derived from the displayed series values for the selected range (`seriesForRange` in `app/utils/rates.ts`): 7d API sparkline for `7d`, snapshot history for the other ranges.
+- Inversion is applied to chart values/axis/tooltip, stat values/sparklines, and table price/unit labels; for OHLC history points reciprocals are taken and high/low are swapped. Mini sparklines and the table change % are derived from the displayed series values for the selected range (`seriesForRange` in `app/utils/rates.ts`): 7d API sparkline for `7d`, snapshot history for the other ranges (first open to last close).
 - Table has a Conversion column showing `1 <from> ↔ price <to>` with currency icons (hover tooltip shows names); it follows `invertRate` (off: 1 selected coin ↔ price target; on: 1 target ↔ price selected coin).
 - Numbers are formatted with max 1 decimal (`formatRate`, `formatChartNumber`, `formatChange`).
-- Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the configured snapshot grid (`historyWindow` in `CurrencyChart.client.vue`, using `snapshotIntervalMinutes` from `/api/history`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses the raw snapshot timestamps.
+- Snapshot ranges (`24h|3d|30d|90d`) always render the full selected window on the configured grid (`historyWindow` in `CurrencyChart.client.vue`, using `resolutionMinutes` when the API aggregated points, else `snapshotIntervalMinutes`); buckets without data are drawn as shaded "no data" bands (`spanGaps: false`), isolated points get a visible radius. Only `all` uses actual returned timestamps. `/api/history?resolution=auto` returns OHLC buckets: comparison charts show close lines with min/max bands, detail page offers a Line/Candles toggle.
 - Chart tooltips sort items by displayed value descending (`tooltip.itemSort`), matching the visual top-to-bottom order of the lines.
 - Chart zoom via `chartjs-plugin-zoom` (`CurrencyChart.client.vue`): drag-to-zoom, Ctrl/⌘+wheel (platform-mapped modifier), pinch, Shift+drag pan, double-click or "Reset zoom" button to reset. Zoom state is emitted via `zoom-change` and reset on range/mode change; zoom is x-only with `limits.x` original bounds and `minRange: 2`.
 - `EXTREME_VALUE_IDS` (e.g. mirror) are hidden by default unless selected or `showExtreme` is enabled; chart supports log scale.

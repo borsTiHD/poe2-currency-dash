@@ -13,6 +13,8 @@ const props = defineProps<{
   provider: string
   sparklineWindowHours: number
   snapshotIntervalMinutes?: number
+  resolutionMinutes?: number | null
+  allowCandles?: boolean
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
@@ -21,12 +23,25 @@ const props = defineProps<{
 const snapshotIntervalLabel = computed(() =>
   formatSnapshotIntervalLabel(props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
 )
+const resolutionLabel = computed(() => {
+  const minutes = props.resolutionMinutes
+  if (!minutes) return null
+  if (minutes % 1440 === 0) return `${minutes / 1440} d`
+  if (minutes % 60 === 0) return `${minutes / 60} h`
+  return `${minutes} min`
+})
 
 const logScale = defineModel<boolean>('logScale', { required: true })
 
 const chart = ref<{ resetZoom?: () => void } | null>(null)
 const zoomed = ref(false)
 const zoomKeyLabel = ref('Ctrl')
+const chartType = ref<'line' | 'candles'>('line')
+const effectiveChartType = computed<'line' | 'candles'>(() =>
+  props.range === '7d' ? 'line' : chartType.value
+)
+
+watch(effectiveChartType, () => nextTick(resetZoom))
 
 onMounted(() => {
   if (/Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)) zoomKeyLabel.value = '\u2318'
@@ -63,11 +78,38 @@ function resetZoom() {
           </div>
           <p class="text-xs text-muted">
             <span v-if="range === '7d'">7-day trend from the upstream API ({{ provider }}).</span>
-            <span v-else>Locally collected snapshots ({{ snapshotIntervalLabel }}). Points are added by live requests and the scheduled task.</span>
+            <span v-else>
+              Locally collected snapshots ({{ snapshotIntervalLabel }}).
+              <template v-if="resolutionLabel"> Aggregated as {{ resolutionLabel }} OHLC.</template>
+              Points are added by live requests and the scheduled task.
+            </span>
           </p>
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
+          <div
+            v-if="allowCandles && range !== '7d'"
+            class="inline-flex items-center rounded-lg border border-default p-0.5"
+          >
+            <UButton
+              color="neutral"
+              :variant="effectiveChartType === 'line' ? 'solid' : 'ghost'"
+              size="xs"
+              class="cursor-pointer"
+              @click="chartType = 'line'"
+            >
+              Line
+            </UButton>
+            <UButton
+              color="neutral"
+              :variant="effectiveChartType === 'candles' ? 'solid' : 'ghost'"
+              size="xs"
+              class="cursor-pointer"
+              @click="chartType = 'candles'"
+            >
+              Candles
+            </UButton>
+          </div>
           <UButton
             v-if="zoomed"
             color="neutral"
@@ -111,6 +153,8 @@ function resetZoom() {
         :log-scale="logScale"
         :sparkline-window-hours="sparklineWindowHours"
         :snapshot-interval-minutes="snapshotIntervalMinutes"
+        :resolution-minutes="resolutionMinutes"
+        :chart-type="effectiveChartType"
         :loading="loading"
         @zoom-change="zoomed = $event"
       />

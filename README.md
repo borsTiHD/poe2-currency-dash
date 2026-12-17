@@ -11,6 +11,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - 7-day price chart from the provider sparkline (real API data)
 - Interactive chart zoom: drag a range, Ctrl/⌘+scroll, pinch, Shift+drag to pan, double-click or button to reset
 - Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
+- Adaptive OHLC aggregation for long snapshot ranges: min/max bands on comparison charts and a Line/Candles toggle on the detail page
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
@@ -48,14 +49,16 @@ app/
 server/
   api/leagues.get.ts              # GET /api/leagues (cached proxy)
   api/exchange.get.ts             # GET /api/exchange?league=&type= (cached proxy)
-  api/history.get.ts              # GET /api/history?league=&type=&target=&ids= (local snapshots)
-  tasks/snapshot/exchange.ts      # Nitro scheduled task: collects snapshots
+  api/history.get.ts              # GET /api/history?league=&type=&target=&ids= (local snapshots, optional OHLC aggregation)
+  tasks/snapshot/exchange.ts      # Snapshot task: collects snapshots
+  plugins/snapshotScheduler.ts    # Runtime scheduler for the snapshot task
   utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
   utils/providers/                # Exchange providers (poe.ninja default, poe2scout) + current-league flag
   database/schema.ts              # Drizzle SQLite schema
   database/migrations/            # Drizzle-generated SQL migrations
   utils/db.ts                     # Drizzle DB client + migration runner
   utils/snapshotStore.ts          # Snapshot read/write helpers
+  utils/historyAggregate.ts       # Time-bucket OHLC aggregation for history responses
 shared/types/poe.ts               # Shared API/domain types
 shared/types/constants.ts         # Types, defaults, cache TTLs
 ```
@@ -76,9 +79,10 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
   - Proxies exchange overview for one league + type.
   - Cached 10 minutes per `league+type` (`defineCachedEventHandler`, SWR).
   - Validates `type` against known poe.ninja PoE2 types.
-- `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c`
+- `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
-  - Returns `snapshotCount`; the UI uses this to enable/disable long ranges.
+  - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
+  - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points); the UI uses these to enable/disable ranges and render charts.
 
 ## Exchange data provider
 
@@ -130,9 +134,10 @@ To support longer ranges, the app collects its own history:
 - Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
 - Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
 - Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`).
-- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the currently configured grid; "All collected" always shows every stored timestamp.
+- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
-- `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window) and `metaOnly=1` (count/bounds only, no rate rows) so range views process only the needed snapshots.
+- `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window), `metaOnly=1` (count/bounds only, no rate rows), and `resolution=auto|raw|<minutes>` (read-time OHLC aggregation; stored rows stay raw).
+- Long ranges are aggregated server-side into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
 
 ## Cross-rate calculation

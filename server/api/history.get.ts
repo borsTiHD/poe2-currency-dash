@@ -1,6 +1,7 @@
 import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import { extractSeriesPoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
+import { aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -23,6 +24,8 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   const sinceRaw = typeof q.since === 'string' ? Number(q.since) : Number.NaN
   const since = Number.isFinite(sinceRaw) && sinceRaw > 0 ? sinceRaw : undefined
   const metaOnly = q.metaOnly === '1' || q.metaOnly === 'true'
+  const resolutionQuery = typeof q.resolution === 'string' ? q.resolution.trim().toLowerCase() : ''
+  const requestedResolution = parseResolution(resolutionQuery)
 
   if (!league) throw createError({ statusCode: 400, statusMessage: 'Missing league' })
   if (!target) throw createError({ statusCode: 400, statusMessage: 'Missing target' })
@@ -34,11 +37,21 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   ])
   const ids = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : null
 
+  let resolutionMinutes: number | null = null
+  if (typeof requestedResolution === 'number') {
+    resolutionMinutes = requestedResolution
+  } else if (requestedResolution === 'auto' && snapshots.length >= 2) {
+    const first = Number(snapshots[0]!.t)
+    const last = Number(snapshots[snapshots.length - 1]!.t)
+    resolutionMinutes = resolveAutoResolutionMinutes(last - first)
+  }
+
   // Determine which ids to return: requested ids, or all seen in snapshots.
   const allIds = ids ?? Array.from(new Set(snapshots.flatMap(s => Object.keys(s.rates))))
-  const points: Record<string, { t: number, v: number }[]> = {}
+  const points: Record<string, { t: number, v: number, o?: number, h?: number, l?: number }[]> = {}
   for (const id of allIds) {
-    points[id] = extractSeriesPoints(snapshots, id, target)
+    const raw = extractSeriesPoints(snapshots, id, target)
+    points[id] = resolutionMinutes === null ? raw : aggregateOhlcPoints(raw, resolutionMinutes)
   }
 
   return {
@@ -49,6 +62,15 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
     snapshotCount: meta.count,
-    snapshotIntervalMinutes: resolveSnapshotIntervalMinutes()
+    snapshotIntervalMinutes: resolveSnapshotIntervalMinutes(),
+    resolutionMinutes
   }
 })
+
+function parseResolution(raw: string): 'raw' | 'auto' | number {
+  if (!raw || raw === 'raw') return 'raw'
+  if (raw === 'auto') return 'auto'
+  const parsed = Number(raw)
+  if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
+  throw createError({ statusCode: 400, statusMessage: 'Invalid resolution. Use raw, auto, or positive minutes.' })
+}

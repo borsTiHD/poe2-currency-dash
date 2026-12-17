@@ -63,7 +63,12 @@ export interface ExchangeOverviewResponse {
 
 export interface CurrencyPoint {
   t: number
+  // Close value for OHLC points; the sole value for raw snapshot points.
   v: number
+  // Present when history was aggregated into time buckets (server-side OHLC).
+  o?: number
+  h?: number
+  l?: number
 }
 
 export interface CurrencySeries {
@@ -103,6 +108,7 @@ export interface HistoryApiResponse {
   availableTo?: number
   snapshotCount: number
   snapshotIntervalMinutes: number
+  resolutionMinutes: number | null
 }
 
 export interface SnapshotRecord {
