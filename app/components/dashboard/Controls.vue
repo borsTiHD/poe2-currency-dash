@@ -149,6 +149,16 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
         />
         <span>{{ t('filters.snapshotsStored', { count: snapshotCount }) }}</span>
       </span>
+      <NuxtLink
+        to="/server-info"
+        class="inline-flex items-center gap-1.5 transition-colors hover:text-highlighted"
+      >
+        <UIcon
+          name="i-lucide-info"
+          class="size-3.5 text-dimmed"
+        />
+        <span>{{ t('filters.serverInfo') }}</span>
+      </NuxtLink>
       <label
         v-if="demoAvailable"
         class="inline-flex items-center gap-2 cursor-pointer select-none sm:ml-auto"

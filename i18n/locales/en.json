@@ -25,7 +25,8 @@
     "marketOverview": "Market overview",
     "itemSearch": "Item search",
     "serverCached": "Server cached",
-    "language": "Language"
+    "language": "Language",
+    "serverInfo": "Server info"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -98,7 +99,8 @@
     "lastFetch": "Last fetch: {time}",
     "snapshotsStored": "{count} snapshots stored",
     "preparingDemo": "Preparing demo data…",
-    "demoHistory": "Demo history"
+    "demoHistory": "Demo history",
+    "serverInfo": "Server & scheduler info"
   },
   "stats": {
     "title": "Market cards",
@@ -272,5 +274,39 @@
     "trackedProfileLevel": "ilvl {value}+",
     "trackedProfileQuality": "quality {value}%+",
     "trackedProfileCorrupted": "corrupted"
+  },
+  "serverInfo": {
+    "title": "Server info",
+    "subtitle": "Current scheduler configuration and tracked items on this server.",
+    "loading": "Loading server configuration…",
+    "loadErrorTitle": "Could not load server info",
+    "loadErrorDescription": "The server configuration could not be loaded.",
+    "snapshotTitle": "Snapshot scheduler",
+    "snapshotSubtitle": "Background snapshots stored in the local SQLite database.",
+    "provider": "Data provider",
+    "interval": "Snapshot interval",
+    "retention": "Retention",
+    "retentionValue": "{count} days",
+    "leagues": "Tracked leagues",
+    "types": "Snapshot categories",
+    "autoLeague": "Current non-hardcore league (automatic)",
+    "snapshotNote": "The scheduled task captures these categories; live API requests also add snapshots when cache entries revalidate.",
+    "featuresTitle": "Features",
+    "demo": "Demo history",
+    "tradeScheduler": "Tracked items scheduler",
+    "tradeSearch": "GGG Trade search",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "trackedTitle": "Tracked items",
+    "trackedSubtitle": "Items configured for the GGG Trade scheduler.",
+    "trackedInterval": "Refresh interval",
+    "trackedConfig": "Config file",
+    "trackedEmpty": "No enabled tracked items configured.",
+    "trackedDisabled": "The tracked items scheduler is disabled on this server.",
+    "trackedViewHistory": "View history",
+    "trackedId": "ID: {id}",
+    "trackedLevel": "Min ilvl {value}",
+    "trackedQuality": "Min quality {value}%",
+    "trackedCorrupted": "Corrupted"
   }
 }

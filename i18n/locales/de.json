@@ -25,7 +25,8 @@
     "marketOverview": "Marktübersicht",
     "itemSearch": "Item-Suche",
     "serverCached": "Server gecacht",
-    "language": "Sprache"
+    "language": "Sprache",
+    "serverInfo": "Server-Info"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -98,7 +99,8 @@
     "lastFetch": "Letzter Abruf: {time}",
     "snapshotsStored": "{count} Snapshots gespeichert",
     "preparingDemo": "Demo-Daten werden vorbereitet…",
-    "demoHistory": "Demo-Verlauf"
+    "demoHistory": "Demo-Verlauf",
+    "serverInfo": "Server- & Scheduler-Info"
   },
   "stats": {
     "title": "Marktkarten",
@@ -272,5 +274,39 @@
     "trackedProfileLevel": "ilvl {value}+",
     "trackedProfileQuality": "Qualität {value}%+",
     "trackedProfileCorrupted": "verderbt"
+  },
+  "serverInfo": {
+    "title": "Server-Info",
+    "subtitle": "Aktuelle Scheduler-Konfiguration und verfolgte Items auf diesem Server.",
+    "loading": "Server-Konfiguration wird geladen…",
+    "loadErrorTitle": "Server-Info konnte nicht geladen werden",
+    "loadErrorDescription": "Die Server-Konfiguration konnte nicht geladen werden.",
+    "snapshotTitle": "Snapshot-Scheduler",
+    "snapshotSubtitle": "Hintergrund-Snapshots in der lokalen SQLite-Datenbank.",
+    "provider": "Datenanbieter",
+    "interval": "Snapshot-Intervall",
+    "retention": "Aufbewahrung",
+    "retentionValue": "{count} Tage",
+    "leagues": "Verfolgte Ligen",
+    "types": "Snapshot-Kategorien",
+    "autoLeague": "Aktuelle Non-Hardcore-Liga (automatisch)",
+    "snapshotNote": "Der geplante Task erfasst diese Kategorien; Live-API-Anfragen fügen ebenfalls Snapshots hinzu, wenn Cache-Einträge revalidiert werden.",
+    "featuresTitle": "Funktionen",
+    "demo": "Demo-Verlauf",
+    "tradeScheduler": "Verfolgte-Items-Scheduler",
+    "tradeSearch": "GGG-Trade-Suche",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "trackedTitle": "Verfolgte Items",
+    "trackedSubtitle": "Items, die für den GGG-Trade-Scheduler konfiguriert sind.",
+    "trackedInterval": "Aktualisierungsintervall",
+    "trackedConfig": "Konfigurationsdatei",
+    "trackedEmpty": "Keine aktivierten verfolgten Items konfiguriert.",
+    "trackedDisabled": "Der Scheduler für verfolgte Items ist auf diesem Server deaktiviert.",
+    "trackedViewHistory": "Verlauf ansehen",
+    "trackedId": "ID: {id}",
+    "trackedLevel": "Min. ilvl {value}",
+    "trackedQuality": "Min. Qualität {value}%",
+    "trackedCorrupted": "Verderbt"
   }
 }

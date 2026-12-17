@@ -51,7 +51,7 @@ Project guide for AI agents working in this repository.
   - Demo mode never touches the real DB, `/api/exchange`, or the snapshot scheduler; UI toggle appears in `Controls.vue` and the detail page, and shows `Preparing demo data…` while the first demo query loads.
 
 ## Frontend Structure
-- `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`); `app/pages/item-search.vue` - dedicated GGG Trade item search page.
+- `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`); `app/pages/item-search.vue` - dedicated GGG Trade item search page; `app/pages/server-info.vue` - server/scheduler config overview (linked in header + filter footer) backed by `server/api/server-info.get.ts`.
 - `app/pages/currency/[id].vue` + `app/composables/useCurrencyDetail.ts` - currency detail route: editable comparison currency/range (URL query params `league`, `type`, `target`, `range`), pair rate cards, range change/volume and price chart.
 - `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `invertRate`, and per-category maps `targetIdByType`, `selectedIdsByType`, `statCurrencyIdsByType` (legacy flat target/selection/stat fields migrate to `Currency`). Switching category restores that category's target/selection/cards; first visit auto-initializes sensible defaults (Currency IDs or first lines), and snapshot ranges fall back to `7d` if the category has no snapshot history.
 - `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.

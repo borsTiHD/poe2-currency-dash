@@ -87,7 +87,9 @@ vitest.config.ts                  # Vitest config + Nuxt alias setup
   - Cached 10 minutes per `league+type` (`defineCachedEventHandler`, SWR).
   - Validates `type` against the supported PoE2 types.
 - `GET /api/config`
-  - Returns public feature flags, currently `{ "demoEnabled": boolean }` (controlled by `NUXT_DEMO_ENABLED`, default `true`).
+  - Returns public feature flags: `demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`.
+- `GET /api/server-info`
+  - Returns the active provider, snapshot scheduler settings (interval/retention/leagues/types), feature flags, tracked-items config path/refresh interval, and configured tracked-item profiles. Powers the **Server info** page (`/server-info`, linked in the header and filter footer) so users can inspect what the scheduler tracks.
 - `GET /api/trade/search?league=<name>&baseType=<base>&name=<optional>&rarity=<normal|magic|rare|unique|any>&minItemLevel=<n>&minQuality=<n>`
   - On-demand GGG Trade price estimate (median of up to 10 sampled listings converted to Divine/Exalted/Chaos) with a 10s per-client cooldown, 10-minute query cache and a clear UI disclaimer that it uses the shared server-side trade budget.
   - Returns typical-currency prices, listing/sample counts, timestamp, and an official trade URL; disabled via `NUXT_TRADE_ENABLED=false` or `NUXT_TRADE_SEARCH_ENABLED=false`.

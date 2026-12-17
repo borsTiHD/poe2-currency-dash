@@ -1,0 +1,57 @@
+import type { ExchangeType, ServerInfoResponse } from '~~/shared/types/poe'
+import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
+import { resolveExchangeProviderName } from '~~/server/utils/providers'
+import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
+import {
+  loadTrackedItemsConfig,
+  resolveTrackedItemsConfigPath,
+  resolveTradeEnabled,
+  resolveTradeItemIntervalMinutes,
+  resolveTradeSearchEnabled
+} from '~~/server/utils/tradeConfig'
+
+function parseList(value: unknown, fallback: string[] = []): string[] {
+  if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
+  if (typeof value === 'string') {
+    const parts = value.split(',').map(s => s.trim()).filter(Boolean)
+    return parts.length ? parts : fallback
+  }
+  return fallback
+}
+
+function parseTypes(values: string[]): ExchangeType[] {
+  const allowed = new Set<string>(EXCHANGE_TYPES)
+  const filtered = values.filter((value): value is ExchangeType => allowed.has(value))
+  return filtered.length ? filtered : ['Currency']
+}
+
+export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
+  const config = useRuntimeConfig()
+  const tradeEnabled = resolveTradeEnabled()
+  let trackedConfigPath = resolveTrackedItemsConfigPath()
+  let trackedItems: ServerInfoResponse['trackedItems']['items'] = []
+  if (tradeEnabled) {
+    const loaded = await loadTrackedItemsConfig()
+    trackedConfigPath = loaded.path
+    trackedItems = loaded.items
+  }
+
+  return {
+    provider: resolveExchangeProviderName(config.exchangeProvider),
+    demoEnabled: resolveDemoEnabled(),
+    tradeEnabled,
+    tradeSearchEnabled: tradeEnabled && resolveTradeSearchEnabled(),
+    snapshots: {
+      intervalMinutes: resolveSnapshotIntervalMinutes(),
+      retentionDays: resolveSnapshotRetentionDays(),
+      leagues: parseList(config.snapshot.leagues),
+      types: parseTypes(parseList(config.snapshot.types, ['Currency']))
+    },
+    trackedItems: {
+      intervalMinutes: resolveTradeItemIntervalMinutes(),
+      configPath: trackedConfigPath,
+      items: trackedItems
+    }
+  }
+})

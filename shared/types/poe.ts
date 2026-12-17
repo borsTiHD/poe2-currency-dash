@@ -141,6 +141,24 @@ export interface TrackedItemProfile {
   enabled?: boolean
 }
 
+export interface ServerInfoResponse {
+  provider: ExchangeProviderName
+  demoEnabled: boolean
+  tradeEnabled: boolean
+  tradeSearchEnabled: boolean
+  snapshots: {
+    intervalMinutes: number
+    retentionDays: number
+    leagues: string[]
+    types: ExchangeType[]
+  }
+  trackedItems: {
+    intervalMinutes: number
+    configPath: string
+    items: TrackedItemProfile[]
+  }
+}
+
 export interface TrackedItemsResponse {
   items: TrackedItemProfile[]
 }
