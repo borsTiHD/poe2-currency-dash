@@ -30,8 +30,7 @@ const availableIds = computed(() => new Set(props.currencyOptions.map(o => o.val
 const visibleSelection = computed({
   get: () => statCurrencyIds.value.filter(id => availableIds.value.has(id)),
   set: (ids: string[]) => {
-    const unavailable = statCurrencyIds.value.filter(id => !availableIds.value.has(id))
-    statCurrencyIds.value = [...ids, ...unavailable]
+    statCurrencyIds.value = ids
   }
 })
 

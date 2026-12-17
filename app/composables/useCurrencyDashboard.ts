@@ -16,7 +16,9 @@ export function useCurrencyDashboard() {
     logScale,
     invertRate,
     statCurrencyIds,
-    settingsLoaded
+    settingsLoaded,
+    selectedIdsByType,
+    statCurrencyIdsByType
   } = useDashboardSettings()
 
   const { demoMode, demoAvailable } = useDemoMode()
@@ -46,7 +48,11 @@ export function useCurrencyDashboard() {
   const exchangeData = computed(() => exchangeQuery.data.value)
   const provider = computed(() => exchangeData.value?.provider ?? null)
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
-  const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value) : [])
+  const lines = computed<ResolvedLine[]>(() => {
+    const data = exchangeData.value
+    if (!data || data.type !== type.value || data.league !== league.value) return []
+    return resolveLines(data)
+  })
 
   const lineById = computed(() => {
     const map = new Map<string, ResolvedLine>()
@@ -56,13 +62,77 @@ export function useCurrencyDashboard() {
 
   const targetLine = computed(() => lineById.value.get(targetId.value))
 
-  // When data/type changes, make sure target exists; fallback to divine -> first.
   watchEffect(() => {
+    if (import.meta.client && !settingsLoaded.value) return
     const list = lines.value
     if (!list.length) return
     if (lineById.value.has(targetId.value)) return
     const fallback = list.find(l => l.id === DEFAULT_TARGET_ID) ?? list.find(l => l.id === 'exalted') ?? list[0]
     if (fallback) targetId.value = fallback.id
+  })
+
+  function defaultSelectionIds(forType: ExchangeType, list: ResolvedLine[]): string[] {
+    if (forType === 'Currency') {
+      const available = new Set(list.map(l => l.id))
+      const defaults = DEFAULT_CURRENCY_IDS.filter(id => available.has(id))
+      if (defaults.length) return defaults
+    }
+    return list.slice(0, 6).map(l => l.id)
+  }
+
+  function defaultStatCurrencyIds(forType: ExchangeType, list: ResolvedLine[]): string[] {
+    if (forType === 'Currency') {
+      const available = new Set(list.map(l => l.id))
+      const defaults = ['divine', 'exalted', 'chaos'].filter(id => available.has(id))
+      if (defaults.length) return defaults
+    }
+    return list.slice(0, 3).map(l => l.id)
+  }
+
+  watchEffect(() => {
+    if (import.meta.client && !settingsLoaded.value) return
+    const list = lines.value
+    if (!list.length) return
+    const currentType = type.value
+    const saved = selectedIdsByType.value[currentType]
+    if (saved === undefined) {
+      selectedIdsByType.value = {
+        ...selectedIdsByType.value,
+        [currentType]: defaultSelectionIds(currentType, list)
+      }
+      return
+    }
+    if (!saved.length) return
+    const available = new Set(list.map(l => l.id))
+    const filtered = saved.filter(id => available.has(id))
+    if (filtered.length === saved.length) return
+    selectedIdsByType.value = {
+      ...selectedIdsByType.value,
+      [currentType]: filtered.length ? filtered : defaultSelectionIds(currentType, list)
+    }
+  })
+
+  watchEffect(() => {
+    if (import.meta.client && !settingsLoaded.value) return
+    const list = lines.value
+    if (!list.length) return
+    const currentType = type.value
+    const saved = statCurrencyIdsByType.value[currentType]
+    if (saved === undefined) {
+      statCurrencyIdsByType.value = {
+        ...statCurrencyIdsByType.value,
+        [currentType]: defaultStatCurrencyIds(currentType, list)
+      }
+      return
+    }
+    if (!saved.length) return
+    const available = new Set(list.map(l => l.id))
+    const filtered = saved.filter(id => available.has(id))
+    if (filtered.length === saved.length) return
+    statCurrencyIdsByType.value = {
+      ...statCurrencyIdsByType.value,
+      [currentType]: filtered.length ? filtered : defaultStatCurrencyIds(currentType, list)
+    }
   })
 
   const availableIdSet = computed(() => new Set(lines.value.map(l => l.id)))
@@ -126,6 +196,14 @@ export function useCurrencyDashboard() {
     demo: demoMode,
     // Always fetch (when league/target known) so snapshot availability/ranges are visible.
     enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
+  })
+
+  watchEffect(() => {
+    const history = historyQuery.data.value
+    if (!history) return
+    if (history.league !== league.value || history.type !== type.value || history.target !== targetId.value) return
+    if (range.value === '7d' || history.snapshotCount >= 2) return
+    range.value = '7d'
   })
 
   const rangeOptions = computed(() => {
@@ -261,9 +339,8 @@ export function useCurrencyDashboard() {
   }
 
   function selectDefaults() {
-    const available = new Set(lines.value.map(l => l.id))
-    const defaults = DEFAULT_CURRENCY_IDS.filter(id => available.has(id))
-    selectedIds.value = defaults.length ? defaults : lines.value.slice(0, 6).map(l => l.id)
+    if (!lines.value.length) return
+    selectedIds.value = defaultSelectionIds(type.value, lines.value)
   }
 
   function clearSelection() {

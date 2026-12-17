@@ -5,7 +5,7 @@ This document describes what happens when a user changes selections in the front
 ## Core principles
 
 - The browser **never calls poe.ninja or poe2scout directly**. All data requests go to local Nuxt routes under `/api/*`.
-- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range`, `logScale`, `invertRate`, `statCurrencyIds`. They are per browser and are not stored on the server.
+- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `range`, `logScale`, `invertRate`, plus per-category maps `targetIdByType`, `selectedIdsByType`, and `statCurrencyIdsByType` (currency selection, target, and market cards are stored independently per category). Legacy flat `targetId`/`selectedIds`/`statCurrencyIds` values are migrated to `Currency`. They are per browser and are not stored on the server.
 - The currency detail route (`/currency/:id?league=…&type=…&target=…&range=…`) keeps `league`, `type`, `target`, and `range` in the URL query string. Changing the comparison currency or range updates the URL with `router.replace`. The detail chart's invert toggle is local UI state.
 - Server-side caches and snapshots are shared by all users. Active users therefore help populate shared history and warm the shared cache.
 
@@ -182,7 +182,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 | Location | Contents | Scope |
 | --- | --- | --- |
-| Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `targetId`, `selectedIds`, `range`, `logScale`, `invertRate`, `statCurrencyIds`) | Per browser |
+| Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `range`, `logScale`, `invertRate`, per-category `targetIdByType`/`selectedIdsByType`/`statCurrencyIdsByType`) | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
 | SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |

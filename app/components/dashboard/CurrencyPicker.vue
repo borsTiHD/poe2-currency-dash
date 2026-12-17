@@ -9,7 +9,7 @@ interface SelectOption {
   description?: string
 }
 
-defineProps<{
+const props = defineProps<{
   currencyOptions: SelectOption[]
   lineById: Map<string, ResolvedLine>
   availableIdSet: Set<string>
@@ -23,6 +23,10 @@ const emit = defineEmits<{
   clear: []
   toggle: [id: string]
 }>()
+
+const availableQuickPicks = computed(() =>
+  QUICK_PICK_CURRENCY_IDS.filter(id => props.availableIdSet.has(id))
+)
 
 function isSelected(id: string): boolean {
   return selectedIds.value.includes(id)
@@ -90,13 +94,16 @@ function isSelected(id: string): boolean {
       />
     </div>
 
-    <div class="space-y-2">
+    <div
+      v-if="availableQuickPicks.length"
+      class="space-y-2"
+    >
       <p class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
         Quick picks
       </p>
       <div class="flex flex-wrap gap-2">
         <UButton
-          v-for="id in QUICK_PICK_CURRENCY_IDS"
+          v-for="id in availableQuickPicks"
           :key="id"
           size="xs"
           :color="isSelected(id) ? 'primary' : 'neutral'"

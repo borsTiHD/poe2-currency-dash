@@ -46,7 +46,7 @@ Project guide for AI agents working in this repository.
 ## Frontend Structure
 - `app/pages/index.vue` - dashboard page wiring (opens currency detail via `/currency/:id?league&type&target&range`).
 - `app/pages/currency/[id].vue` + `app/composables/useCurrencyDetail.ts` - currency detail route: editable comparison currency/range (URL query params `league`, `type`, `target`, `range`), pair rate cards, range change/volume and price chart.
-- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `targetId`, `selectedIds`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `invertRate`, `statCurrencyIds` (stat card currencies, default divine/exalted/chaos, independent of `selectedIds`).
+- `app/composables/useDashboardSettings.ts` - persisted UI settings (`localStorage` key `poe2-dashboard:settings:v1`): `league`, `type`, `range` (`24h|3d|7d|30d|90d|all`), `logScale`, `invertRate`, and per-category maps `targetIdByType`, `selectedIdsByType`, `statCurrencyIdsByType` (legacy flat target/selection/stat fields migrate to `Currency`). Switching category restores that category's target/selection/cards; first visit auto-initializes sensible defaults (Currency IDs or first lines), and snapshot ranges fall back to `7d` if the category has no snapshot history.
 - `app/composables/useCurrencyDashboard.ts` - main dashboard state, query wiring, derived series/stats, actions.
 - `app/composables/usePoeApi.ts` - TanStack Query composables for `/api/leagues`, `/api/exchange`, `/api/history`.
 - `app/composables/useCurrencyTable.ts` - TanStack Table model/sort/filter.
