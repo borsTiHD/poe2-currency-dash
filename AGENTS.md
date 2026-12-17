@@ -60,6 +60,7 @@ Project guide for AI agents working in this repository.
 - `app/utils/rates.ts` - rate math, history/sparkline reconstruction, formatting.
 - `app/components/dashboard/` - `Controls.vue`, `Stats.vue` (editable market cards: add via searchable multi-select, hide per card, click opens detail, no "Selected" card), `ChartSection.vue`, `CurrencyChart.client.vue` (line + min/max bands, OHLC tooltips, candlestick overlay), `CurrencyVolumeChart.client.vue` (stacked trade-volume bar chart), `CurrencyPicker.vue`, `CurrencyTable.vue` (row click opens detail), `Sparkline.vue`, `TradeSearch.vue` (on-demand GGG Trade price check card).
 - `shared/types/poe.ts`, `shared/types/constants.ts` - shared API/domain types and constants.
+- `i18n/locales/en.json`, `i18n/locales/de.json` + `@nuxtjs/i18n` (`strategy: no_prefix`, default `en`, cookie `poe2-dashboard:locale`): all frontend UI strings use `useI18n()`/`t()`; header language dropdown in `app/app.vue` shows flag + locale name and updates `<html lang>`/SEO.
 
 ## Domain / Display Semantics
 - Base cross-rate: `price(coin, target) = primaryValue(coin) / primaryValue(target)`. Target options are grouped in the dropdown: **Typical currencies** (`Divine Orb`, `Exalted Orb`, `Chaos Orb`) first, then the selected category's items (typical IDs deduplicated from the category group). For non-Currency categories, typical targets come from `core.primary` + `core.rates` (`targetPrimaryValue = 1 / rate`), with static metadata from `shared/utils/typicalCurrencies.ts`; category lines take precedence when the category is `Currency`.

@@ -49,12 +49,18 @@ export interface TargetOption {
   type?: 'label'
 }
 
-export function buildTargetOptionGroups(
-  typicalLines: ResolvedLine[],
-  categoryLines: ResolvedLine[],
-  categoryLabel: string,
-  isSelectable: (line: ResolvedLine) => boolean = () => true
-): TargetOption[][] {
+export function buildTargetOptionGroups(options: {
+  typicalLines: ResolvedLine[]
+  categoryLines: ResolvedLine[]
+  categoryLabel: string
+  typicalLabel?: string
+  categoryItemsLabel?: string
+  isSelectable?: (line: ResolvedLine) => boolean
+}): TargetOption[][] {
+  const { typicalLines, categoryLines, categoryLabel } = options
+  const isSelectable = options.isSelectable ?? (() => true)
+  const typicalLabel = options.typicalLabel ?? 'Typical currencies'
+  const categoryItemsLabel = options.categoryItemsLabel ?? `${categoryLabel} items`
   const toOption = (line: ResolvedLine): TargetOption => ({
     label: line.name,
     value: line.id,
@@ -69,10 +75,10 @@ export function buildTargetOptionGroups(
     .sort(compareByLabel)
   const groups: TargetOption[][] = []
   if (typicalOptions.length) {
-    groups.push([{ type: 'label', label: 'Typical currencies' }, ...typicalOptions])
+    groups.push([{ type: 'label', label: typicalLabel }, ...typicalOptions])
   }
   if (categoryOptions.length) {
-    groups.push([{ type: 'label', label: `${categoryLabel} items` }, ...categoryOptions])
+    groups.push([{ type: 'label', label: categoryItemsLabel }, ...categoryOptions])
   }
   return groups
 }
@@ -339,10 +345,10 @@ export function historyLabels(points: CurrencyPoint[]): string[] {
   return points.map(p => new Date(p.t).toISOString())
 }
 
-export function relativeLabel(iso: string): string {
+export function relativeLabel(iso: string, locale?: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString(locale, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 export function rangeToMs(range: RangeMode): number | null {

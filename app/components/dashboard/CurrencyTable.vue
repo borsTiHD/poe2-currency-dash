@@ -14,6 +14,7 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
+const { t } = useI18n()
 const invertRate = defineModel<boolean>('invertRate', { required: true })
 const emit = defineEmits<{ open: [id: string] }>()
 
@@ -24,9 +25,7 @@ const { q, sorting, table, sortIcon, ariaSort, showListings } = useCurrencyTable
 
 const volumeHint = computed(() => {
   const unit = props.volumeUnit
-  return unit
-    ? `Traded market volume expressed in ${unit}, the data provider's primary reference currency. Use it as a relative liquidity indicator.`
-    : 'Traded market volume expressed in the data provider\'s primary reference currency. Use it as a relative liquidity indicator.'
+  return unit ? t('table.volumeHint', { unit }) : t('table.volumeHintGeneric')
 })
 
 function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
@@ -54,7 +53,7 @@ function conversionPair(row: CurrencyTableRow) {
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <h2 class="text-base font-semibold text-highlighted">
-              Selected currencies
+              {{ t('table.title') }}
             </h2>
             <UBadge
               color="neutral"
@@ -66,10 +65,10 @@ function conversionPair(row: CurrencyTableRow) {
             </UBadge>
           </div>
           <p class="text-xs text-muted">
-            <span v-if="invertRate">How many of each item per 1 {{ targetName }}.</span>
-            <span v-else>Prices in {{ targetName }}.</span>
-            <span v-if="showListings">Listing count is the number of current trade listings backing each price.</span>
-            <span v-else>Traded volume is shown in {{ volumeUnit ?? 'the API reference currency' }}.</span>
+            <span v-if="invertRate">{{ t('table.invertNote', { target: targetName }) }}</span>
+            <span v-else>{{ t('table.pricesIn', { target: targetName }) }}</span>
+            <span v-if="showListings">{{ t('table.listingsNote') }}</span>
+            <span v-else>{{ volumeUnit ? t('table.volumeNote', { unit: volumeUnit }) : t('table.volumeNoteGeneric') }}</span>
           </p>
         </div>
         <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
@@ -78,12 +77,12 @@ function conversionPair(row: CurrencyTableRow) {
               v-model="invertRate"
               size="xs"
             />
-            <span>{{ invertRate ? 'Per 1 target' : 'Per 1 currency' }}</span>
+            <span>{{ invertRate ? t('table.perTarget') : t('table.perCurrency') }}</span>
           </label>
           <UInput
             v-model="q"
             icon="i-lucide-search"
-            placeholder="Filter currencies…"
+            :placeholder="t('table.filterPlaceholder')"
             size="sm"
             class="w-full sm:w-64"
           />
@@ -153,7 +152,7 @@ function conversionPair(row: CurrencyTableRow) {
                   name="i-lucide-loader-circle"
                   class="size-4 animate-spin text-primary"
                 />
-                Loading currencies…
+                {{ t('table.loading') }}
               </span>
             </td>
           </tr>
@@ -165,10 +164,10 @@ function conversionPair(row: CurrencyTableRow) {
             >
               <div class="mx-auto max-w-sm space-y-1">
                 <p class="text-sm font-medium text-highlighted">
-                  No currencies to show
+                  {{ t('table.emptyTitle') }}
                 </p>
                 <p class="text-xs text-muted">
-                  Pick a currency above or clear the filter to see results.
+                  {{ t('table.emptyDescription') }}
                 </p>
               </div>
             </td>

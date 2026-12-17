@@ -4,6 +4,7 @@ import type { ResolvedLine } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
+const { t } = useI18n()
 const props = defineProps<{
   series: CurrencySeries[]
   range: RangeMode
@@ -34,6 +35,15 @@ const resolutionLabel = computed(() => {
   if (minutes % 60 === 0) return `${minutes / 60} h`
   return `${minutes} min`
 })
+const aggregatedNote = computed(() =>
+  resolutionLabel.value ? t('chart.aggregated', { resolution: resolutionLabel.value }) : ''
+)
+const volumeDescription = computed(() => t('chart.volumeDescription', {
+  unit: props.volumeUnit ? t('chart.volumeUnitSuffix', { unit: props.volumeUnit }) : ''
+}))
+const loadingLabel = computed(() =>
+  props.demoPreparing ? t('chart.preparingDemo') : t('chart.loading')
+)
 
 const logScale = defineModel<boolean>('logScale', { required: true })
 
@@ -69,7 +79,7 @@ function resetZoom() {
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <h2 class="text-base font-semibold text-highlighted">
-              Price history
+              {{ t('chart.title') }}
             </h2>
             <UBadge
               color="neutral"
@@ -77,7 +87,7 @@ function resetZoom() {
               size="sm"
               class="text-dimmed"
             >
-              {{ range === '7d' ? '7d API' : demoMode ? 'Demo' : 'Snapshots' }}
+              {{ range === '7d' ? t('chart.badgeApi') : demoMode ? t('chart.badgeDemo') : t('chart.badgeSnapshots') }}
             </UBadge>
           </div>
           <p
@@ -87,17 +97,9 @@ function resetZoom() {
             {{ sourceNote }}
           </p>
           <p class="text-xs text-muted">
-            <span v-if="range === '7d'">7-day trend from the upstream API ({{ provider }}).</span>
-            <span v-else-if="demoMode">
-              Synthetic demo history ({{ snapshotIntervalLabel }}), generated locally.
-              <template v-if="resolutionLabel"> Aggregated as {{ resolutionLabel }} OHLC.</template>
-              Switch demo history off to return to real snapshots.
-            </span>
-            <span v-else>
-              Locally collected snapshots ({{ snapshotIntervalLabel }}).
-              <template v-if="resolutionLabel"> Aggregated as {{ resolutionLabel }} OHLC.</template>
-              Points are added by live requests and the scheduled task.
-            </span>
+            <span v-if="range === '7d'">{{ t('chart.subtitle7d', { provider }) }}</span>
+            <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
+            <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
           </p>
         </div>
 
@@ -113,7 +115,7 @@ function resetZoom() {
               class="cursor-pointer"
               @click="chartType = 'line'"
             >
-              Line
+              {{ t('chart.line') }}
             </UButton>
             <UButton
               color="neutral"
@@ -122,7 +124,7 @@ function resetZoom() {
               class="cursor-pointer"
               @click="chartType = 'candles'"
             >
-              Candles
+              {{ t('chart.candles') }}
             </UButton>
           </div>
           <UButton
@@ -134,14 +136,14 @@ function resetZoom() {
             class="cursor-pointer"
             @click="resetZoom"
           >
-            Reset zoom
+            {{ t('chart.resetZoom') }}
           </UButton>
           <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
             <USwitch
               v-model="logScale"
               size="sm"
             />
-            <span>Log scale</span>
+            <span>{{ t('chart.logScale') }}</span>
           </label>
         </div>
       </div>
@@ -152,7 +154,7 @@ function resetZoom() {
       color="neutral"
       variant="subtle"
       icon="i-lucide-info"
-      :description="`“${extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ')}” can flatten other lines. Log scale may help.`"
+      :description="t('chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
       class="rounded-lg"
     />
 
@@ -171,13 +173,13 @@ function resetZoom() {
         :resolution-minutes="resolutionMinutes"
         :chart-type="effectiveChartType"
         :loading="loading"
-        :loading-label="demoPreparing ? 'Preparing demo history…' : 'Loading chart…'"
+        :loading-label="loadingLabel"
         @zoom-change="zoomed = $event"
       />
     </div>
 
     <p class="text-[11px] text-dimmed">
-      Drag on the chart to zoom into a range &middot; {{ zoomKeyLabel }} + scroll to zoom &middot; Shift + drag to pan &middot; double-click to reset.
+      {{ t('chart.zoomHelp', { modifier: zoomKeyLabel }) }}
     </p>
 
     <div
@@ -187,10 +189,10 @@ function resetZoom() {
       <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 class="text-sm font-semibold text-highlighted">
-            Trade volume
+            {{ t('chart.volumeTitle') }}
           </h3>
           <p class="text-[11px] text-muted">
-            Historical traded market volume from stored snapshots{{ volumeUnit ? ` in ${volumeUnit}` : '' }}. Bucketed values are averages per interval.
+            {{ volumeDescription }}
           </p>
         </div>
       </div>
@@ -208,8 +210,8 @@ function resetZoom() {
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-dimmed">
       <p>
-        <span v-if="invertRate">Values shown as <span class="font-medium text-muted">selected currency per 1 {{ targetName }}</span>.</span>
-        <span v-else>Values shown in <span class="font-medium text-muted">{{ targetName }}</span>.</span>
+        <span v-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), target: targetName }) }}</span>
+        <span v-else>{{ t('chart.valuesShownIn', { target: targetName }) }}</span>
       </p>
       <p class="font-mono text-[10px] sm:text-[11px]">
         {{ invertRate ? 'price = primaryValue(target) / primaryValue(coin)' : 'price = primaryValue(coin) / primaryValue(target)' }}

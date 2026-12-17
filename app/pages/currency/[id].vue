@@ -2,6 +2,7 @@
 import { formatChange, formatCompact, formatRate } from '~/utils/rates'
 import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
 
+const { t } = useI18n()
 const {
   currencyId,
   league,
@@ -33,14 +34,14 @@ const {
 
 const logScale = ref(false)
 const coinName = computed(() => currencyLine.value?.name ?? currencyId.value)
-const typeLabel = computed(() => type.value.replace(/([a-z])([A-Z])/g, '$1 $2'))
-const rangeLabel = computed(() => range.value === 'all' ? 'All-time' : range.value)
+const typeLabel = computed(() => t(`categories.${type.value}`))
+const rangeLabel = computed(() => range.value === 'all' ? t('common.allTime') : range.value)
 const hasPair = computed(() => Boolean(currencyLine.value && targetLine.value))
 const errorMessage = computed(() => {
   const err = exchangeQuery.error.value as { statusCode?: number, statusMessage?: string, message?: string } | null
   if (!err) return null
-  if (err.statusCode === 429) return 'Rate limit reached on the data provider. The server backs off automatically — please wait a moment and retry.'
-  return err.statusMessage || err.message || 'Failed to load currency data.'
+  if (err.statusCode === 429) return t('errors.currencyRateLimit')
+  return err.statusMessage || err.message || t('errors.currencyLoadFailed')
 })
 
 function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
@@ -61,7 +62,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             name="i-lucide-arrow-left"
             class="size-3.5"
           />
-          Back to market
+          {{ t('detail.backToMarket') }}
         </NuxtLink>
         <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span class="inline-flex items-center gap-1.5 rounded-lg border border-default bg-elevated/60 px-3 py-1.5 shadow-sm">
@@ -76,7 +77,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               class="size-1.5 rounded-full"
               :class="exchangeQuery.isError.value ? 'bg-error' : 'bg-success'"
             />
-            {{ exchangeQuery.isError.value ? 'Feed unavailable' : 'Live via cache' }}
+            {{ exchangeQuery.isError.value ? t('market.feedUnavailable') : t('market.liveViaCache') }}
           </span>
         </div>
       </div>
@@ -114,7 +115,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                 variant="subtle"
                 size="sm"
               >
-                {{ league || 'no league' }}
+                {{ league || t('common.noLeague') }}
               </UBadge>
               <UBadge
                 color="neutral"
@@ -133,7 +134,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
-        title="Could not load currency data"
+        :title="t('market.exchangeErrorTitle')"
         :description="errorMessage ?? undefined"
         class="rounded-xl"
       />
@@ -143,8 +144,8 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
         color="neutral"
         variant="subtle"
         icon="i-lucide-search-x"
-        title="Currency not found"
-        :description="`“${currencyId}” is not part of the loaded ${typeLabel} list for ${league}.`"
+        :title="t('detail.notFoundTitle')"
+        :description="t('detail.notFoundDescription', { id: currencyId, type: typeLabel, league })"
         class="rounded-xl"
       />
 
@@ -156,7 +157,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           name="i-lucide-loader-circle"
           class="size-4 animate-spin text-primary"
         />
-        Loading currency…
+        {{ t('detail.loadingCurrency') }}
       </div>
 
       <template v-else>
@@ -168,20 +169,20 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
         >
           <div class="grid gap-4 md:grid-cols-2">
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Compare with</label>
+              <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('detail.compareWith') }}</label>
               <USelectMenu
                 v-model="targetId"
                 :items="targetOptions"
                 value-key="value"
                 label-key="label"
                 :loading="exchangeQuery.isLoading.value"
-                placeholder="Select comparison currency"
+                :placeholder="t('detail.selectComparison')"
                 searchable
                 class="w-full"
               />
             </div>
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Time range</label>
+              <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('detail.timeRange') }}</label>
               <USelect
                 v-model="range"
                 :items="rangeOptions"
@@ -198,7 +199,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                   v-model="invert"
                   size="sm"
                 />
-                <span>Invert chart direction</span>
+                <span>{{ t('detail.invertDirection') }}</span>
               </label>
               <label
                 v-if="demoAvailable"
@@ -214,12 +215,12 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                     name="i-lucide-loader-circle"
                     class="size-3.5 animate-spin text-primary"
                   />
-                  {{ demoMode && historyQuery.isLoading.value ? 'Preparing demo data…' : 'Demo history' }}
+                  {{ demoMode && historyQuery.isLoading.value ? t('detail.preparingDemo') : t('detail.demoHistory') }}
                 </span>
               </label>
             </div>
             <p class="text-[11px] text-dimmed">
-              {{ invert ? `Showing ${coinName} per 1 ${targetName}` : `Showing ${targetName} per 1 ${coinName}` }}
+              {{ invert ? t('detail.showingCoinPerTarget', { coin: coinName, target: targetName }) : t('detail.showingTargetPerCoin', { target: targetName, coin: coinName }) }}
             </p>
           </div>
         </UCard>
@@ -235,7 +236,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             }"
           >
             <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-              1 {{ coinName }}
+              {{ t('detail.oneCoin', { coin: coinName }) }}
             </p>
             <p class="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
               {{ rateInTarget !== null ? formatRate(rateInTarget) : '—' }}
@@ -250,7 +251,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             }"
           >
             <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-              1 {{ targetName }}
+              {{ t('detail.oneTarget', { target: targetName }) }}
             </p>
             <p class="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
               {{ inverseRate !== null ? formatRate(inverseRate) : '—' }}
@@ -265,7 +266,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             }"
           >
             <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-              {{ rangeLabel }} change
+              {{ t('detail.rangeChange', { range: rangeLabel }) }}
             </p>
             <div class="mt-2 flex items-center justify-between gap-3">
               <UBadge
@@ -294,7 +295,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
             }"
           >
             <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-              Traded volume
+              {{ t('detail.tradedVolume') }}
             </p>
             <p class="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
               {{ formatCompact(currencyLine?.volumePrimaryValue) }}
@@ -303,7 +304,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
               v-if="primaryCurrencyName"
               class="mt-1 text-xs text-dimmed"
             >
-              in {{ primaryCurrencyName }}
+              {{ t('detail.inCurrency', { currency: primaryCurrencyName }) }}
             </p>
           </UCard>
         </div>
@@ -313,7 +314,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :series="series"
           :range="range"
           :target-name="targetName"
-          :display-unit="invert ? 'selected currency' : targetName"
+          :display-unit="invert ? t('common.selectedCurrency') : targetName"
           :invert-rate="invert"
           :provider="provider ?? 'poe.ninja'"
           :sparkline-window-hours="sparklineWindowHours"

@@ -28,6 +28,7 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
+const { t, locale } = useI18n()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
@@ -105,7 +106,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
   const tick = isDark.value ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)'
   const window = historyWindow.value
   const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
-  const unit = props.volumeUnit ?? 'volume'
+  const unit = props.volumeUnit ?? t('common.volume')
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -130,12 +131,12 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         callbacks: {
           title: (items) => {
             const raw = items[0]?.label
-            return raw ? relativeLabel(raw) : ''
+            return raw ? relativeLabel(raw, locale.value) : ''
           },
           label: (item) => {
             const y = item.parsed.y
             const val = (y === null || y === undefined) ? '—' : formatCompact(y)
-            return ` ${item.dataset.label}: ${val} ${unit}`
+            return t('chart.volumeTooltip', { series: item.dataset.label, value: val, unit })
           }
         }
       }
@@ -155,8 +156,8 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
             const d = new Date(raw)
             if (Number.isNaN(d.getTime())) return ''
             return hourTicks
-              ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-              : d.toLocaleDateString(undefined, { month: 'short', day: '2-digit' })
+              ? d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+              : d.toLocaleDateString(locale.value, { month: 'short', day: '2-digit' })
           }
         }
       },
@@ -170,7 +171,9 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         },
         title: {
           display: true,
-          text: `Traded volume${props.volumeUnit ? ` (${props.volumeUnit})` : ''}`,
+          text: props.volumeUnit
+            ? t('chart.volumeAxisUnit', { unit: props.volumeUnit })
+            : t('chart.volumeAxis'),
           color: tick,
           font: { size: 11 }
         }
@@ -191,7 +194,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
           name="i-lucide-loader-circle"
           class="size-4 animate-spin"
         />
-        Loading volume chart…
+        {{ t('chart.volumeLoading') }}
       </div>
     </div>
     <div
@@ -199,7 +202,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
       class="h-full w-full flex items-center justify-center px-4"
     >
       <p class="max-w-md text-center text-xs text-muted">
-        No trade volume snapshots stored for this range yet. Volume history will appear as new snapshots are collected.
+        {{ t('chart.volumeEmpty') }}
       </p>
     </div>
     <Bar

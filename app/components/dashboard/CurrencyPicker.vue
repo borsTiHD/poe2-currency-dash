@@ -16,6 +16,7 @@ const props = defineProps<{
   exchangeLoading: boolean
 }>()
 
+const { t } = useI18n()
 const selectedIds = defineModel<string[]>('selectedIds', { required: true })
 
 const emit = defineEmits<{
@@ -45,10 +46,10 @@ function isSelected(id: string): boolean {
       <div class="flex items-start justify-between gap-3">
         <div class="space-y-1">
           <h2 class="text-base font-semibold text-highlighted">
-            Currencies
+            {{ t('picker.title') }}
           </h2>
           <p class="text-xs text-muted">
-            Compare common currencies or search the full category list.
+            {{ t('picker.subtitle') }}
           </p>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -58,7 +59,7 @@ function isSelected(id: string): boolean {
             variant="ghost"
             @click="emit('selectDefaults')"
           >
-            Defaults
+            {{ t('picker.defaults') }}
           </UButton>
           <UButton
             size="xs"
@@ -66,7 +67,7 @@ function isSelected(id: string): boolean {
             variant="ghost"
             @click="emit('clear')"
           >
-            Clear
+            {{ t('picker.clear') }}
           </UButton>
         </div>
       </div>
@@ -75,10 +76,10 @@ function isSelected(id: string): boolean {
     <div class="space-y-2">
       <div class="flex items-center justify-between gap-2">
         <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-          Selected currencies
+          {{ t('picker.selectedCurrencies') }}
         </label>
         <span class="text-[11px] text-dimmed tabular-nums">
-          {{ selectedIds.length }} selected
+          {{ t('picker.selectedCount', { count: selectedIds.length }) }}
         </span>
       </div>
       <USelectMenu
@@ -89,7 +90,7 @@ function isSelected(id: string): boolean {
         multiple
         searchable
         :loading="exchangeLoading"
-        placeholder="Search and add currencies…"
+        :placeholder="t('picker.searchPlaceholder')"
         class="w-full"
       />
     </div>
@@ -99,7 +100,7 @@ function isSelected(id: string): boolean {
       class="space-y-2"
     >
       <p class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-        Quick picks
+        {{ t('picker.quickPicks') }}
       </p>
       <div class="flex flex-wrap gap-2">
         <UButton
@@ -128,16 +129,16 @@ function isSelected(id: string): boolean {
 
     <div class="space-y-2 border-t border-default/80 pt-4">
       <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-        Notes
+        {{ t('picker.notes') }}
       </p>
       <ul class="text-xs text-muted space-y-1.5 leading-5">
         <li class="flex gap-2">
           <span class="mt-1.5 size-1 rounded-full bg-(--ui-text-dimmed) shrink-0" />
-          <span><span class="text-toned">Currency</span> contains common orbs like Divine, Exalted, and Chaos.</span>
+          <span>{{ t('picker.noteCurrency') }}</span>
         </li>
         <li class="flex gap-2">
           <span class="mt-1.5 size-1 rounded-full bg-(--ui-text-dimmed) shrink-0" />
-          <span>Other categories (Fragments, Runes, Essences, Uncut Gems, etc.) load as separate cached requests.</span>
+          <span>{{ t('picker.noteOtherCategories') }}</span>
         </li>
       </ul>
     </div>

@@ -4,6 +4,7 @@ import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useLeagues } from '~/composables/usePoeApi'
 import { compareText } from '~/utils/sort'
 
+const { t } = useI18n()
 const route = useRoute()
 const queryLeague = computed(() => typeof route.query.league === 'string' ? route.query.league.trim() : '')
 const { league, settingsLoaded } = useDashboardSettings({ leagueOverride: queryLeague.value })
@@ -13,7 +14,7 @@ const leaguesQuery = useLeagues()
 const leagueOptions = computed(() =>
   (leaguesQuery.data.value ?? [])
     .map(l => ({
-      label: l.isCurrent ? `${l.name} (current)` : l.name,
+      label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name,
       value: l.name
     }))
     .sort((a, b) => compareText(a.value, b.value))
@@ -42,8 +43,8 @@ watchEffect(() => {
 })
 
 useSeoMeta({
-  title: 'Item search · PoE2 Currency Dashboard',
-  description: 'Search Path of Exile 2 base items and other tradeable items via the GGG Trade API.'
+  title: () => t('meta.itemSearchTitle'),
+  description: () => t('meta.itemSearchDescription')
 })
 </script>
 
@@ -53,7 +54,7 @@ useSeoMeta({
       <section class="space-y-2 max-w-2xl">
         <div class="flex flex-wrap items-center gap-3">
           <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted">
-            Item search
+            {{ t('itemSearch.title') }}
           </h1>
           <UBadge
             color="primary"
@@ -61,11 +62,11 @@ useSeoMeta({
             size="sm"
             class="font-medium"
           >
-            GGG Trade
+            {{ t('itemSearch.badge') }}
           </UBadge>
         </div>
         <p class="text-sm sm:text-[15px] leading-6 text-muted">
-          Price-check base items, uniques, or other tradeable items using the official Path of Exile 2 trade data.
+          {{ t('itemSearch.subtitle') }}
         </p>
       </section>
 
@@ -74,21 +75,21 @@ useSeoMeta({
         color="neutral"
         variant="subtle"
         icon="i-lucide-info"
-        title="Trade search is disabled"
-        description="The free item search is disabled on this server. You can still use the tracked item categories in the market overview."
+        :title="t('itemSearch.disabledTitle')"
+        :description="t('itemSearch.disabledDescription')"
         class="rounded-xl"
       />
 
       <template v-else>
         <div class="max-w-sm space-y-1.5">
-          <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">League</label>
+          <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('itemSearch.league') }}</label>
           <USelectMenu
             v-model="league"
             :items="leagueOptions"
             value-key="value"
             label-key="label"
             :loading="leaguesQuery.isLoading.value"
-            placeholder="Select league"
+            :placeholder="t('itemSearch.selectLeague')"
             searchable
             class="w-full"
           />

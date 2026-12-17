@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCurrencyDashboard } from '~/composables/useCurrencyDashboard'
 
+const { t } = useI18n()
 const router = useRouter()
 
 const {
@@ -59,7 +60,7 @@ function openCurrency(id: string) {
         <div class="space-y-2 max-w-2xl">
           <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted">
-              Currency market
+              {{ t('market.title') }}
             </h1>
             <UBadge
               color="primary"
@@ -67,12 +68,11 @@ function openCurrency(id: string) {
               size="sm"
               class="font-medium"
             >
-              Path of Exile 2
+              {{ t('market.badge') }}
             </UBadge>
           </div>
           <p class="text-sm sm:text-[15px] leading-6 text-muted">
-            Track exchange rates, compare currencies, and inspect short-term price movement.
-            Data is fetched through the local server cache to stay within poe.ninja limits.
+            {{ t('market.subtitle') }}
           </p>
         </div>
 
@@ -82,21 +82,21 @@ function openCurrency(id: string) {
               class="size-1.5 rounded-full"
               :class="exchangeQuery.isError.value ? 'bg-error' : 'bg-success'"
             />
-            <span>{{ exchangeQuery.isError.value ? 'Feed unavailable' : 'Live via cache' }}</span>
+            <span>{{ exchangeQuery.isError.value ? t('market.feedUnavailable') : t('market.liveViaCache') }}</span>
           </div>
           <div class="inline-flex items-center gap-2 rounded-lg border border-default bg-elevated/60 px-3 py-2 text-muted shadow-sm">
             <UIcon
               name="i-lucide-clock-3"
               class="size-3.5 text-dimmed"
             />
-            <span>Updated {{ lastUpdated ?? '—' }}</span>
+            <span>{{ t('market.updated', { time: lastUpdated ?? '—' }) }}</span>
           </div>
           <div class="inline-flex items-center gap-2 rounded-lg border border-default bg-elevated/60 px-3 py-2 text-muted shadow-sm">
             <UIcon
               name="i-lucide-database"
               class="size-3.5 text-dimmed"
             />
-            <span>Source {{ provider ?? '—' }}</span>
+            <span>{{ t('market.source', { provider: provider ?? '—' }) }}</span>
           </div>
         </div>
       </section>
@@ -106,7 +106,7 @@ function openCurrency(id: string) {
         color="warning"
         variant="subtle"
         icon="i-lucide-triangle-alert"
-        title="Rate limit reached"
+        :title="t('market.rateLimitTitle')"
         :description="rateLimitHint ?? undefined"
         class="rounded-xl"
       />
@@ -116,7 +116,7 @@ function openCurrency(id: string) {
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
-        title="Could not load exchange data"
+        :title="t('market.exchangeErrorTitle')"
         :description="rateLimitHint"
         class="rounded-xl"
       />
@@ -126,8 +126,8 @@ function openCurrency(id: string) {
         color="info"
         variant="subtle"
         icon="i-lucide-info"
-        title="No data for this league / category"
-        description="poe.ninja returned an empty result for this selection. This often happens for inactive leagues. Try a different league or category."
+        :title="t('market.emptyTitle')"
+        :description="t('market.emptyDescription')"
         class="rounded-xl"
       />
 

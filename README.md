@@ -15,6 +15,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Second trade-volume chart for snapshot ranges, backed by volume values stored in local snapshots (bucket averages; upstream APIs only expose current volume, not volume history)
 - Tracked crafting items from the GGG Trade API via an editable JSON config (auto-created, persistent in the Docker data volume) and a dedicated Item search page with server-side caching/rate limiting
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
+- English/German i18n via `@nuxtjs/i18n` with a header language dropdown (flag + locale name), persisted via cookie and reflected in `<html lang>`
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
 - Nuxt UI + Tailwind styling, TanStack Query for client server-state
 
@@ -63,6 +64,7 @@ server/
   utils/historyAggregate.ts       # Time-bucket OHLC aggregation for history responses
 shared/types/poe.ts               # Shared API/domain types
 shared/types/constants.ts         # Types, defaults, cache TTLs
+i18n/locales/                     # en.json / de.json translation messages
 ```
 
 ## Endpoints

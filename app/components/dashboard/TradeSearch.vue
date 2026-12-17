@@ -14,6 +14,7 @@ interface SearchQueryState {
   minQuality: string
 }
 
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const league = defineModel<string>('league', { required: true })
@@ -52,13 +53,13 @@ const pendingAutoSearch = ref(import.meta.client && Boolean(initialQuery.baseTyp
 const lastSyncedKey = ref('')
 let syncTimer: ReturnType<typeof setTimeout> | null = null
 
-const rarityOptions = [
-  { label: 'Normal', value: 'normal' },
-  { label: 'Any', value: 'any' },
-  { label: 'Magic', value: 'magic' },
-  { label: 'Rare', value: 'rare' },
-  { label: 'Unique', value: 'unique' }
-]
+const rarityOptions = computed(() => [
+  { label: t('tradeSearch.rarities.normal'), value: 'normal' },
+  { label: t('tradeSearch.rarities.any'), value: 'any' },
+  { label: t('tradeSearch.rarities.magic'), value: 'magic' },
+  { label: t('tradeSearch.rarities.rare'), value: 'rare' },
+  { label: t('tradeSearch.rarities.unique'), value: 'unique' }
+])
 
 const quoteRows = computed<Array<{ id: string, label: string, value: number }>>(() => {
   const quote = result.value?.quote
@@ -75,7 +76,7 @@ const quoteRows = computed<Array<{ id: string, label: string, value: number }>>(
 
 const updatedLabel = computed(() => {
   const quote = result.value?.quote
-  return quote ? new Date(quote.fetchedAt).toLocaleString() : ''
+  return quote ? new Date(quote.fetchedAt).toLocaleString(locale.value) : ''
 })
 
 const openTradeUrl = computed(() =>
@@ -167,13 +168,13 @@ onBeforeUnmount(() => {
 
 async function submitSearch() {
   if (!league.value) {
-    error.value = 'Select a league first.'
+    error.value = t('tradeSearch.selectLeagueFirst')
     return
   }
   const base = baseType.value.trim()
   const itemName = name.value.trim()
   if (!base && !itemName) {
-    error.value = 'Enter a base type or an item name.'
+    error.value = t('tradeSearch.enterCriteria')
     return
   }
   syncUrl()
@@ -199,7 +200,7 @@ async function submitSearch() {
       message?: string
       data?: { message?: string, tradeUrl?: string, data?: { tradeUrl?: string } }
     }
-    error.value = e.statusMessage || e.data?.message || e.message || 'Trade search failed.'
+    error.value = e.statusMessage || e.data?.message || e.message || t('tradeSearch.failed')
     fallbackTradeUrl.value = e.data?.tradeUrl ?? e.data?.data?.tradeUrl ?? null
     result.value = null
   } finally {
@@ -220,18 +221,18 @@ async function submitSearch() {
       <div class="space-y-1">
         <div class="flex items-center gap-2">
           <h2 class="text-base font-semibold text-highlighted">
-            Trade price check
+            {{ t('tradeSearch.title') }}
           </h2>
           <UBadge
             color="neutral"
             variant="outline"
             size="sm"
           >
-            GGG Trade
+            {{ t('tradeSearch.badge') }}
           </UBadge>
         </div>
         <p class="text-xs text-muted">
-          Search base items or items on the official Path of Exile 2 trade site via this server.
+          {{ t('tradeSearch.subtitle') }}
         </p>
       </div>
     </template>
@@ -240,7 +241,7 @@ async function submitSearch() {
       color="neutral"
       variant="subtle"
       icon="i-lucide-info"
-      description="This search queries the GGG Trade API through our server. It uses the shared, throttled server budget and cached results — not your personal rate limit. Results are price estimates, not a guarantee; not affiliated with Grinding Gear Games."
+      :description="t('tradeSearch.disclaimer')"
       class="rounded-lg"
     />
 
@@ -249,23 +250,23 @@ async function submitSearch() {
       @submit.prevent="submitSearch"
     >
       <div class="space-y-1.5 xl:col-span-3">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Base type</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.baseType') }}</label>
         <UInput
           v-model="baseType"
-          placeholder="e.g. Heavy Belt"
+          :placeholder="t('tradeSearch.baseTypePlaceholder')"
           class="w-full"
         />
       </div>
       <div class="space-y-1.5 xl:col-span-3">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Item name (optional)</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.itemName') }}</label>
         <UInput
           v-model="name"
-          placeholder="e.g. Headhunter"
+          :placeholder="t('tradeSearch.itemNamePlaceholder')"
           class="w-full"
         />
       </div>
       <div class="space-y-1.5 xl:col-span-2">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Rarity</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.rarity') }}</label>
         <USelect
           v-model="rarity"
           :items="rarityOptions"
@@ -275,7 +276,7 @@ async function submitSearch() {
         />
       </div>
       <div class="space-y-1.5 xl:col-span-1">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Min ilvl</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.minIlvl') }}</label>
         <UInput
           v-model="minItemLevel"
           type="number"
@@ -286,7 +287,7 @@ async function submitSearch() {
         />
       </div>
       <div class="space-y-1.5 xl:col-span-1">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Min quality</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.minQuality') }}</label>
         <UInput
           v-model="minQuality"
           type="number"
@@ -304,7 +305,7 @@ async function submitSearch() {
           :loading="loading"
           class="w-full justify-center cursor-pointer"
         >
-          Search
+          {{ t('tradeSearch.search') }}
         </UButton>
       </div>
     </form>
@@ -317,7 +318,7 @@ async function submitSearch() {
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
-        title="Trade search failed"
+        :title="t('tradeSearch.searchFailedTitle')"
         :description="error"
         class="rounded-lg"
       />
@@ -334,7 +335,7 @@ async function submitSearch() {
           size="xs"
           icon="i-lucide-external-link"
         >
-          Open on GGG Trade
+          {{ t('tradeSearch.openOnTrade') }}
         </UButton>
       </div>
     </div>
@@ -349,12 +350,12 @@ async function submitSearch() {
             {{ result.query.name || result.query.baseType }}
           </p>
           <p class="text-xs text-muted">
-            {{ result.query.rarity === 'any' ? 'Any rarity' : result.query.rarity }}
+            {{ result.query.rarity === 'any' ? t('tradeSearch.anyRarity') : t(`tradeSearch.rarities.${result.query.rarity ?? 'normal'}`) }}
             <template v-if="result.query.minItemLevel !== undefined">
-              · ilvl {{ result.query.minItemLevel }}+
+              {{ t('tradeSearch.itemLevelSuffix', { value: result.query.minItemLevel }) }}
             </template>
             <template v-if="result.query.minQuality !== undefined">
-              · quality {{ result.query.minQuality }}%+
+              {{ t('tradeSearch.qualitySuffix', { value: result.query.minQuality }) }}
             </template>
           </p>
         </div>
@@ -365,7 +366,7 @@ async function submitSearch() {
             variant="subtle"
             size="sm"
           >
-            Cached
+            {{ t('tradeSearch.cached') }}
           </UBadge>
           <UBadge
             color="neutral"
@@ -373,7 +374,7 @@ async function submitSearch() {
             size="sm"
             class="tabular-nums"
           >
-            {{ result.quote.listingCount }} listings
+            {{ t('tradeSearch.listings', { count: result.quote.listingCount }) }}
           </UBadge>
         </div>
       </div>
@@ -395,7 +396,7 @@ async function submitSearch() {
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <p>
-          Median of {{ result.quote.sampleCount }} sampled listings · fetched {{ updatedLabel }}
+          {{ t('tradeSearch.medianLine', { sample: result.quote.sampleCount, time: updatedLabel }) }}
         </p>
         <UButton
           v-if="openTradeUrl"
@@ -407,7 +408,7 @@ async function submitSearch() {
           size="xs"
           icon="i-lucide-external-link"
         >
-          Open on GGG Trade
+          {{ t('tradeSearch.openOnTrade') }}
         </UButton>
       </div>
     </div>
@@ -420,7 +421,7 @@ async function submitSearch() {
         color="neutral"
         variant="subtle"
         icon="i-lucide-search-x"
-        :description="result.message ?? 'No matching listings found.'"
+        :description="result.message ?? t('tradeSearch.noListings')"
         class="rounded-lg"
       />
       <div
@@ -436,7 +437,7 @@ async function submitSearch() {
           size="xs"
           icon="i-lucide-external-link"
         >
-          Open on GGG Trade
+          {{ t('tradeSearch.openOnTrade') }}
         </UButton>
       </div>
     </div>

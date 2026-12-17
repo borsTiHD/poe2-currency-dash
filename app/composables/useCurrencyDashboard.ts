@@ -9,6 +9,7 @@ import { compareByLabel, compareText } from '~/utils/sort'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 
 export function useCurrencyDashboard() {
+  const { t, locale } = useI18n()
   const {
     league,
     type,
@@ -174,14 +175,18 @@ export function useCurrencyDashboard() {
       .filter((line): line is ResolvedLine => Boolean(line))
   )
 
-  const targetOptions = computed(() =>
-    buildTargetOptionGroups(typicalTargetLines.value, lines.value, formatTypeLabel(type.value))
-  )
+  const targetOptions = computed(() => buildTargetOptionGroups({
+    typicalLines: typicalTargetLines.value,
+    categoryLines: lines.value,
+    categoryLabel: formatTypeLabel(type.value),
+    typicalLabel: t('targetGroups.typical'),
+    categoryItemsLabel: t('targetGroups.category', { category: formatTypeLabel(type.value) })
+  }))
 
   const leagueOptions = computed(() =>
     (leaguesQuery.data.value ?? [])
       .map(l => ({
-        label: l.isCurrent ? `${l.name} (current)` : l.name,
+        label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name,
         value: l.name
       }))
       .sort((a, b) => compareText(a.value, b.value))
@@ -199,8 +204,8 @@ export function useCurrencyDashboard() {
       .map(t => ({ label: formatTypeLabel(t), value: t }))
       .sort(compareByLabel)
     const groups: Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>> = []
-    if (primary.length) groups.push([{ type: 'label', label: 'Primary' }, ...primary])
-    if (others.length) groups.push([{ type: 'label', label: 'Other categories' }, ...others])
+    if (primary.length) groups.push([{ type: 'label', label: t('targetGroups.primary') }, ...primary])
+    if (others.length) groups.push([{ type: 'label', label: t('targetGroups.otherCategories') }, ...others])
     return groups
   })
 
@@ -250,14 +255,14 @@ export function useCurrencyDashboard() {
   const rangeOptions = computed(() => {
     const snapCount = historyQuery.data.value?.snapshotCount ?? 0
     const hasHistory = snapCount >= 2
-    const snapLabel = hasHistory ? `${snapCount} pts` : 'no snapshots yet'
+    const summary = hasHistory ? t('common.points', { count: snapCount }) : t('common.noSnapshotsYet')
     return [
-      { label: `Last 24h (${snapLabel})`, value: '24h' as RangeMode, disabled: !hasHistory },
-      { label: `Last 3 days (${snapLabel})`, value: '3d' as RangeMode, disabled: !hasHistory },
-      { label: '7 days (API sparkline)', value: '7d' as RangeMode },
-      { label: `30 days (${snapLabel})`, value: '30d' as RangeMode, disabled: !hasHistory },
-      { label: `90 days (${snapLabel})`, value: '90d' as RangeMode, disabled: !hasHistory },
-      { label: `All collected (${snapCount} pts)`, value: 'all' as RangeMode, disabled: !hasHistory }
+      { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.7d'), value: '7d' as RangeMode },
+      { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
     ]
   })
 
@@ -272,19 +277,19 @@ export function useCurrencyDashboard() {
   }
 
   function buildDisplaySeriesFor(line: ResolvedLine): CurrencySeries | null {
-    const t = targetLine.value
-    if (!t) return null
+    const target = targetLine.value
+    if (!target) return null
     const hist = historyQuery.data.value?.points ?? {}
     const points = range.value === '7d' ? [] : (hist[line.id] ?? [])
     const volumePoints = range.value === '7d' ? [] : (historyQuery.data.value?.volumes?.[line.id] ?? [])
     // Use both coin+target sparkline percent series to reconstruct absolute
     // values per point, then compute the cross-rate (sparkline is % change, not price).
-    return applyRateMode(buildSeriesWithTargetSparkline(line, t, points, volumePoints))
+    return applyRateMode(buildSeriesWithTargetSparkline(line, target, points, volumePoints))
   }
 
   const displaySeries = computed(() => {
-    const t = targetLine.value
-    if (!t) return []
+    const target = targetLine.value
+    if (!target) return []
     const out: CurrencySeries[] = []
     for (const id of selectedExistingIds.value) {
       const line = lineById.value.get(id)
@@ -296,28 +301,28 @@ export function useCurrencyDashboard() {
     return out
   })
 
-  const targetName = computed(() => targetLine.value?.name ?? targetId.value ?? 'target')
+  const targetName = computed(() => targetLine.value?.name || targetId.value || t('common.target'))
   const primaryCurrencyName = computed(() => {
     const primary = exchangeData.value?.core.primary
     if (!primary) return null
     return lineById.value.get(primary)?.name ?? referenceLineById.value.get(primary)?.name ?? primary
   })
-  const displayUnit = computed(() => invertRate.value ? 'selected currency' : targetName.value)
+  const displayUnit = computed(() => invertRate.value ? t('common.selectedCurrency') : targetName.value)
   const formatValue = (line: ResolvedLine) => {
-    const t = targetLine.value
-    if (!t) return '—'
-    const raw = toTarget(line.primaryValue, t.primaryValue)
+    const target = targetLine.value
+    if (!target) return '—'
+    const raw = toTarget(line.primaryValue, target.primaryValue)
     const v = convertRate(raw)
     if (v === null) return '—'
     return invertRate.value
-      ? `${formatRate(v)} per 1 ${targetName.value}`
+      ? `${formatRate(v)} ${t('common.perOneTarget', { target: targetName.value })}`
       : `${formatRate(v)} ${targetName.value}`
   }
 
   const lastUpdated = computed(() => {
     const ts = exchangeData.value?.fetchedAt
     if (!ts) return null
-    return new Date(ts).toLocaleString()
+    return new Date(ts).toLocaleString(locale.value)
   })
 
   const isEmptyPayload = computed(() => {
@@ -330,8 +335,8 @@ export function useCurrencyDashboard() {
     const err = exchangeQuery.error.value as { statusCode?: number, statusMessage?: string, message?: string } | null
     if (!err) return null
     const status = err.statusCode
-    if (status === 429) return 'Rate limit reached (poe.ninja allows ~12 requests / 5 min). The server backs off automatically — please wait a moment and retry.'
-    return err.statusMessage || err.message || 'Failed to load data.'
+    if (status === 429) return t('errors.rateLimit')
+    return err.statusMessage || err.message || t('errors.loadFailed')
   })
 
   const showRateLimitBanner = computed(() => {
@@ -340,8 +345,8 @@ export function useCurrencyDashboard() {
   })
 
   const stats = computed(() => {
-    const t = targetLine.value
-    if (!t) return []
+    const target = targetLine.value
+    if (!target) return []
     const items: Array<{
       id: string
       label: string
@@ -377,11 +382,11 @@ export function useCurrencyDashboard() {
 
   const extremeSelected = computed(() => selectedExistingIds.value.filter(id => EXTREME_VALUE_IDS.has(id)))
   const sourceNote = computed(() => type.value === TRACKED_ITEMS_TYPE
-    ? 'Tracked item estimates come from GGG Trade listings (median of recent listings), refreshed by the server scheduler.'
+    ? t('market.sourceNoteTracked')
     : null)
 
-  function formatTypeLabel(t: ExchangeType): string {
-    return t.replace(/([a-z])([A-Z])/g, '$1 $2')
+  function formatTypeLabel(exchangeType: ExchangeType): string {
+    return t(`categories.${exchangeType}`)
   }
 
   function selectDefaults() {

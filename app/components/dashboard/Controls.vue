@@ -31,6 +31,7 @@ defineProps<{
   demoPreparing?: boolean
 }>()
 
+const { t } = useI18n()
 const league = defineModel<string>('league', { required: true })
 const type = defineModel<ExchangeType>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
@@ -49,10 +50,10 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
     <div class="flex items-center justify-between gap-3">
       <div>
         <h2 class="text-sm font-semibold text-highlighted">
-          Filters
+          {{ t('filters.title') }}
         </h2>
         <p class="text-xs text-muted mt-0.5">
-          Choose league, category, target currency, and range.
+          {{ t('filters.subtitle') }}
         </p>
       </div>
       <div
@@ -63,27 +64,27 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
           name="i-lucide-loader-circle"
           class="size-3.5 animate-spin"
         />
-        <span>Refreshing</span>
+        <span>{{ t('filters.refreshing') }}</span>
       </div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">League</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.league') }}</label>
         <USelectMenu
           v-model="league"
           :items="leagueOptions"
           value-key="value"
           label-key="label"
           :loading="leaguesLoading"
-          placeholder="Select league"
+          :placeholder="t('filters.selectLeague')"
           searchable
           class="w-full"
         />
       </div>
 
       <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Category</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.category') }}</label>
         <USelectMenu
           v-model="type"
           :items="typeOptions"
@@ -94,14 +95,14 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
       </div>
 
       <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Value shown in</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.valueShownIn') }}</label>
         <USelectMenu
           v-model="targetId"
           :items="targetOptions"
           value-key="value"
           label-key="label"
           :loading="exchangeLoading"
-          placeholder="Select target currency"
+          :placeholder="t('filters.selectTarget')"
           searchable
           class="w-full"
         />
@@ -110,12 +111,12 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
             v-model="invertRate"
             size="xs"
           />
-          <span>{{ invertRate ? 'Show how many selected per 1 target' : 'Show how much target per 1 selected' }}</span>
+          <span>{{ invertRate ? t('filters.invertOn') : t('filters.invertOff') }}</span>
         </label>
       </div>
 
       <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Time range</label>
+        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.timeRange') }}</label>
         <USelect
           v-model="range"
           :items="rangeOptions"
@@ -132,21 +133,21 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
           name="i-lucide-database"
           class="size-3.5 text-dimmed"
         />
-        <span>poe.ninja exchange API</span>
+        <span>{{ t('filters.apiLabel') }}</span>
       </span>
       <span class="inline-flex items-center gap-1.5">
         <UIcon
           name="i-lucide-clock"
           class="size-3.5 text-dimmed"
         />
-        <span>Last fetch: {{ lastUpdated ?? '—' }}</span>
+        <span>{{ t('filters.lastFetch', { time: lastUpdated ?? '—' }) }}</span>
       </span>
       <span class="inline-flex items-center gap-1.5">
         <UIcon
           name="i-lucide-hard-drive"
           class="size-3.5 text-dimmed"
         />
-        <span>{{ snapshotCount }} snapshots stored</span>
+        <span>{{ t('filters.snapshotsStored', { count: snapshotCount }) }}</span>
       </span>
       <label
         v-if="demoAvailable"
@@ -162,7 +163,7 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
             name="i-lucide-loader-circle"
             class="size-3.5 animate-spin text-primary"
           />
-          {{ demoPreparing ? 'Preparing demo data…' : 'Demo history' }}
+          {{ demoPreparing ? t('filters.preparingDemo') : t('filters.demoHistory') }}
         </span>
       </label>
     </div>

@@ -17,6 +17,7 @@ interface CurrencyOption {
   avatar?: { src: string, alt: string }
 }
 
+const { t } = useI18n()
 const props = defineProps<{
   items: StatItem[]
   currencyOptions: CurrencyOption[]
@@ -54,10 +55,10 @@ const cards = computed(() => props.items.map((stat) => {
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div class="space-y-0.5">
         <h2 class="text-sm font-semibold text-highlighted">
-          Market cards
+          {{ t('stats.title') }}
         </h2>
         <p class="text-xs text-muted">
-          Choose the currencies shown here independently of the comparison selection.
+          {{ t('stats.subtitle') }}
         </p>
       </div>
       <USelectMenu
@@ -67,7 +68,7 @@ const cards = computed(() => props.items.map((stat) => {
         label-key="label"
         multiple
         searchable
-        placeholder="Add currencies…"
+        :placeholder="t('stats.addCurrencies')"
         class="w-full sm:w-72"
       />
     </div>
@@ -145,7 +146,7 @@ const cards = computed(() => props.items.map((stat) => {
             color="neutral"
             variant="ghost"
             icon="i-lucide-x"
-            :aria-label="`Hide ${card.label} card`"
+            :aria-label="t('stats.hideCard', { label: card.label })"
             class="shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
             @click.stop="hideCard(card.id)"
             @keydown.enter.stop
@@ -177,7 +178,7 @@ const cards = computed(() => props.items.map((stat) => {
       v-else
       class="rounded-lg border border-dashed border-default/80 px-4 py-8 text-center text-xs text-muted"
     >
-      No cards configured. Add a currency above to show its card.
+      {{ t('stats.empty') }}
     </div>
   </div>
 </template>

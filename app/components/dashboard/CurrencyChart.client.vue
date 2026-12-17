@@ -24,6 +24,7 @@ import { compareText } from '~/utils/sort'
 
 ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
 
+const { t, locale } = useI18n()
 const props = defineProps<{
   series: CurrencySeries[]
   mode: '7d' | 'history'
@@ -462,29 +463,34 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         callbacks: {
           title: (items) => {
             const raw = items[0]?.label
-            return raw ? relativeLabel(raw) : ''
+            return raw ? relativeLabel(raw, locale.value) : ''
           },
           label: (item) => {
             const y = item.parsed.y
             const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
             const unit = props.invertRate ? item.dataset.label : props.targetName
             const main = props.invertRate
-              ? ` ${item.dataset.label}: ${val} ${unit} per 1 ${props.targetName}`
-              : ` ${item.dataset.label}: ${val} ${props.targetName}`
+              ? t('chart.tooltipSeriesInverted', { series: item.dataset.label, value: val, unit, target: props.targetName })
+              : t('chart.tooltipSeriesTarget', { series: item.dataset.label, value: val, target: props.targetName })
             if (props.mode !== 'history') return main
             const point = pointAt(item.datasetIndex, item.dataIndex)
             if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return main
             if (props.chartType === 'candles') {
               return [
-                ` Open: ${formatChartNumber(point.o)}`,
-                ` High: ${formatChartNumber(point.h)}`,
-                ` Low: ${formatChartNumber(point.l)}`,
-                ` Close: ${formatChartNumber(point.v)}`
+                t('chart.tooltipOpen', { value: formatChartNumber(point.o) }),
+                t('chart.tooltipHigh', { value: formatChartNumber(point.h) }),
+                t('chart.tooltipLow', { value: formatChartNumber(point.l) }),
+                t('chart.tooltipClose', { value: formatChartNumber(point.v) })
               ]
             }
             return [
               main,
-              ` O ${formatChartNumber(point.o)} · H ${formatChartNumber(point.h)} · L ${formatChartNumber(point.l)} · C ${formatChartNumber(point.v)}`
+              t('chart.tooltipOhlc', {
+                open: formatChartNumber(point.o),
+                high: formatChartNumber(point.h),
+                low: formatChartNumber(point.l),
+                close: formatChartNumber(point.v)
+              })
             ]
           }
         }
@@ -504,8 +510,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             const d = new Date(raw)
             if (Number.isNaN(d.getTime())) return ''
             return hourTicks
-              ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-              : d.toLocaleDateString(undefined, { month: 'short', day: '2-digit' })
+              ? d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+              : d.toLocaleDateString(locale.value, { month: 'short', day: '2-digit' })
           }
         }
       },
@@ -525,7 +531,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         },
         title: {
           display: true,
-          text: props.invertRate ? `Selected per 1 ${props.targetName}` : `Price in ${props.targetName}`,
+          text: props.invertRate
+            ? t('chart.axisValueInverted', { target: props.targetName })
+            : t('chart.axisValueIn', { target: props.targetName }),
           color: tick,
           font: { size: 11 }
         }
@@ -549,7 +557,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           name="i-lucide-loader-circle"
           class="size-4 animate-spin"
         />
-        {{ loadingLabel ?? 'Loading chart…' }}
+        {{ loadingLabel ?? t('chart.loading') }}
       </div>
     </div>
     <div
@@ -557,7 +565,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       class="h-full w-full flex items-center justify-center"
     >
       <p class="text-sm text-muted">
-        Select at least one currency to display.
+        {{ t('chart.noSeries') }}
       </p>
     </div>
     <Line

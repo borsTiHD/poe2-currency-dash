@@ -35,6 +35,7 @@ function isHardcoreLeague(name: string): boolean {
 }
 
 export function useCurrencyDetail() {
+  const { t } = useI18n()
   const route = useRoute()
   const router = useRouter()
 
@@ -124,8 +125,15 @@ export function useCurrencyDetail() {
       .map(id => lineById.value.get(id) ?? referenceLineById.value.get(id))
       .filter((line): line is ResolvedLine => Boolean(line))
     const isSelectable = (line: ResolvedLine) => line.id !== currencyId.value || line.id === targetId.value
-    const categoryLabel = type.value.replace(/([a-z])([A-Z])/g, '$1 $2')
-    return buildTargetOptionGroups(typicalLines, lines.value, categoryLabel, isSelectable)
+    const categoryLabel = t(`categories.${type.value}`)
+    return buildTargetOptionGroups({
+      typicalLines,
+      categoryLines: lines.value,
+      categoryLabel,
+      typicalLabel: t('targetGroups.typical'),
+      categoryItemsLabel: t('targetGroups.category', { category: categoryLabel }),
+      isSelectable
+    })
   })
 
   const historyIds = computed(() => Array.from(new Set([currencyId.value, targetId.value].filter(Boolean))))
@@ -148,14 +156,14 @@ export function useCurrencyDetail() {
   const rangeOptions = computed(() => {
     const snapCount = historyQuery.data.value?.snapshotCount ?? 0
     const hasHistory = snapCount >= 2
-    const snapLabel = hasHistory ? `${snapCount} pts` : 'no snapshots yet'
+    const summary = hasHistory ? t('common.points', { count: snapCount }) : t('common.noSnapshotsYet')
     return [
-      { label: `Last 24h (${snapLabel})`, value: '24h' as RangeMode, disabled: !hasHistory },
-      { label: `Last 3 days (${snapLabel})`, value: '3d' as RangeMode, disabled: !hasHistory },
-      { label: '7 days (API sparkline)', value: '7d' as RangeMode },
-      { label: `30 days (${snapLabel})`, value: '30d' as RangeMode, disabled: !hasHistory },
-      { label: `90 days (${snapLabel})`, value: '90d' as RangeMode, disabled: !hasHistory },
-      { label: `All collected (${snapCount} pts)`, value: 'all' as RangeMode, disabled: !hasHistory }
+      { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.7d'), value: '7d' as RangeMode },
+      { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
+      { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
     ]
   })
 
@@ -192,7 +200,7 @@ export function useCurrencyDetail() {
     return rate !== null && rate > 0 ? 1 / rate : null
   })
 
-  const targetName = computed(() => targetLine.value?.name ?? (targetId.value || 'target'))
+  const targetName = computed(() => targetLine.value?.name || targetId.value || t('common.target'))
   const primaryCurrencyName = computed(() => {
     const primary = exchangeData.value?.core.primary
     if (!primary) return null

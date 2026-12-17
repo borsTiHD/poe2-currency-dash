@@ -25,13 +25,14 @@ export function useCurrencyTable(
   range: Ref<RangeMode>,
   volumeUnit: Ref<string | null>
 ) {
+  const { t } = useI18n()
   const q = ref('')
   const sorting = ref<SortingState>([{ id: 'price', desc: true }])
-  const changeHeader = computed(() => range.value === 'all' ? 'All-time change' : `${range.value} change`)
+  const changeHeader = computed(() => range.value === 'all' ? t('table.columns.allTimeChange') : t('table.columns.rangeChange', { range: range.value }))
   const showListings = computed(() => series.value.some(s => typeof s.listingCount === 'number'))
   const volumeHeader = computed(() => {
-    if (showListings.value) return 'Listings'
-    return volumeUnit.value ? `Traded volume (${volumeUnit.value})` : 'Traded volume'
+    if (showListings.value) return t('table.columns.listings')
+    return volumeUnit.value ? t('table.columns.tradedVolumeUnit', { unit: volumeUnit.value }) : t('table.columns.tradedVolume')
   })
 
   const filteredRows = computed<CurrencyTableRow[]>(() => {
@@ -58,9 +59,9 @@ export function useCurrencyTable(
 
   const columnHelper = createColumnHelper<CurrencyTableRow>()
   const columns = [
-    columnHelper.accessor('name', { header: 'Currency', enableSorting: true, sortingFn: 'alphanumeric' }),
-    columnHelper.accessor('price', { header: 'Price', enableSorting: true, sortUndefined: 'last' }),
-    columnHelper.accessor(row => row.price, { id: 'comparison', header: 'Conversion', enableSorting: true, sortUndefined: 'last' }),
+    columnHelper.accessor('name', { header: () => t('table.columns.name'), enableSorting: true, sortingFn: 'alphanumeric' }),
+    columnHelper.accessor('price', { header: () => t('table.columns.price'), enableSorting: true, sortUndefined: 'last' }),
+    columnHelper.accessor(row => row.price, { id: 'comparison', header: () => t('table.columns.conversion'), enableSorting: true, sortUndefined: 'last' }),
     columnHelper.accessor('change', { header: () => changeHeader.value, enableSorting: true, sortUndefined: 'last' }),
     columnHelper.accessor('volume', { header: () => volumeHeader.value, enableSorting: true, sortUndefined: 'last' })
   ]
