@@ -248,18 +248,36 @@ async function tradeRequestJson<T>(
     }
     if (!response.ok) {
       const text = await response.text().catch(() => '')
-      let message = text.slice(0, 300)
-      try {
-        const parsed = JSON.parse(text) as { error?: { message?: string }, message?: string }
-        message = parsed.error?.message ?? parsed.message ?? message
-      } catch {
-        // keep text
-      }
+      const message = formatTradeErrorMessage(text, response.status)
       serverLog.warn(`[trade] ${kind} request failed with HTTP ${response.status}`, { message })
-      throw new TradeApiError(message || `Trade API request failed with HTTP ${response.status}`, response.status === 400 ? 400 : 502)
+      throw new TradeApiError(message, response.status === 400 ? 400 : 502)
     }
     return await response.json() as T
   })
+}
+
+export function formatTradeErrorMessage(body: string, status: number): string {
+  const trimmed = body.trim()
+  if (!trimmed) return `Trade API request failed with HTTP ${status}`
+  try {
+    const parsed = JSON.parse(trimmed) as { error?: { message?: string }, message?: string }
+    const jsonMessage = parsed.error?.message ?? parsed.message
+    if (typeof jsonMessage === 'string' && jsonMessage.trim()) return jsonMessage.trim()
+  } catch {
+    // not JSON
+  }
+  if (/<[a-z][\s\S]*>/i.test(trimmed)) {
+    const titleMatch = trimmed.match(/<title[^>]*>([^<]*)<\/title>/i)
+      ?? trimmed.match(/<h1[^>]*>([^<]*)<\/h1>/i)
+    const title = titleMatch?.[1]?.replace(/\s+/g, ' ').trim()
+    if (title) {
+      return title.toLowerCase().startsWith(String(status).toLowerCase())
+        ? `Trade API request failed: ${title}`
+        : `Trade API request failed with HTTP ${status}: ${title}`
+    }
+    return `Trade API request failed with HTTP ${status} (HTML error response from proxy)`
+  }
+  return trimmed.replace(/\s+/g, ' ').slice(0, 300)
 }
 
 export function buildTradeSearchBody(params: TradeQueryParams): Record<string, unknown> {

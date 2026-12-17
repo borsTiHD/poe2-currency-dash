@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { buildTradeSearchBody, buildTradeSearchUrl } from '~~/server/utils/tradeApi'
+import { buildTradeSearchBody, buildTradeSearchUrl, formatTradeErrorMessage } from '~~/server/utils/tradeApi'
 
 describe('trade search body', () => {
   it('builds base-item filters for PoE2 trade2', () => {
@@ -81,5 +81,17 @@ describe('pretrade official search URL', () => {
     const encoded = url.pathname.split('/').at(-1)!
     const decoded = JSON.parse(gunzipSync(Buffer.from(encoded, 'base64url')).toString('utf8'))
     expect(decoded).toEqual(buildTradeSearchBody(params).query)
+  })
+})
+
+describe('trade error message formatting', () => {
+  it('extracts a concise title from HTML proxy errors', () => {
+    const body = '<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body><center><h1>405 Not Allowed</h1></center><hr><center>openresty</center></body></html>'
+    expect(formatTradeErrorMessage(body, 405)).toBe('Trade API request failed: 405 Not Allowed')
+  })
+
+  it('keeps JSON error messages and falls back for empty bodies', () => {
+    expect(formatTradeErrorMessage(JSON.stringify({ error: { message: 'Invalid query' } }), 400)).toBe('Invalid query')
+    expect(formatTradeErrorMessage('', 502)).toBe('Trade API request failed with HTTP 502')
   })
 })
