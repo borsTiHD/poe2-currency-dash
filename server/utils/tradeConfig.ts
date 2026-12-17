@@ -3,26 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
-const LEGACY_CONFIG_PATH_IN_DB_DIR = 'tracked-bases.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', 'tracked-items.json')
-
-const FALLBACK_CONFIG = {
-  description: 'Tracked Path of Exile 2 items for the GGG trade price task. Edit this file; changes apply on the next scheduler run. A profile needs baseType and/or name.',
-  items: [
-    {
-      id: 'heavy-belt-normal-ilvl82',
-      label: 'Heavy Belt (Normal, ilvl 82+)',
-      baseType: 'Heavy Belt',
-      rarity: 'normal',
-      minItemLevel: 82,
-      maxItemLevel: null,
-      minQuality: 0,
-      corrupted: false,
-      onlineOnly: true,
-      enabled: true
-    }
-  ]
-}
 
 function parseBoolean(value: unknown, fallback: boolean): boolean {
   if (typeof value === 'boolean') return value
@@ -48,7 +29,6 @@ export function resolveTradeSearchEnabled(): boolean {
 
 export function resolveTradeItemIntervalMinutes(): number {
   const env = process.env.NUXT_TRADE_ITEM_INTERVAL_MINUTES?.trim()
-    || process.env.NUXT_TRADE_BASE_INTERVAL_MINUTES?.trim()
   const raw: unknown = env || useRuntimeConfig().trade.itemIntervalMinutes
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 5) return Math.floor(parsed)
@@ -59,14 +39,15 @@ export function resolveTradeUserAgent(): string {
   const raw: unknown = useRuntimeConfig().trade.userAgent
   if (typeof raw === 'string' && raw.trim()) return raw.trim()
   const env = process.env.NUXT_TRADE_USER_AGENT?.trim()
-  return env || 'poe2-currency-dash/0.1 (self-hosted dashboard)'
+  if (env) return env
+  const version = useRuntimeConfig().public?.appVersion
+  return `poe2-currency-dash/${typeof version === 'string' && version ? version : '0.0.0'} (self-hosted dashboard)`
 }
 
 export function resolveTrackedItemsConfigPath(): string {
   const runtime = useRuntimeConfig().trade.itemsConfig
   const configured = (typeof runtime === 'string' ? runtime.trim() : '')
     || process.env.NUXT_TRADE_ITEMS_CONFIG?.trim()
-    || process.env.NUXT_TRADE_BASES_CONFIG?.trim()
     || ''
   if (configured) return resolve(process.cwd(), configured)
   const dbConfigured = process.env.NUXT_DATABASE_PATH?.trim()
@@ -86,23 +67,17 @@ function isValidJson(content: string): boolean {
   }
 }
 
-async function resolveInitialConfigContent(targetPath: string): Promise<{ content: string, source: string }> {
-  const legacyPath = join(dirname(targetPath), LEGACY_CONFIG_PATH_IN_DB_DIR)
-  if (legacyPath !== targetPath) {
-    try {
-      const legacy = await readFile(legacyPath, 'utf8')
-      if (isValidJson(legacy)) return { content: ensureTrailingNewline(legacy), source: `legacy config ${legacyPath}` }
-    } catch {
-      // ignore missing legacy file
-    }
-  }
+async function resolveInitialConfigContent(): Promise<{ content: string, source: string }> {
+  let bundled: string
   try {
-    const bundled = await readFile(BUNDLED_CONFIG_PATH, 'utf8')
-    if (isValidJson(bundled)) return { content: ensureTrailingNewline(bundled), source: `bundled template ${BUNDLED_CONFIG_PATH}` }
-  } catch {
-    // fall through to embedded fallback
+    bundled = await readFile(BUNDLED_CONFIG_PATH, 'utf8')
+  } catch (err) {
+    throw new Error(`Tracked items template not found at ${BUNDLED_CONFIG_PATH}`, { cause: err })
   }
-  return { content: `${JSON.stringify(FALLBACK_CONFIG, null, 2)}\n`, source: 'embedded fallback' }
+  if (!isValidJson(bundled)) {
+    throw new Error(`Tracked items template at ${BUNDLED_CONFIG_PATH} is not valid JSON`)
+  }
+  return { content: ensureTrailingNewline(bundled), source: `bundled template ${BUNDLED_CONFIG_PATH}` }
 }
 
 function ensureTrailingNewline(content: string): string {
@@ -116,7 +91,7 @@ export async function ensureTrackedItemsConfigFile(): Promise<{ path: string, cr
     await readFile(path, 'utf8')
     return { path, created: false }
   } catch {
-    const { content, source } = await resolveInitialConfigContent(path)
+    const { content, source } = await resolveInitialConfigContent()
     try {
       await writeFile(path, content, { encoding: 'utf8', flag: 'wx' })
       console.info(`[trade] created tracked items config at ${path} from ${source}`)
@@ -171,11 +146,9 @@ export async function loadTrackedItemsConfig(): Promise<{ path: string, items: T
     const raw = await readFile(path, 'utf8')
     const parsed = JSON.parse(raw) as unknown
     const record = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? parsed as { items?: unknown, bases?: unknown }
+      ? parsed as { items?: unknown }
       : undefined
-    const list = Array.isArray(parsed)
-      ? parsed
-      : (Array.isArray(record?.items) ? record.items : (Array.isArray(record?.bases) ? record.bases : []))
+    const list = Array.isArray(record?.items) ? record.items : []
     const seen = new Set<string>()
     const items: TrackedItemProfile[] = []
     list.forEach((entry, index) => {

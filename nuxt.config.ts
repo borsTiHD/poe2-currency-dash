@@ -51,7 +51,7 @@ export default defineNuxtConfig({
       searchEnabled: true,
       itemIntervalMinutes: 120,
       itemsConfig: '',
-      userAgent: 'poe2-currency-dash/0.1 (self-hosted dashboard)'
+      userAgent: `poe2-currency-dash/${packageInfo.version ?? '0.0.0'} (self-hosted dashboard)`
     },
     snapshot: {
       leagues: '',

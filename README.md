@@ -61,8 +61,8 @@ server/
   utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
   utils/providers/                # Exchange providers (poe.ninja default, poe2scout) + current-league flag
   database/schema.ts              # Drizzle SQLite schema
-  database/migrations/            # Drizzle-generated SQL migrations
-  utils/db.ts                     # Drizzle DB client + migration runner
+  database/migrations/            # Single Drizzle initial schema migration (pre-release baseline)
+  utils/db.ts                     # Drizzle DB client + schema migration runner
   utils/snapshotStore.ts          # Snapshot read/write helpers
   utils/historyAggregate.ts       # Time-bucket OHLC aggregation for history responses
 shared/types/poe.ts               # Shared API/domain types
@@ -97,7 +97,7 @@ See **Credits & Interfaces** below for the complete endpoint list across poe.nin
 - `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
   - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
-  - Non-Currency categories can use `target=divine|exalted|chaos`: historical snapshots store the typical currency reference rates, and older snapshots missing them are filled from matching/nearest `Currency` snapshots.
+  - Non-Currency categories can use `target=divine|exalted|chaos`: every snapshot stores the typical currency reference rates alongside the category items, so those targets work for all collected history.
   - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points), plus a `volumes` map of trade-volume series per id (raw or averaged per resolution bucket; empty when no volume snapshots exist); the UI uses these to enable/disable ranges and render price/volume charts.
   - `demo=1` reads from the separate synthetic demo DB (if enabled); the production build keeps the helper lazily loaded in a server chunk, and no demo DB is created until a demo request arrives.
   - `type=TrackedItems` returns the latest prices stored by the tracked-items scheduler task for the configured items (normalized into the same core/line shape, including listing counts and 7-day sparkline from tracked-item snapshots).
@@ -126,7 +126,7 @@ The GGG Trade integration is optional (`NUXT_TRADE_ENABLED`, default `true`). It
 
 ### Tracked items config
 
-`server/plugins/tradeScheduler.ts` ensures the JSON config exists on startup and runs the Nitro task `snapshot:trade-items` initially shortly after boot and then every `NUXT_TRADE_ITEM_INTERVAL_MINUTES` minutes (default 120). The default template is tracked in the repository/build at `config/tracked-items.json` (copied into the Docker runtime image). On first start it is copied to the runtime config path if that file does not exist yet; the runtime path defaults to `tracked-items.json` next to `NUXT_DATABASE_PATH` — in the Docker image that is `/data/tracked-items.json`, so it persists with the existing `/data` volume. Override with `NUXT_TRADE_ITEMS_CONFIG`; an existing legacy `tracked-bases.json` is migrated automatically when present.
+`server/plugins/tradeScheduler.ts` ensures the JSON config exists on startup and runs the Nitro task `snapshot:trade-items` initially shortly after boot and then every `NUXT_TRADE_ITEM_INTERVAL_MINUTES` minutes (default 120). The default template is tracked in the repository/build at `config/tracked-items.json` (copied into the Docker runtime image). On first start it is copied to the runtime config path if that file does not exist yet; the runtime path defaults to `tracked-items.json` next to `NUXT_DATABASE_PATH` — in the Docker image that is `/data/tracked-items.json`, so it persists with the existing `/data` volume. Override with `NUXT_TRADE_ITEMS_CONFIG`.
 
 Default bundled config:
 
@@ -188,10 +188,10 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 To support longer ranges, the app collects its own history:
 
 - Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
-- Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
+- The database starts from a single baseline migration generated from the current Drizzle schema (`server/database/migrations`, no pre-release migration history). Use `pnpm db:generate` for future schema changes after the first public release; the server applies migrations on startup (`pnpm db:migrate` remains available for manual runs).
 - Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`). Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
-- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); `volumes` stores each line's `volumePrimaryValue` from the provider (poe.ninja exchange categories; null for old snapshots/categories without volume data) so historical volume accrues over time. Rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
+- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); `volumes` stores each line's `volumePrimaryValue` from the provider (poe.ninja exchange categories; null for categories/providers without volume data) so historical volume accrues over time. Rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
 - `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window), `metaOnly=1` (count/bounds only, no rate rows), and `resolution=auto|raw|<minutes>` (read-time OHLC aggregation; stored rows stay raw).
 - Long ranges are aggregated server-side into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
@@ -306,7 +306,7 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
 - `GET /api/server-info` – active provider, snapshot scheduler settings (interval, retention, leagues, types), feature flags, tracked-items config path/interval and configured profiles
 - `GET /api/leagues` – league list (cached 6h SWR)
 - `GET /api/exchange?league={league}&type={type}` – normalized exchange/unique overview (cached 10min SWR). `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config; other types use the configured provider
-- `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}&demo=1` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and older-snapshot reference-rate enrichment
+- `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}&demo=1` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and typical-currency targets
 - `GET /api/tracked-items` – list of active tracked-item profiles from `tracked-items.json` (empty when trade integration is disabled)
 - `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl` fallback)
 

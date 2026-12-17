@@ -73,25 +73,33 @@ describe('tracked items config', () => {
     expect(second.created).toBe(false)
   })
 
-  it('migrates a legacy tracked-bases.json file into tracked-items.json', async () => {
+  it('ignores legacy tracked-bases.json and legacy config env aliases', async () => {
     const dir = makeTempDir()
     process.env.NUXT_DATABASE_PATH = join(dir, 'snapshots.sqlite')
+    process.env.NUXT_TRADE_BASES_CONFIG = join(dir, 'tracked-bases.json')
+    process.env.NUXT_TRADE_BASE_INTERVAL_MINUTES = '90'
     writeFileSync(join(dir, 'tracked-bases.json'), JSON.stringify({
       bases: [{ id: 'legacy-ring', baseType: 'Sapphire Ring' }]
     }))
     const ensured = await ensureTrackedItemsConfigFile()
     expect(ensured.created).toBe(true)
-    const persisted = JSON.parse(readFileSync(join(dir, 'tracked-items.json'), 'utf8')) as { bases: Array<{ id: string }> }
-    expect(persisted.bases[0]?.id).toBe('legacy-ring')
+    expect(ensured.path).toBe(join(dir, 'tracked-items.json'))
+    const persisted = JSON.parse(readFileSync(join(dir, 'tracked-items.json'), 'utf8')) as { items: Array<{ id: string }> }
+    expect(persisted.items[0]?.id).toBe('heavy-belt-normal-ilvl82')
     const loaded = await loadTrackedItemsConfig()
-    expect(loaded.items).toHaveLength(1)
-    expect(loaded.items[0]).toMatchObject({
-      id: 'legacy-ring',
-      baseType: 'Sapphire Ring',
-      rarity: 'normal',
-      onlineOnly: true,
-      enabled: true
-    })
+    expect(loaded.items.map(item => item.id)).toEqual(['heavy-belt-normal-ilvl82'])
+    expect(resolveTradeItemIntervalMinutes()).toBe(120)
+  })
+
+  it('ignores the old bases config shape', async () => {
+    const dir = makeTempDir()
+    const oldShapePath = join(dir, 'old-shape.json')
+    writeFileSync(oldShapePath, JSON.stringify({
+      bases: [{ id: 'legacy-ring', baseType: 'Sapphire Ring' }]
+    }))
+    process.env.NUXT_TRADE_ITEMS_CONFIG = oldShapePath
+    const loaded = await loadTrackedItemsConfig()
+    expect(loaded.items).toEqual([])
   })
 
   it('parses custom profiles, defaults rarities and skips invalid/duplicate/disabled entries', async () => {
@@ -137,14 +145,11 @@ describe('tracked items config', () => {
     expect(loaded.items).toEqual([])
   })
 
-  it('resolves interval defaults and env overrides including legacy env', () => {
+  it('resolves interval defaults and env overrides', () => {
     expect(resolveTradeItemIntervalMinutes()).toBe(120)
     process.env.NUXT_TRADE_ITEM_INTERVAL_MINUTES = '45'
     expect(resolveTradeItemIntervalMinutes()).toBe(45)
-    delete process.env.NUXT_TRADE_ITEM_INTERVAL_MINUTES
-    process.env.NUXT_TRADE_BASE_INTERVAL_MINUTES = '90'
-    expect(resolveTradeItemIntervalMinutes()).toBe(90)
-    process.env.NUXT_TRADE_BASE_INTERVAL_MINUTES = 'invalid'
+    process.env.NUXT_TRADE_ITEM_INTERVAL_MINUTES = 'invalid'
     expect(resolveTradeItemIntervalMinutes()).toBe(120)
   })
 

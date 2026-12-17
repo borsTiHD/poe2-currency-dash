@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { and, asc, count, desc, eq, gte, isNull, lt, max, min } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-sqlite'
 import { migrate } from 'drizzle-orm/node-sqlite/migrator'
 import type { ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
@@ -212,17 +212,12 @@ async function refreshDemoData(): Promise<void> {
   const rowCount = Number(meta?.count ?? 0)
   const latestT = meta?.latest == null ? null : Number(meta.latest)
   const oldestAllowed = currentBucket - DEMO_DAYS * DAY_MS
-  const [missingVolumes] = await db
-    .select({ count: count() })
-    .from(snapshots)
-    .where(and(baseCondition, isNull(snapshots.volumes)))
 
   if (
     !rowCount
     || latestT === null
     || latestT < oldestAllowed
     || latestT > currentBucket + HOUR_MS
-    || Number(missingVolumes?.count ?? 0) > 0
   ) {
     await fullSeed(db, currentBucket)
     return

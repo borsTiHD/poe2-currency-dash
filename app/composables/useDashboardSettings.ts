@@ -67,23 +67,12 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
 
     const targetMap = parseTargetMap(s.targetIdByType)
     if (targetMap) out.targetIdByType = targetMap
-    else if (typeof s.targetId === 'string' && s.targetId) out.targetIdByType = { Currency: s.targetId }
 
     const selectedMap = parseIdListMap(s.selectedIdsByType)
     if (selectedMap) out.selectedIdsByType = selectedMap
-    else if (Array.isArray(s.selectedIds)) {
-      out.selectedIdsByType = {
-        Currency: s.selectedIds.filter((item): item is string => typeof item === 'string')
-      }
-    }
 
     const statMap = parseIdListMap(s.statCurrencyIdsByType)
     if (statMap) out.statCurrencyIdsByType = statMap
-    else if (Array.isArray(s.statCurrencyIds)) {
-      out.statCurrencyIdsByType = {
-        Currency: s.statCurrencyIds.filter((item): item is string => typeof item === 'string')
-      }
-    }
 
     return out
   } catch {

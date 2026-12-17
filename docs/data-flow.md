@@ -5,7 +5,7 @@ This document describes what happens when a user changes selections in the front
 ## Core principles
 
 - The browser **never calls poe.ninja or poe2scout directly**. All data requests go to local Nuxt routes under `/api/*`.
-- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `range`, `logScale`, `invertRate`, plus per-category maps `targetIdByType`, `selectedIdsByType`, and `statCurrencyIdsByType` (currency selection, target, and market cards are stored independently per category). Legacy flat `targetId`/`selectedIds`/`statCurrencyIds` values are migrated to `Currency`. They are per browser and are not stored on the server.
+- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `range`, `logScale`, `invertRate`, plus per-category maps `targetIdByType`, `selectedIdsByType`, and `statCurrencyIdsByType` (currency selection, target, and market cards are stored independently per category). They are per browser and are not stored on the server.
 - The currency detail route (`/currency/:id?league=…&type=…&target=…&range=…`) keeps `league`, `type`, `target`, and `range` in the URL query string. Changing the comparison currency or range updates the URL with `router.replace`. The detail chart's invert toggle is local UI state.
 - Server-side caches and snapshots are shared by all users. Active users therefore help populate shared history and warm the shared cache.
 
@@ -95,7 +95,7 @@ Provider specifics:
   - `since`: optional epoch milliseconds; only snapshots with `t >= since` are loaded and parsed
   - `metaOnly=1`: only compute and return metadata (`snapshotCount`, `availableFrom`, `availableTo`); no `rates` JSON is read/parsed
   - `resolution`: optional `raw` (default when omitted), `auto`, or a positive integer number of minutes. With a resolution, each series is grouped into time buckets and returned as OHLC points (`o`, `h`, `l`, close `v`); `auto` returns raw points up to 3.5 days of data, 4h up to 45 days, daily up to 400 days, and weekly beyond that.
-  - Non-Currency categories may use `target=divine|exalted|chaos`; older snapshots missing that reference rate are filled at read time from matching/nearest `Currency` snapshots (within 24h).
+  - Non-Currency categories may use `target=divine|exalted|chaos`; every snapshot stores the typical currency reference rates alongside the category items.
 - Returns:
 
 ```json
@@ -134,7 +134,7 @@ Table `snapshots` (`server/database/schema.ts`, Drizzle ORM + Node `node:sqlite`
 | `type` | Category, e.g. `Currency`, `Fragments`, … |
 | `t` | Unix timestamp in milliseconds, floored to the configured snapshot bucket (`snapshotBucket`, default 60 min) |
 | `rates` | JSON object `{ [currencyId]: primaryValue }` for every line in the category at fetch time |
-| `volumes` | Nullable JSON object `{ [itemId]: volumePrimaryValue }` from the provider (poe.ninja exchange categories); null on older rows/categories without volume data |
+| `volumes` | Nullable JSON object `{ [itemId]: volumePrimaryValue }` from the provider (poe.ninja exchange categories); null for categories/providers without volume data |
 
 Example row:
 
@@ -155,7 +155,7 @@ Example row:
 
 - **No arbitrary target rate is stored.** Snapshots store raw `primaryValue` values in the provider's primary reference currency (for poe.ninja PoE2 currently `divine`, for poe2scout `exalted`); the target currency is supplied when `/api/history` is read. Non-Currency snapshots also include the three typical currency reference primary values (`divine`, `exalted`, `chaos`) so category items can be compared with them historically.
 - `primaryValue` of the reference currency is ensured to exist (set to `1` if missing). Only finite positive numbers are kept.
-- **Not stored:** target currency, selected currencies, inverted rates, sparkline/history arrays, names, icons, or range/UI settings. Provider `volumePrimaryValue` values are stored in the nullable `volumes` map when available (poe.ninja exchange categories); old snapshots/categories without volume data have null volumes.
+- **Not stored:** target currency, selected currencies, inverted rates, sparkline/history arrays, names, icons, or range/UI settings. Provider `volumePrimaryValue` values are stored in the nullable `volumes` map when available (poe.ninja exchange categories); categories/providers without volume data have null volumes.
 - A snapshot contains all lines of the category for that league/type pair, so later reads can compute any coin/target pair without storing it for each pair. `core.rates` uses the normalized provider semantics of units of target currency per 1 primary (poe.ninja returns e.g. `{ exalted: 204, chaos: 28 }` for `primary: divine`; poe2scout derives `1 / primaryValue` for typical currencies).
 
 ### Cross-rate math
@@ -195,7 +195,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 ### Tracked items & GGG Trade integration
 
-- `server/utils/tradeConfig.ts` resolves the tracked items JSON path (`NUXT_TRADE_ITEMS_CONFIG`, default `tracked-items.json` next to the SQLite DB so Docker's `/data` volume persists it). The default template lives at `config/tracked-items.json` (tracked in git and copied into the Docker runtime image); on first start it is copied to the runtime path if missing (legacy `tracked-bases.json` is migrated automatically). Profiles support `id`, `label`, `baseType` and/or `name` (at least one), `rarity`, `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`; changes are re-read on each scheduler run/API request.
+- `server/utils/tradeConfig.ts` resolves the tracked items JSON path (`NUXT_TRADE_ITEMS_CONFIG`, default `tracked-items.json` next to the SQLite DB so Docker's `/data` volume persists it). The default template lives at `config/tracked-items.json` (tracked in git and copied into the Docker runtime image); on first start it is copied to the runtime path if missing. Profiles support `id`, `label`, `baseType` and/or `name` (at least one), `rarity`, `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`; changes are re-read on each scheduler run/API request.
 - `server/utils/tradeApi.ts` handles the GGG Trade website API (`POST /api/trade2/search/poe2/{league}`, `GET /api/trade2/fetch/{ids}?query={id}`) using a single global queue, dynamic `X-Rate-Limit-*` header parsing, `Retry-After`/429 cooldown and a descriptive `NUXT_TRADE_USER_AGENT`. Listing prices are converted to the provider's primary currency using the latest local `Currency` snapshot rates.
 - `server/plugins/tradeScheduler.ts` ensures the config file exists and schedules `snapshot:trade-items` (`server/tasks/snapshot/trade-items.ts`) shortly after startup and every `NUXT_TRADE_ITEM_INTERVAL_MINUTES` (default 120, env kill switch `NUXT_TRADE_ENABLED=false`). The task writes latest quotes to `tracked_item_quotes` and appends `TrackedItems` snapshots with profile prices plus typical currency reference values. Rate-limited runs stop remaining profiles and keep previous quotes.
 - `/api/exchange?type=TrackedItems` is handled locally (no upstream provider call) and builds lines from the quote table + config + 7-day tracked-item snapshots; only shown in the category selector when trade is enabled (`/api/config` reports `tradeEnabled`).
@@ -218,4 +218,4 @@ Environment variables related to snapshots:
 - `NUXT_DEMO_ENABLED`: enable/disable the synthetic demo history feature and UI toggle (default `true`; `false` returns 403 for demo requests)
 - `NUXT_DEMO_DATABASE_PATH`: optional path for the non-persistent synthetic demo SQLite DB (default OS temp dir `poe2-currency-dash/snapshots-demo.sqlite`)
 
-Schema migrations are managed with Drizzle Kit (`pnpm db:generate`, `pnpm db:migrate`); the server also applies migrations on first database use.
+The pre-release database schema starts from a single baseline migration generated with Drizzle Kit (`server/database/migrations`); the server applies migrations on first database use. Use `pnpm db:generate` for future schema changes after the first public release.

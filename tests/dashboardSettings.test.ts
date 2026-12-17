@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseDashboardSettings } from '~/composables/useDashboardSettings'
 
 describe('dashboard settings parsing', () => {
-  it('migrates legacy flat settings into the Currency category', () => {
+  it('ignores legacy flat selection fields while keeping scalar settings', () => {
     const parsed = parseDashboardSettings(JSON.stringify({
       league: 'Standard',
       type: 'Abyss',
@@ -18,10 +18,7 @@ describe('dashboard settings parsing', () => {
       type: 'Abyss',
       range: '30d',
       logScale: true,
-      invertRate: false,
-      targetIdByType: { Currency: 'exalted' },
-      selectedIdsByType: { Currency: ['bone', 'rib'] },
-      statCurrencyIdsByType: { Currency: ['divine', 'chaos'] }
+      invertRate: false
     })
   })
 

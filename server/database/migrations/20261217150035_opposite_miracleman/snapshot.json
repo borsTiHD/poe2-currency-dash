@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "3c20377a-15de-4438-ac21-cc0a34ac8a37",
+  "id": "06b81b89-fb46-4783-b688-9fd81818e5bc",
   "prevIds": [
-    "c9e436fd-8689-4558-ab01-c9082b7ae57c"
+    "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
     {
@@ -11,7 +11,7 @@
       "entityType": "tables"
     },
     {
-      "name": "tracked_base_quotes",
+      "name": "tracked_item_quotes",
       "entityType": "tables"
     },
     {
@@ -55,7 +55,17 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "snapshots",
+      "name": "volumes",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "tracked_item_quotes",
       "name": "league",
       "type": "text",
       "notNull": true,
@@ -65,7 +75,7 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "tracked_item_quotes",
       "name": "profile_id",
       "type": "text",
       "notNull": true,
@@ -75,7 +85,7 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "tracked_item_quotes",
       "name": "updated_at",
       "type": "integer",
       "notNull": true,
@@ -85,7 +95,7 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "tracked_item_quotes",
       "name": "price",
       "type": "real",
       "notNull": true,
@@ -95,7 +105,7 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "tracked_item_quotes",
       "name": "listing_count",
       "type": "integer",
       "notNull": false,
@@ -105,7 +115,7 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "tracked_item_quotes",
       "name": "sample_count",
       "type": "integer",
       "notNull": false,
@@ -115,7 +125,7 @@
       "entityType": "columns"
     },
     {
-      "table": "tracked_base_quotes",
+      "table": "tracked_item_quotes",
       "name": "total_matches",
       "type": "integer",
       "notNull": false,
@@ -158,8 +168,8 @@
       "entityType": "pks"
     },
     {
-      "table": "tracked_base_quotes",
-      "name": "tracked_base_quotes_pk",
+      "table": "tracked_item_quotes",
+      "name": "tracked_item_quotes_pk",
       "columns": [
         "league",
         "profile_id"
