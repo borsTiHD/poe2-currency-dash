@@ -108,6 +108,8 @@ export interface CurrencySeries {
   sparkline: Array<number | null>
   // optional historical points from snapshots (unix ms, value in target)
   history: CurrencyPoint[]
+  // historical traded volume snapshots in the provider's primary currency
+  volumeHistory: CurrencyPoint[]
 }
 
 export interface ExchangeApiResponse {
@@ -161,6 +163,7 @@ export interface HistoryApiResponse {
   type: ExchangeType
   target: string
   points: Record<string, CurrencyPoint[]>
+  volumes: Record<string, CurrencyPoint[]>
   availableFrom?: number
   availableTo?: number
   snapshotCount: number
@@ -173,4 +176,5 @@ export interface SnapshotRecord {
   league: string
   type: ExchangeType
   rates: Record<string, number>
+  volumes?: Record<string, number>
 }

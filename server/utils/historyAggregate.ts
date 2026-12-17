@@ -34,3 +34,29 @@ export function aggregateOhlcPoints(
   if (current) out.push(current)
   return out
 }
+
+export function aggregateAveragePoints(
+  points: CurrencyPoint[],
+  resolutionMinutes: number
+): CurrencyPoint[] {
+  const stepMs = Math.max(1, Math.floor(resolutionMinutes)) * 60 * 1000
+  const out: CurrencyPoint[] = []
+  let bucketStart = -1
+  let sum = 0
+  let count = 0
+
+  for (const p of points) {
+    if (!Number.isFinite(p.t) || !Number.isFinite(p.v) || p.v < 0) continue
+    const bucket = Math.floor(p.t / stepMs) * stepMs
+    if (bucket !== bucketStart) {
+      if (count > 0) out.push({ t: bucketStart, v: sum / count })
+      bucketStart = bucket
+      sum = 0
+      count = 0
+    }
+    sum += p.v
+    count += 1
+  }
+  if (count > 0) out.push({ t: bucketStart, v: sum / count })
+  return out
+}

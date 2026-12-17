@@ -18,6 +18,7 @@ const props = defineProps<{
   demoMode?: boolean
   demoPreparing?: boolean
   sourceNote?: string | null
+  volumeUnit?: string | null
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
@@ -178,6 +179,32 @@ function resetZoom() {
     <p class="text-[11px] text-dimmed">
       Drag on the chart to zoom into a range &middot; {{ zoomKeyLabel }} + scroll to zoom &middot; Shift + drag to pan &middot; double-click to reset.
     </p>
+
+    <div
+      v-if="range !== '7d'"
+      class="space-y-2 border-t border-default/80 pt-4"
+    >
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-highlighted">
+            Trade volume
+          </h3>
+          <p class="text-[11px] text-muted">
+            Historical traded market volume from stored snapshots{{ volumeUnit ? ` in ${volumeUnit}` : '' }}. Bucketed values are averages per interval.
+          </p>
+        </div>
+      </div>
+      <div class="rounded-lg border border-default/70 bg-default/30 p-2 sm:p-3">
+        <DashboardCurrencyVolumeChart
+          :series="series"
+          :range="range"
+          :snapshot-interval-minutes="snapshotIntervalMinutes"
+          :resolution-minutes="resolutionMinutes"
+          :volume-unit="volumeUnit"
+          :loading="loading"
+        />
+      </div>
+    </div>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-dimmed">
       <p>

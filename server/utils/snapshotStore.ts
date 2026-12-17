@@ -10,6 +10,7 @@ type SnapshotRow = {
   type: string
   t: number
   rates: Record<string, number>
+  volumes?: unknown
 }
 
 export interface SnapshotMeta {
@@ -37,7 +38,14 @@ export function resolveSnapshotRetentionDays(): number {
 }
 
 function toRecord(row: SnapshotRow): SnapshotRecord {
-  return { t: Number(row.t), league: row.league, type: row.type as ExchangeType, rates: normalizeRates(row.rates) }
+  const volumes = normalizeVolumes(row.volumes)
+  return {
+    t: Number(row.t),
+    league: row.league,
+    type: row.type as ExchangeType,
+    rates: normalizeRates(row.rates),
+    ...(volumes ? { volumes } : {})
+  }
 }
 
 export async function readSnapshotMeta(league: string, type: ExchangeType): Promise<SnapshotMeta> {
@@ -87,12 +95,13 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
   const db = useDb()
   const t = snapshotBucket(record.t, snapshotBucketMs(resolveSnapshotIntervalMinutes()))
   const rates = normalizeRates(record.rates)
+  const volumes = normalizeVolumes(record.volumes)
   await db
     .insert(snapshots)
-    .values({ league: record.league, type: record.type, t, rates })
+    .values({ league: record.league, type: record.type, t, rates, volumes: volumes ?? null })
     .onConflictDoUpdate({
       target: [snapshots.league, snapshots.type, snapshots.t],
-      set: { rates }
+      set: volumes ? { rates, volumes } : { rates }
     })
 
   const cutoff = Date.now() - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS
@@ -106,14 +115,17 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
 export async function recordSnapshotFromOverview(
   league: string,
   type: ExchangeType,
-  lines: Array<{ id: string, primaryValue?: number }>,
+  lines: Array<{ id: string, primaryValue?: number, volumePrimaryValue?: number }>,
   primary?: string,
   coreRates?: Record<string, number>
 ): Promise<void> {
   const rates: Record<string, number> = {}
+  const volumes: Record<string, number> = {}
   for (const line of lines) {
     const v = line.primaryValue
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) rates[line.id] = v
+    const volume = line.volumePrimaryValue
+    if (typeof volume === 'number' && Number.isFinite(volume) && volume > 0) volumes[line.id] = volume
   }
   if (primary) {
     const typicalValues = resolveTypicalCurrencyPrimaryValues({ primary, rates: coreRates ?? {} })
@@ -123,7 +135,26 @@ export async function recordSnapshotFromOverview(
     if (rates[primary] == null) rates[primary] = 1
   }
   if (Object.keys(rates).length === 0) return
-  await appendSnapshot({ t: Date.now(), league, type, rates })
+  await appendSnapshot({
+    t: Date.now(),
+    league,
+    type,
+    rates,
+    ...(Object.keys(volumes).length ? { volumes } : {})
+  })
+}
+
+export function extractVolumePoints(
+  snapshots: SnapshotRecord[],
+  currencyId: string
+): CurrencyPoint[] {
+  const points: CurrencyPoint[] = []
+  for (const snap of snapshots) {
+    const volume = snap.volumes?.[currencyId]
+    if (typeof volume !== 'number' || !Number.isFinite(volume) || volume <= 0) continue
+    points.push({ t: snap.t, v: volume })
+  }
+  return points
 }
 
 export function extractSeriesPoints(
@@ -154,6 +185,12 @@ function normalizeRates(rates: unknown): Record<string, number> {
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = v
   }
   return out
+}
+
+function normalizeVolumes(volumes: unknown): Record<string, number> | undefined {
+  if (!volumes || typeof volumes !== 'object' || Array.isArray(volumes)) return undefined
+  const out = normalizeRates(volumes)
+  return Object.keys(out).length ? out : undefined
 }
 
 function isFinitePositive(n: unknown): n is number {

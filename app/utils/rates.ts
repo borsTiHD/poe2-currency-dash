@@ -156,7 +156,8 @@ function sparklineToPrimaryValue(
 export function buildSeriesWithTargetSparkline(
   line: ResolvedLine,
   target: ResolvedLine,
-  historyPoints: CurrencyPoint[] | undefined
+  historyPoints: CurrencyPoint[] | undefined,
+  volumeHistoryPoints?: CurrencyPoint[]
 ): CurrencySeries | null {
   const converted = toTarget(line.primaryValue, target.primaryValue)
   if (converted === null) return null
@@ -184,6 +185,7 @@ export function buildSeriesWithTargetSparkline(
   }
 
   const history = (historyPoints ?? []).filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
+  const volumeHistory = (volumeHistoryPoints ?? []).filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
 
   return {
     id: line.id,
@@ -200,7 +202,8 @@ export function buildSeriesWithTargetSparkline(
     variant: line.variant,
     sparklineTotalChange: line.sparklineTotalChange,
     sparkline,
-    history
+    history,
+    volumeHistory
   }
 }
 

@@ -165,7 +165,8 @@ export function useCurrencyDetail() {
     if (!coin || !target) return null
     const hist = historyQuery.data.value?.points ?? {}
     const points = range.value === '7d' ? [] : (hist[coin.id] ?? [])
-    return buildSeriesWithTargetSparkline(coin, target, points)
+    const volumePoints = range.value === '7d' ? [] : (historyQuery.data.value?.volumes?.[coin.id] ?? [])
+    return buildSeriesWithTargetSparkline(coin, target, points, volumePoints)
   })
 
   const series = computed<CurrencySeries[]>(() => {

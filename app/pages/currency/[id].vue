@@ -324,6 +324,7 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :demo-preparing="demoMode && historyQuery.isLoading.value"
           :loading="loading"
           :extreme-selected="[]"
+          :volume-unit="primaryCurrencyName"
           :line-by-id="lineById"
         />
       </template>

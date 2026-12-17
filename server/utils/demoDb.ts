@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, isNull, lt, max, min } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-sqlite'
 import { migrate } from 'drizzle-orm/node-sqlite/migrator'
 import type { ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
@@ -82,21 +82,22 @@ interface DemoCurve {
   id: string
   base: number
   waves: DemoWave[]
+  volumeBase: number
+  volumePhase: number
 }
 
 function buildCurves(baseRates: Record<string, number>): DemoCurve[] {
   return Object.entries(baseRates).map(([id, base]) => {
     const rng = mulberry32(hashString(id))
-    return {
-      id,
-      base,
-      waves: [
-        { amp: 0.015 + rng() * 0.025, periodDays: 0.75 + rng() * 1.5, phase: rng() * Math.PI * 2 },
-        { amp: 0.02 + rng() * 0.04, periodDays: 5 + rng() * 15, phase: rng() * Math.PI * 2 },
-        { amp: 0.03 + rng() * 0.05, periodDays: 30 + rng() * 70, phase: rng() * Math.PI * 2 },
-        { amp: 0.02 + rng() * 0.04, periodDays: 90 + rng() * 120, phase: rng() * Math.PI * 2 }
-      ]
-    }
+    const waves: DemoWave[] = [
+      { amp: 0.015 + rng() * 0.025, periodDays: 0.75 + rng() * 1.5, phase: rng() * Math.PI * 2 },
+      { amp: 0.02 + rng() * 0.04, periodDays: 5 + rng() * 15, phase: rng() * Math.PI * 2 },
+      { amp: 0.03 + rng() * 0.05, periodDays: 30 + rng() * 70, phase: rng() * Math.PI * 2 },
+      { amp: 0.02 + rng() * 0.04, periodDays: 90 + rng() * 120, phase: rng() * Math.PI * 2 }
+    ]
+    const volumeBase = 50 * (1 + rng() * 20)
+    const volumePhase = rng() * Math.PI * 2
+    return { id, base, waves, volumeBase, volumePhase }
   })
 }
 
@@ -118,6 +119,18 @@ function ratesAt(curves: DemoCurve[], t: number): Record<string, number> {
     if (Number.isFinite(value) && value > 0) rates[curve.id] = Number(value.toPrecision(6))
   }
   return rates
+}
+
+function volumesAt(curves: DemoCurve[], t: number): Record<string, number> {
+  const volumes: Record<string, number> = {}
+  const days = t / DAY_MS
+  for (const curve of curves) {
+    const fraction = ((days / 6) % 1 + 1) % 1
+    const factor = 0.65 + 0.35 * Math.sin(2 * Math.PI * fraction + curve.volumePhase)
+    const value = curve.volumeBase * factor
+    if (Number.isFinite(value) && value > 0) volumes[curve.id] = Number(value.toPrecision(4))
+  }
+  return volumes
 }
 
 async function resolveBaseRates(): Promise<Record<string, number>> {
@@ -155,12 +168,19 @@ interface DemoRow {
   type: string
   t: number
   rates: Record<string, number>
+  volumes: Record<string, number>
 }
 
 function buildRows(curves: DemoCurve[], fromT: number, toT: number): DemoRow[] {
   const rows: DemoRow[] = []
   for (let t = fromT; t <= toT; t += HOUR_MS) {
-    rows.push({ league: DEMO_LEAGUE, type: DEMO_TYPE, t, rates: ratesAt(curves, t) })
+    rows.push({
+      league: DEMO_LEAGUE,
+      type: DEMO_TYPE,
+      t,
+      rates: ratesAt(curves, t),
+      volumes: volumesAt(curves, t)
+    })
   }
   return rows
 }
@@ -192,8 +212,18 @@ async function refreshDemoData(): Promise<void> {
   const rowCount = Number(meta?.count ?? 0)
   const latestT = meta?.latest == null ? null : Number(meta.latest)
   const oldestAllowed = currentBucket - DEMO_DAYS * DAY_MS
+  const [missingVolumes] = await db
+    .select({ count: count() })
+    .from(snapshots)
+    .where(and(baseCondition, isNull(snapshots.volumes)))
 
-  if (!rowCount || latestT === null || latestT < oldestAllowed || latestT > currentBucket + HOUR_MS) {
+  if (
+    !rowCount
+    || latestT === null
+    || latestT < oldestAllowed
+    || latestT > currentBucket + HOUR_MS
+    || Number(missingVolumes?.count ?? 0) > 0
+  ) {
     await fullSeed(db, currentBucket)
     return
   }
@@ -274,12 +304,16 @@ export async function readDemoHistory(
     .from(snapshots)
     .where(and(...conditions))
     .orderBy(asc(snapshots.t))
-  const records: SnapshotRecord[] = rows.map(r => ({
-    t: Number(r.t),
-    league: DEMO_LEAGUE,
-    type,
-    rates: normalizeRates(r.rates)
-  }))
+  const records: SnapshotRecord[] = rows.map((r) => {
+    const volumes = normalizeRates(r.volumes)
+    return {
+      t: Number(r.t),
+      league: DEMO_LEAGUE,
+      type,
+      rates: normalizeRates(r.rates),
+      ...(Object.keys(volumes).length ? { volumes } : {})
+    }
+  })
   if (requestedIds.length && records.length) {
     const existingIds = new Set(Object.keys(records[0]!.rates))
     const missingIds = Array.from(new Set(requestedIds)).filter(id => !existingIds.has(id))
@@ -287,6 +321,7 @@ export async function readDemoHistory(
       const curves = buildMissingCurves(missingIds)
       for (const record of records) {
         Object.assign(record.rates, ratesAt(curves, record.t))
+        record.volumes = { ...(record.volumes ?? {}), ...volumesAt(curves, record.t) }
       }
     }
   }

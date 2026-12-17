@@ -4,7 +4,8 @@ export const snapshots = sqliteTable('snapshots', {
   league: text('league').notNull(),
   type: text('type').notNull(),
   t: integer('t').notNull(),
-  rates: text('rates', { mode: 'json' }).$type<Record<string, number>>().notNull()
+  rates: text('rates', { mode: 'json' }).$type<Record<string, number>>().notNull(),
+  volumes: text('volumes', { mode: 'json' }).$type<Record<string, number>>()
 }, table => [
   primaryKey({ columns: [table.league, table.type, table.t] }),
   index('idx_snapshots_lookup').on(table.league, table.type, table.t)

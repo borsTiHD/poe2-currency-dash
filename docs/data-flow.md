@@ -106,6 +106,9 @@ Provider specifics:
   "points": {
     "exalted": [{ "t": 1797009600000, "o": 0.0044, "h": 0.0045, "l": 0.0043, "v": 0.004427 }]
   },
+  "volumes": {
+    "exalted": [{ "t": 1797009600000, "v": 14211 }]
+  },
   "availableFrom": 1797000000000,
   "availableTo": 1797431400000,
   "snapshotCount": 1400,
@@ -116,7 +119,7 @@ Provider specifics:
 
 - Each point value is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. Raw points only contain `t` and `v`; aggregated points additionally contain `o`/`h`/`l` (with `v` as close). `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since`, `metaOnly`, or `resolution`.
 - `resolutionMinutes` reports the effective aggregation bucket (`null` for raw points). With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed) and `resolutionMinutes` is `null`.
-- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; SQLite snapshots stay raw, so resolution choices can change freely.
+- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; SQLite snapshots stay raw, so resolution choices can change freely. Volume points use the same resolution buckets with simple bucket averages (`volumes` map in the response). Upstream APIs only provide current `volumePrimaryValue` (poe.ninja exchange categories) and no volume history, so history accrues from new snapshots; categories/providers without volume data return empty volume series and the UI shows a placeholder.
 - Target options are grouped: **Typical currencies** (Divine/Exalted/Chaos) first, then the selected category's items. For non-Currency categories the typical primary values are derived from `core.primary` + `core.rates` (`targetPrimaryValue = 1 / rate`); when the category is `Currency`, its real lines take precedence and duplicate typical IDs are omitted from the category group.
 
 ## Snapshots
@@ -131,6 +134,7 @@ Table `snapshots` (`server/database/schema.ts`, Drizzle ORM + Node `node:sqlite`
 | `type` | Category, e.g. `Currency`, `Fragments`, … |
 | `t` | Unix timestamp in milliseconds, floored to the configured snapshot bucket (`snapshotBucket`, default 60 min) |
 | `rates` | JSON object `{ [currencyId]: primaryValue }` for every line in the category at fetch time |
+| `volumes` | Nullable JSON object `{ [itemId]: volumePrimaryValue }` from the provider (poe.ninja exchange categories); null on older rows/categories without volume data |
 
 Example row:
 
@@ -151,7 +155,7 @@ Example row:
 
 - **No arbitrary target rate is stored.** Snapshots store raw `primaryValue` values in the provider's primary reference currency (for poe.ninja PoE2 currently `divine`, for poe2scout `exalted`); the target currency is supplied when `/api/history` is read. Non-Currency snapshots also include the three typical currency reference primary values (`divine`, `exalted`, `chaos`) so category items can be compared with them historically.
 - `primaryValue` of the reference currency is ensured to exist (set to `1` if missing). Only finite positive numbers are kept.
-- **Not stored:** target currency, selected currencies, inverted rates, sparkline/history arrays, volume, names, icons, or range/UI settings.
+- **Not stored:** target currency, selected currencies, inverted rates, sparkline/history arrays, names, icons, or range/UI settings. Provider `volumePrimaryValue` values are stored in the nullable `volumes` map when available (poe.ninja exchange categories); old snapshots/categories without volume data have null volumes.
 - A snapshot contains all lines of the category for that league/type pair, so later reads can compute any coin/target pair without storing it for each pair. `core.rates` uses the normalized provider semantics of units of target currency per 1 primary (poe.ninja returns e.g. `{ exalted: 204, chaos: 28 }` for `primary: divine`; poe2scout derives `1 / primaryValue` for typical currencies).
 
 ### Cross-rate math

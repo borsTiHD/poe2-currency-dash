@@ -12,6 +12,7 @@ Self-hosted Nuxt dashboard that visualizes Path of Exile 2 currency exchange rat
 - Interactive chart zoom: drag a range, Ctrl/⌘+scroll, pinch, Shift+drag to pan, double-click or button to reset
 - Optional local snapshot history (24h/3d/30d/90d/all) collected from live requests + a Nitro scheduled task
 - Adaptive OHLC aggregation for long snapshot ranges: min/max bands on comparison charts and a Line/Candles toggle on the detail page
+- Second trade-volume chart for snapshot ranges, backed by volume values stored in local snapshots (bucket averages; upstream APIs only expose current volume, not volume history)
 - Tracked crafting items from the GGG Trade API via an editable JSON config (auto-created, persistent in the Docker data volume) and a dedicated Item search page with server-side caching/rate limiting
 - Log-scale toggle for extreme-value items (Mirror of Kalandra etc.)
 - Server-side proxy + caching + rate-limit protection (client never calls poe.ninja directly)
@@ -89,7 +90,7 @@ shared/types/constants.ts         # Types, defaults, cache TTLs
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
   - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
   - Non-Currency categories can use `target=divine|exalted|chaos`: historical snapshots store the typical currency reference rates, and older snapshots missing them are filled from matching/nearest `Currency` snapshots.
-  - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points); the UI uses these to enable/disable ranges and render charts.
+  - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points), plus a `volumes` map of trade-volume series per id (raw or averaged per resolution bucket; empty when no volume snapshots exist); the UI uses these to enable/disable ranges and render price/volume charts.
   - `demo=1` reads from the separate synthetic demo DB (if enabled); the production build keeps the helper lazily loaded in a server chunk, and no demo DB is created until a demo request arrives.
   - `type=TrackedItems` returns the latest prices stored by the tracked-items scheduler task for the configured items (normalized into the same core/line shape, including listing counts and 7-day sparkline from tracked-item snapshots).
 
@@ -182,7 +183,7 @@ To support longer ranges, the app collects its own history:
 - Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
 - Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`). Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
-- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
+- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); `volumes` stores each line's `volumePrimaryValue` from the provider (poe.ninja exchange categories; null for old snapshots/categories without volume data) so historical volume accrues over time. Rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
 - `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window), `metaOnly=1` (count/bounds only, no rate rows), and `resolution=auto|raw|<minutes>` (read-time OHLC aggregation; stored rows stay raw).
 - Long ranges are aggregated server-side into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).

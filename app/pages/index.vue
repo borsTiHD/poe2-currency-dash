@@ -175,6 +175,7 @@ function openCurrency(id: string) {
           :loading="exchangeQuery.isLoading.value || ((wantsHistory || demoMode) && historyQuery.isLoading.value)"
           :extreme-selected="extremeSelected"
           :source-note="sourceNote"
+          :volume-unit="primaryCurrencyName"
           :line-by-id="lineById"
         />
 
