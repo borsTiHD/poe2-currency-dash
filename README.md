@@ -72,10 +72,9 @@ vitest.config.ts                  # Vitest config + Nuxt alias setup
 
 ## Endpoints
 
-### Upstream (poe.ninja, server-side only)
+### Upstream providers (server-side only)
 
-- `GET https://poe.ninja/poe2/api/economy/leagues`
-- `GET https://poe.ninja/poe2/api/economy/exchange/current/overview?league={league}&type={type}`
+See **Credits & Interfaces** below for the complete endpoint list across poe.ninja, poe2scout and the GGG Trade website API.
 
 ### App server routes (used by the frontend)
 
@@ -247,6 +246,58 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 - Mirror-like items can distort linear charts; use the log-scale toggle or hide extreme values.
 - Non-currency categories are separate `type` endpoints and are fetched on demand (one cached request per league+type).
 
-## Data source
+## Credits & Interfaces
 
-Data provided by [poe.ninja](https://poe.ninja). This project is not affiliated with Grinding Gear Games.
+### Data sources & credits
+
+- **poe.ninja** ([poe.ninja](https://poe.ninja), [API docs](https://poe.ninja/docs/api)) – Path of Exile 2 economy data: leagues, exchange overviews for currency-market categories, and stash-item overviews for unique items. Rate-limit aware, cached server-side, with conditional request/backoff handling.
+- **poe2scout** ([poe2scout.com](https://www.poe2scout.com), [API](https://api.poe2scout.com/swagger/index.html)) – League list/current-league flags, optional currency-market provider, unique item prices, and historical price logs for 7-day sparkline reconstruction.
+- **Grinding Gear Games** – [Path of Exile 2](https://www.pathofexile.com/poe2) and the official [Trade website](https://www.pathofexile.com/trade2/search/poe2). The tracked-items scheduler and item search use the Trade website API read-only for price estimates. This project is not affiliated with or endorsed by Grinding Gear Games.
+- **Open-source stack** – [Nuxt](https://nuxt.com/), [Vue](https://vuejs.org/), [Nuxt UI](https://ui.nuxt.com/), [Tailwind CSS](https://tailwindcss.com/), [TanStack Vue Query](https://tanstack.com/query), [TanStack Table](https://tanstack.com/table), [Chart.js](https://www.chartjs.org/), [vue-chartjs](https://vue-chartjs.org/), [chartjs-plugin-zoom](https://github.com/chartjs/chartjs-plugin-zoom), [Drizzle ORM](https://orm.drizzle.team/) with Node.js `node:sqlite`, [@nuxtjs/i18n](https://i18n.nuxtjs.org/), [Lucide](https://lucide.dev/) / [Iconify](https://iconify.design/), [pnpm](https://pnpm.io/), [Vitest](https://vitest.dev/), and Docker.
+
+### External interfaces used by the server
+
+All upstream requests are made server-side through the rate-limited/backoff-aware fetchers; the browser never calls these APIs directly. The only direct GGG request from the browser happens when a user opens an official Trade link.
+
+**poe.ninja PoE2 Economy API** (`https://poe.ninja/poe2/api/economy`)
+
+- `GET /leagues`
+- `GET /exchange/current/overview?league={league}&type={type}` – currency-market categories: `Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`, `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`
+- `GET /stash/current/item/overview?league={league}&type={type}` – unique categories: `UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`
+
+**poe2scout API** (`https://api.poe2scout.com`)
+
+- `GET /poe2/Leagues` – leagues and `IsCurrent` flags (also used to merge the current-league flag when poe.ninja is the exchange provider)
+- `GET /poe2/Leagues/{league}/Currencies/ByCategory?category={category}&perPage=250&page={page}&dataPoints=8&frequencyHours=24`
+- `GET /poe2/Leagues/{league}/Uniques/ByCategory?Category={category}&perPage=250&page={page}&dataPoints=8&frequencyHours=24`
+- PoE2 scout category mappings: currency-market types map to their API ids; unique types map `UniqueWeapons → weapon`, `UniqueArmours → armour`, `UniqueAccessories → accessory`, `UniqueFlasks/UniqueCharms → flask`, `UniqueJewels → jewel`, `UniqueSanctumRelics → sanctum`, `UniqueTablets/PrecursorTablets → map`. Non-default categories fetch the `currency` category once to derive Divine/Exalted/Chaos reference rates.
+
+**GGG Trade website API** (`https://www.pathofexile.com/api/trade2`)
+
+- `POST /search/poe2/{league}` – Search request (query filters such as `type`, `name`, `rarity`, `ilvl`, `quality`, `corrupted`, status, sorted by price ascending)
+- `GET /fetch/{listingIds}?query={searchId}&realm=poe2` – Fetch sampled listings and prices for up to 10 listing ids
+- Browser Trade URLs generated for users:
+  - `https://www.pathofexile.com/trade2/search/poe2/{league}/{searchId}` (after a successful search)
+  - `https://www.pathofexile.com/trade2/search/poe2/{league}/{gzipBase64UrlQuery}` (pre-built fallback when rate-limited/busy)
+- Note: this Trade website API is not a documented public developer-platform API and has no stability guarantee; requests use a shared queue, dynamic `X-Rate-Limit-*` header parsing, `Retry-After` cooldowns and a descriptive `User-Agent`.
+
+### App HTTP endpoints
+
+- `GET /api/config` – public feature flags: `demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`
+- `GET /api/server-info` – active provider, snapshot scheduler settings (interval, retention, leagues, types), feature flags, tracked-items config path/interval and configured profiles
+- `GET /api/leagues` – league list (cached 6h SWR)
+- `GET /api/exchange?league={league}&type={type}` – normalized exchange/unique overview (cached 10min SWR). `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config; other types use the configured provider
+- `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}&demo=1` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and older-snapshot reference-rate enrichment
+- `GET /api/tracked-items` – list of active tracked-item profiles from `tracked-items.json` (empty when trade integration is disabled)
+- `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl` fallback)
+
+### Internal server interfaces
+
+- `ExchangeProvider` (`server/utils/providers/types.ts`, implemented by `server/utils/providers/poeNinja.ts` and `server/utils/providers/poe2scout.ts`)
+  - `name: 'poe.ninja' | 'poe2scout'`
+  - `fetchLeagues(): Promise<PoeLeague[]>`
+  - `fetchExchange(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse>`
+- Storage/config interfaces:
+  - SQLite tables via Drizzle: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches)`
+  - Tracked-item config: `tracked-items.json` (default bundled template at `config/tracked-items.json`, runtime copy next to the SQLite DB / `/data/tracked-items.json` in Docker)
+  - Demo SQLite DB: separate non-persistent temp file (`NUXT_DEMO_DATABASE_PATH`)
