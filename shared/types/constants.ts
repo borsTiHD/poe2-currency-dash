@@ -73,7 +73,8 @@ export const LEAGUES_CACHE_MAX_AGE = 6 * 60 * 60 // 6 h
 // Snapshot storage
 export const DEFAULT_SNAPSHOT_INTERVAL_MINUTES = 60
 export const SNAPSHOT_BUCKET_MS = DEFAULT_SNAPSHOT_INTERVAL_MINUTES * 60 * 1000
-export const SNAPSHOT_MAX_POINTS = 3000 // ~125 days at 60-min cadence
+export const DEFAULT_SNAPSHOT_RETENTION_DAYS = 125
+export const SNAPSHOT_DAY_MS = 24 * 60 * 60 * 1000
 
 export function snapshotBucketMs(intervalMinutes: number): number {
   const minutes = Number.isFinite(intervalMinutes) && intervalMinutes >= 1

@@ -118,7 +118,7 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
    - `NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"`
    - `NUXT_SNAPSHOT_TYPES="Currency,Fragments"`
    - `NUXT_SNAPSHOT_INTERVAL_MINUTES=60` (default 60; e.g. `30` for half-hourly)
-   - `NUXT_SNAPSHOT_MAX_POINTS=3000` (default 3000 per league+type, ~125 days at 60-min buckets)
+   - `NUXT_SNAPSHOT_RETENTION_DAYS=125` (default 125 days per league+type; e.g. `90`)
    - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
 
 ## 7-day limitation & snapshot history
@@ -131,7 +131,7 @@ To support longer ranges, the app collects its own history:
 - Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
 - Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`).
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the currently configured grid; "All collected" always shows every stored timestamp.
-- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); each league/type keeps at most `NUXT_SNAPSHOT_MAX_POINTS` rows (default 3000, ~125 days at 60-min cadence).
+- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default 125 days, e.g. 90) are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
 - `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window) and `metaOnly=1` (count/bounds only, no rate rows) so range views process only the needed snapshots.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
 
@@ -160,6 +160,7 @@ services:
       NUXT_SNAPSHOT_LEAGUES: Standard
       NUXT_SNAPSHOT_TYPES: Currency
       NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
+      NUXT_SNAPSHOT_RETENTION_DAYS: 90
     volumes:
       - snapshot-data:/data
 

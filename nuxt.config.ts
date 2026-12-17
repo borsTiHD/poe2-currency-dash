@@ -27,11 +27,13 @@ export default defineNuxtConfig({
     // NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast" (empty = current league)
     // NUXT_SNAPSHOT_TYPES="Currency"
     // NUXT_SNAPSHOT_INTERVAL_MINUTES=60 (default 60; e.g. 30 for half-hourly)
+    // NUXT_SNAPSHOT_RETENTION_DAYS=125 (default 125; e.g. 90)
     exchangeProvider: 'poe.ninja',
     snapshot: {
       leagues: '',
       types: 'Currency',
-      intervalMinutes: 60
+      intervalMinutes: 60,
+      retentionDays: 125
     }
   },
 

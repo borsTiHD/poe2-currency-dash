@@ -168,8 +168,8 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 ### Retention & growth
 
-- At most `NUXT_SNAPSHOT_MAX_POINTS` rows are kept per `(league, type)` pair. Default: **3000** (~125 days at 60-min cadence; use 6000 for ~125 days at 30-min cadence). On overflow the oldest rows for that pair are deleted.
-- Max unique rows per pair per day: 24. A single category snapshot currently stores roughly 1–3 KB of JSON for `Currency` (~53 lines); 3000 rows are therefore a few MB per pair for typical categories.
+- Retention is time-based: rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default **125** days; e.g. **90**) are deleted per `(league, type)` pair on the next snapshot write. This stays independent of the snapshot interval and of cadence changes.
+- Max unique rows per pair per day: 24 at hourly default (48 at 30-min cadence). A single category snapshot currently stores roughly 1–3 KB of JSON for `Currency` (~53 lines).
 - Many league/type pairs can be created by user traffic across categories. The cap bounds each pair individually, but there is no global cap across pairs.
 - Read performance: `metaOnly=1` avoids reading rate rows (used for the default `7d` view, which only needs the snapshot count/bounds for the range selector); `since` limits rows to the selected snapshot range. `all` reads all stored rows for the pair.
 
@@ -185,7 +185,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 Environment variables related to snapshots:
 
 - `NUXT_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
-- `NUXT_SNAPSHOT_MAX_POINTS`: max rows retained per league/type pair (default 3000)
+- `NUXT_SNAPSHOT_RETENTION_DAYS`: how many days of snapshots are retained per league/type pair (default 125; e.g. 90)
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)

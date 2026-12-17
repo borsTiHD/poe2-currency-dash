@@ -1,6 +1,6 @@
-import { and, asc, count, eq, gte, inArray, max, min } from 'drizzle-orm'
+import { and, asc, count, eq, gte, lt, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
-import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, SNAPSHOT_MAX_POINTS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
 import { snapshots } from '~~/server/database/schema'
 
@@ -26,12 +26,13 @@ export function resolveSnapshotIntervalMinutes(): number {
   return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
 }
 
-function resolveMaxSnapshotPoints(): number {
-  const raw = process.env.NUXT_SNAPSHOT_MAX_POINTS
-  if (raw === undefined || raw.trim() === '') return SNAPSHOT_MAX_POINTS
+export function resolveSnapshotRetentionDays(): number {
+  const raw = useRuntimeConfig().snapshot.retentionDays
+  if (raw === undefined || raw === null || String(raw).trim() === '') return DEFAULT_SNAPSHOT_RETENTION_DAYS
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
-  return SNAPSHOT_MAX_POINTS
+  console.warn(`[snapshot] Invalid NUXT_SNAPSHOT_RETENTION_DAYS "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_RETENTION_DAYS}.`)
+  return DEFAULT_SNAPSHOT_RETENTION_DAYS
 }
 
 function toRecord(row: SnapshotRow): SnapshotRecord {
@@ -79,25 +80,12 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
       set: { rates }
     })
 
-  const maxPoints = resolveMaxSnapshotPoints()
-  const total = Number((await db.select({ value: count() }).from(snapshots)
-    .where(and(eq(snapshots.league, record.league), eq(snapshots.type, record.type))))[0]?.value ?? 0)
-  if (total > maxPoints) {
-    const overflow = total - maxPoints
-    const oldRows = await db
-      .select({ t: snapshots.t })
-      .from(snapshots)
-      .where(and(eq(snapshots.league, record.league), eq(snapshots.type, record.type)))
-      .orderBy(asc(snapshots.t))
-      .limit(overflow)
-    if (oldRows.length) {
-      await db.delete(snapshots).where(and(
-        eq(snapshots.league, record.league),
-        eq(snapshots.type, record.type),
-        inArray(snapshots.t, oldRows.map(r => r.t))
-      ))
-    }
-  }
+  const cutoff = Date.now() - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS
+  await db.delete(snapshots).where(and(
+    eq(snapshots.league, record.league),
+    eq(snapshots.type, record.type),
+    lt(snapshots.t, cutoff)
+  ))
 }
 
 export async function recordSnapshotFromOverview(

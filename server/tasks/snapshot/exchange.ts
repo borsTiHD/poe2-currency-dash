@@ -16,6 +16,7 @@ import type { ExchangeType } from '~~/shared/types/poe'
  *   NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast"   (empty = current league)
  *   NUXT_SNAPSHOT_TYPES="Currency,Fragments"
  *   NUXT_SNAPSHOT_INTERVAL_MINUTES=60
+ *   NUXT_SNAPSHOT_RETENTION_DAYS=125
  * Keep the product of leagues*types low (<= 2 per run is safe at hourly cadence).
  * Cadence is scheduled at runtime via NUXT_SNAPSHOT_INTERVAL_MINUTES (default 60).
  *
