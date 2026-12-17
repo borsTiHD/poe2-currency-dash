@@ -15,9 +15,9 @@ import type { ExchangeType } from '~~/shared/types/poe'
  * Configure via runtimeConfig.snapshot (env):
  *   NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast"   (empty = current league)
  *   NUXT_SNAPSHOT_TYPES="Currency,Fragments"
- *   NUXT_SNAPSHOT_INTERVAL_MINUTES=30
- * Keep the product of leagues*types low (<= 2 per run is safe at 30-min cadence).
- * Cadence is scheduled at runtime via NUXT_SNAPSHOT_INTERVAL_MINUTES (default 30).
+ *   NUXT_SNAPSHOT_INTERVAL_MINUTES=60
+ * Keep the product of leagues*types low (<= 2 per run is safe at hourly cadence).
+ * Cadence is scheduled at runtime via NUXT_SNAPSHOT_INTERVAL_MINUTES (default 60).
  *
  * User-driven /api/exchange fetches also record snapshots (deduped to the
  * configured interval bucket), so active leagues get denser history without

@@ -117,9 +117,9 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
 5. **Snapshots are conservative**: real `/api/exchange` upstream fetches (cache miss/SWR revalidate) record an interval-bucketed snapshot without extra poe.ninja calls. The scheduled task is only a backstop for configured pairs:
    - `NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"`
    - `NUXT_SNAPSHOT_TYPES="Currency,Fragments"`
-   - `NUXT_SNAPSHOT_INTERVAL_MINUTES=30` (default 30; e.g. `60` for hourly)
-   - `NUXT_SNAPSHOT_MAX_POINTS=6000` (default 6000 per league+type, ~125 days at 30-min buckets)
-   - Keep `leagues * types` small (<= 2 per run is safe at 30-minute cadence).
+   - `NUXT_SNAPSHOT_INTERVAL_MINUTES=60` (default 60; e.g. `30` for half-hourly)
+   - `NUXT_SNAPSHOT_MAX_POINTS=3000` (default 3000 per league+type, ~125 days at 60-min buckets)
+   - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
 
 ## 7-day limitation & snapshot history
 
@@ -129,9 +129,9 @@ To support longer ranges, the app collects its own history:
 
 - Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
 - Schema changes are managed with Drizzle Kit: `pnpm db:generate`, `pnpm db:migrate` (optional, the server also applies migrations on startup).
-- Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 30, see `server/plugins/snapshotScheduler.ts`).
+- Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`).
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the currently configured grid; "All collected" always shows every stored timestamp.
-- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); each league/type keeps at most `NUXT_SNAPSHOT_MAX_POINTS` rows (default 6000, ~125 days at 30-min cadence).
+- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates); each league/type keeps at most `NUXT_SNAPSHOT_MAX_POINTS` rows (default 3000, ~125 days at 60-min cadence).
 - `/api/history` converts stored rates to the requested target at read time. It also supports optional `since=<epoch ms>` (only snapshots in the window) and `metaOnly=1` (count/bounds only, no rate rows) so range views process only the needed snapshots.
 - The UI labels ranges transparently: **"7 days (API sparkline)"** vs **snapshot-based** ranges (enabled only when snapshots exist).
 
@@ -159,7 +159,7 @@ services:
       NUXT_DATABASE_PATH: /data/snapshots.sqlite
       NUXT_SNAPSHOT_LEAGUES: Standard
       NUXT_SNAPSHOT_TYPES: Currency
-      NUXT_SNAPSHOT_INTERVAL_MINUTES: 30
+      NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
     volumes:
       - snapshot-data:/data
 
