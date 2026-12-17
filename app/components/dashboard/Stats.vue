@@ -103,6 +103,20 @@ const cards = computed(() => props.items.map((stat) => {
           class="pointer-events-none select-none absolute -right-3 -bottom-5 z-0 size-32 object-contain opacity-[0.14] saturate-[0.9] transition-all duration-500 group-hover:scale-105 group-hover:opacity-20 dark:opacity-[0.18] sm:size-36"
           loading="lazy"
         >
+        <div
+          v-if="card.sparkline?.length"
+          class="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          aria-hidden="true"
+        >
+          <DashboardSparkline
+            :values="card.sparkline"
+            :positive="(card.change ?? 0) >= 0"
+            :width="240"
+            :height="132"
+            stretch
+            class="h-full w-full opacity-[0.22] saturate-[0.9] transition-opacity duration-500 group-hover:opacity-[0.3] dark:opacity-[0.26] dark:group-hover:opacity-[0.34]"
+          />
+        </div>
 
         <div class="relative z-10 flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1 space-y-1">
@@ -140,33 +154,22 @@ const cards = computed(() => props.items.map((stat) => {
           />
         </div>
 
-        <div class="relative z-10 flex items-end justify-between gap-3">
-          <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <UBadge
-              v-if="card.change !== undefined"
-              :color="changeColor(card.change)"
-              variant="subtle"
-              size="sm"
-              class="tabular-nums font-medium"
-            >
-              {{ formatChange(card.change) }}
-            </UBadge>
-            <p
-              v-if="card.hint"
-              class="truncate text-xs text-dimmed"
-            >
-              {{ card.hint }}
-            </p>
-          </div>
-
-          <DashboardSparkline
-            v-if="card.sparkline?.length"
-            :values="card.sparkline"
-            :positive="(card.change ?? 0) >= 0"
-            :width="88"
-            :height="32"
-            class="shrink-0 opacity-90"
-          />
+        <div class="relative z-10 flex min-w-0 flex-wrap items-center gap-2">
+          <UBadge
+            v-if="card.change !== undefined"
+            :color="changeColor(card.change)"
+            variant="subtle"
+            size="sm"
+            class="tabular-nums font-medium"
+          >
+            {{ formatChange(card.change) }}
+          </UBadge>
+          <p
+            v-if="card.hint"
+            class="truncate text-xs text-dimmed"
+          >
+            {{ card.hint }}
+          </p>
         </div>
       </UCard>
     </div>
