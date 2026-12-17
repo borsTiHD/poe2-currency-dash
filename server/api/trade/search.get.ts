@@ -2,8 +2,10 @@ import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
 import { resolveTradeEnabled, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
+import { resolveTrustProxy } from '~~/server/utils/trustProxy'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { serverLog } from '~~/server/utils/serverLog'
+import { assertKnownLeague } from '~~/server/utils/leagues'
 
 const CACHE_TTL_MS = 10 * 60 * 1000
 const EMPTY_CACHE_TTL_MS = 2 * 60 * 1000
@@ -15,8 +17,25 @@ interface CachedSearch {
   expiresAt: number
 }
 
+const MAX_SEARCH_CACHE_ENTRIES = 500
+
 const searchCache = new Map<string, CachedSearch>()
 const clientLastSearch = new Map<string, number>()
+
+function storeSearch(key: string, value: CachedSearch) {
+  const now = Date.now()
+  if (searchCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+    for (const [entryKey, entry] of searchCache) {
+      if (entry.expiresAt <= now) searchCache.delete(entryKey)
+    }
+    while (searchCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+      const oldest = searchCache.keys().next().value
+      if (oldest === undefined) break
+      searchCache.delete(oldest)
+    }
+  }
+  searchCache.set(key, value)
+}
 
 function parseOptionalInt(value: unknown, min: number, max: number): number | undefined {
   if (typeof value !== 'string' || !value.trim()) return undefined
@@ -52,6 +71,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
   if (!league) throw createError({ statusCode: 400, statusMessage: 'Missing required query parameter: league' })
   if (!resolveTradeEnabled()) throw createError({ statusCode: 403, statusMessage: 'Trade integration is disabled' })
   if (!resolveTradeSearchEnabled()) throw createError({ statusCode: 403, statusMessage: 'Trade search is disabled' })
+  await assertKnownLeague(league)
 
   const baseType = parseOptionalText(query.baseType)
   const name = parseOptionalText(query.name)
@@ -97,7 +117,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
   const searchStartedAt = Date.now()
   serverLog.debug('[api] trade search cache miss, querying trade API', { league, baseType, name, rarity })
 
-  const clientKey = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+  const clientKey = getRequestIP(event, { xForwardedFor: resolveTrustProxy() }) ?? 'unknown'
   const lastSearch = clientLastSearch.get(clientKey) ?? 0
   if (now - lastSearch < CLIENT_COOLDOWN_MS) {
     const waitSeconds = Math.ceil((CLIENT_COOLDOWN_MS - (now - lastSearch)) / 1000)
@@ -131,7 +151,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
         durationMs: Date.now() - searchStartedAt
       })
       const result: CachedSearch = { quote: null, message: 'No matching listings found.', expiresAt: Date.now() + EMPTY_CACHE_TTL_MS }
-      searchCache.set(cacheKey, result)
+      storeSearch(cacheKey, result)
       return {
         league,
         query: { baseType, name, rarity, minItemLevel, minQuality },
@@ -160,7 +180,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       cached: false
     }
     const result: CachedSearch = { quote, expiresAt: Date.now() + CACHE_TTL_MS }
-    searchCache.set(cacheKey, result)
+    storeSearch(cacheKey, result)
     serverLog.debug('[api] trade search quote fetched', {
       league,
       baseType,

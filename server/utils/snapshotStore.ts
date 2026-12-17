@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, lt, max, min, sql } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
@@ -62,6 +62,16 @@ export async function readSnapshotMeta(league: string, type: ExchangeType): Prom
   }
 }
 
+export async function hasSnapshotsForLeague(league: string): Promise<boolean> {
+  const db = useDb()
+  const [row] = await db
+    .select({ t: snapshots.t })
+    .from(snapshots)
+    .where(eq(snapshots.league, league))
+    .limit(1)
+  return Boolean(row)
+}
+
 export async function readLatestSnapshot(
   league: string,
   type: ExchangeType
@@ -79,11 +89,32 @@ export async function readLatestSnapshot(
 export async function readSnapshots(
   league: string,
   type: ExchangeType,
-  since?: number
+  since?: number,
+  ids?: string[]
 ): Promise<SnapshotRecord[]> {
   const db = useDb()
   const conditions = [eq(snapshots.league, league), eq(snapshots.type, type)]
   if (since !== undefined) conditions.push(gte(snapshots.t, since))
+  const uniqueIds = ids ? Array.from(new Set(ids.filter(Boolean))) : []
+  if (uniqueIds.length) {
+    const paths = sql.join(uniqueIds.map(id => sql`${jsonKeyPath(id)}`), sql`, `)
+    const filtered = await db
+      .select({
+        t: snapshots.t,
+        rates: sql<unknown>`json_extract(${snapshots.rates}, ${paths})`,
+        volumes: sql<unknown>`json_extract(${snapshots.volumes}, ${paths})`
+      })
+      .from(snapshots)
+      .where(and(...conditions))
+      .orderBy(asc(snapshots.t))
+    return filtered.map(row => toRecord({
+      league,
+      type,
+      t: row.t,
+      rates: zipExtractedValues(uniqueIds, row.rates),
+      volumes: zipExtractedValues(uniqueIds, row.volumes)
+    }))
+  }
   const rows = await db
     .select()
     .from(snapshots)
@@ -192,6 +223,32 @@ function normalizeVolumes(volumes: unknown): Record<string, number> | undefined 
   if (!volumes || typeof volumes !== 'object' || Array.isArray(volumes)) return undefined
   const out = normalizeRates(volumes)
   return Object.keys(out).length ? out : undefined
+}
+
+function jsonKeyPath(key: string): string {
+  return `$."${key.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+}
+
+function zipExtractedValues(ids: string[], value: unknown): Record<string, number> {
+  let values: unknown[]
+  if (ids.length === 1) {
+    values = [value]
+  } else {
+    if (typeof value !== 'string') return {}
+    try {
+      const parsed: unknown = JSON.parse(value)
+      values = Array.isArray(parsed) ? parsed : []
+    } catch {
+      return {}
+    }
+  }
+  const out: Record<string, number> = {}
+  ids.forEach((id, index) => {
+    const raw = values[index]
+    const v = typeof raw === 'bigint' ? Number(raw) : raw
+    if (isFinitePositive(v)) out[id] = v
+  })
+  return out
 }
 
 function isFinitePositive(n: unknown): n is number {

@@ -6,7 +6,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', 'tracked-items.json')
 
-function parseBoolean(value: unknown, fallback: boolean): boolean {
+export function parseBoolean(value: unknown, fallback: boolean): boolean {
   if (typeof value === 'boolean') return value
   if (typeof value === 'string') {
     const normalized = value.trim().toLowerCase()

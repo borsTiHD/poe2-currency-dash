@@ -93,6 +93,26 @@ describe('GET /api/history', () => {
     }
   })
 
+  it('only returns the requested ids and rejects too many ids', async () => {
+    currentQuery = {
+      league: LEAGUE,
+      type: TRACKED_TYPE,
+      target: 'divine',
+      ids: TRACKED_ID
+    }
+    const response = await historyHandler!({})
+    expect(Object.keys(response.points)).toEqual([TRACKED_ID])
+    expect(response.points[TRACKED_ID]?.map(p => p.v)).toEqual([0.03707, 0.03707, 0.07835])
+
+    currentQuery = {
+      league: LEAGUE,
+      type: TRACKED_TYPE,
+      target: 'divine',
+      ids: Array.from({ length: 101 }, (_, i) => `id-${i}`).join(',')
+    }
+    await expect(historyHandler!({})).rejects.toThrow(/Too many ids/)
+  })
+
   it('rejects invalid resolution values', async () => {
     currentQuery = {
       league: LEAGUE,

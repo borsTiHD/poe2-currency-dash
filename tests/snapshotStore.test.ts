@@ -7,6 +7,7 @@ import {
   appendSnapshot,
   extractSeriesPoints,
   extractVolumePoints,
+  hasSnapshotsForLeague,
   readLatestSnapshot,
   readSnapshotMeta,
   readSnapshots,
@@ -84,6 +85,41 @@ describe('snapshot store', () => {
     const sinceRows = await readSnapshots(league, 'Currency', base)
     expect(sinceRows.map(r => r.t)).toEqual([base])
     expect(await readLatestSnapshot('Unknown-League', 'Currency')).toBeUndefined()
+  })
+
+  it('filters rates and volumes to the requested ids in SQL', async () => {
+    const league = 'Test-Id-Filter'
+    const base = Math.floor(Date.now() / 3600000) * 3600000 - 3600000
+    await appendSnapshot({
+      t: base - 3600000,
+      league,
+      type: 'Currency',
+      rates: { 'divine': 1, 'coin': 2, 'other': 3, 'quote"d': 4 }
+    })
+    await appendSnapshot({
+      t: base,
+      league,
+      type: 'Currency',
+      rates: { divine: 1, coin: 5, other: 6 },
+      volumes: { coin: 10, other: 20 }
+    })
+    const rows = await readSnapshots(league, 'Currency', undefined, ['coin', 'divine', 'coin', 'quote"d', 'missing'])
+    expect(rows).toEqual([
+      { t: base - 3600000, league, type: 'Currency', rates: { 'divine': 1, 'coin': 2, 'quote"d': 4 } },
+      { t: base, league, type: 'Currency', rates: { divine: 1, coin: 5 }, volumes: { coin: 10 } }
+    ])
+    const sinceRows = await readSnapshots(league, 'Currency', base, ['other'])
+    expect(sinceRows).toEqual([
+      { t: base, league, type: 'Currency', rates: { other: 6 }, volumes: { other: 20 } }
+    ])
+    const singleRows = await readSnapshots(league, 'Currency', undefined, ['coin'])
+    expect(singleRows.map(r => r.rates)).toEqual([{ coin: 2 }, { coin: 5 }])
+    expect(singleRows.map(r => r.volumes)).toEqual([undefined, { coin: 10 }])
+    await appendSnapshot({ t: base + 3600000, league, type: 'Currency', rates: { 'back\\s': 7, 'a.b': 8 } })
+    const special = await readSnapshots(league, 'Currency', base + 3600000, ['back\\s', 'a.b'])
+    expect(special[0]?.rates).toEqual({ 'back\\s': 7, 'a.b': 8 })
+    expect(await hasSnapshotsForLeague(league)).toBe(true)
+    expect(await hasSnapshotsForLeague('Never-Seen-League')).toBe(false)
   })
 
   it('records primary values, typical currency references and volume from lines', async () => {

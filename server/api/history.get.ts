@@ -5,6 +5,8 @@ import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinut
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 
+const MAX_HISTORY_IDS = 100
+
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
 }
@@ -37,7 +39,10 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!target) throw createError({ statusCode: 400, statusMessage: 'Missing target' })
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
 
-  const requestedIds = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : []
+  const requestedIds = idsRaw ? Array.from(new Set(idsRaw.split(',').map(s => s.trim()).filter(Boolean))) : []
+  if (requestedIds.length > MAX_HISTORY_IDS) {
+    throw createError({ statusCode: 400, statusMessage: `Too many ids. Maximum is ${MAX_HISTORY_IDS}.` })
+  }
   const startedAt = Date.now()
   serverLog.debug('[api] history request', {
     league,
@@ -57,7 +62,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     ? [demoData.meta, demoData.snapshots] as const
     : await Promise.all([
         readSnapshotMeta(league, typeRaw),
-        metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since)
+        metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since, requestedIds.length ? [...requestedIds, target] : undefined)
       ])
   const ids = requestedIds.length ? requestedIds : null
 

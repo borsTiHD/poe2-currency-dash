@@ -5,6 +5,7 @@ import { resolveTradeEnabled } from '~~/server/utils/tradeConfig'
 import { buildTrackedItemsOverview } from '~~/server/utils/tradeItemsOverview'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
+import { assertKnownLeague } from '~~/server/utils/leagues'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -32,6 +33,7 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   if (!isExchangeType(type)) {
     throw createError({ statusCode: 400, statusMessage: `Invalid type. Allowed: ${EXCHANGE_TYPES.join(', ')}` })
   }
+  await assertKnownLeague(league)
 
   const provider = getExchangeProvider()
   const startedAt = Date.now()

@@ -43,8 +43,10 @@ export default defineNuxtConfig({
     // NUXT_TRADE_ITEM_INTERVAL_MINUTES=120
     // NUXT_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
     // NUXT_SERVER_LOG_LEVEL=silent | error | warn | info | debug (default: warn)
+    // NUXT_TRUST_PROXY=true | false (default false; trust X-Forwarded-For for client IPs)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
+    trustProxy: false,
     demo: {
       enabled: true
     },
