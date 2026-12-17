@@ -62,7 +62,7 @@ server/
   utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
   utils/providers/                # Exchange providers (poe.ninja default, poe2scout) + current-league flag
   database/schema.ts              # Drizzle SQLite schema
-  database/migrations/            # Single Drizzle initial schema migration (pre-release baseline)
+  database/migrations/            # Drizzle schema migrations (baseline + incremental pre-release changes)
   utils/db.ts                     # Drizzle DB client + schema migration runner
   utils/snapshotStore.ts          # Snapshot read/write helpers
   utils/historyAggregate.ts       # Time-bucket OHLC aggregation for history responses
@@ -189,7 +189,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 To support longer ranges, the app collects its own history:
 
 - Snapshots are stored in SQLite via Drizzle ORM (`server/database/schema.ts`, `server/utils/db.ts`) at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`.
-- The database starts from a single baseline migration generated from the current Drizzle schema (`server/database/migrations`, no pre-release migration history). Use `pnpm db:generate` for future schema changes after the first public release; the server applies migrations on startup (`pnpm db:migrate` remains available for manual runs).
+- Database schema migrations live in `server/database/migrations` and are applied automatically on startup (`pnpm db:migrate` remains available for manual runs). New schema changes are appended with `pnpm db:generate` instead of replacing existing migration files, so databases created from the current pre-release baseline migrate forward automatically. Legacy databases from the earlier pre-cleanup migration chain must be moved with `pnpm db:export`/`pnpm db:import`.
 - Real `/api/exchange` upstream fetches record interval-bucketed snapshots; the Nitro task `snapshot:exchange` is scheduled at runtime every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`). Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts (`TradeRateLimitError.retryAfterMs`, upstream 429 headers) and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline and are not accumulated forever—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown in the Server info diagnostics.
 - Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots). Fixed-range charts use the effective resolution grid (raw snapshot interval or aggregated OHLC bucket); "All collected" uses the actual returned timestamps.
@@ -249,7 +249,7 @@ pnpm db:import --in .data/snapshots-export.json --db .data/snapshots.sqlite
 
 - Defaults: `--db` uses `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`; export writes `.data/snapshots-export.json` and import reads it when omitted.
 - The exporter reads snapshots (including databases from before the `volumes` column existed) and `tracked_item_quotes` (falling back to the legacy `tracked_base_quotes` table). Obsolete `TrackedBases` snapshot rows are skipped with a warning because the current app only uses `TrackedItems`.
-- The importer validates the export, initializes a new database with the current baseline Drizzle migration, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
+- The importer validates the export, initializes a new database with the current Drizzle migrations, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
 - The JSON export contains only SQLite data (snapshots, volumes, tracked item quotes). Copy your `tracked-items.json` config separately when moving to another server.
 
 ## Docker / persistent database

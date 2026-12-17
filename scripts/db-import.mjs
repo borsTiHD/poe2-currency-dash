@@ -32,7 +32,9 @@ function assertTargetImportable(targetPath) {
       throw new Error(`Target database is not empty and has no recognized migration history: ${targetPath}`)
     }
     const applied = db.prepare('SELECT name FROM __drizzle_migrations ORDER BY id').all().map(row => String(row.name))
-    if (applied.length !== expected.length || applied.some((name, index) => name !== expected[index])) {
+    const isKnownPrefix = applied.length <= expected.length
+      && applied.every((name, index) => name === expected[index])
+    if (!isKnownPrefix) {
       throw new Error(`Target database has an old or incompatible migration history: ${targetPath}. Import into a new database file instead.`)
     }
   } finally {

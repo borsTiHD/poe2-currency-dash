@@ -218,4 +218,4 @@ Environment variables related to snapshots:
 - `NUXT_DEMO_ENABLED`: enable/disable the synthetic demo history feature and UI toggle (default `true`; `false` returns 403 for demo requests)
 - `NUXT_DEMO_DATABASE_PATH`: optional path for the non-persistent synthetic demo SQLite DB (default OS temp dir `poe2-currency-dash/snapshots-demo.sqlite`)
 
-The pre-release database schema starts from a single baseline migration generated with Drizzle Kit (`server/database/migrations`); the server applies migrations on first database use. Use `pnpm db:generate` for future schema changes after the first public release.
+Drizzle schema migrations live in `server/database/migrations` and are applied automatically on first database use. Keep migration files append-only once pre-release databases exist and add future schema changes with `pnpm db:generate`; legacy pre-cleanup databases require `pnpm db:export`/`pnpm db:import`.

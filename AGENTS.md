@@ -87,8 +87,8 @@ Project guide for AI agents working in this repository.
 
 ## Conventions / Gotchas
 - Keep server-side poe.ninja proxy/caching/rate-limit behavior intact; do not add direct client poe.ninja calls.
-- Pre-release cleanup: do not add compatibility layers for legacy data formats; keep one baseline DB migration until the first public release, then evolve migrations normally.
+- Pre-release cleanup: do not add compatibility layers for legacy data formats. Keep migration files append-only once a pre-release database exists—add new migrations with `pnpm db:generate` rather than squashing the baseline; legacy databases from before the cleanup use `pnpm db:export`/`pnpm db:import`.
 - Follow existing Nuxt UI/Tailwind patterns and local code style; no comments/emojis unless requested.
 - User reverted a previous "centralize card styling globally" refactor; do not reintroduce that structure.
-- SQLite/ORM: use Drizzle ORM with Node `node:sqlite` (Drizzle 1.0 RC); do not reintroduce raw SQL or db0. The pre-release schema has a single baseline migration in `server/database/migrations` (squashed before first release); use `pnpm db:generate` for future schema changes. DB path is `NUXT_DATABASE_PATH` (absolute or relative to project root), fallback `.data/snapshots.sqlite`. Docker should persist that path via volume.
+- SQLite/ORM: use Drizzle ORM with Node `node:sqlite` (Drizzle 1.0 RC); do not reintroduce raw SQL or db0. Migrations in `server/database/migrations` are applied on startup and must stay append-only once local databases exist; use `pnpm db:generate` for future schema changes. Legacy databases from the earlier pre-cleanup migration chain require `db:export`/`db:import`. DB path is `NUXT_DATABASE_PATH` (absolute or relative to project root), fallback `.data/snapshots.sqlite`. Docker should persist that path via volume.
 - After changes, run `pnpm lint`, `pnpm typecheck`, and `pnpm test`.
