@@ -313,7 +313,7 @@
     "disabled": "Disabled",
     "trackedTitle": "Tracked items",
     "trackedSubtitle": "Items configured for the GGG Trade scheduler.",
-    "trackedInterval": "Refresh interval",
+    "trackedInterval": "Query interval (GGG Trade)",
     "trackedConfig": "Config file",
     "trackedEmpty": "No enabled tracked items configured.",
     "trackedDisabled": "The tracked items scheduler is disabled on this server.",
@@ -370,7 +370,12 @@
       "copiedTitle": "Failure details copied to clipboard",
       "copyFailed": "Could not copy failure details",
       "copyHint": "Click to copy"
-    }
+    },
+    "trackedGrid": "History grid",
+    "trackedGridGaps": "Prices are queried every {tradeInterval} and stored on the {interval} snapshot grid. Grid slots between two queries stay empty and show as “no data” in the chart.",
+    "trackedGridMerged": "Prices are queried every {tradeInterval} but stored on the {interval} snapshot grid; only the latest query per grid slot is kept.",
+    "trackedGridAligned": "Prices are queried every {tradeInterval}; each query fills one slot of the {interval} history grid.",
+    "trackedGridEnv": "Configurable via NUXT_TRADE_ITEM_INTERVAL_MINUTES and NUXT_SNAPSHOT_INTERVAL_MINUTES."
   },
   "recommendation": {
     "title": "Trend recommendation",

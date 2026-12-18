@@ -30,6 +30,15 @@ const databaseLabel = computed(() => {
 const trackedInterval = computed(() =>
   formatSnapshotIntervalLabel(info.value?.trackedItems.intervalMinutes ?? 120)
 )
+const trackedGridNote = computed(() => {
+  if (!info.value) return ''
+  const tradeMinutes = info.value.trackedItems.intervalMinutes
+  const gridMinutes = info.value.snapshots.intervalMinutes
+  const params = { tradeInterval: trackedInterval.value, interval: snapshotInterval.value }
+  if (tradeMinutes > gridMinutes) return t('serverInfo.trackedGridGaps', params)
+  if (tradeMinutes < gridMinutes) return t('serverInfo.trackedGridMerged', params)
+  return t('serverInfo.trackedGridAligned', params)
+})
 const snapshotTypes = computed(() =>
   (info.value?.snapshots.types ?? []).map(type => t(`categories.${type}`)).join(', ')
 )
@@ -683,15 +692,29 @@ useSeoMeta({
           </header>
           <div class="p-4 sm:p-5 space-y-4">
             <div class="grid gap-2 text-xs sm:grid-cols-2">
-              <p class="text-muted">
-                {{ t('serverInfo.trackedInterval') }}:
-                <span class="font-medium text-highlighted tabular-nums">{{ trackedInterval }}</span>
-              </p>
+              <div class="space-y-1">
+                <p class="text-muted">
+                  {{ t('serverInfo.trackedInterval') }}:
+                  <span class="font-medium text-highlighted tabular-nums">{{ trackedInterval }}</span>
+                </p>
+                <p class="text-muted">
+                  {{ t('serverInfo.trackedGrid') }}:
+                  <span class="font-medium text-highlighted tabular-nums">{{ snapshotInterval }}</span>
+                </p>
+              </div>
               <p class="text-muted sm:text-right">
                 {{ t('serverInfo.trackedConfig') }}:
                 <span class="font-mono text-dimmed break-all">{{ info.trackedItems.configPath }}</span>
               </p>
             </div>
+
+            <p
+              v-if="info.tradeEnabled"
+              class="text-xs leading-5 text-muted"
+            >
+              {{ trackedGridNote }}
+              <span class="text-dimmed">{{ t('serverInfo.trackedGridEnv') }}</span>
+            </p>
 
             <UAlert
               v-if="!info.tradeEnabled"

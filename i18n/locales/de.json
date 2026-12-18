@@ -313,7 +313,7 @@
     "disabled": "Deaktiviert",
     "trackedTitle": "Verfolgte Items",
     "trackedSubtitle": "Items, die für den GGG-Trade-Scheduler konfiguriert sind.",
-    "trackedInterval": "Aktualisierungsintervall",
+    "trackedInterval": "Abfrage-Intervall (GGG Trade)",
     "trackedConfig": "Konfigurationsdatei",
     "trackedEmpty": "Keine aktivierten verfolgten Items konfiguriert.",
     "trackedDisabled": "Der Scheduler für verfolgte Items ist auf diesem Server deaktiviert.",
@@ -370,7 +370,12 @@
       "copiedTitle": "Fehlerdetails in die Zwischenablage kopiert",
       "copyFailed": "Fehlerdetails konnten nicht kopiert werden",
       "copyHint": "Zum Kopieren klicken"
-    }
+    },
+    "trackedGrid": "Verlaufsraster",
+    "trackedGridGaps": "Preise werden alle {tradeInterval} abgefragt und im Snapshot-Raster von {interval} gespeichert. Rasterplätze zwischen zwei Abfragen bleiben leer und erscheinen im Chart als „keine Daten“.",
+    "trackedGridMerged": "Preise werden alle {tradeInterval} abgefragt, aber im Snapshot-Raster von {interval} gespeichert; pro Rasterplatz bleibt nur die letzte Abfrage erhalten.",
+    "trackedGridAligned": "Preise werden alle {tradeInterval} abgefragt; jede Abfrage füllt einen Platz im Verlaufsraster von {interval}.",
+    "trackedGridEnv": "Einstellbar über NUXT_TRADE_ITEM_INTERVAL_MINUTES und NUXT_SNAPSHOT_INTERVAL_MINUTES."
   },
   "recommendation": {
     "title": "Trend-Empfehlung",
