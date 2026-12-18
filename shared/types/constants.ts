@@ -83,25 +83,25 @@ export const POE2SCOUT_CATEGORY_BY_TYPE: Record<ExchangeType, string> = {
 
 // Typical PoE2 currencies to preselect by default
 export const DEFAULT_CURRENCY_IDS = [
-  'divine',
   'exalted',
   'chaos',
   'vaal',
-  'annul',
-  'mirror'
+  'regal',
+  'alch',
+  'transmute'
 ]
 
 // Quick-pick buttons shown in the currency picker
 export const QUICK_PICK_CURRENCY_IDS = [
+  'divine',
   ...DEFAULT_CURRENCY_IDS,
-  'regal',
-  'alch',
+  'annul',
+  'mirror',
   'aug',
-  'transmute',
   'chance'
 ]
 
-export const DEFAULT_TARGET_ID = 'divine'
+export const DEFAULT_TARGET_ID = 'exalted'
 
 // Mirror distorts linear charts a lot; flagged for UI hint
 export const EXTREME_VALUE_IDS = new Set(['mirror', 'mirror-shard', 'fracturing-orb'])
