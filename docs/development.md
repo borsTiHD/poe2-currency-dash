@@ -1,0 +1,107 @@
+# Development
+
+## Requirements
+
+- Node.js 22.5+ (CI and the Docker image use Node 26)
+- [pnpm](https://pnpm.io/) (the only supported package manager)
+
+## Setup
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Copy [`.env.example`](../.env.example) to `.env` to change settings, see [Configuration](configuration.md).
+
+Build / preview:
+
+```bash
+pnpm build
+pnpm preview
+```
+
+## Quality checks
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:coverage   # optional: coverage report (text + HTML in coverage/)
+```
+
+Tests run with Vitest twice, once against SQLite and once against an in-memory PGlite (PostgreSQL) database. A real PostgreSQL integration test runs when `TEST_POSTGRES_URL` is set (it resets that database, use a throwaway one):
+
+```bash
+TEST_POSTGRES_URL=postgres://poe2:poe2@localhost:5432/poe2 pnpm vitest run tests/postgresIntegration.test.ts
+```
+
+## Project structure
+
+```text
+app/
+  pages/                          # Dashboard, currency detail, item search, server info
+  components/dashboard/           # Controls, charts, stats, table, trade search
+  composables/usePoeApi.ts        # TanStack Query hooks (client -> /api/* only)
+  composables/useCurrencyDashboard.ts  # Main dashboard state
+  utils/rates.ts                  # Cross-rate math + formatting
+  demo/                           # Static demo build (fixture + in-browser API mock)
+server/
+  api/                            # /api/* routes (leagues, exchange, history, trade, server-info, config)
+  tasks/snapshot/                 # Snapshot tasks (exchange, trade-items)
+  plugins/                        # Runtime schedulers, database lifecycle
+  utils/providers/                # Exchange providers (poe.ninja, poe2scout)
+  utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
+  utils/limits.ts                 # All tunable limits
+  utils/db.ts                     # Drizzle DB client (SQLite / PostgreSQL) + migrations
+  database/{sqlite,postgres}/     # Drizzle schemas + migrations
+shared/                           # Types, constants and utils shared by app and server
+i18n/locales/                     # en.json / de.json translation messages
+config/tracked-items.json         # Default tracked items template
+scripts/                          # db export/import, demo fixture
+tests/                            # Vitest tests
+docs/                             # Documentation
+```
+
+[`AGENTS.md`](../AGENTS.md) contains a detailed architecture and conventions reference (also used by AI coding agents).
+
+## Database schema changes
+
+Keep `server/database/sqlite/schema.ts` and `server/database/postgres/schema.ts` in sync, then generate migrations for both dialects:
+
+```bash
+pnpm db:generate
+```
+
+`pnpm db:studio` opens Drizzle Studio (Postgres if `NUXT_DATABASE_URL` is set, else SQLite). See [Database](database.md#migrations).
+
+## Translations
+
+All UI strings use `@nuxtjs/i18n`. New strings must be added to both `i18n/locales/en.json` and `i18n/locales/de.json` (`tests/i18n.test.ts` checks that the locales match).
+
+## Static demo (GitHub Pages)
+
+A server-less demo SPA can be built from a committed fixture of real prices; history is generated in the browser on every visit.
+
+- `pnpm demo:fixture --url http://localhost:3000` refreshes the fixture in `app/demo/fixture/` from a running instance (`--league`, `--types` optional). Commit the result.
+- `pnpm generate:demo` builds the SPA into `.output/public` (set `NUXT_APP_BASE_URL=/<repo>/` for project pages, optional `NUXT_PUBLIC_REPOSITORY_URL` for the banner link); `pnpm dev:demo` runs the demo mode locally.
+- `.github/workflows/pages.yml` deploys it on pushes to `main` or manually. Enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+- Item search, tracked items and the server info page work with pseudo values (the "Open on GGG Trade" link still opens the real search); the demo never calls poe.ninja or the GGG trade API.
+
+## CI/CD & releases
+
+- **CI** (`.github/workflows/ci.yml`): runs on branch pushes and pull requests. Lint, typecheck and tests must pass before the Docker image build check (`push: false`) runs.
+- **Release** (`.github/workflows/release.yml`): triggered by pushing a semantic-version tag (`X.Y.Z` or `vX.Y.Z`) on the current commit of the default branch (`main`). The workflow validates the tag, runs lint/typecheck/tests, bumps `package.json` to the tag version and commits it (`chore(release): vX.Y.Z`), builds and publishes the Docker image and finally creates a GitHub release with auto-generated notes and the `docker pull` command (an existing release for the tag is left untouched on reruns). If the default branch advances before the bump job starts, the release fails instead of rewriting history.
+- **Published image**: `ghcr.io/borstihd/poe2-currency-dash` with tags `latest`, `1`, `1.0`, `1.0.0` for release `1.0.0` (a `v` prefix is stripped).
+- The release workflow uses the built-in `GITHUB_TOKEN` and needs workflow permissions `contents: write` and `packages: write`. The version commit created with that token does not trigger another workflow run; the release workflow builds the image itself.
+
+Example release:
+
+```bash
+git checkout main
+git pull --ff-only
+git tag 1.0.0
+git push origin 1.0.0
+```
+
+`pnpm version` is not required: the tag defines the version. Existing semver tags are not moved; a rerun is allowed when the default branch HEAD is the matching version bump commit for that tag.

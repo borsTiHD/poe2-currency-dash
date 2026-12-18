@@ -223,7 +223,7 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
-- Limits (`NUXT_UPSTREAM_*`, `NUXT_CACHE_*`, `NUXT_HISTORY_RATE_LIMIT_PER_MINUTE`, `NUXT_TRADE_REQUEST_*`, `NUXT_TRADE_SEARCH_*`, `NUXT_SCHEDULER_RETRY_*`): see the Limits table in the README and `.env.example`; resolved in `server/utils/limits.ts`
+- Limits (`NUXT_UPSTREAM_*`, `NUXT_CACHE_*`, `NUXT_HISTORY_RATE_LIMIT_PER_MINUTE`, `NUXT_TRADE_REQUEST_*`, `NUXT_TRADE_SEARCH_*`, `NUXT_SCHEDULER_RETRY_*`): see the Limits table in [Configuration](configuration.md#limits) and `.env.example`; resolved in `server/utils/limits.ts`
 - `NUXT_DEMO_ENABLED`: show/hide the client-side synthetic demo history toggle (default `true`)
 - `NUXT_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
 

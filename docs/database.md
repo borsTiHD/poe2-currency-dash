@@ -1,0 +1,76 @@
+# Database & snapshot history
+
+## Why own history?
+
+The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`sparkline.data[]` + `totalChange`). It does **not** provide arbitrary historical ranges. To support longer ranges (`24h`, `3d`, `30d`, `90d`, `all`), the app collects its own snapshots.
+
+## How snapshots are collected
+
+- Snapshots are stored via Drizzle ORM (`server/utils/db.ts`) in the built-in SQLite database at `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`, or in PostgreSQL when `NUXT_DATABASE_URL=postgres://…` is set (see [Deployment](deployment.md#postgresql-instead-of-sqlite)).
+- Real `/api/exchange` upstream fetches (cache miss / SWR revalidation) record interval-bucketed snapshots without extra upstream calls, so active leagues gain history automatically.
+- The Nitro task `snapshot:exchange` is a backstop for configured pairs and runs every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`):
+  - `NUXT_SNAPSHOT_LEAGUES="Standard,Hardcore"` (empty = current non-hardcore league)
+  - `NUXT_SNAPSHOT_TYPES="Currency,Fragments"`
+  - `NUXT_SNAPSHOT_INTERVAL_MINUTES=60` (e.g. `30` for half-hourly)
+  - `NUXT_SNAPSHOT_RETENTION_DAYS=125` (per league+type; e.g. `90`)
+  - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
+- Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
+- Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown on the **Server info** page.
+- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots).
+
+## Storage format
+
+- `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
+- `volumes` stores each line's `volumePrimaryValue` from the provider (null for categories/providers without volume data), so historical volume accrues over time. Upstream APIs expose no volume history.
+- Rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
+- Tables: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, plus scheduler diagnostics/retry tables.
+
+## Reading history
+
+- `/api/history` converts stored rates to the requested target at read time (see [API](api.md#app-http-endpoints)).
+- Long ranges are aggregated into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
+- The UI labels ranges transparently: the **7 days** range comes from the provider sparkline (globe icon), all other ranges from own snapshots (enabled only when snapshots exist).
+
+## Cross-rate calculation
+
+`primaryValue` is the value of 1 unit of an item in the endpoint's reference/primary denomination (same reference for all lines in a response). To display a price in a chosen target currency:
+
+```text
+price(coin in target) = primaryValue(coin) / primaryValue(target)
+```
+
+This also works when values are < 1 because both sides share the same reference unit; the ratio cancels the unit out. The same formula is used for sparkline points and snapshot history points (`app/utils/rates.ts`, `server/utils/snapshotStore.ts`).
+
+## Migrations
+
+Schema migrations live in `server/database/sqlite/migrations` and `server/database/postgres/migrations` and are applied automatically on startup (`pnpm db:migrate` remains available for manual runs). New schema changes are appended with `pnpm db:generate` instead of replacing existing migration files, so databases created from the current pre-release baseline migrate forward automatically. Legacy databases from the earlier pre-cleanup migration chain must be moved with `pnpm db:export` / `pnpm db:import`.
+
+## Export & import (server transfer)
+
+Snapshot databases can be moved between servers, into a clean current-schema database, or from SQLite to PostgreSQL with the standalone export/import scripts:
+
+```bash
+# Export any old or current SQLite database to portable JSON
+pnpm db:export --db .data/snapshots-old.sqlite --out .data/snapshots-export.json
+
+# Import into a fresh database (or an already current-schema database for idempotent upserts)
+pnpm db:import --in .data/snapshots-export.json --db .data/snapshots.sqlite
+
+# Or import into PostgreSQL (empty database or one already managed by this app)
+pnpm db:import --in .data/snapshots-export.json --url postgres://poe2:secret@localhost:5432/poe2
+```
+
+- Source/target: `--db <sqlite-path>` or `--url <postgres-url>`; without either, `NUXT_DATABASE_URL` is used if set, else `NUXT_DATABASE_PATH` or `.data/snapshots.sqlite`. Export writes `.data/snapshots-export.json` and import reads it when omitted.
+- The exporter reads snapshots (including databases from before the `volumes` column existed) and `tracked_item_quotes` (falling back to the legacy `tracked_base_quotes` table). Obsolete `TrackedBases` snapshot rows are skipped with a warning because the current app only uses `TrackedItems`.
+- The importer validates the export, initializes a new database with the current Drizzle migrations, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
+- The JSON export contains only database data (snapshots, volumes, tracked item quotes; no item icons, they reappear with the next trade run). Copy your `tracked-items.json` config separately when moving to another server.
+
+## Demo history
+
+The dashboard and detail page expose a **Demo history** switch (hide it via `NUXT_DEMO_ENABLED=false`). The synthetic history is generated entirely in the browser, so it causes no server load and no extra requests.
+
+- 120 days of hourly synthetic points per requested currency, anchored to the current prices of the loaded exchange data, so the newest point matches the live price.
+- The random seed is kept per browser session (`sessionStorage`), the switch state in `localStorage` (`poe2-dashboard:demo-mode`).
+- Live exchange data and all scheduled snapshot writes stay real; only the history shown in that browser is synthetic.
+
+For the server-less static demo build see [Development → Static demo](development.md#static-demo-github-pages).

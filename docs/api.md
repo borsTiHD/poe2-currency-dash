@@ -1,0 +1,56 @@
+# API & interfaces
+
+## App HTTP endpoints
+
+The frontend only talks to these local routes.
+
+- `GET /api/config` – public feature flags (`demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`, `exchangeProvider`, `serverInfoEnabled`, trade price settings).
+- `GET /api/leagues` – league list from the configured provider (cached 6h SWR); `isCurrent` is merged from poe2scout.
+- `GET /api/exchange?league={league}&type={type}` – normalized exchange overview (cached 10min SWR per league+type).
+  - Currency-market types use the exchange overview, unique types (`UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`) the stash item overview; both are normalized to the same line/core shape.
+  - `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config (no upstream call).
+  - `league` must be a known league; `type` is validated against the supported PoE2 types.
+- `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}` – local snapshot history.
+  - `ids` is required (max 100) unless `metaOnly=1`; only the requested ids and the target are read from the database.
+  - `since` limits the window, `metaOnly=1` returns only count/bounds.
+  - `resolution` aggregates points into OHLC buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
+  - Non-Currency categories can use `target=divine|exalted|chaos` for all collected history.
+  - Returns `snapshotCount`, `snapshotIntervalMinutes`, the effective `resolutionMinutes` (`null` for raw) and a `volumes` map per id.
+  - Rate-limited per client (`NUXT_HISTORY_RATE_LIMIT_PER_MINUTE`, 429 + `Retry-After`).
+- `GET /api/tracked-items` – active tracked-item profiles from `tracked-items.json` (empty when trade is disabled).
+- `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (estimate plus median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl`). Disabled via `NUXT_TRADE_ENABLED=false` or `NUXT_TRADE_SEARCH_ENABLED=false`. See [Trade integration](trade.md).
+- `GET /api/server-info` (404 when `NUXT_SERVER_INFO_ENABLED=false`) – active provider, snapshot scheduler settings, feature flags, tracked-items config path/interval, configured profiles, latest scheduler run diagnostics, scheduler timelines and pending retry queue entries. Powers the **Server info** page (`/server-info`).
+
+## External interfaces used by the server
+
+All upstream requests are made server-side through the rate-limited/backoff-aware fetchers; the browser never calls these APIs directly. The only direct GGG request from the browser happens when a user opens an official Trade link.
+
+**poe.ninja PoE2 Economy API** (`https://poe.ninja/poe2/api/economy`)
+
+- `GET /leagues`
+- `GET /exchange/current/overview?league={league}&type={type}` – currency-market categories: `Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`, `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`
+- `GET /stash/current/item/overview?league={league}&type={type}` – unique categories: `UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`
+
+**poe2scout API** (`https://api.poe2scout.com`)
+
+- `GET /poe2/Leagues` – leagues and `IsCurrent` flags (also used to merge the current-league flag when poe.ninja is the exchange provider)
+- `GET /poe2/Leagues/{league}/Currencies/ByCategory?category={category}&perPage=250&page={page}&dataPoints=8&frequencyHours=24`
+- `GET /poe2/Leagues/{league}/Uniques/ByCategory?Category={category}&perPage=250&page={page}&dataPoints=8&frequencyHours=24`
+- Category mappings: currency-market types map to their API ids; unique types map `UniqueWeapons → weapon`, `UniqueArmours → armour`, `UniqueAccessories → accessory`, `UniqueFlasks/UniqueCharms → flask`, `UniqueJewels → jewel`, `UniqueSanctumRelics → sanctum`, `UniqueTablets/PrecursorTablets → map`. Non-default categories fetch the `currency` category once to derive Divine/Exalted/Chaos reference rates.
+
+**GGG Trade website API** (`https://www.pathofexile.com/api/trade2`)
+
+- `POST /search/poe2/{league}` – search request (filters such as `type`, `name`, `rarity`, `ilvl`, `quality`, `corrupted`, status; sorted by price ascending)
+- `GET /fetch/{listingIds}?query={searchId}&realm=poe2` – fetch sampled listings and prices for up to 10 listing ids
+- Browser Trade URLs generated for users:
+  - `https://www.pathofexile.com/trade2/search/poe2/{league}/{searchId}` (after a successful search)
+  - `https://www.pathofexile.com/trade2/search/poe2/{league}/{gzipBase64UrlQuery}` (pre-built fallback when rate-limited/busy)
+
+## Internal server interfaces
+
+- `ExchangeProvider` (`server/utils/providers/types.ts`, implemented by `poeNinja.ts` and `poe2scout.ts`)
+  - `name: 'poe.ninja' | 'poe2scout'`
+  - `fetchLeagues(): Promise<PoeLeague[]>`
+  - `fetchExchange(league: string, type: ExchangeType): Promise<ExchangeOverviewResponse>`
+- Database tables via Drizzle (SQLite or PostgreSQL), see [Database](database.md#storage-format).
+- Tracked-item config: `tracked-items.json`, see [Trade integration](trade.md#tracked-items).

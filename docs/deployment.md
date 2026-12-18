@@ -1,0 +1,65 @@
+# Deployment
+
+The dashboard is published as a Docker image on the GitHub Container Registry: `ghcr.io/borstihd/poe2-currency-dash` (tags `latest`, `<major>`, `<major>.<minor>`, `<full version>`).
+
+## Docker Compose
+
+The quickest start is the documented example [`docker-compose.example.yml`](../docker-compose.example.yml). It lists every environment variable with its default and marks each one as `[recommended]` or `[optional]`; none is strictly required:
+
+```bash
+cp docker-compose.example.yml docker-compose.yml   # adjust values; docker-compose.yml is git-ignored
+docker compose up -d
+```
+
+Minimal setup: mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example:
+
+```yaml
+services:
+  dashboard:
+    image: ghcr.io/borstihd/poe2-currency-dash:latest
+    ports:
+      - "3000:3000"
+    environment:
+      NUXT_DATABASE_PATH: /data/snapshots.sqlite
+      NUXT_SNAPSHOT_LEAGUES: Standard
+      NUXT_SNAPSHOT_TYPES: Currency
+      NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
+      NUXT_SNAPSHOT_RETENTION_DAYS: 90
+      NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json
+    volumes:
+      - snapshot-data:/data
+
+volumes:
+  snapshot-data:
+```
+
+The image runs as the non-root `node` user (uid/gid 1000) and declares a `HEALTHCHECK` against `/api/config`. Named volumes inherit the correct ownership automatically. For a bind mount (e.g. `./data:/data`), make the host directory writable for uid 1000 (`sudo chown -R 1000:1000 ./data`); the same applies to volumes created by older images that ran as root.
+
+The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image (the included Dockerfile uses Node 26).
+
+## Public deployments
+
+- Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the trade search cooldown and history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
+- Scheduled snapshots keep a reserved share of the exchange provider budget: user-triggered upstream fetches are capped by `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` (default 8 per 5 minutes per host) and queue behind scheduler requests. Lower it (or set `0` for scheduler-only upstream access) if heavy public traffic still delays snapshots; configure the categories that matter in `NUXT_SNAPSHOT_TYPES`.
+- Free trade searches are limited per client (one uncached search per 10s) and server-wide (2 in parallel, 5 per minute), so the shared GGG budget stays available for tracked items. `/api/history` allows 120 requests per minute per client. All of these limits can be tuned, see [Configuration → Limits](configuration.md#limits).
+- Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `NUXT_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
+- Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.
+
+## PostgreSQL instead of SQLite
+
+SQLite is the default and needs no setup. To use PostgreSQL instead, set one variable:
+
+```yaml
+environment:
+  NUXT_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2   # append ?sslmode=require for TLS
+```
+
+Tables are created and migrated automatically on start; leave the variable empty to go back to SQLite. [`docker-compose.postgres.example.yml`](../docker-compose.postgres.example.yml) is a ready-to-use setup with a `postgres:17` service, healthcheck and volumes:
+
+```bash
+cp docker-compose.postgres.example.yml docker-compose.yml
+echo "POSTGRES_PASSWORD=<a long random password>" > .env   # URL-safe characters only
+docker compose up -d
+```
+
+**Switching an existing SQLite deployment:** keep the `/data` volume, add the postgres service and `NUXT_DATABASE_URL`, and set `NUXT_DATABASE_IMPORT_SQLITE: "true"`. On the next start the dashboard copies the SQLite history (`NUXT_DATABASE_PATH`, default `/data/snapshots.sqlite`) into PostgreSQL in one transaction, records the import in the database so later starts skip it, keeps PostgreSQL rows that already exist, and leaves the SQLite file untouched as a backup. Without the variable it only logs a hint when such a file has data (`"false"` silences it). If the import fails, the app does not start, so nothing is half-migrated. Alternatively use `pnpm db:export` / `pnpm db:import --url …` from a checkout (see [Database](database.md#export--import-server-transfer)). Keep the `/data` volume: it also stores `tracked-items.json`. Run only one dashboard instance per database, because every instance runs its own snapshot scheduler.
