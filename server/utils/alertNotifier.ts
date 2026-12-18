@@ -1,4 +1,5 @@
 import type { AlertRule, ExchangeType } from '~~/shared/types/poe'
+import { incCounter } from '~~/server/utils/metrics'
 import type { AlertChannel } from '~~/server/utils/alertConfig'
 import { writeAlertDelivery } from '~~/server/utils/alertState'
 import { resolveAlertLimits } from '~~/server/utils/limits'
@@ -113,7 +114,9 @@ async function deliver(trigger: AlertTrigger, channels: AlertChannel[]): Promise
   for (const channel of channels) {
     try {
       await sendAlertToChannel(channel, trigger)
+      incCounter('poe2_dash_alert_deliveries_total', { channel_type: channel.type, result: 'ok' })
     } catch (err) {
+      incCounter('poe2_dash_alert_deliveries_total', { channel_type: channel.type, result: 'error' })
       errors.push(err instanceof Error ? err.message : String(err))
     }
   }

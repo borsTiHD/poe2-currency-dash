@@ -59,6 +59,8 @@ export default defineNuxtConfig({
     // NUXT_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
     // NUXT_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
     // NUXT_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
+    // NUXT_METRICS_ENABLED=true | false (default false; Prometheus text format at /metrics)
+    // NUXT_METRICS_TOKEN=<secret> (optional; requires Authorization: Bearer <secret>)
     // Limits (defaults below; explanations in .env.example, resolved in server/utils/limits.ts):
     // NUXT_UPSTREAM_* (exchange provider requests), NUXT_CACHE_* (server response caches),
     // NUXT_HISTORY_RATE_LIMIT_PER_MINUTE, NUXT_TRADE_REQUEST_* / NUXT_TRADE_SEARCH_* (GGG Trade),
@@ -73,6 +75,10 @@ export default defineNuxtConfig({
     },
     serverInfo: {
       enabled: true
+    },
+    metrics: {
+      enabled: false,
+      token: ''
     },
     demo: {
       enabled: true
@@ -135,7 +141,7 @@ export default defineNuxtConfig({
   nitro: {
     // The demo build is a static SPA: no API routes, server plugins or tasks (they would
     // otherwise start schedulers/upstream calls while prerendering).
-    ...(demoBuild ? { preset: 'github_pages', ignore: ['api/**', 'plugins/**', 'tasks/**', 'middleware/**'] } : {}),
+    ...(demoBuild ? { preset: 'github_pages', ignore: ['api/**', 'routes/**', 'plugins/**', 'tasks/**', 'middleware/**'] } : {}),
     // Enable Nitro tasks. Snapshot cadence is scheduled at runtime in
     // server/plugins/snapshotScheduler.ts via NUXT_SNAPSHOT_INTERVAL_MINUTES.
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.

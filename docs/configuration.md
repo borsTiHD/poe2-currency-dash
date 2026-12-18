@@ -24,6 +24,8 @@ All settings are optional `NUXT_*` environment variables. The complete list with
 | `NUXT_ALERTS_CONFIG` | `alerts.json` next to the database | Alert rules and webhook channels (keep private). |
 | `NUXT_DEMO_ENABLED` | `true` | Shows the client-side **Demo history** switch. |
 | `NUXT_SERVER_INFO_ENABLED` | `true` | Server info page and `/api/server-info`. |
+| `NUXT_METRICS_ENABLED` | `false` | Prometheus metrics at `/metrics`, see [Deployment](deployment.md#prometheus-metrics). |
+| `NUXT_METRICS_TOKEN` | – | Optional bearer token required by `/metrics`. |
 | `NUXT_TRUST_PROXY` | `false` | `true` (1 hop) or hop count behind reverse proxies, see [Deployment](deployment.md#public-deployments). |
 | `NUXT_SECURITY_FRAME_ANCESTORS` | `self` | CSP `frame-ancestors` (`none`, `*` or origins). |
 | `NUXT_SERVER_LOG_LEVEL` | `warn` | Server log verbosity, see below. |

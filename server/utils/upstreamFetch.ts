@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveUpstreamLimits } from '~~/server/utils/limits'
+import { incCounter } from '~~/server/utils/metrics'
 
 export type UpstreamPriority = 'scheduler' | 'interactive'
 
@@ -31,6 +32,21 @@ interface HostState {
 const hosts = new Map<string, HostState>()
 const priorityContext = new AsyncLocalStorage<UpstreamPriority>()
 
+export interface UpstreamHostState {
+  host: string
+  queued: number
+  cooldownRemainingMs: number
+}
+
+/** Current per-host queue/cooldown state (for /metrics). */
+export function readUpstreamHostStates(now = Date.now()): UpstreamHostState[] {
+  return Array.from(hosts.entries()).map(([host, state]) => ({
+    host,
+    queued: state.waiters.length,
+    cooldownRemainingMs: Math.max(0, state.blockedUntil - now)
+  }))
+}
+
 /** Runs `fn` so that all upstream requests made inside it use the given priority. */
 export function runWithUpstreamPriority<T>(priority: UpstreamPriority, fn: () => T): T {
   return priorityContext.run(priority, fn)
@@ -55,6 +71,11 @@ function hostOf(url: string): string {
   } catch {
     return url
   }
+}
+
+function statusClass(status: number): string {
+  if (status === 429) return '429'
+  return `${Math.floor(status / 100)}xx`
 }
 
 function capacityError(host: string, retryAfterMs: number) {
@@ -105,6 +126,7 @@ function pump(host: string) {
       if (waiter.deadline !== null && waiter.deadline < readyAt(state, waiter, budget, now)) {
         removeWaiter(state, waiter)
         serverLog.warn(`[upstream] dropping user request for ${host}: no free slot within its wait limit (capacity reserved for scheduler)`)
+        incCounter('poe2_dash_upstream_rejected_total', { host })
         waiter.reject(capacityError(host, readyAt(state, waiter, budget, now) - now))
       }
     }
@@ -128,6 +150,7 @@ function waitForSlot(host: string, minIntervalMs: number, priority: UpstreamPrio
   if (priority === 'interactive') {
     const limits = resolveUpstreamLimits()
     if (limits.interactiveRequestLimit === 0) {
+      incCounter('poe2_dash_upstream_rejected_total', { host })
       return Promise.reject(capacityError(host, limits.interactiveWindowMs))
     }
   }
@@ -155,8 +178,11 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
   const deadline = priority === 'interactive' ? Date.now() + limits.interactiveMaxWaitMs : null
 
   for (let attempt = 0; ; attempt++) {
+    const waitStartedAt = Date.now()
     await waitForSlot(host, minIntervalMs, priority, deadline)
     const startedAt = Date.now()
+    incCounter('poe2_dash_upstream_wait_seconds_sum', { host, priority }, (startedAt - waitStartedAt) / 1000)
+    incCounter('poe2_dash_upstream_wait_seconds_count', { host, priority })
     serverLog.debug(`[upstream] GET ${url} (${priority}, attempt ${attempt + 1}/${maxRetries + 1})`)
     let res: Response
     try {
@@ -169,12 +195,15 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
       })
     } catch (err) {
       serverLog.warn(`[upstream] request failed for ${host} after ${Date.now() - startedAt}ms`, err)
+      incCounter('poe2_dash_upstream_requests_total', { host, priority, result: 'error' })
       throw err
     }
     const durationMs = Date.now() - startedAt
     serverLog.debug(`[upstream] ${res.status} ${host} in ${durationMs}ms (attempt ${attempt + 1})`)
+    incCounter('poe2_dash_upstream_requests_total', { host, priority, result: statusClass(res.status) })
 
     if (res.status === 429) {
+      incCounter('poe2_dash_upstream_rate_limited_total', { host })
       const retryAfter = Number(res.headers.get('retry-after'))
       const backoff = Number.isFinite(retryAfter) && retryAfter > 0
         ? retryAfter * 1000

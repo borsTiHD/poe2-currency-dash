@@ -52,6 +52,8 @@ services:
       # NUXT_SECURITY_FRAME_ANCESTORS: "self"
       NUXT_SERVER_INFO_ENABLED: "true"
       # NUXT_ALERTS_ENABLED: "true"
+      # NUXT_METRICS_ENABLED: "true"
+      # NUXT_METRICS_TOKEN: "<long random string>"
       # NUXT_ALERTS_CONFIG: /data/alerts.json
 
   postgres:

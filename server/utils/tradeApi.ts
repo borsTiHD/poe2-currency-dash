@@ -1,4 +1,5 @@
 import { gzipSync } from 'node:zlib'
+import { incCounter } from '~~/server/utils/metrics'
 import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveTradeApiLimits } from '~~/server/utils/limits'
@@ -224,6 +225,7 @@ async function tradeRequestJson<T>(
       if (wait > 0) {
         if (maxWaitMs !== undefined && wait > maxWaitMs) {
           serverLog.warn(`[trade] ${kind} request budget busy, waiting ${Math.ceil(wait / 1000)}s exceeds limit ${Math.ceil(maxWaitMs / 1000)}s`)
+          incCounter('poe2_dash_trade_requests_total', { kind, result: 'budget_busy' })
           throw new TradeRateLimitError(`Trade API budget busy; retry in ${Math.ceil(wait / 1000)}s`, wait, true)
         }
         serverLog.debug(`[trade] waiting ${Math.ceil(wait)}ms before ${kind} request`)
@@ -251,11 +253,13 @@ async function tradeRequestJson<T>(
       })
     } catch (err) {
       serverLog.warn(`[trade] ${kind} request failed after ${Date.now() - requestNow}ms`, err)
+      incCounter('poe2_dash_trade_requests_total', { kind, result: 'error' })
       throw err
     }
     const responseNow = Date.now()
     serverLog.debug(`[trade] ${kind} response ${response.status} in ${responseNow - requestNow}ms`)
     updateRateLimitState(kind, response, responseNow)
+    incCounter('poe2_dash_trade_requests_total', { kind, result: response.status === 429 ? '429' : `${Math.floor(response.status / 100)}xx` })
     if (response.status === 429) {
       const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'), responseNow)
       serverLog.warn(`[trade] ${kind} rate limited, retry in ${Math.ceil(retryAfterMs / 1000)}s`)
@@ -402,6 +406,11 @@ export async function getTradePriceEstimate(
     icon,
     listings
   }
+}
+
+/** Remaining GGG Trade cooldown (restriction/429) for /metrics. */
+export function readTradeCooldownRemainingMs(now = Date.now()): number {
+  return Math.max(0, cooldownUntil - now)
 }
 
 export function resetTradeRateLimiterForTests() {

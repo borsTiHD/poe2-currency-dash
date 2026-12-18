@@ -175,6 +175,11 @@ services:
       # scheduler errors) for public deployments. Default "true".
       NUXT_SERVER_INFO_ENABLED: "true"
 
+      # [optional] Prometheus metrics at /metrics (scheduler, upstream, trade, snapshots). Default "false".
+      # NUXT_METRICS_ENABLED: "true"
+      # [recommended when metrics are reachable publicly] Scrapers must send "Authorization: Bearer <token>".
+      # NUXT_METRICS_TOKEN: "<long random string>"
+
       # ---------------------------------------------------------------------
       # Misc
       # ---------------------------------------------------------------------

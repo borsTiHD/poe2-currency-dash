@@ -24,7 +24,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Tracked items & item search** with price estimates from the official GGG Trade site
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
-- **Snapshot category presets** with an upstream budget check
+- **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
 - **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules)
 - **Server info** page with scheduler status, uptime timeline and retry queue
 - **Fair to upstream APIs**: server-side proxy, caching and rate limiting – the browser never calls poe.ninja or GGG directly

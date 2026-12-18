@@ -5,6 +5,7 @@ import type { TradeQueryParams } from '~~/shared/utils/tradeQuery'
 import { resolveTradeEnabled, resolveTradePriceMethod, resolveTradePriceSampleSize, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
 import { acquireTradeSearchSlot } from '~~/server/utils/tradeSearchLimiter'
+import { incCounter } from '~~/server/utils/metrics'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
@@ -96,6 +97,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
   const now = Date.now()
   const cached = searchCache.get(cacheKey)
   if (cached && cached.expiresAt > now) {
+    incCounter('poe2_dash_trade_searches_total', { result: 'cached' })
     serverLog.debug('[api] trade search cache hit', {
       league,
       baseType,
@@ -116,6 +118,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
 
   const slot = acquireTradeSearchSlot(resolveClientIp(event), now)
   if (!slot.ok) {
+    incCounter('poe2_dash_trade_searches_total', { result: `rejected_${slot.reason}` })
     const waitSeconds = Math.max(1, Math.ceil(slot.retryAfterMs / 1000))
     setResponseHeader(event, 'Retry-After', waitSeconds)
     throw createError({
@@ -144,6 +147,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       })
       const result: CachedSearch = { quote: null, message: 'No matching listings found.', expiresAt: Date.now() + resolveTradeSearchLimits().emptyCacheMs }
       storeSearch(cacheKey, result)
+      incCounter('poe2_dash_trade_searches_total', { result: 'empty' })
       return {
         league,
         query: { baseType, name, rarity, minItemLevel, minQuality },
@@ -174,6 +178,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       icon: estimate.icon,
       cached: false
     }
+    incCounter('poe2_dash_trade_searches_total', { result: 'ok' })
     const result: CachedSearch = { quote, expiresAt: Date.now() + resolveTradeSearchLimits().cacheMs }
     storeSearch(cacheKey, result)
     serverLog.debug('[api] trade search quote fetched', {
@@ -191,6 +196,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       tradeUrl: quote.tradeUrl || fallbackTradeUrl
     }
   } catch (err) {
+    incCounter('poe2_dash_trade_searches_total', { result: err instanceof TradeRateLimitError ? 'rate_limited' : 'error' })
     if (err instanceof TradeRateLimitError) {
       const retrySeconds = Math.max(1, Math.ceil(err.retryAfterMs / 1000))
       setResponseHeader(event, 'Retry-After', retrySeconds)

@@ -45,6 +45,38 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 - Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `NUXT_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
 - Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.
 
+## Prometheus metrics
+
+`NUXT_METRICS_ENABLED=true` serves Prometheus metrics (text format) at `/metrics`. Set `NUXT_METRICS_TOKEN` when the endpoint is reachable from outside; scrapers then have to send `Authorization: Bearer <token>` (otherwise 401). Disabled, `/metrics` returns 404.
+
+```yaml
+scrape_configs:
+  - job_name: poe2-currency-dash
+    scrape_interval: 60s
+    metrics_path: /metrics
+    authorization:
+      credentials: <NUXT_METRICS_TOKEN>
+    static_configs:
+      - targets: ['poe2-dash:3000']
+```
+
+| Metric | Meaning |
+|---|---|
+| `poe2_dash_info{version,provider,database}` | Always 1; build and config info. |
+| `poe2_dash_scheduler_last_run_timestamp_seconds{task}`, `…_duration_seconds`, `…_status{task,status}` | Latest run of `snapshot:exchange` / `snapshot:trade-items`. |
+| `poe2_dash_scheduler_query_success{task,league,query}` | 1/0 per league × category (or tracked profile) in the latest run. |
+| `poe2_dash_scheduler_retry_queue_entries{task}` | Queued retries. |
+| `poe2_dash_snapshots{league,type}`, `poe2_dash_snapshot_age_seconds{league,type}` | Stored snapshots and age of the newest one, good for "history stopped" alerts. |
+| `poe2_dash_database_size_bytes` | SQLite file + WAL size (SQLite only). |
+| `poe2_dash_upstream_requests_total{host,priority,result}`, `…_rate_limited_total{host}`, `…_rejected_total{host}` | Provider requests (`2xx`, `4xx`, `429`, `error`, …), 429 responses, user requests rejected for lack of a free slot. |
+| `poe2_dash_upstream_wait_seconds_sum/_count{host,priority}`, `…_queue_length{host}`, `…_cooldown_seconds{host}` | Queue wait, current queue and 429 cooldown per provider host. |
+| `poe2_dash_trade_requests_total{kind,result}`, `poe2_dash_trade_cooldown_seconds` | GGG Trade requests and current rate-limit cooldown. |
+| `poe2_dash_trade_searches_total{result}` | Free item searches: `ok`, `empty`, `cached`, `rejected_cooldown`, `rejected_busy`, `rate_limited`, `error`. |
+| `poe2_dash_alert_deliveries_total{channel_type,result}`, `poe2_dash_alerts_active` | Alert notifications and rules whose condition currently holds. |
+| `poe2_dash_process_uptime_seconds`, `poe2_dash_process_resident_memory_bytes`, `poe2_dash_metrics_collect_errors` | Process stats; failed metric sources in this scrape. |
+
+Counters reset on restart. Labels never contain URLs or error texts, and every metric is capped at 200 label combinations.
+
 ## PostgreSQL instead of SQLite
 
 SQLite is the default and needs no setup. To use PostgreSQL instead, set one variable:
