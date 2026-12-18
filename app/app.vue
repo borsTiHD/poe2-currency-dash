@@ -157,6 +157,17 @@ useSeoMeta({
               :aria-label="t('header.language')"
             />
             <UColorModeButton />
+            <UButton
+              v-if="repositoryUrl"
+              :to="repositoryUrl"
+              target="_blank"
+              rel="noopener"
+              icon="i-simple-icons-github"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              :aria-label="t('header.repository')"
+            />
           </div>
         </UContainer>
       </header>

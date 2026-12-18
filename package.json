@@ -2,6 +2,10 @@
   "name": "poe2-currency-dash",
   "version": "0.3.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/borsTiHD/poe2-currency-dash.git"
+  },
   "type": "module",
   "scripts": {
     "build": "nuxt build",

@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const packageInfo = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as { version?: string }
+const packageInfo = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as { version?: string, repository?: string | { url?: string } }
+const repositoryUrl = (typeof packageInfo.repository === 'string' ? packageInfo.repository : packageInfo.repository?.url ?? '')
+  .replace(/^git\+/, '')
+  .replace(/\.git$/, '')
 // Static demo SPA (e.g. GitHub Pages): no server, /api/* is answered in the browser from app/demo/fixture.
 const demoBuild = ['1', 'true'].includes(process.env.NUXT_DEMO_BUILD?.trim().toLowerCase() ?? '')
 
@@ -37,7 +40,7 @@ export default defineNuxtConfig({
     public: {
       appVersion: packageInfo.version ?? '0.0.0',
       demoBuild,
-      repositoryUrl: ''
+      repositoryUrl
     },
     // Server-only config. Override via env:
     // NUXT_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
