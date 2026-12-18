@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import type { RangeMode } from '~/composables/useDashboardSettings'
+import { describeHistorySource } from '~/utils/historySource'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+
+const props = defineProps<{
+  range: RangeMode
+  provider: string
+  snapshotCount: number
+  availableFrom?: number
+  intervalMinutes?: number
+  demo?: boolean
+  pending?: boolean
+}>()
+
+const { t, locale } = useI18n()
+
+const info = computed(() => describeHistorySource({
+  range: props.range,
+  demo: Boolean(props.demo),
+  snapshotCount: props.snapshotCount,
+  availableFrom: props.availableFrom,
+  intervalMinutes: props.intervalMinutes
+}))
+
+const intervalLabel = computed(() =>
+  formatSnapshotIntervalLabel(props.intervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
+)
+
+const coverageDate = computed(() => {
+  const from = info.value.coverageFrom
+  if (from === undefined) return null
+  return new Date(from).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
+})
+
+const icon = computed(() => {
+  switch (info.value.kind) {
+    case 'external': return 'i-lucide-globe'
+    case 'demo': return 'i-lucide-flask-conical'
+    default: return 'i-lucide-database'
+  }
+})
+
+const title = computed(() => {
+  switch (info.value.kind) {
+    case 'external': return t('dataSource.externalTitle', { provider: props.provider })
+    case 'demo': return t('dataSource.demoTitle')
+    default: return t('dataSource.snapshotsTitle')
+  }
+})
+
+const detail = computed(() => {
+  const { kind, hasSnapshots, partialCoverage } = info.value
+  if (kind === 'external') {
+    return hasSnapshots || props.pending ? t('dataSource.externalDetail') : t('dataSource.externalNoSnapshots')
+  }
+  if (kind === 'demo') return t('dataSource.demoDetail')
+  if (!coverageDate.value) return t('dataSource.snapshotsDetailNoDate')
+  return partialCoverage
+    ? t('dataSource.snapshotsPartial', { date: coverageDate.value })
+    : t('dataSource.snapshotsDetail', { date: coverageDate.value })
+})
+</script>
+
+<template>
+  <div class="mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted">
+    <UIcon
+      :name="icon"
+      class="mt-0.5 size-3.5 shrink-0"
+      :class="info.kind === 'external' ? 'text-info' : 'text-primary'"
+    />
+    <p class="min-w-0">
+      <span class="font-medium text-toned">{{ title }}</span>
+      <span> · {{ detail }}</span>
+    </p>
+    <UPopover
+      mode="hover"
+      :open-delay="150"
+      :content="{ side: 'bottom', align: 'end' }"
+    >
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="xs"
+        icon="i-lucide-circle-help"
+        class="-my-1 shrink-0"
+        :aria-label="t('dataSource.helpTitle')"
+      />
+      <template #content>
+        <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
+          <p class="text-sm font-medium text-highlighted">
+            {{ t('dataSource.helpTitle') }}
+          </p>
+          <p class="text-muted">
+            <span class="font-medium text-toned">{{ t('dataSource.helpLiveLabel') }}</span>
+            {{ t('dataSource.helpLive', { provider }) }}
+          </p>
+          <p
+            class="text-muted"
+            :class="info.kind === 'external' ? 'border-l-2 border-info pl-2' : ''"
+          >
+            <span class="font-medium text-toned">{{ t('dataSource.helpExternalLabel') }}</span>
+            {{ t('dataSource.helpExternal', { provider }) }}
+          </p>
+          <p
+            class="text-muted"
+            :class="info.kind !== 'external' ? 'border-l-2 border-primary pl-2' : ''"
+          >
+            <span class="font-medium text-toned">{{ t('dataSource.helpSnapshotsLabel') }}</span>
+            {{ t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
+          </p>
+          <p class="text-dimmed">
+            {{ t('dataSource.helpScope') }}
+          </p>
+        </div>
+      </template>
+    </UPopover>
+  </div>
+</template>

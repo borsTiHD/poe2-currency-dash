@@ -91,7 +91,7 @@
     "invertOn": "Anzeigen, wie viele ausgewählte Einheiten pro 1 Ziel",
     "invertOff": "Anzeigen, wie viel Ziel pro 1 ausgewählte Einheit",
     "timeRange": "Zeitraum",
-    "apiLabel": "poe.ninja Exchange-API",
+    "apiLabel": "{provider} Exchange-API",
     "lastFetch": "Letzter Abruf: {time}",
     "snapshotsStored": "{count} Snapshots gespeichert",
     "preparingDemo": "Demo-Daten werden vorbereitet…",
@@ -152,12 +152,12 @@
   },
   "chart": {
     "title": "Preisverlauf",
-    "badgeApi": "7d API",
+    "badgeApi": "Extern · {provider}",
     "badgeDemo": "Demo",
-    "badgeSnapshots": "Snapshots",
-    "subtitle7d": "7-Tage-Trend von der Upstream-API ({provider}).",
+    "badgeSnapshots": "Eigene Snapshots",
+    "subtitle7d": "Aus der 7-Tage-Sparkline von {provider} rekonstruiert (relative Änderungen, auf den aktuellen Preis zurückgerechnet), nicht auf diesem Server gespeichert.",
     "subtitleDemo": "Synthetischer Demo-Verlauf ({interval}), lokal generiert.{agg} Schalte den Demo-Verlauf aus, um zu echten Snapshots zurückzukehren.",
-    "subtitleSnapshots": "Lokal gesammelte Snapshots ({interval}).{agg} Punkte werden durch Live-Anfragen und den geplanten Task hinzugefügt.",
+    "subtitleSnapshots": "Von diesem Server gesammelte Snapshots ({interval}).{agg} Punkte werden durch Live-Anfragen und den geplanten Task hinzugefügt.",
     "aggregated": " Aggregiert als {resolution} OHLC.",
     "line": "Linie",
     "candles": "Kerzen",
@@ -204,12 +204,12 @@
     "otherCategories": "Weitere Kategorien"
   },
   "ranges": {
-    "24h": "Letzte 24 h ({summary})",
-    "3d": "Letzte 3 Tage ({summary})",
-    "7d": "7 Tage (API-Sparkline)",
-    "30d": "30 Tage ({summary})",
-    "90d": "90 Tage ({summary})",
-    "all": "Alle gesammelten ({count} Pkt.)"
+    "24h": "Letzte 24 h · eigene Snapshots ({summary})",
+    "3d": "Letzte 3 Tage · eigene Snapshots ({summary})",
+    "7d": "7 Tage · externer Verlauf von {provider}",
+    "30d": "30 Tage · eigene Snapshots ({summary})",
+    "90d": "90 Tage · eigene Snapshots ({summary})",
+    "all": "Alle eigenen Snapshots ({count} Pkt.)"
   },
   "detail": {
     "backToMarket": "Zurück zum Markt",
@@ -386,5 +386,24 @@
       "all": "Gesamter Zeitraum"
     },
     "details": "Über dieses Signal"
+  },
+  "dataSource": {
+    "externalTitle": "Externer Verlauf ({provider})",
+    "externalDetail": "7-Tage-Trend der Anbieter-API, nicht auf diesem Server gespeichert.",
+    "externalNoSnapshots": "7-Tage-Trend der Anbieter-API. Weitere Zeiträume werden verfügbar, sobald dieser Server eigene Snapshots gesammelt hat.",
+    "snapshotsTitle": "Eigene Snapshots",
+    "snapshotsDetail": "von diesem Server gesammelt seit {date}.",
+    "snapshotsDetailNoDate": "von diesem Server gesammelt.",
+    "snapshotsPartial": "von diesem Server gesammelt seit {date}. Der gewählte Zeitraum ist nur teilweise abgedeckt, frühere Abschnitte bleiben leer.",
+    "demoTitle": "Demo-Daten",
+    "demoDetail": "synthetischer Verlauf, von diesem Server erzeugt, keine echten Marktdaten.",
+    "helpTitle": "Woher kommen die Daten?",
+    "helpLiveLabel": "Aktuelle Preise und Volumen:",
+    "helpLive": "immer live von {provider} (Server-Cache, ca. 10 Minuten), unabhängig vom Zeitraum.",
+    "helpExternalLabel": "7d:",
+    "helpExternal": "externer Verlauf aus der 7-Tage-Sparkline von {provider}. Sie enthält nur relative Änderungen, die auf den aktuellen Preis zurückgerechnet werden; die Zeitpunkte sind angenähert.",
+    "helpSnapshotsLabel": "24h, 3d, 30d, 90d, Alle:",
+    "helpSnapshots": "eigene Snapshots dieses Servers, gespeichert alle {interval} und bei Live-Abrufen. Der Verlauf beginnt erst mit dem ersten Snapshot; Lücken erscheinen im Chart als „keine Daten“. Nur hier gibt es einen Handelsvolumen-Verlauf.",
+    "helpScope": "Der Zeitraum bestimmt Chart, Trend-Sparklines und Änderung % in Karten, Tabelle und Empfehlung."
   }
 }

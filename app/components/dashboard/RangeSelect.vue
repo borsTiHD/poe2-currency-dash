@@ -2,7 +2,7 @@
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
 defineProps<{
-  options: Array<{ label: string, value: RangeMode, disabled?: boolean }>
+  options: Array<{ label: string, value: RangeMode, disabled?: boolean, external?: boolean }>
   label: string
 }>()
 
@@ -32,7 +32,7 @@ function shortLabel(value: RangeMode): string {
         :aria-checked="range === option.value"
         :aria-label="option.label"
         :disabled="option.disabled"
-        class="h-8 min-w-11 border px-2.5 font-condensed text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-dimmed disabled:line-through disabled:decoration-1"
+        class="inline-flex h-8 min-w-11 items-center justify-center gap-1 border px-2.5 font-condensed text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-dimmed disabled:line-through disabled:decoration-1"
         :class="[
           index > 0 ? '-ml-px' : '',
           range === option.value
@@ -42,6 +42,13 @@ function shortLabel(value: RangeMode): string {
         @click="range = option.value"
       >
         {{ shortLabel(option.value) }}
+        <UIcon
+          v-if="option.external"
+          name="i-lucide-globe"
+          class="size-3 shrink-0"
+          :class="range === option.value ? '' : 'text-info'"
+          aria-hidden="true"
+        />
       </button>
     </UTooltip>
   </div>

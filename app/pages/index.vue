@@ -77,6 +77,10 @@ function currencyLink(id: string) {
       :feed-error="exchangeQuery.isError.value"
       :last-updated="lastUpdated"
       :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
+      :available-from="historyQuery.data.value?.availableFrom"
+      :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
+      :provider="provider ?? 'poe.ninja'"
+      :history-pending="historyQuery.isPending.value"
     />
 
     <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">

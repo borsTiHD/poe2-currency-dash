@@ -74,8 +74,16 @@ function resetZoom() {
           <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
             {{ t('chart.title') }}
           </h2>
-          <span class="font-condensed text-xs font-semibold tracking-[0.12em] text-primary uppercase">
-            {{ range === '7d' ? t('chart.badgeApi') : demoMode ? t('chart.badgeDemo') : t('chart.badgeSnapshots') }}
+          <span
+            class="inline-flex items-center gap-1 font-condensed text-xs font-semibold tracking-[0.12em] uppercase"
+            :class="range === '7d' ? 'text-info' : 'text-primary'"
+          >
+            <UIcon
+              :name="range === '7d' ? 'i-lucide-globe' : demoMode ? 'i-lucide-flask-conical' : 'i-lucide-database'"
+              class="size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            {{ range === '7d' ? t('chart.badgeApi', { provider }) : demoMode ? t('chart.badgeDemo') : t('chart.badgeSnapshots') }}
           </span>
         </div>
         <p class="text-xs text-muted">

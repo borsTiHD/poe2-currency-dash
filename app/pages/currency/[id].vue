@@ -141,6 +141,15 @@ function changeClass(value: number | undefined): string {
                 :options="rangeOptions"
                 :label="t('detail.timeRange')"
               />
+              <DashboardDataSourceHint
+                :range="range"
+                :provider="provider ?? 'poe.ninja'"
+                :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
+                :available-from="historyQuery.data.value?.availableFrom"
+                :interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
+                :demo="demoMode"
+                :pending="historyQuery.isPending.value"
+              />
             </div>
           </div>
         </div>

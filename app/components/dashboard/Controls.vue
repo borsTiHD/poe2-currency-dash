@@ -22,13 +22,17 @@ const props = defineProps<{
   leagueOptions: Array<{ label: string, value: string }>
   typeOptions: TypeOption[][]
   targetOptions: SelectOption[][]
-  rangeOptions: Array<{ label: string, value: RangeMode, disabled?: boolean }>
+  rangeOptions: Array<{ label: string, value: RangeMode, disabled?: boolean, external?: boolean }>
   leaguesLoading: boolean
   exchangeLoading: boolean
   exchangeFetching: boolean
   feedError?: boolean
   lastUpdated: string | null
   snapshotCount: number
+  availableFrom?: number
+  snapshotIntervalMinutes?: number
+  provider: string
+  historyPending?: boolean
   demoAvailable?: boolean
   demoPreparing?: boolean
 }>()
@@ -149,6 +153,15 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :options="rangeOptions"
             :label="t('filters.timeRange')"
           />
+          <DashboardDataSourceHint
+            :range="range"
+            :provider="provider"
+            :snapshot-count="snapshotCount"
+            :available-from="availableFrom"
+            :interval-minutes="snapshotIntervalMinutes"
+            :demo="demoMode"
+            :pending="historyPending"
+          />
         </div>
       </div>
 
@@ -158,7 +171,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             class="size-1.5 rounded-full"
             :class="feedError ? 'bg-error' : 'bg-success'"
           />
-          {{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ t('filters.apiLabel') }}
+          {{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ t('filters.apiLabel', { provider }) }}
         </span>
         <span class="inline-flex items-center gap-1.5">
           <UIcon
