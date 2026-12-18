@@ -20,6 +20,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@iconify-json/circle-flags": "^1.2.15",
     "@iconify-json/lucide": "^1.2.167",
     "@iconify-json/simple-icons": "^1.2.107",
     "@nuxt/ui": "^4.13.3",

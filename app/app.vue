@@ -45,9 +45,10 @@ const navItems = computed(() => [
 ])
 
 const localeOptions = computed(() => [
-  { label: `\u{1F1EC}\u{1F1E7} ${t('languages.en')}`, value: 'en' },
-  { label: `\u{1F1E9}\u{1F1EA} ${t('languages.de')}`, value: 'de' }
+  { label: t('languages.en'), value: 'en', icon: 'i-circle-flags-gb' },
+  { label: t('languages.de'), value: 'de', icon: 'i-circle-flags-de' }
 ])
+const selectedLocaleIcon = computed(() => localeOptions.value.find(option => option.value === locale.value)?.icon)
 const selectedLocale = computed({
   get: () => locale.value,
   set: (value: string) => {
@@ -138,6 +139,7 @@ useSeoMeta({
             <USelect
               v-model="selectedLocale"
               :items="localeOptions"
+              :icon="selectedLocaleIcon"
               value-key="value"
               label-key="label"
               size="sm"
