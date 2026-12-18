@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const packageInfo = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as { version?: string }
+// Static demo SPA (e.g. GitHub Pages): no server, /api/* is answered in the browser from app/demo/fixture.
+const demoBuild = ['1', 'true'].includes(process.env.NUXT_DEMO_BUILD?.trim().toLowerCase() ?? '')
 
 export default defineNuxtConfig({
   modules: [
@@ -10,6 +12,10 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@nuxtjs/i18n'
   ],
+
+  plugins: demoBuild ? ['~/demo/demoApi.client.ts'] : [],
+
+  ssr: !demoBuild,
 
   devtools: {
     enabled: true
@@ -29,7 +35,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      appVersion: packageInfo.version ?? '0.0.0'
+      appVersion: packageInfo.version ?? '0.0.0',
+      demoBuild,
+      repositoryUrl: ''
     },
     // Server-only config. Override via env:
     // NUXT_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
@@ -80,6 +88,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-30',
 
   nitro: {
+    // The demo build is a static SPA: no API routes, server plugins or tasks (they would
+    // otherwise start schedulers/upstream calls while prerendering).
+    ...(demoBuild ? { preset: 'github_pages', ignore: ['api/**', 'plugins/**', 'tasks/**', 'middleware/**'] } : {}),
     // Enable Nitro tasks. Snapshot cadence is scheduled at runtime in
     // server/plugins/snapshotScheduler.ts via NUXT_SNAPSHOT_INTERVAL_MINUTES.
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.

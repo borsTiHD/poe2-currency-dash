@@ -3,6 +3,8 @@ import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
 import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
 
 const { t } = useI18n()
+const demoBuild = useDemoBuild()
+const demoFixture = useDemoFixtureInfo()
 const {
   currencyId,
   league,
@@ -87,9 +89,9 @@ function changeClass(value: number | undefined): string {
             <span class="inline-flex items-center gap-1.5">
               <span
                 class="size-1.5 rounded-full"
-                :class="exchangeQuery.isError.value ? 'bg-error' : 'bg-success'"
+                :class="exchangeQuery.isError.value ? 'bg-error' : demoBuild ? 'bg-warning' : 'bg-success'"
               />
-              {{ exchangeQuery.isError.value ? t('market.feedUnavailable') : t('market.liveViaCache') }}
+              {{ exchangeQuery.isError.value ? t('market.feedUnavailable') : demoBuild ? t('demoBuild.feedLabelShort', { date: demoFixture.date.value }) : t('market.liveViaCache') }}
             </span>
             <span class="font-mono text-[11px]">{{ dataSourceName }}</span>
           </div>

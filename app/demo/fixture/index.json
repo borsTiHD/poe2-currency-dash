@@ -1,0 +1,35 @@
+{
+  "league": {
+    "id": "Conquerors of Wraeclast (Demo)",
+    "name": "Conquerors of Wraeclast (Demo)",
+    "isCurrent": true
+  },
+  "sourceLeague": "Conquerors of Wraeclast",
+  "provider": "poe.ninja",
+  "generatedAt": "2026-12-18T15:36:20.056Z",
+  "types": [
+    "Currency",
+    "Fragments",
+    "Abyss",
+    "UncutGems",
+    "LineageSupportGems",
+    "Essences",
+    "SoulCores",
+    "Idols",
+    "Runes",
+    "Ritual",
+    "Expedition",
+    "Delirium",
+    "Breach",
+    "Verisium",
+    "UniqueWeapons",
+    "UniqueArmours",
+    "UniqueAccessories",
+    "UniqueFlasks",
+    "UniqueCharms",
+    "UniqueJewels",
+    "UniqueSanctumRelics",
+    "UniqueTablets",
+    "PrecursorTablets"
+  ]
+}

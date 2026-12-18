@@ -72,7 +72,7 @@ export function useCurrencyDetail() {
 
   watch([league, type, targetId, range, interval], syncQuery)
 
-  const { demoMode, demoAvailable } = useDemoMode()
+  const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
   const { exchangeProvider } = useAppFeatures()
   const leaguesQuery = useLeagues()
   watchEffect(() => {
@@ -161,6 +161,8 @@ export function useCurrencyDetail() {
     since: historySince,
     metaOnly: historyMetaOnly,
     demo: demoMode,
+    demoSeed,
+    demoExchange: exchangeQuery.data,
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
@@ -173,7 +175,9 @@ export function useCurrencyDetail() {
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
       isTrackedType.value
         ? { label: t('ranges.7dSnapshots', { summary }), value: '7d' as RangeMode, disabled: !hasHistory }
-        : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
+        : demoBuild
+          ? { label: t('demoBuild.range7d'), value: '7d' as RangeMode }
+          : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }

@@ -203,10 +203,16 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 ### Demo history
 
-- Available in dev and production unless `NUXT_DEMO_ENABLED=false` (default true). `GET /api/config` reports `demoEnabled`; the dashboard/detail UI shows a **Demo history** switch only when enabled, persisted in `localStorage` (`poe2-dashboard:demo-mode`). With the switch off/disabled, `demo=1` is never sent; when disabled the server returns HTTP 403 for demo requests and does not create the demo DB.
-- When enabled, `useHistory()` adds `demo=1` to `/api/history` (and the query key), so only that client reads demo data. The response reports `snapshotIntervalMinutes: 60` and the synthetic rows come from a separate SQLite file in a non-persistent OS temp directory (`poe2-currency-dash/snapshots-demo.sqlite`, overridable via `NUXT_DEMO_DATABASE_PATH`), covering 120 days at hourly cadence with deterministic absolute-time waves based on the latest real `Currency` rates.
-- Freshness: each demo request checks the newest demo row against the current hour. An empty/too-old DB is fully reseeded; a slightly stale DB gets the missing hourly rows appended and old rows pruned so fixed ranges stay populated without full regeneration. Seeding is guarded by an in-process promise to avoid concurrent writes.
-- The real DB, `/api/exchange`, and `server/plugins/snapshotScheduler.ts` are never affected by demo mode. The production build lazy-loads the demo helper only when a `demo=1` request arrives; the UI shows **Preparing demo data…** while the first demo query is in flight.
+- Available in dev and production unless `NUXT_DEMO_ENABLED=false` (default true). `GET /api/config` reports `demoEnabled`; the dashboard/detail UI shows a **Demo history** switch only when enabled, persisted in `localStorage` (`poe2-dashboard:demo-mode`).
+- Demo history is generated entirely in the browser: with the switch on, `useHistory()` does not call `/api/history` but builds the same `HistoryApiResponse` shape via `buildDemoHistoryResponse()` (`shared/utils/demoHistory.ts`): 120 days of hourly points (`snapshotIntervalMinutes: 60`), seeded sine waves per id on a log scale, anchored so the newest point equals the current price from the already loaded `/api/exchange` response (`demoBaseFromExchange`; the provider primary currency stays constant). The seed is kept per browser session (`sessionStorage` key `poe2-dashboard:demo-seed`), so curves stay stable while switching ranges/categories; the query key contains seed + exchange `fetchedAt`.
+- The server is never involved: no demo requests, no demo database, the real DB, `/api/exchange` and the schedulers are untouched.
+
+### Static demo build (GitHub Pages)
+
+- `pnpm generate:demo` (`NUXT_DEMO_BUILD=true nuxt generate`) builds a server-less SPA (`ssr: false`, Nitro preset `github_pages`, server `api/plugins/tasks/middleware` ignored) into `.output/public`. `NUXT_APP_BASE_URL` sets the sub-path (e.g. `/poe2-currency-dash/`), `NUXT_PUBLIC_REPOSITORY_URL` adds the "self-host" link in the demo banner. `pnpm dev:demo` runs the same mode in dev.
+- Only in that build `app/demo/demoApi.client.ts` is registered (via `nuxt.config.ts`): it patches `globalThis.fetch` and answers same-origin `/api/*` in the browser (`app/demo/demoApi.ts`): `/api/config` (demo, trade and server info on), `/api/leagues` (fixture league), `/api/exchange` (fixture prices, 7d sparklines from the same demo model; `TrackedItems` from demo profiles), `/api/history`, `/api/tracked-items`, `/api/trade/search` (deterministic pseudo quotes, known uniques keep fixture price/icon, real prefilled official trade URL, short artificial delay) and `/api/server-info` (made-up scheduler runs, retry queue and timelines); everything else returns 404. Demo mode is forced on with a fresh seed per page load, the toggle is hidden, and a banner plus page notes mark all values as demo data.
+- The fixture lives in `app/demo/fixture/` (`index.json` + one lazily loaded JSON chunk per category) and is created with `pnpm demo:fixture [--url http://localhost:3000] [--league <name>] [--types Currency,Runes]` from a running instance's `/api/leagues` + `/api/exchange` (server cache/rate limits apply). It is committed, so builds never call upstream APIs.
+- `.github/workflows/pages.yml` builds and deploys it to GitHub Pages on pushes to `main` (and manually).
 
 Environment variables related to snapshots:
 
@@ -217,8 +223,7 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
-- `NUXT_DEMO_ENABLED`: enable/disable the synthetic demo history feature and UI toggle (default `true`; `false` returns 403 for demo requests)
-- `NUXT_DEMO_DATABASE_PATH`: optional path for the non-persistent synthetic demo SQLite DB (default OS temp dir `poe2-currency-dash/snapshots-demo.sqlite`)
+- `NUXT_DEMO_ENABLED`: show/hide the client-side synthetic demo history toggle (default `true`)
 - `NUXT_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
 
 Server logging uses `server/utils/serverLog.ts` and writes to stdout/stderr, so logs are visible in the `pnpm dev` terminal or via `docker logs`. `info` adds scheduler/run summaries and startup catch-up messages; `debug` adds per-request API logs, upstream provider fetches with status/duration, cache miss/revalidation hints, trade API requests and per-item scheduler details.

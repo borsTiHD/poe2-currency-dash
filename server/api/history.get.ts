@@ -2,7 +2,6 @@ import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
-import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
@@ -36,10 +35,6 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   const sinceRaw = typeof q.since === 'string' ? Number(q.since) : Number.NaN
   const since = Number.isFinite(sinceRaw) && sinceRaw > 0 ? sinceRaw : undefined
   const metaOnly = q.metaOnly === '1' || q.metaOnly === 'true'
-  const demoRequested = q.demo === '1' || q.demo === 'true'
-  if (demoRequested && !resolveDemoEnabled()) {
-    throw createError({ statusCode: 403, statusMessage: 'Demo mode is disabled' })
-  }
   const resolutionQuery = typeof q.resolution === 'string' ? q.resolution.trim().toLowerCase() : ''
   const requestedResolution = parseResolution(resolutionQuery)
 
@@ -66,21 +61,14 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     type: typeRaw,
     target,
     ids: requestedIds.length,
-    demo: demoRequested,
     metaOnly,
     since,
     resolution: requestedResolution
   })
-  const demoData = demoRequested
-    ? await import('~~/server/utils/demoDb').then(m => m.readDemoHistory(typeRaw, since, metaOnly, requestedIds))
-    : null
-
-  const [meta, snapshots] = demoData
-    ? [demoData.meta, demoData.snapshots] as const
-    : await Promise.all([
-        readSnapshotMeta(league, typeRaw),
-        metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since, [...requestedIds, target])
-      ])
+  const [meta, snapshots] = await Promise.all([
+    readSnapshotMeta(league, typeRaw),
+    metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since, [...requestedIds, target])
+  ])
 
   let resolutionMinutes: number | null = null
   if (typeof requestedResolution === 'number') {
@@ -104,7 +92,6 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     league,
     type: typeRaw,
     target,
-    demo: demoRequested,
     metaOnly,
     snapshots: meta.count,
     ids: Object.keys(points).length,
@@ -121,7 +108,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
     snapshotCount: meta.count,
-    snapshotIntervalMinutes: demoData?.intervalMinutes ?? resolveSnapshotIntervalMinutes(),
+    snapshotIntervalMinutes: resolveSnapshotIntervalMinutes(),
     resolutionMinutes
   }
 })

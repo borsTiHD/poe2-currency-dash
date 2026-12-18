@@ -13,6 +13,7 @@ definePageMeta({
 })
 
 const { t, locale } = useI18n()
+const demoBuild = useDemoBuild()
 const toast = useToast()
 const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server-info', {
   key: 'server-info'
@@ -300,6 +301,15 @@ useSeoMeta({
     </section>
 
     <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
+      <UAlert
+        v-if="demoBuild"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-flask-conical"
+        :title="t('demoBuild.serverInfoTitle')"
+        :description="t('demoBuild.serverInfoDescription')"
+      />
+
       <UAlert
         v-if="error"
         color="error"

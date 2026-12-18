@@ -2,7 +2,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExchangeOverviewResponse, SchedulerRunResult } from '~~/shared/types/poe'
-import type { TradePriceEstimate, TradeQueryParams } from '~~/server/utils/tradeApi'
+import type { TradePriceEstimate } from '~~/server/utils/tradeApi'
+import type { TradeQueryParams } from '~~/shared/utils/tradeQuery'
 import { installNitroGlobals, testStorage, useTempDatabase } from './helpers/nitro'
 
 const getTradePriceEstimate = vi.fn<(league: string, params: TradeQueryParams, values: Record<string, number>) => Promise<TradePriceEstimate | null>>()

@@ -130,11 +130,8 @@ services:
       # ---------------------------------------------------------------------
       # Misc
       # ---------------------------------------------------------------------
-      # [optional] Demo history toggle with synthetic data. Default "true".
+      # [optional] Demo history toggle with synthetic data generated in the browser. Default "true".
       # NUXT_DEMO_ENABLED: "true"
-
-      # [optional] Location of the non-persistent demo database. Default: OS temp dir.
-      # NUXT_DEMO_DATABASE_PATH: /tmp/poe2-currency-dash/snapshots-demo.sqlite
 
       # [optional] Log verbosity: silent, error, warn, info, debug. Default warn.
       # NUXT_SERVER_LOG_LEVEL: warn

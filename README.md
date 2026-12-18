@@ -103,7 +103,6 @@ See **Credits & Interfaces** below for the complete endpoint list across poe.nin
   - Optional `resolution=raw|auto|<minutes>` aggregates points into time buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
   - Non-Currency categories can use `target=divine|exalted|chaos`: every snapshot stores the typical currency reference rates alongside the category items, so those targets work for all collected history.
   - Returns `snapshotCount`, `snapshotIntervalMinutes`, and the effective `resolutionMinutes` (`null` for raw points), plus a `volumes` map of trade-volume series per id (raw or averaged per resolution bucket; empty when no volume snapshots exist); the UI uses these to enable/disable ranges and render price/volume charts.
-  - `demo=1` reads from the separate synthetic demo DB (if enabled); the production build keeps the helper lazily loaded in a server chunk, and no demo DB is created until a demo request arrives.
   - `type=TrackedItems` returns the latest prices stored by the tracked-items scheduler task for the configured items (normalized into the same core/line shape, including listing counts and 7-day sparkline from tracked-item snapshots).
 
 ## Exchange data provider
@@ -213,13 +212,20 @@ To support longer ranges, the app collects its own history:
 
 ### Demo history
 
-The dashboard and detail page expose a **Demo history** switch (available in dev and production; disable via `NUXT_DEMO_ENABLED=false`). When enabled, the client sends `demo=1` on history requests and reads from a separate synthetic SQLite database in a non-persistent OS temp path (`poe2-currency-dash/snapshots-demo.sqlite`; override with `NUXT_DEMO_DATABASE_PATH`). The real snapshot database, `/api/exchange`, and the snapshot scheduler are untouched.
+The dashboard and detail page expose a **Demo history** switch (available in dev and production; hide it via `NUXT_DEMO_ENABLED=false`). The synthetic history is generated entirely in the browser, so it causes no server load and no extra requests.
 
-- On the first demo request the app lazily creates 120 days of hourly synthetic data based on the latest real `Currency` snapshot rates (fallback rates if none exist). On later requests it checks whether the newest demo row is stale; missing hours are appended and rows older than 120 days are pruned, so fixed ranges stay populated without full regeneration. Cold seeding takes only a few milliseconds for the fallback set (typically well under a second with a full currency list).
-- While demo data is being prepared, the UI shows a **Preparing demo data…** indicator (Controls toggle and chart loading text); persisted client state uses `localStorage` key `poe2-dashboard:demo-mode`.
-- Demo mode only affects history responses for that browser client; live exchange data and all scheduled snapshot writes remain real.
-- With `NUXT_DEMO_ENABLED=false`, `GET /api/config` reports `demoEnabled: false`, the toggle is hidden, demo requests return HTTP 403, and no demo DB is created.
-- Delete the temp demo DB to force a full reseed.
+- 120 days of hourly synthetic points per requested currency, anchored to the current prices of the loaded exchange data, so the newest point matches the live price.
+- The random seed is kept per browser session (`sessionStorage`), the switch state in `localStorage` (`poe2-dashboard:demo-mode`).
+- Live exchange data and all scheduled snapshot writes stay real; only the history shown in that browser is synthetic.
+
+### Static demo (GitHub Pages)
+
+A server-less demo SPA can be built from a committed fixture of real prices; history is generated in the browser on every visit.
+
+- `pnpm demo:fixture --url http://localhost:3000` refreshes the fixture in `app/demo/fixture/` from a running instance (`--league`, `--types` optional). Commit the result.
+- `pnpm generate:demo` builds the SPA into `.output/public` (set `NUXT_APP_BASE_URL=/<repo>/` for project pages, optional `NUXT_PUBLIC_REPOSITORY_URL` for the banner link); `pnpm dev:demo` runs the demo mode locally.
+- `.github/workflows/pages.yml` deploys it on pushes to `main` or manually. Enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+- Item search, tracked items and the server info page work with pseudo values (the "Open on GGG Trade" link still opens the real search); the demo never calls poe.ninja or the GGG trade API.
 
 ## Cross-rate calculation
 
@@ -376,7 +382,7 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
 - `GET /api/server-info` – active provider, snapshot scheduler settings (interval, retention, leagues, types), feature flags, tracked-items config path/interval, configured profiles, latest scheduler run diagnostics and pending retry queue entries
 - `GET /api/leagues` – league list (cached 6h SWR)
 - `GET /api/exchange?league={league}&type={type}` – normalized exchange/unique overview (cached 10min SWR). `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config; other types use the configured provider
-- `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}&demo=1` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and typical-currency targets
+- `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and typical-currency targets
 - `GET /api/tracked-items` – list of active tracked-item profiles from `tracked-items.json` (empty when trade integration is disabled)
 - `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (interquartile mean plus median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl` fallback)
 
@@ -389,4 +395,3 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
 - Storage/config interfaces:
   - Database tables via Drizzle (SQLite or PostgreSQL): `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches)`
   - Tracked-item config: `tracked-items.json` (default bundled template at `config/tracked-items.json`, runtime copy next to `NUXT_DATABASE_PATH` / `/data/tracked-items.json` in Docker)
-  - Demo SQLite DB: separate non-persistent temp file (`NUXT_DEMO_DATABASE_PATH`)
