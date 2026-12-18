@@ -20,6 +20,8 @@ All settings are optional `NUXT_*` environment variables. The complete list with
 | `NUXT_TRADE_PRICE_SAMPLE_SIZE` | `20` | Cheapest listings used for a price estimate (1–50). |
 | `NUXT_TRADE_PRICE_METHOD` | `trimmed` | `trimmed` (interquartile mean), `median` or `min`. |
 | `NUXT_TRADE_USER_AGENT` | `poe2-currency-dash/<version>` | User-Agent for GGG Trade requests. |
+| `NUXT_ALERTS_ENABLED` | `true` | Price alerts from the alerts config, see [Price alerts](alerts.md). |
+| `NUXT_ALERTS_CONFIG` | `alerts.json` next to the database | Alert rules and webhook channels (keep private). |
 | `NUXT_DEMO_ENABLED` | `true` | Shows the client-side **Demo history** switch. |
 | `NUXT_SERVER_INFO_ENABLED` | `true` | Server info page and `/api/server-info`. |
 | `NUXT_TRUST_PROXY` | `false` | `true` (1 hop) or hop count behind reverse proxies, see [Deployment](deployment.md#public-deployments). |
@@ -54,6 +56,8 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `NUXT_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS` | `60` | Minimum retry delay after a 429 without `Retry-After`. |
 | `NUXT_SCHEDULER_RETRY_MAX_DELAY_SECONDS` | `300` | Upper bound for computed retry delays. Retries never run past the current scheduler interval. |
 | `NUXT_SCHEDULER_RETRY_POLL_SECONDS` | `15` | How often both schedulers check for due retries (min 5). |
+| `NUXT_ALERTS_MAX_RULES` | `100` | Max enabled rules read from the alerts config; further rules are skipped with a warning. |
+| `NUXT_ALERTS_NOTIFY_TIMEOUT_MS` | `10000` | Timeout of a single alert webhook request (min 1000); failed deliveries are retried once. |
 
 Not configurable on purpose: input validation caps (`/api/history` max 100 ids and 200 characters per parameter, league names max 100 characters), the poe2scout API parameters (`perPage` 250, 8 data points) and the internal memory bounds of the per-client limiters.
 

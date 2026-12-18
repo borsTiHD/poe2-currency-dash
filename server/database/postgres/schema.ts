@@ -69,3 +69,16 @@ export const appMeta = pgTable('app_meta', {
   key: text('key').primaryKey(),
   value: text('value').notNull()
 })
+
+export const alertState = pgTable('alert_state', {
+  league: text('league').notNull(),
+  ruleId: text('rule_id').notNull(),
+  active: boolean('active').notNull(),
+  lastValue: doublePrecision('last_value'),
+  lastCheckedAt: bigint('last_checked_at', { mode: 'number' }).notNull(),
+  lastTriggeredAt: bigint('last_triggered_at', { mode: 'number' }),
+  lastDeliveredAt: bigint('last_delivered_at', { mode: 'number' }),
+  lastError: text('last_error')
+}, table => [
+  primaryKey({ columns: [table.league, table.ruleId] })
+])

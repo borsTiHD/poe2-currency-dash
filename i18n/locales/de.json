@@ -427,7 +427,30 @@
     "trackedGridGaps": "Preise werden alle {tradeInterval} abgefragt und im Snapshot-Raster von {interval} gespeichert. Rasterplätze zwischen zwei Abfragen bleiben leer und erscheinen im Chart als „keine Daten“.",
     "trackedGridMerged": "Preise werden alle {tradeInterval} abgefragt, aber im Snapshot-Raster von {interval} gespeichert; pro Rasterplatz bleibt nur die letzte Abfrage erhalten.",
     "trackedGridAligned": "Preise werden alle {tradeInterval} abgefragt; jede Abfrage füllt einen Platz im Verlaufsraster von {interval}.",
-    "trackedGridEnv": "Einstellbar über NUXT_TRADE_ITEM_INTERVAL_MINUTES und NUXT_SNAPSHOT_INTERVAL_MINUTES."
+    "trackedGridEnv": "Einstellbar über NUXT_TRADE_ITEM_INTERVAL_MINUTES und NUXT_SNAPSHOT_INTERVAL_MINUTES.",
+    "alerts": {
+      "feature": "Preisalarme",
+      "featureValue": "{count} Regeln",
+      "title": "Preisalarme",
+      "subtitle": "Regeln aus der Alarm-Konfiguration, geprüft bei jedem gespeicherten Snapshot. Webhook-URLs werden nie angezeigt.",
+      "channels": "Kanäle",
+      "disabled": "Preisalarme sind auf diesem Server deaktiviert (NUXT_ALERTS_ENABLED=false).",
+      "empty": "Keine aktiven Alarmregeln konfiguriert. Regeln und Kanäle in der Konfigurationsdatei ergänzen; Änderungen greifen mit dem nächsten Snapshot.",
+      "conditionChange": "Änderung {value} % in {hours} h",
+      "condition": {
+        "above": "Über {value} {target}",
+        "below": "Unter {value} {target}"
+      },
+      "cooldown": "Cooldown {minutes} min",
+      "allLeagues": "Alle Ligen",
+      "notChecked": "Noch nicht geprüft (wartet auf den nächsten Snapshot dieser Kategorie).",
+      "active": "Bedingung erfüllt",
+      "idle": "Wartet",
+      "lastValue": "Letzter Wert",
+      "lastChecked": "Letzte Prüfung",
+      "lastTriggered": "Zuletzt ausgelöst",
+      "lastDelivered": "Zuletzt zugestellt"
+    }
   },
   "recommendation": {
     "title": "Trend-Empfehlung",

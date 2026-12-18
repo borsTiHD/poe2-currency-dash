@@ -101,6 +101,8 @@ services:
       # NUXT_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS: 60
       # NUXT_SCHEDULER_RETRY_MAX_DELAY_SECONDS: 300
       # NUXT_SCHEDULER_RETRY_POLL_SECONDS: 15
+      # NUXT_ALERTS_MAX_RULES: 100
+      # NUXT_ALERTS_NOTIFY_TIMEOUT_MS: 10000
 
       # [optional] SQLite database file. Default /data/snapshots.sqlite (set in the image).
       # Keep it inside the mounted volume.
@@ -139,6 +141,13 @@ services:
       # [optional] Tracked items JSON config. Default /data/tracked-items.json
       # (next to the database; created from the bundled template on first start).
       # NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json
+
+      # [optional] Price alerts via Discord / ntfy / generic webhooks (docs/alerts.md). Default "true";
+      # nothing is sent until you enable a channel and a rule in the alerts config.
+      # NUXT_ALERTS_ENABLED: "true"
+      # [optional] Alerts JSON config (contains webhook URLs). Default /data/alerts.json
+      # (next to the database; created from the bundled template on first start).
+      # NUXT_ALERTS_CONFIG: /data/alerts.json
 
       # [recommended] User-Agent for GGG trade requests; add contact info so GGG can
       # reach you instead of blocking. Default "poe2-currency-dash/<version> (self-hosted dashboard)".

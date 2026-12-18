@@ -70,3 +70,16 @@ export const appMeta = sqliteTable('app_meta', {
   key: text('key').primaryKey(),
   value: text('value').notNull()
 })
+
+export const alertState = sqliteTable('alert_state', {
+  league: text('league').notNull(),
+  ruleId: text('rule_id').notNull(),
+  active: integer('active', { mode: 'boolean' }).notNull(),
+  lastValue: real('last_value'),
+  lastCheckedAt: integer('last_checked_at').notNull(),
+  lastTriggeredAt: integer('last_triggered_at'),
+  lastDeliveredAt: integer('last_delivered_at'),
+  lastError: text('last_error')
+}, table => [
+  primaryKey({ columns: [table.league, table.ruleId] })
+])

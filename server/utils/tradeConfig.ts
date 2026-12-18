@@ -1,5 +1,5 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
 import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
@@ -11,6 +11,7 @@ import {
 } from '~~/shared/types/constants'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveAppUserAgent } from '~~/server/utils/userAgent'
+import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', 'tracked-items.json')
@@ -75,58 +76,16 @@ export function resolveTrackedItemsConfigPath(): string {
   const configured = (typeof runtime === 'string' ? runtime.trim() : '')
     || process.env.NUXT_TRADE_ITEMS_CONFIG?.trim()
     || ''
-  if (configured) return resolve(process.cwd(), configured)
-  const dbConfigured = process.env.NUXT_DATABASE_PATH?.trim()
-  if (dbConfigured) {
-    return join(dirname(resolve(process.cwd(), dbConfigured)), DEFAULT_CONFIG_PATH_IN_DB_DIR)
-  }
-  const dataDir = process.env.NUXT_DATA_DIR || process.env.NITRO_DATA_DIR || '.data'
-  return resolve(process.cwd(), dataDir, DEFAULT_CONFIG_PATH_IN_DB_DIR)
-}
-
-function isValidJson(content: string): boolean {
-  try {
-    JSON.parse(content)
-    return true
-  } catch {
-    return false
-  }
-}
-
-async function resolveInitialConfigContent(): Promise<{ content: string, source: string }> {
-  let bundled: string
-  try {
-    bundled = await readFile(BUNDLED_CONFIG_PATH, 'utf8')
-  } catch (err) {
-    throw new Error(`Tracked items template not found at ${BUNDLED_CONFIG_PATH}`, { cause: err })
-  }
-  if (!isValidJson(bundled)) {
-    throw new Error(`Tracked items template at ${BUNDLED_CONFIG_PATH} is not valid JSON`)
-  }
-  return { content: ensureTrailingNewline(bundled), source: `bundled template ${BUNDLED_CONFIG_PATH}` }
-}
-
-function ensureTrailingNewline(content: string): string {
-  return content.endsWith('\n') ? content : `${content}\n`
+  return resolveDataConfigPath(configured, DEFAULT_CONFIG_PATH_IN_DB_DIR)
 }
 
 export async function ensureTrackedItemsConfigFile(): Promise<{ path: string, created: boolean }> {
-  const path = resolveTrackedItemsConfigPath()
-  await mkdir(dirname(path), { recursive: true })
-  try {
-    await readFile(path, 'utf8')
-    return { path, created: false }
-  } catch {
-    const { content, source } = await resolveInitialConfigContent()
-    try {
-      await writeFile(path, content, { encoding: 'utf8', flag: 'wx' })
-      serverLog.info(`[trade] created tracked items config at ${path} from ${source}`)
-      return { path, created: true }
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'EEXIST') return { path, created: false }
-      throw err
-    }
-  }
+  return await ensureDataConfigFile({
+    path: resolveTrackedItemsConfigPath(),
+    templatePath: BUNDLED_CONFIG_PATH,
+    label: 'Tracked items',
+    logTag: 'trade'
+  })
 }
 
 function parseProfile(raw: unknown, index: number): TrackedItemProfile | null {

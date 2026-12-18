@@ -1,0 +1,37 @@
+{
+  "description": "Price alerts for poe2-currency-dash. Rules are checked whenever a snapshot is stored and notify the listed channels when the condition starts to hold. Edit this file; changes apply on the next snapshot. See docs/alerts.md.",
+  "channels": {
+    "discord": {
+      "type": "discord",
+      "url": "https://discord.com/api/webhooks/<id>/<token>",
+      "enabled": false
+    }
+  },
+  "rules": [
+    {
+      "id": "divine-above-300-exalted",
+      "label": "Divine Orb above 300 Exalted",
+      "type": "Currency",
+      "itemId": "divine",
+      "targetId": "exalted",
+      "condition": "above",
+      "value": 300,
+      "cooldownMinutes": 360,
+      "channels": ["discord"],
+      "enabled": false
+    },
+    {
+      "id": "divine-drop-10-percent",
+      "label": "Divine Orb dropped 10 % in 24 h",
+      "type": "Currency",
+      "itemId": "divine",
+      "targetId": "exalted",
+      "condition": "changePercent",
+      "value": -10,
+      "windowHours": 24,
+      "cooldownMinutes": 720,
+      "channels": ["discord"],
+      "enabled": false
+    }
+  ]
+}

@@ -7,6 +7,7 @@
 | [Data providers](data-providers.md) | poe.ninja vs. poe2scout, caching and rate-limit strategy |
 | [Database & snapshot history](database.md) | How history is collected and stored, cross-rate math, migrations, export/import, demo history |
 | [GGG Trade integration](trade.md) | Tracked items config, price estimate, free item search |
+| [Price alerts](alerts.md) | Alert rules, Discord/ntfy/webhook channels, trigger semantics |
 | [API & interfaces](api.md) | App endpoints, upstream APIs, internal interfaces |
 | [Data flow](data-flow.md) | Which user action triggers which request, what is cached and persisted |
 | [Development](development.md) | Local setup, tests, project structure, static demo, CI/CD and releases |

@@ -62,7 +62,9 @@ export default defineNuxtConfig({
     // Limits (defaults below; explanations in .env.example, resolved in server/utils/limits.ts):
     // NUXT_UPSTREAM_* (exchange provider requests), NUXT_CACHE_* (server response caches),
     // NUXT_HISTORY_RATE_LIMIT_PER_MINUTE, NUXT_TRADE_REQUEST_* / NUXT_TRADE_SEARCH_* (GGG Trade),
-    // NUXT_SCHEDULER_RETRY_* (scheduler retry queue)
+    // NUXT_SCHEDULER_RETRY_* (scheduler retry queue), NUXT_ALERTS_MAX_RULES / NUXT_ALERTS_NOTIFY_TIMEOUT_MS
+    // NUXT_ALERTS_ENABLED=true | false (default true; price alerts from alerts.json, see docs/alerts.md)
+    // NUXT_ALERTS_CONFIG= (default: alerts.json next to NUXT_DATABASE_PATH)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
@@ -106,6 +108,12 @@ export default defineNuxtConfig({
     },
     history: {
       rateLimitPerMinute: 120
+    },
+    alerts: {
+      enabled: true,
+      config: '',
+      maxRules: 100,
+      notifyTimeoutMs: 10000
     },
     scheduler: {
       retryMaxAttempts: 4,

@@ -55,6 +55,10 @@ export const LIMIT_DEFAULTS = {
     searchEmptyCacheMinutes: 2,
     searchCacheMaxEntries: 500
   },
+  alerts: {
+    maxRules: 100,
+    notifyTimeoutMs: 10_000
+  },
   scheduler: {
     retryMaxAttempts: 4,
     retryBaseDelaySeconds: 15,
@@ -148,5 +152,14 @@ export function resolveSchedulerRetryLimits(): SchedulerRetryLimits {
     rateLimitDelayMs: readNumber('scheduler', 'retryRateLimitDelaySeconds', { fallback: d.retryRateLimitDelaySeconds, min: 1 }) * 1000,
     maxDelayMs: readNumber('scheduler', 'retryMaxDelaySeconds', { fallback: d.retryMaxDelaySeconds, min: 1 }) * 1000,
     pollMs: readNumber('scheduler', 'retryPollSeconds', { fallback: d.retryPollSeconds, min: 5 }) * 1000
+  }
+}
+
+/** Price alerts: rule cap of alerts.json and the webhook request timeout. */
+export function resolveAlertLimits(): { maxRules: number, notifyTimeoutMs: number } {
+  const d = LIMIT_DEFAULTS.alerts
+  return {
+    maxRules: readInt('alerts', 'maxRules', { fallback: d.maxRules, min: 1 }),
+    notifyTimeoutMs: readInt('alerts', 'notifyTimeoutMs', { fallback: d.notifyTimeoutMs, min: 1000 })
   }
 }

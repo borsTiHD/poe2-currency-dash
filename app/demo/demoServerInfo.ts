@@ -163,6 +163,46 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
         }))
       }
     },
+    alerts: {
+      enabled: true,
+      configPath: '/data/alerts.json',
+      channels: [{ id: 'discord', type: 'discord' }],
+      rules: [
+        {
+          id: 'divine-above-300-exalted',
+          label: 'Divine Orb above 300 Exalted',
+          type: 'Currency',
+          itemId: 'divine',
+          targetId: 'exalted',
+          condition: 'above',
+          value: 300,
+          cooldownMinutes: 360,
+          channels: ['discord'],
+          states: [{
+            league,
+            active: false,
+            lastValue: 281,
+            lastCheckedAt: bucketStart(now, SNAPSHOT_INTERVAL_MINUTES),
+            lastTriggeredAt: now - 3 * 24 * 60 * MINUTE_MS,
+            lastDeliveredAt: now - 3 * 24 * 60 * MINUTE_MS,
+            lastError: null
+          }]
+        },
+        {
+          id: 'divine-drop-10-percent',
+          label: 'Divine Orb dropped 10 % in 24 h',
+          type: 'Currency',
+          itemId: 'divine',
+          targetId: 'exalted',
+          condition: 'changePercent',
+          value: -10,
+          windowHours: 24,
+          cooldownMinutes: 720,
+          channels: ['discord'],
+          states: []
+        }
+      ]
+    },
     nextRuns: {
       exchange: bucketStart(now, SNAPSHOT_INTERVAL_MINUTES) + SNAPSHOT_INTERVAL_MINUTES * MINUTE_MS,
       trade: bucketStart(now, TRADE_INTERVAL_MINUTES) + TRADE_INTERVAL_MINUTES * MINUTE_MS

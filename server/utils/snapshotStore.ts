@@ -138,6 +138,32 @@ export async function readSnapshots(
   return rows.map(row => toRecord(row as SnapshotRow))
 }
 
+export interface StoredSnapshot {
+  league: string
+  type: ExchangeType
+  t: number
+  rates: Record<string, number>
+}
+
+type SnapshotListener = (snapshot: StoredSnapshot) => Promise<unknown> | unknown
+const snapshotListeners = new Set<SnapshotListener>()
+
+/** Registers a callback that runs after every stored snapshot (errors are logged, never thrown). */
+export function onSnapshotStored(listener: SnapshotListener): () => void {
+  snapshotListeners.add(listener)
+  return () => snapshotListeners.delete(listener)
+}
+
+async function notifySnapshotListeners(snapshot: StoredSnapshot) {
+  for (const listener of snapshotListeners) {
+    try {
+      await listener(snapshot)
+    } catch (err) {
+      serverLog.warn('[snapshot] snapshot listener failed', err)
+    }
+  }
+}
+
 export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
   const { db, tables: { snapshots } } = await useDb()
   const t = snapshotBucket(record.t, snapshotBucketMs(resolveSnapshotIntervalMinutes()))
@@ -157,6 +183,8 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
     eq(snapshots.type, record.type),
     lt(snapshots.t, cutoff)
   ))
+
+  if (snapshotListeners.size) await notifySnapshotListeners({ league: record.league, type: record.type, t: record.t, rates })
 }
 
 export async function recordSnapshotFromOverview(

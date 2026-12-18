@@ -509,6 +509,20 @@ useSeoMeta({
                 </div>
                 <div class="flex items-center justify-between gap-4 py-2.5">
                   <dt class="text-muted">
+                    {{ t('serverInfo.alerts.feature') }}
+                  </dt>
+                  <dd>
+                    <UBadge
+                      :color="info.alerts.enabled ? 'success' : 'neutral'"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ info.alerts.enabled ? t('serverInfo.alerts.featureValue', { count: info.alerts.rules.length }) : t('serverInfo.disabled') }}
+                    </UBadge>
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2.5">
+                  <dt class="text-muted">
                     {{ t('serverInfo.tradeScheduler') }}
                   </dt>
                   <dd>
@@ -895,6 +909,8 @@ useSeoMeta({
             </div>
           </div>
         </section>
+
+        <DashboardServerAlerts :alerts="info.alerts" />
       </template>
     </UContainer>
   </div>

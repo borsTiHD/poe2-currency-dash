@@ -427,7 +427,30 @@
     "trackedGridGaps": "Prices are queried every {tradeInterval} and stored on the {interval} snapshot grid. Grid slots between two queries stay empty and show as “no data” in the chart.",
     "trackedGridMerged": "Prices are queried every {tradeInterval} but stored on the {interval} snapshot grid; only the latest query per grid slot is kept.",
     "trackedGridAligned": "Prices are queried every {tradeInterval}; each query fills one slot of the {interval} history grid.",
-    "trackedGridEnv": "Configurable via NUXT_TRADE_ITEM_INTERVAL_MINUTES and NUXT_SNAPSHOT_INTERVAL_MINUTES."
+    "trackedGridEnv": "Configurable via NUXT_TRADE_ITEM_INTERVAL_MINUTES and NUXT_SNAPSHOT_INTERVAL_MINUTES.",
+    "alerts": {
+      "feature": "Price alerts",
+      "featureValue": "{count} rules",
+      "title": "Price alerts",
+      "subtitle": "Rules from the alerts config, checked whenever a snapshot is stored. Webhook URLs are never shown.",
+      "channels": "Channels",
+      "disabled": "Price alerts are disabled on this server (NUXT_ALERTS_ENABLED=false).",
+      "empty": "No enabled alert rules configured. Add rules and channels to the config file; changes apply with the next snapshot.",
+      "conditionChange": "Change {value} % in {hours} h",
+      "condition": {
+        "above": "Above {value} {target}",
+        "below": "Below {value} {target}"
+      },
+      "cooldown": "Cooldown {minutes} min",
+      "allLeagues": "All leagues",
+      "notChecked": "Not checked yet (waits for the next snapshot of this category).",
+      "active": "Condition holds",
+      "idle": "Waiting",
+      "lastValue": "Last value",
+      "lastChecked": "Last check",
+      "lastTriggered": "Last triggered",
+      "lastDelivered": "Last delivered"
+    }
   },
   "recommendation": {
     "title": "Trend recommendation",

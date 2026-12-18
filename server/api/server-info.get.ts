@@ -16,6 +16,8 @@ import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { resolveDatabaseConfig } from '~~/server/utils/db'
 import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
+import { readAlertsInfo } from '~~/server/utils/alertState'
+import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
 
 function parseList(value: unknown, fallback: string[] = []): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
@@ -67,6 +69,13 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     serverLog.warn('[server-info] failed to read scheduler diagnostics', err)
   }
 
+  let alerts: ServerInfoResponse['alerts'] = { enabled: resolveAlertsEnabled(), configPath: resolveAlertsConfigPath(), channels: [], rules: [] }
+  try {
+    alerts = redactDiagnosticErrors(await readAlertsInfo())
+  } catch (err) {
+    serverLog.warn('[server-info] failed to read alerts', err)
+  }
+
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
@@ -86,6 +95,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
       items: trackedItems
     },
     diagnostics,
+    alerts,
     nextRuns: {
       exchange: nextIntervalStart(now, snapshotIntervalMinutes),
       trade: tradeEnabled ? nextIntervalStart(now, tradeIntervalMinutes) : null

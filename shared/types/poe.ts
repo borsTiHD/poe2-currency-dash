@@ -260,11 +260,46 @@ export interface ServerInfoResponse {
     items: TrackedItemProfile[]
   }
   diagnostics: SchedulerDiagnosticsResponse
+  alerts: AlertsInfo
   nextRuns: {
     exchange: number | null
     trade: number | null
   }
   serverTime: number
+}
+
+export type AlertCondition = 'above' | 'below' | 'changePercent'
+export type AlertChannelType = 'discord' | 'ntfy' | 'generic'
+
+export interface AlertRule {
+  id: string
+  label?: string
+  league?: string
+  type: ExchangeType
+  itemId: string
+  targetId: string
+  condition: AlertCondition
+  value: number
+  windowHours?: number
+  cooldownMinutes: number
+  channels: string[]
+}
+
+export interface AlertRuleState {
+  league: string
+  active: boolean
+  lastValue: number | null
+  lastCheckedAt: number
+  lastTriggeredAt: number | null
+  lastDeliveredAt: number | null
+  lastError: string | null
+}
+
+export interface AlertsInfo {
+  enabled: boolean
+  configPath: string
+  channels: Array<{ id: string, type: AlertChannelType }>
+  rules: Array<AlertRule & { states: AlertRuleState[] }>
 }
 
 export interface TrackedItemsResponse {
