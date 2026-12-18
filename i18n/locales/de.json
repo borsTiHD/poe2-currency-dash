@@ -25,13 +25,15 @@
     "itemSearch": "Item-Suche",
     "serverCached": "Server gecacht",
     "language": "Sprache",
-    "serverInfo": "Server-Info"
+    "serverInfo": "Server-Info",
+    "demoData": "Demodaten"
   },
   "footer": {
     "dataFrom": "Daten von",
     "notAffiliated": "Nicht mit Grinding Gear Games verbunden.",
     "proxied": "Über Server-Cache proxied · Rate-Limit-bewusst",
-    "and": "und"
+    "and": "und",
+    "demoBuild": "Statische Demo · synthetischer Verlauf, im Browser erzeugt"
   },
   "languages": {
     "en": "English",
@@ -450,7 +452,7 @@
     "snapshotsDetailNoDate": "von diesem Server gesammelt.",
     "snapshotsPartial": "von diesem Server gesammelt seit {date}. Der gewählte Zeitraum ist nur teilweise abgedeckt, frühere Abschnitte bleiben leer.",
     "demoTitle": "Demo-Daten",
-    "demoDetail": "synthetischer Verlauf, von diesem Server erzeugt, keine echten Marktdaten.",
+    "demoDetail": "synthetischer Verlauf, in deinem Browser erzeugt, keine echten Marktdaten.",
     "helpTitle": "Woher kommen die Daten?",
     "helpLiveLabel": "Aktuelle Preise und Volumen:",
     "helpLive": "immer live von {provider} (Server-Cache, ca. 10 Minuten), unabhängig vom Zeitraum.",
@@ -470,5 +472,19 @@
       "median": "verwendet wird der Median dieser Listings.",
       "min": "verwendet wird das günstigste Listing."
     }
+  },
+  "demoBuild": {
+    "banner": "Demo: Preise sind ein fester Stand aus {league} vom {date}, der Verlauf ist synthetisch und wird bei jedem Aufruf in deinem Browser erzeugt.",
+    "selfHost": "Selbst hosten für Live-Daten",
+    "feedLabel": "Demodaten · {provider}-Marktstand vom {date}",
+    "feedLabelShort": "Demodaten · Marktstand vom {date}",
+    "range7d": "7 Tage · synthetischer Demo-Trend",
+    "chartSubtitle7d": "Synthetischer 7-Tage-Demo-Trend (Tagespunkte), in deinem Browser erzeugt und an die mitgelieferten Demo-Preise angelehnt.",
+    "sourceDetail7d": "synthetischer 7-Tage-Trend aus deinem Browser, keine echten Marktdaten.",
+    "helpLive": "fester Marktstand aus {league} vom {date} (ursprünglich Daten von {provider}), in dieser Demo mitgeliefert. Es wird nichts live abgerufen.",
+    "helpExternal": "synthetischer Tagesverlauf, im Browser aus demselben Demo-Modell erzeugt wie die längeren Zeiträume.",
+    "helpSnapshots": "synthetischer stündlicher Verlauf (120 Tage) inklusive Handelsvolumen, bei jedem Aufruf mit neuem Zufallswert im Browser erzeugt.",
+    "helpScope": "Diese statische Demo hat keinen Server: Alle Preise sind ein fester Stand, der gesamte Verlauf ist synthetisch.",
+    "chartSubtitle": "Synthetischer Demo-Verlauf ({interval}), in deinem Browser erzeugt.{agg}"
   }
 }

@@ -16,6 +16,8 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const { tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize } = useAppFeatures()
+const demoBuild = useDemoBuild()
+const demoFixture = useDemoFixtureInfo()
 
 const info = computed(() => describeHistorySource({
   range: props.range,
@@ -38,6 +40,7 @@ const coverageDate = computed(() => {
 })
 
 const icon = computed(() => {
+  if (demoBuild) return 'i-lucide-flask-conical'
   switch (info.value.kind) {
     case 'external': return 'i-lucide-globe'
     case 'demo': return 'i-lucide-flask-conical'
@@ -46,6 +49,7 @@ const icon = computed(() => {
 })
 
 const title = computed(() => {
+  if (demoBuild) return t('dataSource.demoTitle')
   switch (info.value.kind) {
     case 'external': return t('dataSource.externalTitle', { provider: props.provider })
     case 'demo': return t('dataSource.demoTitle')
@@ -55,6 +59,7 @@ const title = computed(() => {
 
 const detail = computed(() => {
   const { kind, hasSnapshots, partialCoverage } = info.value
+  if (demoBuild) return kind === 'external' ? t('demoBuild.sourceDetail7d') : t('dataSource.demoDetail')
   if (kind === 'external') {
     return hasSnapshots || props.pending ? t('dataSource.externalDetail') : t('dataSource.externalNoSnapshots')
   }
@@ -97,7 +102,9 @@ const detail = computed(() => {
           </p>
           <p class="text-muted">
             <span class="font-medium text-toned">{{ t('dataSource.helpLiveLabel') }}</span>
-            {{ tracked ? t('dataSource.helpLiveTracked') : t('dataSource.helpLive', { provider }) }}
+            {{ demoBuild
+              ? t('demoBuild.helpLive', { date: demoFixture.date.value, league: demoFixture.league, provider })
+              : tracked ? t('dataSource.helpLiveTracked') : t('dataSource.helpLive', { provider }) }}
           </p>
           <p
             v-if="!tracked"
@@ -105,16 +112,18 @@ const detail = computed(() => {
             :class="info.kind === 'external' ? 'border-l-2 border-info pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpExternalLabel') }}</span>
-            {{ t('dataSource.helpExternal', { provider }) }}
+            {{ demoBuild ? t('demoBuild.helpExternal') : t('dataSource.helpExternal', { provider }) }}
           </p>
           <p
             class="text-muted"
             :class="info.kind === 'snapshots' || info.kind === 'demo' ? 'border-l-2 border-primary pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ tracked ? t('dataSource.helpSnapshotsLabelTracked') : t('dataSource.helpSnapshotsLabel') }}</span>
-            {{ tracked
-              ? t('dataSource.helpSnapshotsTracked', { interval: intervalLabel, tradeInterval: tradeIntervalLabel })
-              : t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
+            {{ demoBuild
+              ? t('demoBuild.helpSnapshots')
+              : tracked
+                ? t('dataSource.helpSnapshotsTracked', { interval: intervalLabel, tradeInterval: tradeIntervalLabel })
+                : t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
           </p>
           <p
             v-if="tracked"
@@ -124,7 +133,7 @@ const detail = computed(() => {
             {{ t('dataSource.helpTrackedPrice', { sample: tradePriceSampleSize, method: t(`dataSource.priceMethod.${tradePriceMethod}`) }) }}
           </p>
           <p class="text-dimmed">
-            {{ t('dataSource.helpScope') }}
+            {{ demoBuild ? t('demoBuild.helpScope') : t('dataSource.helpScope') }}
           </p>
         </div>
       </template>

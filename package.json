@@ -6,6 +6,8 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
+    "dev:demo": "NUXT_DEMO_BUILD=true nuxt dev",
+    "generate:demo": "NUXT_DEMO_BUILD=true nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
@@ -14,6 +16,7 @@
     "db:migrate": "drizzle-kit migrate --config drizzle.config.ts",
     "db:export": "node scripts/db-export.mjs",
     "db:import": "node scripts/db-import.mjs",
+    "demo:fixture": "node scripts/demo-fixture.mjs",
     "db:studio": "drizzle-kit studio --config drizzle.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",

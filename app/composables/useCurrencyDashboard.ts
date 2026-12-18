@@ -2,6 +2,7 @@ import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
+import demoFixtureIndex from '~/demo/fixture/index.json'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
@@ -26,7 +27,9 @@ export function useCurrencyDashboard() {
     statCurrencyIdsByType
   } = useDashboardSettings()
 
-  const { demoMode, demoAvailable } = useDemoMode()
+  const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
+  const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
+  const isAvailableType = (value: ExchangeType) => !demoTypes || value === TRACKED_ITEMS_TYPE || demoTypes.has(value)
   const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider } = useAppFeatures()
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
@@ -204,7 +207,7 @@ export function useCurrencyDashboard() {
         : [])
     ]
     const others = EXCHANGE_TYPES
-      .filter(t => t !== 'Currency' && t !== TRACKED_ITEMS_TYPE)
+      .filter(t => t !== 'Currency' && t !== TRACKED_ITEMS_TYPE && isAvailableType(t))
       .map(t => ({ label: formatTypeLabel(t), value: t }))
       .sort(compareByLabel)
     const groups: Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>> = []
@@ -216,6 +219,7 @@ export function useCurrencyDashboard() {
   watchEffect(() => {
     if (!appFeaturesLoaded.value) return
     if (type.value === TRACKED_ITEMS_TYPE && !tradeEnabled.value) type.value = 'Currency'
+    if (!isAvailableType(type.value)) type.value = 'Currency'
   })
 
   const externalSparkline = computed(() => usesExternalSparkline(range.value, type.value))
@@ -245,6 +249,8 @@ export function useCurrencyDashboard() {
     since: historySince,
     metaOnly: historyMetaOnly,
     demo: demoMode,
+    demoSeed,
+    demoExchange: exchangeQuery.data,
     // Always fetch (when league/target known) so snapshot availability/ranges are visible.
     enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
   })
@@ -266,7 +272,9 @@ export function useCurrencyDashboard() {
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
       isTrackedType.value
         ? { label: t('ranges.7dSnapshots', { summary }), value: '7d' as RangeMode, disabled: !hasHistory }
-        : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
+        : demoBuild
+          ? { label: t('demoBuild.range7d'), value: '7d' as RangeMode }
+          : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }

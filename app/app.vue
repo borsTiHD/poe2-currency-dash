@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
+import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
 
 const { t, locale, setLocale } = useI18n()
-const appVersion = useRuntimeConfig().public.appVersion
+const runtimeConfig = useRuntimeConfig()
+const appVersion = runtimeConfig.public.appVersion
+const demoBuild = useDemoBuild()
+const repositoryUrl = runtimeConfig.public.repositoryUrl
+const demoFixture = useDemoFixtureInfo()
 
 useHead(() => ({
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
   ],
   link: [
-    { rel: 'icon', href: '/favicon.ico' }
+    { rel: 'icon', href: `${runtimeConfig.app.baseURL}favicon.ico` }
   ],
   htmlAttrs: {
     lang: locale.value
@@ -28,12 +33,14 @@ const navItems = computed(() => [
     icon: 'i-lucide-layout-grid',
     active: route.path === '/' || route.path.startsWith('/currency/')
   },
-  {
-    to: '/item-search',
-    label: t('header.itemSearch'),
-    icon: 'i-lucide-search',
-    active: route.path === '/item-search'
-  },
+  ...(demoBuild
+    ? []
+    : [{
+        to: '/item-search',
+        label: t('header.itemSearch'),
+        icon: 'i-lucide-search',
+        active: route.path === '/item-search'
+      }]),
   ...(serverInfoEnabled.value
     ? [{
         to: '/server-info',
@@ -133,8 +140,11 @@ useSeoMeta({
 
           <div class="ml-auto flex items-center gap-2 sm:gap-3">
             <span class="hidden items-center gap-1.5 font-condensed text-xs tracking-wide text-muted uppercase lg:inline-flex">
-              <span class="size-1.5 rounded-full bg-success" />
-              {{ t('header.serverCached') }}
+              <span
+                class="size-1.5 rounded-full"
+                :class="demoBuild ? 'bg-warning' : 'bg-success'"
+              />
+              {{ demoBuild ? t('header.demoData') : t('header.serverCached') }}
             </span>
             <USelect
               v-model="selectedLocale"
@@ -151,6 +161,25 @@ useSeoMeta({
           </div>
         </UContainer>
       </header>
+
+      <div
+        v-if="demoBuild"
+        class="border-b border-default bg-elevated/60"
+      >
+        <UContainer class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-xs text-muted">
+          <UIcon
+            name="i-lucide-flask-conical"
+            class="size-4 shrink-0 text-warning"
+          />
+          <span>{{ t('demoBuild.banner', { date: demoFixture.date.value, league: demoFixture.league }) }}</span>
+          <NuxtLink
+            v-if="repositoryUrl"
+            :to="repositoryUrl"
+            target="_blank"
+            :class="footerLinkClass"
+          >{{ t('demoBuild.selfHost') }}</NuxtLink>
+        </UContainer>
+      </div>
 
       <UMain class="flex-1">
         <NuxtPage />
@@ -176,7 +205,7 @@ useSeoMeta({
             · {{ t('footer.notAffiliated') }}
           </p>
           <p class="text-dimmed">
-            {{ t('footer.proxied') }} · <span class="font-mono">v{{ appVersion }}</span>
+            {{ demoBuild ? t('footer.demoBuild') : t('footer.proxied') }} · <span class="font-mono">v{{ appVersion }}</span>
           </p>
         </UContainer>
       </footer>

@@ -134,14 +134,16 @@ const aggregatedNote = computed(() =>
 const volumeDescription = computed(() => t('chart.volumeDescription', {
   unit: props.volumeUnit ? t('chart.volumeUnitSuffix', { unit: props.volumeUnit }) : ''
 }))
-const sourceKind = computed<'external' | 'demo' | 'snapshots'>(() => {
-  if (!isHistory.value) return 'external'
+const demoBuild = useDemoBuild()
+const sourceKind = computed<'external' | 'demoTrend' | 'demo' | 'snapshots'>(() => {
+  if (!isHistory.value) return demoBuild ? 'demoTrend' : 'external'
   return props.demoMode ? 'demo' : 'snapshots'
 })
 const sourceBadge = computed(() => {
   switch (sourceKind.value) {
     case 'external': return { icon: 'i-lucide-globe', label: t('chart.badgeApi', { provider: props.provider }) }
-    case 'demo': return { icon: 'i-lucide-flask-conical', label: t('chart.badgeDemo') }
+    case 'demo':
+    case 'demoTrend': return { icon: 'i-lucide-flask-conical', label: t('chart.badgeDemo') }
     default: return { icon: 'i-lucide-database', label: props.tracked ? t('chart.badgeTracked') : t('chart.badgeSnapshots') }
   }
 })
@@ -201,7 +203,8 @@ function resetZoom() {
         </div>
         <p class="text-xs text-muted">
           <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
-          <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
+          <span v-else-if="sourceKind === 'demoTrend'">{{ t('demoBuild.chartSubtitle7d') }}</span>
+          <span v-else-if="demoMode">{{ t(demoBuild ? 'demoBuild.chartSubtitle' : 'chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else-if="tracked">{{ t('chart.subtitleTrackedSnapshots', { interval: snapshotIntervalLabel, tradeInterval: tradeIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
         </p>

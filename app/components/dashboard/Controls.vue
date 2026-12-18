@@ -39,6 +39,8 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { serverInfoEnabled } = useAppFeatures()
+const demoBuild = useDemoBuild()
+const demoFixture = useDemoFixtureInfo()
 const league = defineModel<string>('league', { required: true })
 const type = defineModel<ExchangeType>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
@@ -171,9 +173,10 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
         <span class="inline-flex items-center gap-1.5">
           <span
             class="size-1.5 rounded-full"
-            :class="feedError ? 'bg-error' : 'bg-success'"
+            :class="feedError ? 'bg-error' : demoBuild ? 'bg-warning' : 'bg-success'"
           />
-          {{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ tracked ? t('filters.trackedLabel') : t('filters.apiLabel', { provider }) }}
+          <template v-if="demoBuild && !feedError">{{ t('demoBuild.feedLabel', { date: demoFixture.date.value, provider }) }}</template>
+          <template v-else>{{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ tracked ? t('filters.trackedLabel') : t('filters.apiLabel', { provider }) }}</template>
         </span>
         <span class="inline-flex items-center gap-1.5">
           <UIcon

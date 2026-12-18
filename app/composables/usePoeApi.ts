@@ -1,12 +1,15 @@
 import { useQuery, type QueryKey } from '@tanstack/vue-query'
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, PoeLeague } from '~~/shared/types/poe'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
+import { buildDemoHistoryResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
 /**
  * All data fetching goes through our own Nuxt server routes (/api/*).
  * The client NEVER calls poe.ninja directly — this keeps rate limiting and
  * caching centralized server-side (see server/utils/poeNinja.ts and the
  * defineCachedEventHandler options in server/api/*).
+ * Demo history is generated entirely in the browser (shared/utils/demoHistory.ts)
+ * from the already loaded exchange data, so it never hits the server.
  */
 
 export function useLeagues() {
@@ -37,6 +40,8 @@ export function useHistory(options: {
   since?: Ref<number | null | undefined>
   metaOnly?: Ref<boolean>
   demo?: Ref<boolean>
+  demoSeed?: Ref<number>
+  demoExchange?: Ref<ExchangeApiResponse | undefined>
 }) {
   const query = useQuery({
     queryKey: computed(() => [
@@ -46,20 +51,34 @@ export function useHistory(options: {
       options.target.value,
       [...options.ids.value].sort().join(','),
       options.metaOnly?.value ? 'meta' : (options.since?.value ?? 'all'),
-      options.demo?.value ? 'demo' : 'real'
+      options.demo?.value ? 'demo' : 'real',
+      options.demo?.value ? `${options.demoSeed?.value ?? 0}:${options.demoExchange?.value?.fetchedAt ?? 0}` : ''
     ]),
-    queryFn: () => $fetch<HistoryApiResponse>('/api/history', {
-      query: {
-        league: options.league.value,
-        type: options.type.value,
-        target: options.target.value,
-        ids: options.ids.value.join(','),
-        ...(options.since?.value ? { since: options.since.value } : {}),
-        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: String(HISTORY_BASE_RESOLUTION_MINUTES) }),
-        ...(options.demo?.value ? { demo: '1' } : {})
-      }
-    }),
-    enabled: computed(() => options.enabled.value && Boolean(options.league.value) && Boolean(options.target.value)),
+    queryFn: () => options.demo?.value
+      ? Promise.resolve(buildDemoHistoryResponse({
+          league: options.league.value,
+          type: options.type.value,
+          target: options.target.value,
+          ids: options.ids.value,
+          base: options.demoExchange?.value ? demoBaseFromExchange(options.demoExchange.value) : { rates: {} },
+          seed: options.demoSeed?.value ?? 1,
+          since: options.since?.value,
+          metaOnly: options.metaOnly?.value
+        }))
+      : $fetch<HistoryApiResponse>('/api/history', {
+          query: {
+            league: options.league.value,
+            type: options.type.value,
+            target: options.target.value,
+            ids: options.ids.value.join(','),
+            ...(options.since?.value ? { since: options.since.value } : {}),
+            ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: String(HISTORY_BASE_RESOLUTION_MINUTES) })
+          }
+        }),
+    enabled: computed(() => options.enabled.value
+      && Boolean(options.league.value)
+      && Boolean(options.target.value)
+      && (!options.demo?.value || demoExchangeReady(options))),
     staleTime: 5 * 60 * 1000,
     placeholderData: (previousData, previousQuery) =>
       previousData && sameHistorySource(previousQuery?.queryKey, options) ? previousData : undefined
@@ -69,6 +88,15 @@ export function useHistory(options: {
   const isDataLoading = computed(() => query.isLoading.value || query.isPlaceholderData.value)
 
   return { ...query, currentData, isDataLoading }
+}
+
+function demoExchangeReady(options: {
+  league: Ref<string>
+  type: Ref<ExchangeType>
+  demoExchange?: Ref<ExchangeApiResponse | undefined>
+}) {
+  const exchange = options.demoExchange?.value
+  return Boolean(exchange && exchange.league === options.league.value && exchange.type === options.type.value)
 }
 
 function sameHistorySource(
