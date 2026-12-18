@@ -224,9 +224,22 @@ function timelineBucketCopyable(bucket: SchedulerTimelineBucket): boolean {
   return bucket.status === 'failed' || bucket.status === 'pending'
 }
 
-async function copyTimelineBucket(bucket: SchedulerTimelineBucket): Promise<void> {
+function timelineCopyHeader(cardKey: 'exchange' | 'trade', item: SchedulerTimelineItem): string[] {
+  const queryLabel = diagnosticQueryLabel(cardKey, item.queryKey)
+  const subject = cardKey === 'trade' && queryLabel !== item.queryKey
+    ? `${queryLabel} (${item.queryKey})`
+    : queryLabel
+  const meta = [`${t('serverInfo.appVersion')}: v${info.value?.version ?? ''}`]
+  if (cardKey === 'exchange' && info.value?.provider) meta.unshift(`${t('serverInfo.provider')}: ${info.value.provider}`)
+  return [
+    [t(`serverInfo.diagnostics.${cardKey}Title`), subject, item.league].join(' · '),
+    meta.join(' · ')
+  ]
+}
+
+async function copyTimelineBucket(cardKey: 'exchange' | 'trade', item: SchedulerTimelineItem, bucket: SchedulerTimelineBucket): Promise<void> {
   if (!timelineBucketCopyable(bucket)) return
-  const text = timelineBucketText(bucket, '\n')
+  const text = [...timelineCopyHeader(cardKey, item), timelineBucketText(bucket, '\n')].join('\n')
   try {
     if (!navigator.clipboard) throw new Error('Clipboard unavailable')
     await navigator.clipboard.writeText(text)
@@ -604,9 +617,9 @@ useSeoMeta({
                                 :role="timelineBucketCopyable(bucket) ? 'button' : undefined"
                                 :tabindex="timelineBucketCopyable(bucket) ? 0 : undefined"
                                 :aria-label="timelineBucketText(bucket, ' · ')"
-                                @click="copyTimelineBucket(bucket)"
-                                @keydown.enter="copyTimelineBucket(bucket)"
-                                @keydown.space.prevent="copyTimelineBucket(bucket)"
+                                @click="copyTimelineBucket(card.key, item, bucket)"
+                                @keydown.enter="copyTimelineBucket(card.key, item, bucket)"
+                                @keydown.space.prevent="copyTimelineBucket(card.key, item, bucket)"
                               />
                               <template #content>
                                 <div class="space-y-1 text-xs leading-5">
