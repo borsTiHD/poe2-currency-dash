@@ -219,7 +219,6 @@
     "noData": "no data",
     "noDataYet": "no data yet",
     "badgeTracked": "Own trade snapshots",
-    "subtitleTracked7d": "7-day trend from the GGG Trade estimates collected by this server (relative changes anchored to the current estimate).",
     "subtitleTrackedSnapshots": "Trade snapshots collected by this server (grid {interval}, queried every {tradeInterval}).{agg} Grid slots between queries show as “no data”."
   },
   "volumeChart": {
@@ -241,7 +240,7 @@
     "30d": "30 days · own snapshots ({summary})",
     "90d": "90 days · own snapshots ({summary})",
     "all": "All own snapshots ({count} pts)",
-    "7dTracked": "7 days · own trade snapshots"
+    "7dSnapshots": "7 days · own snapshots ({summary})"
   },
   "detail": {
     "openTrade": "Open on GGG Trade",
@@ -458,13 +457,11 @@
     "helpExternalLabel": "7d:",
     "helpExternal": "external history from the 7-day sparkline of {provider}. It only contains relative changes, which are anchored to the current price; timestamps are approximated.",
     "helpSnapshotsLabel": "24h, 3d, 30d, 90d, All:",
+    "helpSnapshotsLabelTracked": "All ranges:",
     "helpSnapshots": "snapshots stored by this server itself, every {interval} and on live requests. History only starts with the first snapshot; gaps are shown as “no data” in the chart. Trade volume history is only available here.",
     "helpScope": "The time range determines the chart, the trend sparklines and the change % in cards, table and recommendation.",
     "trackedTitle": "Own trade snapshots",
-    "trackedDetail": "7-day trend from the GGG Trade estimates collected by this server.",
-    "trackedNoSnapshots": "Not enough trade snapshots for a trend yet; the server scheduler adds them regularly.",
     "helpLiveTracked": "estimates from GGG Trade listings (median of recent listings), queried regularly by the server scheduler, independent of the time range.",
-    "helpTracked7d": "trend from the trade snapshots this server stored during the last 7 days; timestamps are approximated.",
     "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart.",
     "helpTrackedPriceLabel": "Price calculation:",
     "helpTrackedPrice": "each query samples the {sample} cheapest online listings on GGG Trade that match the tracked filters; {method} Values are asking prices, not sale prices.",

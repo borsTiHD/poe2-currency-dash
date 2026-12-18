@@ -2,7 +2,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { rangeToMs } from '~/utils/rates'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES } from '~~/shared/types/constants'
 
-export type HistorySourceKind = 'external' | 'tracked' | 'snapshots' | 'demo'
+export type HistorySourceKind = 'external' | 'snapshots' | 'demo'
 
 export interface HistorySourceInput {
   range: RangeMode
@@ -28,8 +28,8 @@ export function isExternalRange(range: RangeMode, tracked = false): boolean {
 export function describeHistorySource(input: HistorySourceInput): HistorySourceInfo {
   const hasSnapshots = input.snapshotCount >= 2
   const coverageFrom = hasSnapshots && Number.isFinite(input.availableFrom) ? input.availableFrom : undefined
-  if (input.range === '7d') {
-    return { kind: input.tracked ? 'tracked' : 'external', hasSnapshots, coverageFrom, partialCoverage: false }
+  if (isExternalRange(input.range, input.tracked)) {
+    return { kind: 'external', hasSnapshots, coverageFrom, partialCoverage: false }
   }
   const rangeMs = rangeToMs(input.range)
   const now = input.now ?? Date.now()

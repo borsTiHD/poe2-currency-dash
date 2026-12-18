@@ -5,6 +5,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { formatCompact, rangeToMs } from '~/utils/rates'
 import { buildCandles, flatCandleShare } from '~/utils/candles'
+import { isExternalRange } from '~/utils/historySource'
 import {
   CHART_INTERVAL_MINUTES,
   MOVING_AVERAGE_PERIOD,
@@ -51,7 +52,7 @@ const intervalSetting = defineModel<ChartIntervalSetting>('interval', { default:
 const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeIntervalMinutes.value))
 const snapshotMinutes = computed(() => props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
 const snapshotIntervalLabel = computed(() => formatSnapshotIntervalLabel(snapshotMinutes.value))
-const isHistory = computed(() => props.range !== '7d')
+const isHistory = computed(() => !isExternalRange(props.range, props.tracked))
 
 const chart = ref<{ resetZoom?: () => void } | null>(null)
 const zoomKeyLabel = ref('Ctrl')
@@ -133,16 +134,15 @@ const aggregatedNote = computed(() =>
 const volumeDescription = computed(() => t('chart.volumeDescription', {
   unit: props.volumeUnit ? t('chart.volumeUnitSuffix', { unit: props.volumeUnit }) : ''
 }))
-const sourceKind = computed<'external' | 'tracked' | 'demo' | 'snapshots'>(() => {
-  if (props.range === '7d') return props.tracked ? 'tracked' : 'external'
+const sourceKind = computed<'external' | 'demo' | 'snapshots'>(() => {
+  if (!isHistory.value) return 'external'
   return props.demoMode ? 'demo' : 'snapshots'
 })
 const sourceBadge = computed(() => {
   switch (sourceKind.value) {
     case 'external': return { icon: 'i-lucide-globe', label: t('chart.badgeApi', { provider: props.provider }) }
-    case 'tracked': return { icon: 'i-lucide-database', label: t('chart.badgeTracked') }
     case 'demo': return { icon: 'i-lucide-flask-conical', label: t('chart.badgeDemo') }
-    default: return { icon: 'i-lucide-database', label: t('chart.badgeSnapshots') }
+    default: return { icon: 'i-lucide-database', label: props.tracked ? t('chart.badgeTracked') : t('chart.badgeSnapshots') }
   }
 })
 const loadingLabel = computed(() =>
@@ -201,7 +201,6 @@ function resetZoom() {
         </div>
         <p class="text-xs text-muted">
           <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
-          <span v-else-if="sourceKind === 'tracked'">{{ t('chart.subtitleTracked7d') }}</span>
           <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else-if="tracked">{{ t('chart.subtitleTrackedSnapshots', { interval: snapshotIntervalLabel, tradeInterval: tradeIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
@@ -311,7 +310,7 @@ function resetZoom() {
       <DashboardCurrencyChart
         ref="chart"
         :series="aggregatedSeries"
-        :mode="range === '7d' ? '7d' : 'history'"
+        :mode="isHistory ? 'history' : '7d'"
         :range="range"
         :target-name="targetName"
         :display-unit="displayUnit"
@@ -343,7 +342,7 @@ function resetZoom() {
     </div>
 
     <div
-      v-if="range !== '7d'"
+      v-if="isHistory"
       class="border-t border-default px-2 pt-4 pb-3 sm:px-4"
     >
       <div class="mb-2 px-2 sm:px-1">

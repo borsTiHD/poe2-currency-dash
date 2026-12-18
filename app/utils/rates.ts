@@ -1,5 +1,6 @@
 import type { CurrencyPoint, CurrencySeries, ExchangeApiResponse, ExchangeLine, ExchangeType } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
+import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { compareByLabel } from '~/utils/sort'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
@@ -328,10 +329,11 @@ export function seriesForRange(
   series: CurrencySeries,
   range: RangeMode
 ): { sparkline: Array<number | null>, change?: number } {
-  const sparkline: Array<number | null> = range === '7d'
+  const external = usesExternalSparkline(range, series.type)
+  const sparkline: Array<number | null> = external
     ? series.sparkline
     : downsampleValues(series.history.map(p => p.v), MINI_SPARKLINE_MAX_POINTS)
-  if (range === '7d') return { sparkline, change: computePercentChange(sparkline) }
+  if (external) return { sparkline, change: computePercentChange(sparkline) }
 
   const points = series.history.filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
   const first = points[0]
@@ -385,6 +387,10 @@ export function relativeLabel(iso: string, locale?: string): string {
   return d.toLocaleString(locale, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
+export function usesExternalSparkline(range: RangeMode, type?: ExchangeType): boolean {
+  return range === '7d' && type !== TRACKED_ITEMS_TYPE
+}
+
 export function rangeToMs(range: RangeMode): number | null {
   switch (range) {
     case '24h': return 24 * 60 * 60 * 1000
@@ -396,8 +402,8 @@ export function rangeToMs(range: RangeMode): number | null {
   }
 }
 
-export function filterHistory(points: CurrencyPoint[], range: RangeMode): CurrencyPoint[] {
-  if (range === '7d') return []
+export function filterHistory(points: CurrencyPoint[], range: RangeMode, type?: ExchangeType): CurrencyPoint[] {
+  if (usesExternalSparkline(range, type)) return []
   if (range === 'all') return points
   const ms = rangeToMs(range)
   if (ms === null) return points

@@ -16,6 +16,7 @@ import {
   rangeToMs,
   resolveTypicalCurrencyLines,
   seriesForRange,
+  usesExternalSparkline,
   toTarget,
   type ResolvedLine
 } from '~/utils/rates'
@@ -231,6 +232,20 @@ describe('history series', () => {
     const mini = seriesForRange(series, '30d')
     expect(mini.sparkline).toEqual([105, 120])
     expect(mini.change).toBeCloseTo(20)
+  })
+
+  it('uses own snapshots instead of the provider sparkline for tracked items in 7d', () => {
+    expect(usesExternalSparkline('7d', 'Currency')).toBe(true)
+    expect(usesExternalSparkline('7d', 'TrackedItems')).toBe(false)
+    expect(usesExternalSparkline('30d', 'Currency')).toBe(false)
+    const series = buildSeriesWithTargetSparkline(
+      line({ primaryValue: 1, type: 'TrackedItems', sparkline: [0, 50] }),
+      line({ primaryValue: 1 }),
+      [{ t: 1, v: 100 }, { t: 2, v: 110 }]
+    )!
+    const mini = seriesForRange(series, '7d')
+    expect(mini.sparkline).toEqual([100, 110])
+    expect(mini.change).toBeCloseTo(10)
   })
 
   it('falls back to close values for raw history without open', () => {

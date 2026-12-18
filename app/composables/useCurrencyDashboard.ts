@@ -1,6 +1,6 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -218,7 +218,8 @@ export function useCurrencyDashboard() {
     if (type.value === TRACKED_ITEMS_TYPE && !tradeEnabled.value) type.value = 'Currency'
   })
 
-  const usesSnapshots = computed(() => range.value !== '7d')
+  const externalSparkline = computed(() => usesExternalSparkline(range.value, type.value))
+  const usesSnapshots = computed(() => !externalSparkline.value)
   const wantsHistory = usesSnapshots
 
   const historyIds = computed(() => {
@@ -230,7 +231,7 @@ export function useCurrencyDashboard() {
     return Array.from(ids)
   })
 
-  const historyMetaOnly = computed(() => range.value === '7d')
+  const historyMetaOnly = externalSparkline
   const historySince = computed(() => {
     const ms = rangeToMs(range.value)
     return ms === null ? undefined : Date.now() - ms
@@ -264,7 +265,7 @@ export function useCurrencyDashboard() {
       { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
       isTrackedType.value
-        ? { label: t('ranges.7dTracked'), value: '7d' as RangeMode }
+        ? { label: t('ranges.7dSnapshots', { summary }), value: '7d' as RangeMode, disabled: !hasHistory }
         : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
@@ -286,8 +287,8 @@ export function useCurrencyDashboard() {
     const target = targetLine.value
     if (!target) return null
     const hist = historyQuery.currentData.value?.points ?? {}
-    const points = range.value === '7d' ? [] : (hist[line.id] ?? [])
-    const volumePoints = range.value === '7d' ? [] : (historyQuery.currentData.value?.volumes?.[line.id] ?? [])
+    const points = externalSparkline.value ? [] : (hist[line.id] ?? [])
+    const volumePoints = externalSparkline.value ? [] : (historyQuery.currentData.value?.volumes?.[line.id] ?? [])
     // Use both coin+target sparkline percent series to reconstruct absolute
     // values per point, then compute the cross-rate (sparkline is % change, not price).
     return applyRateMode(buildSeriesWithTargetSparkline(line, target, points, volumePoints))

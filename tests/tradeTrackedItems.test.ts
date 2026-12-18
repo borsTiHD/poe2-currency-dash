@@ -177,7 +177,7 @@ describe('snapshot:trade-items task', () => {
 })
 
 describe('tracked items overview', () => {
-  it('builds lines from quotes with labels and a 7d sparkline from snapshots', async () => {
+  it('builds lines from quotes with labels without a provider sparkline', async () => {
     writeConfig([
       { id: 'belt', label: 'Heavy Belt', baseType: 'Heavy Belt' },
       { id: 'hh', name: 'Headhunter', baseType: 'Leather Belt' },
@@ -192,12 +192,7 @@ describe('tracked items overview', () => {
       ['belt', 'Heavy Belt', 50],
       ['hh', 'Headhunter (Leather Belt)', 3]
     ])
-    const belt = overview.lines[0]!
-    expect(belt.sparkline?.data[0]).toBe(0)
-    expect(belt.sparkline?.data[1]).toBeCloseTo(50)
-    expect(belt.sparkline?.totalChange).toBeCloseTo(100)
-    expect(overview.lines[1]!.sparkline).toEqual({ totalChange: 0, data: [0, 0] })
+    expect(overview.lines.every(line => line.sparkline === undefined)).toBe(true)
     expect(overview.core.primary).toBe('divine')
-    expect(overview.sparklineWindowHours).toBe(168)
   })
 })
