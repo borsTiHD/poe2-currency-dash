@@ -1,5 +1,5 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
@@ -26,7 +26,7 @@ export function useCurrencyDashboard() {
   } = useDashboardSettings()
 
   const { demoMode, demoAvailable } = useDemoMode()
-  const { tradeEnabled, loaded: appFeaturesLoaded } = useAppFeatures()
+  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider } = useAppFeatures()
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
 
@@ -51,7 +51,9 @@ export function useCurrencyDashboard() {
   })
 
   const exchangeData = computed(() => exchangeQuery.data.value)
-  const provider = computed(() => exchangeData.value?.provider ?? null)
+  const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
+  const isTrackedType = computed(() => type.value === TRACKED_ITEMS_TYPE)
+  const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
   const lines = computed<ResolvedLine[]>(() => {
     const data = exchangeData.value
@@ -260,7 +262,9 @@ export function useCurrencyDashboard() {
     return [
       { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
-      { label: t('ranges.7d', { provider: provider.value ?? 'poe.ninja' }), value: '7d' as RangeMode, external: true },
+      isTrackedType.value
+        ? { label: t('ranges.7dTracked'), value: '7d' as RangeMode }
+        : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
@@ -354,7 +358,7 @@ export function useCurrencyDashboard() {
     const err = exchangeQuery.error.value as { statusCode?: number, statusMessage?: string, message?: string } | null
     if (!err) return null
     const status = err.statusCode
-    if (status === 429) return t('errors.rateLimit')
+    if (status === 429) return t('errors.rateLimit', { provider: dataSourceName.value })
     return err.statusMessage || err.message || t('errors.loadFailed')
   })
 
@@ -465,6 +469,8 @@ export function useCurrencyDashboard() {
     stats,
     extremeSelected,
     sourceNote,
+    isTrackedType,
+    dataSourceName,
     wantsHistory,
     // actions
     selectDefaults,

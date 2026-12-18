@@ -13,6 +13,13 @@ describe('describeHistorySource', () => {
     }
   })
 
+  it('treats 7d as own trade snapshots for tracked items', () => {
+    expect(isExternalRange('7d', true)).toBe(false)
+    const info = describeHistorySource({ range: '7d', demo: false, tracked: true, snapshotCount: 30, availableFrom: now - 3 * DAY, now })
+    expect(info).toEqual({ kind: 'tracked', hasSnapshots: true, coverageFrom: now - 3 * DAY, partialCoverage: false })
+    expect(describeHistorySource({ range: '30d', demo: false, tracked: true, snapshotCount: 30, now }).kind).toBe('snapshots')
+  })
+
   it('reports external history for 7d even in demo mode', () => {
     const info = describeHistorySource({ range: '7d', demo: true, snapshotCount: 0, now })
     expect(info).toEqual({ kind: 'external', hasSnapshots: false, coverageFrom: undefined, partialCoverage: false })

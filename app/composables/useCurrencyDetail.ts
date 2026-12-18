@@ -1,5 +1,5 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
   buildTargetOptionGroups,
@@ -14,6 +14,7 @@ import {
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
+import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 
 const RANGE_MODES: RangeMode[] = ['24h', '3d', '7d', '30d', '90d', 'all']
@@ -67,6 +68,7 @@ export function useCurrencyDetail() {
   watch([league, type, targetId, range], syncQuery)
 
   const { demoMode, demoAvailable } = useDemoMode()
+  const { exchangeProvider } = useAppFeatures()
   const leaguesQuery = useLeagues()
   watchEffect(() => {
     if (league.value) return
@@ -82,7 +84,9 @@ export function useCurrencyDetail() {
 
   const exchangeQuery = useExchange(league, type)
   const exchangeData = computed(() => exchangeQuery.data.value)
-  const provider = computed(() => exchangeData.value?.provider ?? null)
+  const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
+  const isTrackedType = computed(() => type.value === TRACKED_ITEMS_TYPE)
+  const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value) : [])
 
   const lineById = computed(() => {
@@ -161,7 +165,9 @@ export function useCurrencyDetail() {
     return [
       { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
-      { label: t('ranges.7d', { provider: provider.value ?? 'poe.ninja' }), value: '7d' as RangeMode, external: true },
+      isTrackedType.value
+        ? { label: t('ranges.7dTracked'), value: '7d' as RangeMode }
+        : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
@@ -243,6 +249,8 @@ export function useCurrencyDetail() {
     inverseRate,
     primaryCurrencyName,
     provider,
+    isTrackedType,
+    dataSourceName,
     sparklineWindowHours,
     loading,
     notFound

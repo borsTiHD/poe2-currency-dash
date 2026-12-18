@@ -10,6 +10,7 @@ const props = defineProps<{
   availableFrom?: number
   intervalMinutes?: number
   demo?: boolean
+  tracked?: boolean
   pending?: boolean
 }>()
 
@@ -18,6 +19,7 @@ const { t, locale } = useI18n()
 const info = computed(() => describeHistorySource({
   range: props.range,
   demo: Boolean(props.demo),
+  tracked: props.tracked,
   snapshotCount: props.snapshotCount,
   availableFrom: props.availableFrom,
   intervalMinutes: props.intervalMinutes
@@ -44,6 +46,7 @@ const icon = computed(() => {
 const title = computed(() => {
   switch (info.value.kind) {
     case 'external': return t('dataSource.externalTitle', { provider: props.provider })
+    case 'tracked': return t('dataSource.trackedTitle')
     case 'demo': return t('dataSource.demoTitle')
     default: return t('dataSource.snapshotsTitle')
   }
@@ -53,6 +56,9 @@ const detail = computed(() => {
   const { kind, hasSnapshots, partialCoverage } = info.value
   if (kind === 'external') {
     return hasSnapshots || props.pending ? t('dataSource.externalDetail') : t('dataSource.externalNoSnapshots')
+  }
+  if (kind === 'tracked') {
+    return hasSnapshots || props.pending ? t('dataSource.trackedDetail') : t('dataSource.trackedNoSnapshots')
   }
   if (kind === 'demo') return t('dataSource.demoDetail')
   if (!coverageDate.value) return t('dataSource.snapshotsDetailNoDate')
@@ -93,18 +99,18 @@ const detail = computed(() => {
           </p>
           <p class="text-muted">
             <span class="font-medium text-toned">{{ t('dataSource.helpLiveLabel') }}</span>
-            {{ t('dataSource.helpLive', { provider }) }}
+            {{ tracked ? t('dataSource.helpLiveTracked') : t('dataSource.helpLive', { provider }) }}
           </p>
           <p
             class="text-muted"
-            :class="info.kind === 'external' ? 'border-l-2 border-info pl-2' : ''"
+            :class="info.kind === 'external' ? 'border-l-2 border-info pl-2' : info.kind === 'tracked' ? 'border-l-2 border-primary pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpExternalLabel') }}</span>
-            {{ t('dataSource.helpExternal', { provider }) }}
+            {{ tracked ? t('dataSource.helpTracked7d') : t('dataSource.helpExternal', { provider }) }}
           </p>
           <p
             class="text-muted"
-            :class="info.kind !== 'external' ? 'border-l-2 border-primary pl-2' : ''"
+            :class="info.kind === 'snapshots' || info.kind === 'demo' ? 'border-l-2 border-primary pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpSnapshotsLabel') }}</span>
             {{ t('dataSource.helpSnapshots', { interval: intervalLabel }) }}

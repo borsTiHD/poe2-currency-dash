@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { EXCHANGE_PROVIDER_URLS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
+
 const { t, locale, setLocale } = useI18n()
 const appVersion = useRuntimeConfig().public.appVersion
 
@@ -16,7 +18,8 @@ useHead(() => ({
 
 const darkScope = 'dark'
 const route = useRoute()
-const { serverInfoEnabled } = useAppFeatures()
+const { serverInfoEnabled, exchangeProvider, tradeEnabled } = useAppFeatures()
+const footerLinkClass = 'text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary'
 
 const navItems = computed(() => [
   {
@@ -156,11 +159,19 @@ useSeoMeta({
           <p>
             {{ t('footer.dataFrom') }}
             <NuxtLink
-              to="https://poe.ninja"
+              :to="EXCHANGE_PROVIDER_URLS[exchangeProvider]"
               target="_blank"
-              class="text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary"
-            >poe.ninja</NuxtLink>.
-            {{ t('footer.notAffiliated') }}
+              :class="footerLinkClass"
+            >{{ exchangeProvider }}</NuxtLink>
+            <template v-if="tradeEnabled">
+              {{ t('footer.and') }}
+              <NuxtLink
+                :to="TRACKED_ITEMS_SOURCE_URL"
+                target="_blank"
+                :class="footerLinkClass"
+              >{{ TRACKED_ITEMS_SOURCE_NAME }}</NuxtLink>
+            </template>
+            · {{ t('footer.notAffiliated') }}
           </p>
           <p class="text-dimmed">
             {{ t('footer.proxied') }} · <span class="font-mono">v{{ appVersion }}</span>

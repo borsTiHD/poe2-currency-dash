@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PoE2 Währungs-Dashboard",
-    "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit Daten von poe.ninja.",
+    "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit Live-Wechselkursen und eigener Preishistorie.",
     "itemSearchTitle": "Item-Suche · PoE2 Währungs-Dashboard",
     "itemSearchDescription": "Durchsuche Basis-Items und andere handelbare Items in Path of Exile 2 über die GGG-Trade-API."
   },
@@ -20,7 +20,6 @@
   },
   "header": {
     "title": "PoE2 Währungs-Dashboard",
-    "subtitle": "Wechselkurse verfolgt von poe.ninja",
     "mainNavigation": "Hauptnavigation",
     "marketOverview": "Marktübersicht",
     "itemSearch": "Item-Suche",
@@ -31,7 +30,8 @@
   "footer": {
     "dataFrom": "Daten von",
     "notAffiliated": "Nicht mit Grinding Gear Games verbunden.",
-    "proxied": "Über Server-Cache proxied · Rate-Limit-bewusst"
+    "proxied": "Über Server-Cache proxied · Rate-Limit-bewusst",
+    "and": "und"
   },
   "languages": {
     "en": "English",
@@ -70,11 +70,12 @@
     "rateLimitTitle": "Rate-Limit erreicht",
     "exchangeErrorTitle": "Wechselkursdaten konnten nicht geladen werden",
     "emptyTitle": "Keine Daten für diese Liga / Kategorie",
-    "emptyDescription": "poe.ninja hat für diese Auswahl keine Ergebnisse geliefert. Das passiert oft bei inaktiven Ligen. Versuche eine andere Liga oder Kategorie.",
-    "sourceNoteTracked": "Preise verfolgter Items sind Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), aktualisiert durch den Server-Scheduler."
+    "emptyDescription": "{provider} hat für diese Auswahl keine Ergebnisse geliefert. Das passiert oft bei inaktiven Ligen. Versuche eine andere Liga oder Kategorie.",
+    "sourceNoteTracked": "Preise verfolgter Items sind Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), aktualisiert durch den Server-Scheduler.",
+    "emptyDescriptionTracked": "Für diese Liga sind noch keine Preise verfolgter Items gespeichert. Der Trade-Scheduler ergänzt sie bei seinem nächsten Lauf."
   },
   "errors": {
-    "rateLimit": "Rate-Limit erreicht (poe.ninja erlaubt ca. 12 Anfragen / 5 Min.). Der Server wartet automatisch — bitte kurz warten und erneut versuchen.",
+    "rateLimit": "Rate-Limit bei {provider} erreicht. Der Server wartet automatisch — bitte kurz warten und erneut versuchen.",
     "loadFailed": "Daten konnten nicht geladen werden.",
     "currencyRateLimit": "Rate-Limit des Datenanbieters erreicht. Der Server wartet automatisch — bitte kurz warten und erneut versuchen.",
     "currencyLoadFailed": "Währungsdaten konnten nicht geladen werden."
@@ -99,7 +100,8 @@
     "serverInfo": "Server- & Scheduler-Info",
     "moreCategories": "Weitere Kategorien",
     "rangeAll": "Alle",
-    "bandLabel": "Marktsteuerung"
+    "bandLabel": "Marktsteuerung",
+    "trackedLabel": "GGG Trade über Server-Scheduler"
   },
   "stats": {
     "title": "Marktkarten",
@@ -189,7 +191,9 @@
     "volumeAxis": "Handelsvolumen",
     "volumeAxisUnit": "Handelsvolumen ({unit})",
     "noData": "keine Daten",
-    "noDataYet": "noch keine Daten"
+    "noDataYet": "noch keine Daten",
+    "badgeTracked": "Eigene Trade-Snapshots",
+    "subtitleTracked7d": "7-Tage-Trend aus den GGG-Trade-Schätzungen, die dieser Server gesammelt hat (relative Änderungen, auf die aktuelle Schätzung zurückgerechnet)."
   },
   "volumeChart": {
     "loading": "Volumen-Chart wird geladen…",
@@ -209,7 +213,8 @@
     "7d": "7 Tage · externer Verlauf von {provider}",
     "30d": "30 Tage · eigene Snapshots ({summary})",
     "90d": "90 Tage · eigene Snapshots ({summary})",
-    "all": "Alle eigenen Snapshots ({count} Pkt.)"
+    "all": "Alle eigenen Snapshots ({count} Pkt.)",
+    "7dTracked": "7 Tage · eigene Trade-Snapshots"
   },
   "detail": {
     "backToMarket": "Zurück zum Markt",
@@ -380,7 +385,7 @@
     "ranges": {
       "24h": "24h",
       "3d": "3d",
-      "7d": "7d API-Trend",
+      "7d": "7d-Trend",
       "30d": "30d",
       "90d": "90d",
       "all": "Gesamter Zeitraum"
@@ -404,6 +409,11 @@
     "helpExternal": "externer Verlauf aus der 7-Tage-Sparkline von {provider}. Sie enthält nur relative Änderungen, die auf den aktuellen Preis zurückgerechnet werden; die Zeitpunkte sind angenähert.",
     "helpSnapshotsLabel": "24h, 3d, 30d, 90d, Alle:",
     "helpSnapshots": "eigene Snapshots dieses Servers, gespeichert alle {interval} und bei Live-Abrufen. Der Verlauf beginnt erst mit dem ersten Snapshot; Lücken erscheinen im Chart als „keine Daten“. Nur hier gibt es einen Handelsvolumen-Verlauf.",
-    "helpScope": "Der Zeitraum bestimmt Chart, Trend-Sparklines und Änderung % in Karten, Tabelle und Empfehlung."
+    "helpScope": "Der Zeitraum bestimmt Chart, Trend-Sparklines und Änderung % in Karten, Tabelle und Empfehlung.",
+    "trackedTitle": "Eigene Trade-Snapshots",
+    "trackedDetail": "7-Tage-Trend aus den GGG-Trade-Schätzungen, die dieser Server gesammelt hat.",
+    "trackedNoSnapshots": "Noch zu wenige Trade-Snapshots für einen Trend; der Server-Scheduler ergänzt sie regelmäßig.",
+    "helpLiveTracked": "Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), regelmäßig vom Server-Scheduler abgefragt, unabhängig vom Zeitraum.",
+    "helpTracked7d": "Trend aus den Trade-Snapshots, die dieser Server in den letzten 7 Tagen gespeichert hat; die Zeitpunkte sind angenähert."
   }
 }

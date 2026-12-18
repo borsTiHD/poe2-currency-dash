@@ -40,6 +40,12 @@ export function isUniqueItemType(value: unknown): value is ExchangeType {
 
 export const EXCHANGE_PROVIDERS: ExchangeProviderName[] = ['poe.ninja', 'poe2scout']
 export const DEFAULT_EXCHANGE_PROVIDER: ExchangeProviderName = 'poe.ninja'
+export const EXCHANGE_PROVIDER_URLS: Record<ExchangeProviderName, string> = {
+  'poe.ninja': 'https://poe.ninja/poe2/economy',
+  'poe2scout': 'https://poe2scout.com'
+}
+export const TRACKED_ITEMS_SOURCE_NAME = 'GGG Trade'
+export const TRACKED_ITEMS_SOURCE_URL = 'https://www.pathofexile.com/trade2'
 
 export function isExchangeProvider(value: unknown): value is ExchangeProviderName {
   return typeof value === 'string' && (EXCHANGE_PROVIDERS as string[]).includes(value)

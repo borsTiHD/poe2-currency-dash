@@ -27,6 +27,8 @@ const {
   inverseRate,
   primaryCurrencyName,
   provider,
+  isTrackedType,
+  dataSourceName,
   sparklineWindowHours,
   loading,
   notFound
@@ -87,7 +89,7 @@ function changeClass(value: number | undefined): string {
               />
               {{ exchangeQuery.isError.value ? t('market.feedUnavailable') : t('market.liveViaCache') }}
             </span>
-            <span class="font-mono text-[11px]">{{ provider ?? '—' }}</span>
+            <span class="font-mono text-[11px]">{{ dataSourceName }}</span>
           </div>
         </div>
 
@@ -143,7 +145,8 @@ function changeClass(value: number | undefined): string {
               />
               <DashboardDataSourceHint
                 :range="range"
-                :provider="provider ?? 'poe.ninja'"
+                :provider="provider"
+                :tracked="isTrackedType"
                 :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
                 :available-from="historyQuery.data.value?.availableFrom"
                 :interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
@@ -289,7 +292,8 @@ function changeClass(value: number | undefined): string {
           :target-name="targetName"
           :display-unit="invert ? t('common.selectedCurrency') : targetName"
           :invert-rate="invert"
-          :provider="provider ?? 'poe.ninja'"
+          :provider="provider"
+          :tracked="isTrackedType"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"

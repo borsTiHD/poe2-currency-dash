@@ -265,6 +265,7 @@ export interface TrackedItemsResponse {
 }
 
 export interface AppConfigResponse {
+  exchangeProvider: ExchangeProviderName
   demoEnabled: boolean
   tradeEnabled: boolean
   tradeSearchEnabled: boolean

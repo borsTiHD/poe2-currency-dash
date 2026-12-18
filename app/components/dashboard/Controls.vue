@@ -52,6 +52,7 @@ const PRIMARY_TYPES = new Set<string>(['Currency', TRACKED_ITEMS_TYPE])
 const typeItems = computed(() => props.typeOptions.flat().filter((o): o is TypeOption & { value: ExchangeType } => Boolean(o.value)))
 const primaryTypes = computed(() => typeItems.value.filter(o => PRIMARY_TYPES.has(o.value)))
 const otherTypes = computed(() => typeItems.value.filter(o => !PRIMARY_TYPES.has(o.value)))
+const tracked = computed(() => type.value === TRACKED_ITEMS_TYPE)
 const otherActive = computed(() => !PRIMARY_TYPES.has(type.value))
 const otherType = computed<ExchangeType | undefined>({
   get: () => otherActive.value ? type.value : undefined,
@@ -160,6 +161,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :available-from="availableFrom"
             :interval-minutes="snapshotIntervalMinutes"
             :demo="demoMode"
+            :tracked="tracked"
             :pending="historyPending"
           />
         </div>
@@ -171,7 +173,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             class="size-1.5 rounded-full"
             :class="feedError ? 'bg-error' : 'bg-success'"
           />
-          {{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ t('filters.apiLabel', { provider }) }}
+          {{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ tracked ? t('filters.trackedLabel') : t('filters.apiLabel', { provider }) }}
         </span>
         <span class="inline-flex items-center gap-1.5">
           <UIcon

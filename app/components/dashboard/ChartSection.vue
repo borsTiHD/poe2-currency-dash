@@ -17,6 +17,7 @@ const props = defineProps<{
   resolutionMinutes?: number | null
   allowCandles?: boolean
   demoMode?: boolean
+  tracked?: boolean
   demoPreparing?: boolean
   sourceNote?: string | null
   volumeUnit?: string | null
@@ -41,6 +42,18 @@ const aggregatedNote = computed(() =>
 const volumeDescription = computed(() => t('chart.volumeDescription', {
   unit: props.volumeUnit ? t('chart.volumeUnitSuffix', { unit: props.volumeUnit }) : ''
 }))
+const sourceKind = computed<'external' | 'tracked' | 'demo' | 'snapshots'>(() => {
+  if (props.range === '7d') return props.tracked ? 'tracked' : 'external'
+  return props.demoMode ? 'demo' : 'snapshots'
+})
+const sourceBadge = computed(() => {
+  switch (sourceKind.value) {
+    case 'external': return { icon: 'i-lucide-globe', label: t('chart.badgeApi', { provider: props.provider }) }
+    case 'tracked': return { icon: 'i-lucide-database', label: t('chart.badgeTracked') }
+    case 'demo': return { icon: 'i-lucide-flask-conical', label: t('chart.badgeDemo') }
+    default: return { icon: 'i-lucide-database', label: t('chart.badgeSnapshots') }
+  }
+})
 const loadingLabel = computed(() =>
   props.demoPreparing ? t('chart.preparingDemo') : t('chart.loading')
 )
@@ -76,18 +89,19 @@ function resetZoom() {
           </h2>
           <span
             class="inline-flex items-center gap-1 font-condensed text-xs font-semibold tracking-[0.12em] uppercase"
-            :class="range === '7d' ? 'text-info' : 'text-primary'"
+            :class="sourceKind === 'external' ? 'text-info' : 'text-primary'"
           >
             <UIcon
-              :name="range === '7d' ? 'i-lucide-globe' : demoMode ? 'i-lucide-flask-conical' : 'i-lucide-database'"
+              :name="sourceBadge.icon"
               class="size-3.5 shrink-0"
               aria-hidden="true"
             />
-            {{ range === '7d' ? t('chart.badgeApi', { provider }) : demoMode ? t('chart.badgeDemo') : t('chart.badgeSnapshots') }}
+            {{ sourceBadge.label }}
           </span>
         </div>
         <p class="text-xs text-muted">
-          <span v-if="range === '7d'">{{ t('chart.subtitle7d', { provider }) }}</span>
+          <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
+          <span v-else-if="sourceKind === 'tracked'">{{ t('chart.subtitleTracked7d') }}</span>
           <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
         </p>

@@ -24,6 +24,7 @@ const {
   primaryCurrencyName,
   displayUnit,
   provider,
+  isTrackedType,
   sparklineWindowHours,
   availableIdSet,
   currencyOptions,
@@ -79,7 +80,7 @@ function currencyLink(id: string) {
       :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
       :available-from="historyQuery.data.value?.availableFrom"
       :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
-      :provider="provider ?? 'poe.ninja'"
+      :provider="provider"
       :history-pending="historyQuery.isPending.value"
     />
 
@@ -112,7 +113,7 @@ function currencyLink(id: string) {
         variant="subtle"
         icon="i-lucide-info"
         :title="t('market.emptyTitle')"
-        :description="t('market.emptyDescription')"
+        :description="isTrackedType ? t('market.emptyDescriptionTracked') : t('market.emptyDescription', { provider })"
       />
 
       <DashboardStats
@@ -136,7 +137,8 @@ function currencyLink(id: string) {
           :series="displaySeries"
           :range="range"
           :target-name="targetName"
-          :provider="provider ?? 'poe.ninja'"
+          :provider="provider"
+          :tracked="isTrackedType"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"

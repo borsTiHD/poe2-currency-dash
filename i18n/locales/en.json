@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PoE2 Currency Dashboard",
-    "description": "Self-hosted Path of Exile 2 currency tracker powered by poe.ninja data.",
+    "description": "Self-hosted Path of Exile 2 currency tracker with live exchange rates and its own price history.",
     "itemSearchTitle": "Item search · PoE2 Currency Dashboard",
     "itemSearchDescription": "Search Path of Exile 2 base items and other tradeable items via the GGG Trade API."
   },
@@ -20,7 +20,6 @@
   },
   "header": {
     "title": "PoE2 Currency Dashboard",
-    "subtitle": "Exchange rates tracked from poe.ninja",
     "mainNavigation": "Main navigation",
     "marketOverview": "Market overview",
     "itemSearch": "Item search",
@@ -31,7 +30,8 @@
   "footer": {
     "dataFrom": "Data from",
     "notAffiliated": "Not affiliated with Grinding Gear Games.",
-    "proxied": "Proxied through server cache · rate-limit aware"
+    "proxied": "Proxied through server cache · rate-limit aware",
+    "and": "and"
   },
   "languages": {
     "en": "English",
@@ -70,11 +70,12 @@
     "rateLimitTitle": "Rate limit reached",
     "exchangeErrorTitle": "Could not load exchange data",
     "emptyTitle": "No data for this league / category",
-    "emptyDescription": "poe.ninja returned an empty result for this selection. This often happens for inactive leagues. Try a different league or category.",
-    "sourceNoteTracked": "Tracked item estimates come from GGG Trade listings (median of recent listings), refreshed by the server scheduler."
+    "emptyDescription": "{provider} returned an empty result for this selection. This often happens for inactive leagues. Try a different league or category.",
+    "sourceNoteTracked": "Tracked item estimates come from GGG Trade listings (median of recent listings), refreshed by the server scheduler.",
+    "emptyDescriptionTracked": "No tracked item prices are stored for this league yet. The trade scheduler adds them on its next run."
   },
   "errors": {
-    "rateLimit": "Rate limit reached (poe.ninja allows ~12 requests / 5 min). The server backs off automatically — please wait a moment and retry.",
+    "rateLimit": "Rate limit reached at {provider}. The server backs off automatically — please wait a moment and retry.",
     "loadFailed": "Failed to load data.",
     "currencyRateLimit": "Rate limit reached on the data provider. The server backs off automatically — please wait a moment and retry.",
     "currencyLoadFailed": "Failed to load currency data."
@@ -99,7 +100,8 @@
     "serverInfo": "Server & scheduler info",
     "moreCategories": "More categories",
     "rangeAll": "All",
-    "bandLabel": "Market controls"
+    "bandLabel": "Market controls",
+    "trackedLabel": "GGG Trade via server scheduler"
   },
   "stats": {
     "title": "Market cards",
@@ -189,7 +191,9 @@
     "volumeAxis": "Traded volume",
     "volumeAxisUnit": "Traded volume ({unit})",
     "noData": "no data",
-    "noDataYet": "no data yet"
+    "noDataYet": "no data yet",
+    "badgeTracked": "Own trade snapshots",
+    "subtitleTracked7d": "7-day trend from the GGG Trade estimates collected by this server (relative changes anchored to the current estimate)."
   },
   "volumeChart": {
     "loading": "Loading volume chart…",
@@ -209,7 +213,8 @@
     "7d": "7 days · external history from {provider}",
     "30d": "30 days · own snapshots ({summary})",
     "90d": "90 days · own snapshots ({summary})",
-    "all": "All own snapshots ({count} pts)"
+    "all": "All own snapshots ({count} pts)",
+    "7dTracked": "7 days · own trade snapshots"
   },
   "detail": {
     "backToMarket": "Back to market",
@@ -380,7 +385,7 @@
     "ranges": {
       "24h": "24h",
       "3d": "3d",
-      "7d": "7d API trend",
+      "7d": "7d trend",
       "30d": "30d",
       "90d": "90d",
       "all": "All collected"
@@ -404,6 +409,11 @@
     "helpExternal": "external history from the 7-day sparkline of {provider}. It only contains relative changes, which are anchored to the current price; timestamps are approximated.",
     "helpSnapshotsLabel": "24h, 3d, 30d, 90d, All:",
     "helpSnapshots": "snapshots stored by this server itself, every {interval} and on live requests. History only starts with the first snapshot; gaps are shown as “no data” in the chart. Trade volume history is only available here.",
-    "helpScope": "The time range determines the chart, the trend sparklines and the change % in cards, table and recommendation."
+    "helpScope": "The time range determines the chart, the trend sparklines and the change % in cards, table and recommendation.",
+    "trackedTitle": "Own trade snapshots",
+    "trackedDetail": "7-day trend from the GGG Trade estimates collected by this server.",
+    "trackedNoSnapshots": "Not enough trade snapshots for a trend yet; the server scheduler adds them regularly.",
+    "helpLiveTracked": "estimates from GGG Trade listings (median of recent listings), queried regularly by the server scheduler, independent of the time range.",
+    "helpTracked7d": "trend from the trade snapshots this server stored during the last 7 days; timestamps are approximated."
   }
 }
