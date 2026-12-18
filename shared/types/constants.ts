@@ -45,6 +45,7 @@ export const EXCHANGE_PROVIDER_URLS: Record<ExchangeProviderName, string> = {
   'poe2scout': 'https://poe2scout.com'
 }
 export const TRACKED_ITEMS_SOURCE_NAME = 'GGG Trade'
+export const DEFAULT_TRADE_ITEM_INTERVAL_MINUTES = 120
 export const TRACKED_ITEMS_SOURCE_URL = 'https://www.pathofexile.com/trade2'
 
 export function isExchangeProvider(value: unknown): value is ExchangeProviderName {

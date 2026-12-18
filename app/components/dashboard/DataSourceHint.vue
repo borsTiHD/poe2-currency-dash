@@ -15,6 +15,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { tradeIntervalMinutes } = useAppFeatures()
 
 const info = computed(() => describeHistorySource({
   range: props.range,
@@ -25,6 +26,7 @@ const info = computed(() => describeHistorySource({
   intervalMinutes: props.intervalMinutes
 }))
 
+const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeIntervalMinutes.value))
 const intervalLabel = computed(() =>
   formatSnapshotIntervalLabel(props.intervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
 )
@@ -113,7 +115,9 @@ const detail = computed(() => {
             :class="info.kind === 'snapshots' || info.kind === 'demo' ? 'border-l-2 border-primary pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpSnapshotsLabel') }}</span>
-            {{ t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
+            {{ tracked
+              ? t('dataSource.helpSnapshotsTracked', { interval: intervalLabel, tradeInterval: tradeIntervalLabel })
+              : t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
           </p>
           <p class="text-dimmed">
             {{ t('dataSource.helpScope') }}

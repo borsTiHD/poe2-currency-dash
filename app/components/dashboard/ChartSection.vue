@@ -5,6 +5,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
 const { t } = useI18n()
+const { tradeIntervalMinutes } = useAppFeatures()
 const props = defineProps<{
   series: CurrencySeries[]
   range: RangeMode
@@ -26,6 +27,7 @@ const props = defineProps<{
   lineById: Map<string, ResolvedLine>
 }>()
 
+const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeIntervalMinutes.value))
 const snapshotIntervalLabel = computed(() =>
   formatSnapshotIntervalLabel(props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
 )
@@ -103,6 +105,7 @@ function resetZoom() {
           <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
           <span v-else-if="sourceKind === 'tracked'">{{ t('chart.subtitleTracked7d') }}</span>
           <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
+          <span v-else-if="tracked">{{ t('chart.subtitleTrackedSnapshots', { interval: snapshotIntervalLabel, tradeInterval: tradeIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
         </p>
         <p

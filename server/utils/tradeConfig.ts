@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
+import { DEFAULT_TRADE_ITEM_INTERVAL_MINUTES } from '~~/shared/types/constants'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 
@@ -34,7 +35,7 @@ export function resolveTradeItemIntervalMinutes(): number {
   const raw: unknown = env || useRuntimeConfig().trade.itemIntervalMinutes
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 5) return Math.floor(parsed)
-  return 120
+  return DEFAULT_TRADE_ITEM_INTERVAL_MINUTES
 }
 
 export function resolveTradeUserAgent(): string {

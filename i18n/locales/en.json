@@ -193,7 +193,8 @@
     "noData": "no data",
     "noDataYet": "no data yet",
     "badgeTracked": "Own trade snapshots",
-    "subtitleTracked7d": "7-day trend from the GGG Trade estimates collected by this server (relative changes anchored to the current estimate)."
+    "subtitleTracked7d": "7-day trend from the GGG Trade estimates collected by this server (relative changes anchored to the current estimate).",
+    "subtitleTrackedSnapshots": "Trade snapshots collected by this server (grid {interval}, queried every {tradeInterval}).{agg} Grid slots between queries show as “no data”."
   },
   "volumeChart": {
     "loading": "Loading volume chart…",
@@ -414,6 +415,7 @@
     "trackedDetail": "7-day trend from the GGG Trade estimates collected by this server.",
     "trackedNoSnapshots": "Not enough trade snapshots for a trend yet; the server scheduler adds them regularly.",
     "helpLiveTracked": "estimates from GGG Trade listings (median of recent listings), queried regularly by the server scheduler, independent of the time range.",
-    "helpTracked7d": "trend from the trade snapshots this server stored during the last 7 days; timestamps are approximated."
+    "helpTracked7d": "trend from the trade snapshots this server stored during the last 7 days; timestamps are approximated.",
+    "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart."
   }
 }

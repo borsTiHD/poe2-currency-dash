@@ -193,7 +193,8 @@
     "noData": "keine Daten",
     "noDataYet": "noch keine Daten",
     "badgeTracked": "Eigene Trade-Snapshots",
-    "subtitleTracked7d": "7-Tage-Trend aus den GGG-Trade-Schätzungen, die dieser Server gesammelt hat (relative Änderungen, auf die aktuelle Schätzung zurückgerechnet)."
+    "subtitleTracked7d": "7-Tage-Trend aus den GGG-Trade-Schätzungen, die dieser Server gesammelt hat (relative Änderungen, auf die aktuelle Schätzung zurückgerechnet).",
+    "subtitleTrackedSnapshots": "Von diesem Server gesammelte Trade-Snapshots (Raster {interval}, abgefragt alle {tradeInterval}).{agg} Rasterplätze zwischen den Abfragen erscheinen als „keine Daten“."
   },
   "volumeChart": {
     "loading": "Volumen-Chart wird geladen…",
@@ -414,6 +415,7 @@
     "trackedDetail": "7-Tage-Trend aus den GGG-Trade-Schätzungen, die dieser Server gesammelt hat.",
     "trackedNoSnapshots": "Noch zu wenige Trade-Snapshots für einen Trend; der Server-Scheduler ergänzt sie regelmäßig.",
     "helpLiveTracked": "Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), regelmäßig vom Server-Scheduler abgefragt, unabhängig vom Zeitraum.",
-    "helpTracked7d": "Trend aus den Trade-Snapshots, die dieser Server in den letzten 7 Tagen gespeichert hat; die Zeitpunkte sind angenähert."
+    "helpTracked7d": "Trend aus den Trade-Snapshots, die dieser Server in den letzten 7 Tagen gespeichert hat; die Zeitpunkte sind angenähert.",
+    "helpSnapshotsTracked": "eigene Trade-Snapshots dieses Servers, gespeichert im Raster von {interval}; der Trade-Scheduler fragt die Preise alle {tradeInterval} ab. Der Verlauf beginnt erst mit dem ersten Snapshot; Rasterplätze zwischen den Abfragen erscheinen im Chart als „keine Daten“."
   }
 }

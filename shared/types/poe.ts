@@ -269,6 +269,7 @@ export interface AppConfigResponse {
   demoEnabled: boolean
   tradeEnabled: boolean
   tradeSearchEnabled: boolean
+  tradeIntervalMinutes: number
   serverInfoEnabled: boolean
 }
 
