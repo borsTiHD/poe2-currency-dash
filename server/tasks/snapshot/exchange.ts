@@ -89,7 +89,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
       if (options.startup) {
         const latest = await readLatestSnapshot(league, type)
         if (isTimestampInCurrentInterval(latest?.t, startedAt, intervalMinutes)) {
-          freshResults.push({ league, type, ok: true })
+          freshResults.push({ league, type, ok: true, fresh: true })
           continue
         }
       }
@@ -177,6 +177,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     startedAt,
     finishedAt,
     status,
+    intervalMinutes,
     details: { provider: provider.name, interval, leagues, types, results: reportedResults }
   })
   serverLog.info(`[snapshot] exchange run finished (${status})`, {
@@ -250,6 +251,7 @@ async function runRetryQueue(startedAt: number) {
     startedAt,
     finishedAt,
     status,
+    intervalMinutes: resolveSnapshotIntervalMinutes(),
     details: { provider: provider.name, interval, retryRun: true, results }
   })
   serverLog.info(`[snapshot] exchange retry run finished (${status})`, {

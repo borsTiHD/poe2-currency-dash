@@ -64,8 +64,11 @@ describe('snapshot:exchange task', () => {
     expect((await readSnapshotMeta('Rise', 'Currency')).count).toBe(1)
     expect((await listSchedulerRetries(EXCHANGE_SNAPSHOT_TASK)).map(item => item.queryKey)).toEqual(['Runes'])
 
-    const diagnostics = await readSchedulerDiagnostics()
+    const diagnostics = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
     expect(diagnostics.exchange).toMatchObject({ status: 'partial' })
+    const runes = diagnostics.timeline.exchange.find(item => item.queryKey === 'Runes')
+    expect(runes?.buckets).toHaveLength(24)
+    expect(runes?.buckets.at(-1)).toMatchObject({ status: 'pending', attempts: [{ ok: false, queued: true }] })
   })
 
   it('processes due retries and clears the queue on success', async () => {
@@ -79,13 +82,23 @@ describe('snapshot:exchange task', () => {
     expect(fetchExchange.mock.calls).toEqual([['Rise', 'Runes']])
     expect(result.results).toEqual([expect.objectContaining({ type: 'Runes', ok: true, retried: true, attempts: 2, queued: false })])
     expect(await listSchedulerRetries(EXCHANGE_SNAPSHOT_TASK)).toEqual([])
+
+    const diagnostics = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
+    const runes = diagnostics.timeline.exchange.find(item => item.queryKey === 'Runes')
+    expect(runes?.buckets.at(-1)).toMatchObject({
+      status: 'success',
+      attempts: [{ ok: false, queued: true }, { ok: true, retried: true, attempts: 2 }]
+    })
   })
 
   it('skips the startup catch-up when the current interval already has snapshots', async () => {
     vi.setSystemTime(BASE_TIME + 10 * 60 * 1000)
     const { result } = await task.run({ payload: { startup: true } })
     expect(result.skipped).toBe('snapshots already present for current interval')
+    expect(result.results.map(item => [item.type, item.fresh])).toEqual([['Currency', true], ['Runes', true]])
     expect(fetchExchange).not.toHaveBeenCalled()
+    const diagnostics = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
+    expect(diagnostics.timeline.exchange.find(item => item.queryKey === 'Currency')?.buckets.at(-1)?.attempts).toHaveLength(1)
 
     vi.setSystemTime(BASE_TIME + 60 * 60 * 1000)
     fetchExchange.mockResolvedValue(overview(0.004))

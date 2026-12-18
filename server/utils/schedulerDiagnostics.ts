@@ -1,20 +1,28 @@
-import { and, asc, desc, eq, notInArray } from 'drizzle-orm'
+import { and, asc, eq, gte, lt } from 'drizzle-orm'
 import type {
   SchedulerDiagnosticsResponse,
   SchedulerRunDetails,
   SchedulerRunDiagnostic,
   SchedulerRunResult,
   SchedulerRunStatus,
+  SchedulerTimelineBucket,
+  SchedulerTimelineBucketStatus,
   SchedulerTimelineEntry,
   SchedulerTimelineItem
 } from '~~/shared/types/poe'
+import { snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { useDb, type DatabaseTables } from '~~/server/utils/db'
 import { listSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
 import { serverLog } from '~~/server/utils/serverLog'
 
 export const EXCHANGE_SNAPSHOT_TASK = 'snapshot:exchange'
 export const TRADE_SNAPSHOT_TASK = 'snapshot:trade-items'
-export const TIMELINE_HISTORY_LIMIT = 24
+export const TIMELINE_INTERVAL_COUNT = 24
+
+export function timelineWindowStart(now: number, intervalMinutes: number): number {
+  const intervalMs = snapshotBucketMs(intervalMinutes)
+  return snapshotBucket(now, intervalMs) - (TIMELINE_INTERVAL_COUNT - 1) * intervalMs
+}
 
 export function summarizeSchedulerStatus(results: Array<Pick<SchedulerRunResult, 'ok'>>): SchedulerRunStatus {
   if (!results.length) return 'skipped'
@@ -31,6 +39,7 @@ interface SchedulerRunInput {
   startedAt: number
   finishedAt?: number
   status?: SchedulerRunStatus
+  intervalMinutes?: number
   details: SchedulerRunDetailsInput
 }
 
@@ -45,11 +54,11 @@ function timelineEntryFromResult(runAt: number, result: SchedulerRunResult): Sch
   return entry
 }
 
-async function recordSchedulerTimeline(task: string, runAt: number, results: SchedulerRunResult[]): Promise<void> {
+async function recordSchedulerTimeline(task: string, runAt: number, results: SchedulerRunResult[], intervalMinutes?: number): Promise<void> {
   const rows: Array<DatabaseTables['schedulerTimeline']['$inferInsert']> = []
   for (const result of results) {
     const queryKey = result.type ?? result.profileId
-    if (!result.league || !queryKey) continue
+    if (!result.league || !queryKey || result.fresh) continue
     rows.push({
       task,
       runAt,
@@ -68,32 +77,13 @@ async function recordSchedulerTimeline(task: string, runAt: number, results: Sch
 
   const { db, tables: { schedulerTimeline } } = await useDb()
   await db.insert(schedulerTimeline).values(rows)
-  const keys = new Map<string, { league: string, queryKey: string }>()
-  for (const row of rows) {
-    keys.set(`${row.league}\0${row.queryKey}`, { league: row.league, queryKey: row.queryKey })
-  }
-  for (const key of keys.values()) {
-    const keep = await db
-      .select({ id: schedulerTimeline.id })
-      .from(schedulerTimeline)
-      .where(and(
-        eq(schedulerTimeline.task, task),
-        eq(schedulerTimeline.league, key.league),
-        eq(schedulerTimeline.queryKey, key.queryKey)
-      ))
-      .orderBy(desc(schedulerTimeline.runAt), desc(schedulerTimeline.id))
-      .limit(TIMELINE_HISTORY_LIMIT)
-    const keepIds = keep.map(row => row.id)
-    if (!keepIds.length) continue
-    await db
-      .delete(schedulerTimeline)
-      .where(and(
-        eq(schedulerTimeline.task, task),
-        eq(schedulerTimeline.league, key.league),
-        eq(schedulerTimeline.queryKey, key.queryKey),
-        notInArray(schedulerTimeline.id, keepIds)
-      ))
-  }
+  if (intervalMinutes === undefined) return
+  await db
+    .delete(schedulerTimeline)
+    .where(and(
+      eq(schedulerTimeline.task, task),
+      lt(schedulerTimeline.runAt, timelineWindowStart(runAt, intervalMinutes))
+    ))
 }
 
 export async function recordSchedulerRun(input: SchedulerRunInput): Promise<void> {
@@ -112,7 +102,7 @@ export async function recordSchedulerRun(input: SchedulerRunInput): Promise<void
       set: { startedAt: input.startedAt, finishedAt, status, details }
     })
   try {
-    await recordSchedulerTimeline(input.task, finishedAt, details.results)
+    await recordSchedulerTimeline(input.task, finishedAt, details.results, input.intervalMinutes)
   } catch (err) {
     serverLog.warn('[diagnostics] failed to record scheduler timeline history', err)
   }
@@ -126,65 +116,108 @@ export async function recordSchedulerRunSafely(input: SchedulerRunInput): Promis
   }
 }
 
-function buildTimeline(task: string, rows: Array<DatabaseTables['schedulerTimeline']['$inferSelect']>): SchedulerTimelineItem[] {
-  const byKey = new Map<string, SchedulerTimelineItem>()
-  for (const row of rows) {
-    if (row.task !== task) continue
-    const key = `${row.league}\0${row.queryKey}`
+type TimelineRow = DatabaseTables['schedulerTimeline']['$inferSelect']
+
+function timelineEntryFromRow(row: TimelineRow): SchedulerTimelineEntry {
+  const entry: SchedulerTimelineEntry = { runAt: Number(row.runAt), ok: row.ok }
+  if (row.durationMs !== null && row.durationMs !== undefined) entry.durationMs = Number(row.durationMs)
+  if (row.points !== null && row.points !== undefined) entry.points = Number(row.points)
+  if (row.attempts !== null && row.attempts !== undefined) entry.attempts = Number(row.attempts)
+  if (row.retried !== null && row.retried !== undefined) entry.retried = row.retried
+  if (row.queued !== null && row.queued !== undefined) entry.queued = row.queued
+  if (row.error !== null && row.error !== undefined) entry.error = row.error
+  return entry
+}
+
+export function timelineBucketStatus(attempts: SchedulerTimelineEntry[], end: number, now: number): SchedulerTimelineBucketStatus {
+  if (!attempts.length) return 'empty'
+  if (attempts.some(attempt => attempt.ok)) return 'success'
+  const last = attempts.reduce((latest, attempt) => (attempt.runAt >= latest.runAt ? attempt : latest))
+  return last.queued && end > now ? 'pending' : 'failed'
+}
+
+interface TimelineSource {
+  league: string
+  queryKey: string
+  entry: SchedulerTimelineEntry
+}
+
+export function buildTimeline(sources: TimelineSource[], now: number, intervalMinutes: number): SchedulerTimelineItem[] {
+  const intervalMs = snapshotBucketMs(intervalMinutes)
+  const firstStart = timelineWindowStart(now, intervalMinutes)
+  const byKey = new Map<string, { league: string, queryKey: string, buckets: SchedulerTimelineBucket[] }>()
+  for (const source of sources) {
+    const index = Math.floor((source.entry.runAt - firstStart) / intervalMs)
+    if (index < 0 || index >= TIMELINE_INTERVAL_COUNT) continue
+    const key = `${source.league}\0${source.queryKey}`
     let item = byKey.get(key)
     if (!item) {
-      item = { league: row.league, queryKey: row.queryKey, entries: [] }
+      item = {
+        league: source.league,
+        queryKey: source.queryKey,
+        buckets: Array.from({ length: TIMELINE_INTERVAL_COUNT }, (_, bucketIndex) => {
+          const start = firstStart + bucketIndex * intervalMs
+          return { start, end: start + intervalMs, status: 'empty' as const, attempts: [] }
+        })
+      }
       byKey.set(key, item)
     }
-    const entry: SchedulerTimelineEntry = { runAt: Number(row.runAt), ok: row.ok }
-    if (row.durationMs !== null && row.durationMs !== undefined) entry.durationMs = Number(row.durationMs)
-    if (row.points !== null && row.points !== undefined) entry.points = Number(row.points)
-    if (row.attempts !== null && row.attempts !== undefined) entry.attempts = Number(row.attempts)
-    if (row.retried !== null && row.retried !== undefined) entry.retried = row.retried
-    if (row.queued !== null && row.queued !== undefined) entry.queued = row.queued
-    if (row.error !== null && row.error !== undefined) entry.error = row.error
-    item.entries.push(entry)
+    item.buckets[index]!.attempts.push(source.entry)
   }
-  return Array.from(byKey.values()).sort((a, b) => (
+  const items = Array.from(byKey.values())
+  for (const item of items) {
+    for (const bucket of item.buckets) {
+      bucket.attempts.sort((a, b) => a.runAt - b.runAt)
+      bucket.status = timelineBucketStatus(bucket.attempts, bucket.end, now)
+    }
+  }
+  return items.sort((a, b) => (
     a.queryKey.localeCompare(b.queryKey) || a.league.localeCompare(b.league)
   ))
 }
 
-function timelineFromLatestRun(run: SchedulerRunDiagnostic | null): SchedulerTimelineItem[] {
+function timelineSourcesFromLatestRun(run: SchedulerRunDiagnostic | null): TimelineSource[] {
   if (!run?.results.length) return []
-  const byKey = new Map<string, SchedulerTimelineItem>()
+  const sources: TimelineSource[] = []
   for (const result of run.results) {
     const queryKey = result.type ?? result.profileId
-    if (!queryKey || !result.league) continue
-    const key = `${result.league}\0${queryKey}`
-    let item = byKey.get(key)
-    if (!item) {
-      item = { league: result.league, queryKey, entries: [] }
-      byKey.set(key, item)
-    }
-    item.entries.push(timelineEntryFromResult(run.finishedAt, result))
+    if (!queryKey || !result.league || result.fresh) continue
+    sources.push({ league: result.league, queryKey, entry: timelineEntryFromResult(run.finishedAt, result) })
   }
-  return Array.from(byKey.values()).sort((a, b) => (
-    a.queryKey.localeCompare(b.queryKey) || a.league.localeCompare(b.league)
-  ))
+  return sources
 }
 
-export async function readSchedulerDiagnostics(): Promise<SchedulerDiagnosticsResponse> {
-  const { db, tables: { schedulerDiagnostics, schedulerTimeline } } = await useDb()
-  const [diagnosticRows, timelineRows, exchangeQueue, tradeQueue] = await Promise.all([
+async function readTimelineSources(task: string, since: number): Promise<TimelineSource[]> {
+  const { db, tables: { schedulerTimeline } } = await useDb()
+  const rows = await db
+    .select()
+    .from(schedulerTimeline)
+    .where(and(eq(schedulerTimeline.task, task), gte(schedulerTimeline.runAt, since)))
+    .orderBy(asc(schedulerTimeline.runAt), asc(schedulerTimeline.id))
+  return rows.map(row => ({ league: row.league, queryKey: row.queryKey, entry: timelineEntryFromRow(row) }))
+}
+
+export interface ReadSchedulerDiagnosticsOptions {
+  intervalMinutes: {
+    exchange: number
+    trade: number
+  }
+  now?: number
+}
+
+export async function readSchedulerDiagnostics(options: ReadSchedulerDiagnosticsOptions): Promise<SchedulerDiagnosticsResponse> {
+  const now = options.now ?? Date.now()
+  const { db, tables: { schedulerDiagnostics } } = await useDb()
+  const [diagnosticRows, exchangeSources, tradeSources, exchangeQueue, tradeQueue] = await Promise.all([
     db.select().from(schedulerDiagnostics),
-    db.select().from(schedulerTimeline).orderBy(asc(schedulerTimeline.runAt), asc(schedulerTimeline.id)),
+    readTimelineSources(EXCHANGE_SNAPSHOT_TASK, timelineWindowStart(now, options.intervalMinutes.exchange)),
+    readTimelineSources(TRADE_SNAPSHOT_TASK, timelineWindowStart(now, options.intervalMinutes.trade)),
     listSchedulerRetries(EXCHANGE_SNAPSHOT_TASK),
     listSchedulerRetries(TRADE_SNAPSHOT_TASK)
   ])
   const byTask = new Map(diagnosticRows.map(row => [row.task, toDiagnostic(row)]))
   const exchange = byTask.get(EXCHANGE_SNAPSHOT_TASK) ?? null
   const trade = byTask.get(TRADE_SNAPSHOT_TASK) ?? null
-
-  let exchangeTimeline = buildTimeline(EXCHANGE_SNAPSHOT_TASK, timelineRows)
-  let tradeTimeline = buildTimeline(TRADE_SNAPSHOT_TASK, timelineRows)
-  if (!exchangeTimeline.length) exchangeTimeline = timelineFromLatestRun(exchange)
-  if (!tradeTimeline.length) tradeTimeline = timelineFromLatestRun(trade)
 
   return {
     exchange,
@@ -194,8 +227,8 @@ export async function readSchedulerDiagnostics(): Promise<SchedulerDiagnosticsRe
       trade: tradeQueue
     },
     timeline: {
-      exchange: exchangeTimeline,
-      trade: tradeTimeline
+      exchange: buildTimeline(exchangeSources.length ? exchangeSources : timelineSourcesFromLatestRun(exchange), now, options.intervalMinutes.exchange),
+      trade: buildTimeline(tradeSources.length ? tradeSources : timelineSourcesFromLatestRun(trade), now, options.intervalMinutes.trade)
     }
   }
 }

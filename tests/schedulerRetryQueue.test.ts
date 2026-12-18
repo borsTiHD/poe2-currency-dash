@@ -133,13 +133,13 @@ describe('scheduler retry queue', () => {
       expiresAt: now + 60_000,
       now
     })
-    let diagnostics = await readSchedulerDiagnostics()
+    let diagnostics = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
     expect(diagnostics.retryQueue.exchange).toHaveLength(1)
     expect(diagnostics.retryQueue.trade).toEqual([])
     expect(diagnostics.retryQueue.exchange[0]).toMatchObject({ queryKey: 'Fragments', league: 'Standard' })
 
     await removeSchedulerRetry(task, 'Standard', 'Fragments')
-    diagnostics = await readSchedulerDiagnostics()
+    diagnostics = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
     expect(diagnostics.retryQueue.exchange).toEqual([])
   })
 })

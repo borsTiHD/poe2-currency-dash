@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AppConfigResponse, SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
+import type { AppConfigResponse, SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineBucket, SchedulerTimelineBucketStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
 
@@ -120,11 +120,13 @@ function diagnosticRetryLabel(cardKey: 'exchange' | 'trade', item: SchedulerRetr
   return diagnosticQueryLabel(cardKey, item.queryKey)
 }
 
-function timelineLastSuccessAt(entries: SchedulerTimelineEntry[]): number | undefined {
+function timelineLastSuccessAt(buckets: SchedulerTimelineBucket[]): number | undefined {
   let latest: number | undefined
-  for (const entry of entries) {
-    if (!entry.ok || !Number.isFinite(entry.runAt) || entry.runAt <= 0) continue
-    if (latest === undefined || entry.runAt > latest) latest = entry.runAt
+  for (const bucket of buckets) {
+    for (const attempt of bucket.attempts) {
+      if (!attempt.ok || !Number.isFinite(attempt.runAt) || attempt.runAt <= 0) continue
+      if (latest === undefined || attempt.runAt > latest) latest = attempt.runAt
+    }
   }
   return latest
 }
@@ -134,7 +136,7 @@ type TimelineRow = SchedulerTimelineItem & { lastSuccessAt?: number }
 function diagnosticTimeline(cardKey: 'exchange' | 'trade'): TimelineRow[] {
   const rows: TimelineRow[] = (diagnostics.value?.timeline[cardKey] ?? []).map(item => ({
     ...item,
-    lastSuccessAt: timelineLastSuccessAt(item.entries)
+    lastSuccessAt: timelineLastSuccessAt(item.buckets)
   }))
   if (cardKey === 'exchange') {
     const order = new Map((info.value?.snapshots.types ?? []).map((type, index) => [type as string, index]))
@@ -150,38 +152,81 @@ function diagnosticTimeline(cardKey: 'exchange' | 'trade'): TimelineRow[] {
   ))
 }
 
-function timelineEntryClass(entry: SchedulerTimelineEntry): string {
-  if (entry.ok) return 'bg-success'
-  if (entry.queued) return 'bg-warning'
-  return 'bg-error'
+const timelineBucketClasses: Record<SchedulerTimelineBucketStatus, string> = {
+  success: 'bg-success',
+  pending: 'bg-warning',
+  failed: 'bg-error',
+  empty: 'bg-accented'
 }
 
-function timelineUptime(entries: SchedulerTimelineEntry[]): string {
-  if (!entries.length) return '—'
-  const okCount = entries.filter(entry => entry.ok).length
-  return `${Math.round((okCount / entries.length) * 100)}%`
+const timelineStatusTextClasses: Record<SchedulerTimelineBucketStatus, string> = {
+  success: 'text-success',
+  pending: 'text-warning',
+  failed: 'text-error',
+  empty: 'text-muted'
 }
 
-function timelineEntryText(entry: SchedulerTimelineEntry): string {
-  const status = entry.ok
-    ? t('serverInfo.diagnostics.ok')
-    : (entry.queued ? t('serverInfo.diagnostics.failedQueued') : t('serverInfo.diagnostics.failed'))
-  const parts = [formatDateTime(entry.runAt), status]
-  if (entry.retried) parts.push(t('serverInfo.diagnostics.retryAttempt', { count: entry.attempts ?? 2 }))
-  if (entry.points !== undefined) parts.push(t('serverInfo.diagnostics.snapshotCount', { count: entry.points }))
-  if (entry.durationMs !== undefined) parts.push(t('serverInfo.diagnostics.duration', { duration: formatDuration(entry.durationMs) }))
-  if (entry.error) parts.push(entry.error)
+function timelineUptime(buckets: SchedulerTimelineBucket[]): string {
+  const decided = buckets.filter(bucket => bucket.status === 'success' || bucket.status === 'failed')
+  if (!decided.length) return '—'
+  const okCount = decided.filter(bucket => bucket.status === 'success').length
+  return `${Math.round((okCount / decided.length) * 100)}%`
+}
+
+function formatTime(ts: number): string {
+  return new Date(ts).toLocaleTimeString(locale.value)
+}
+
+function timelineBucketRange(bucket: SchedulerTimelineBucket): string {
+  return `${formatDateTime(bucket.start)} – ${formatTime(bucket.end)}`
+}
+
+function timelineBucketStatusLabel(bucket: SchedulerTimelineBucket): string {
+  return t(`serverInfo.diagnostics.bucketStatus.${bucket.status}`)
+}
+
+function timelineBucketSummary(bucket: SchedulerTimelineBucket): string {
+  if (!bucket.attempts.length) return ''
+  const parts = [t('serverInfo.diagnostics.checkCount', { count: bucket.attempts.length })]
+  const failedCount = bucket.attempts.filter(attempt => !attempt.ok).length
+  if (failedCount) parts.push(t('serverInfo.diagnostics.failedCount', { count: failedCount }))
+  const retryCount = bucket.attempts.filter(attempt => attempt.retried).length
+  if (retryCount) parts.push(t('serverInfo.diagnostics.retryCount', { count: retryCount }))
   return parts.join(' · ')
 }
 
-function timelineEntryTooltip(entry: SchedulerTimelineEntry): string {
-  const text = timelineEntryText(entry)
-  return entry.ok ? text : `${text} · ${t('serverInfo.diagnostics.copyHint')}`
+function timelineAttemptText(attempt: SchedulerTimelineEntry): string {
+  const status = attempt.ok
+    ? t('serverInfo.diagnostics.ok')
+    : (attempt.queued ? t('serverInfo.diagnostics.failedQueued') : t('serverInfo.diagnostics.failed'))
+  const parts = [formatTime(attempt.runAt), status]
+  if (attempt.retried) parts.push(t('serverInfo.diagnostics.retryAttempt', { count: attempt.attempts ?? 2 }))
+  if (attempt.points !== undefined) parts.push(t('serverInfo.diagnostics.snapshotCount', { count: attempt.points }))
+  if (attempt.durationMs !== undefined) parts.push(t('serverInfo.diagnostics.duration', { duration: formatDuration(attempt.durationMs) }))
+  if (attempt.error) parts.push(attempt.error)
+  return parts.join(' · ')
 }
 
-async function copyTimelineEntry(entry: SchedulerTimelineEntry): Promise<void> {
-  if (entry.ok) return
-  const text = timelineEntryText(entry)
+function timelineBucketHeadline(bucket: SchedulerTimelineBucket): string {
+  const summary = timelineBucketSummary(bucket)
+  return summary ? `${timelineBucketStatusLabel(bucket)} · ${summary}` : timelineBucketStatusLabel(bucket)
+}
+
+function timelineBucketText(bucket: SchedulerTimelineBucket, separator: string): string {
+  return [
+    timelineBucketRange(bucket),
+    timelineBucketHeadline(bucket),
+    ...bucket.attempts.map(timelineAttemptText)
+  ].join(separator)
+}
+
+function timelineBucketCopyable(bucket: SchedulerTimelineBucket): boolean {
+  return bucket.status === 'failed' || bucket.status === 'pending'
+}
+
+async function copyTimelineBucket(bucket: SchedulerTimelineBucket): Promise<void> {
+  if (!timelineBucketCopyable(bucket)) return
+  const text = timelineBucketText(bucket, '\n')
   try {
     if (!navigator.clipboard) throw new Error('Clipboard unavailable')
     await navigator.clipboard.writeText(text)
@@ -513,11 +558,15 @@ useSeoMeta({
                         </span>
                         <span class="inline-flex items-center gap-1">
                           <span class="size-1.5 rounded-sm bg-warning" />
-                          {{ t('serverInfo.diagnostics.queued') }}
+                          {{ t('serverInfo.diagnostics.retryPending') }}
                         </span>
                         <span class="inline-flex items-center gap-1">
                           <span class="size-1.5 rounded-sm bg-error" />
                           {{ t('serverInfo.diagnostics.failed') }}
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                          <span class="size-1.5 rounded-sm bg-accented" />
+                          {{ t('serverInfo.diagnostics.noCheck') }}
                         </span>
                       </div>
                     </div>
@@ -544,25 +593,53 @@ useSeoMeta({
                         <div class="flex items-center gap-2 sm:justify-end">
                           <div class="flex items-center gap-0.5">
                             <UTooltip
-                              v-for="(entry, index) in item.entries"
-                              :key="`${item.queryKey}-${index}`"
-                              :text="timelineEntryTooltip(entry)"
+                              v-for="bucket in item.buckets"
+                              :key="`${item.queryKey}-${bucket.start}`"
                               :delay-duration="250"
+                              :ui="{ content: 'h-auto max-w-sm flex-col items-start py-2' }"
                             >
                               <span
                                 class="inline-block h-5 w-1.5 transition-opacity hover:opacity-75"
-                                :class="[timelineEntryClass(entry), entry.ok ? 'cursor-default' : 'cursor-pointer']"
-                                :role="entry.ok ? undefined : 'button'"
-                                :tabindex="entry.ok ? undefined : 0"
-                                :aria-label="timelineEntryTooltip(entry)"
-                                @click="copyTimelineEntry(entry)"
-                                @keydown.enter="copyTimelineEntry(entry)"
-                                @keydown.space.prevent="copyTimelineEntry(entry)"
+                                :class="[timelineBucketClasses[bucket.status], timelineBucketCopyable(bucket) ? 'cursor-pointer' : 'cursor-default']"
+                                :role="timelineBucketCopyable(bucket) ? 'button' : undefined"
+                                :tabindex="timelineBucketCopyable(bucket) ? 0 : undefined"
+                                :aria-label="timelineBucketText(bucket, ' · ')"
+                                @click="copyTimelineBucket(bucket)"
+                                @keydown.enter="copyTimelineBucket(bucket)"
+                                @keydown.space.prevent="copyTimelineBucket(bucket)"
                               />
+                              <template #content>
+                                <div class="space-y-1 text-xs leading-5">
+                                  <p class="font-medium text-highlighted tabular-nums">
+                                    {{ timelineBucketRange(bucket) }}
+                                  </p>
+                                  <p :class="timelineStatusTextClasses[bucket.status]">
+                                    {{ timelineBucketHeadline(bucket) }}
+                                  </p>
+                                  <ul
+                                    v-if="bucket.attempts.length"
+                                    class="space-y-0.5 text-muted"
+                                  >
+                                    <li
+                                      v-for="(attempt, attemptIndex) in bucket.attempts"
+                                      :key="`${bucket.start}-${attemptIndex}`"
+                                      class="break-words tabular-nums"
+                                    >
+                                      {{ timelineAttemptText(attempt) }}
+                                    </li>
+                                  </ul>
+                                  <p
+                                    v-if="timelineBucketCopyable(bucket)"
+                                    class="text-dimmed"
+                                  >
+                                    {{ t('serverInfo.diagnostics.copyHint') }}
+                                  </p>
+                                </div>
+                              </template>
                             </UTooltip>
                           </div>
                           <span class="w-8 text-right text-[11px] text-dimmed tabular-nums">
-                            {{ timelineUptime(item.entries) }}
+                            {{ timelineUptime(item.buckets) }}
                           </span>
                         </div>
                       </div>

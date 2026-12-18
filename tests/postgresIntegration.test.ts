@@ -104,9 +104,9 @@ describe.skipIf(!runIntegration)('PostgreSQL integration (TEST_POSTGRES_URL, dat
       finishedAt: now + 500,
       details: { results: [{ league: 'Standard', type: 'Currency', ok: true, points: 2, durationMs: 100 }] }
     })
-    const diagnostics = await readSchedulerDiagnostics()
+    const diagnostics = await readSchedulerDiagnostics({ now: now + 500, intervalMinutes: { exchange: 60, trade: 120 } })
     expect(diagnostics.exchange).toMatchObject({ status: 'success', durationMs: 500 })
-    expect(diagnostics.timeline.exchange[0]?.entries[0]).toMatchObject({ ok: true, points: 2 })
+    expect(diagnostics.timeline.exchange[0]?.buckets.at(-1)).toMatchObject({ status: 'success', attempts: [{ ok: true, points: 2 }] })
   })
 
   it('exports from PostgreSQL and imports into SQLite and PostgreSQL', async () => {

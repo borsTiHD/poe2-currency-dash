@@ -158,6 +158,7 @@ export interface SchedulerRunResult {
   queued?: boolean
   nextRetryAt?: number
   error?: string
+  fresh?: boolean
 }
 
 export interface SchedulerRunDetails {
@@ -197,10 +198,19 @@ export interface SchedulerTimelineEntry {
   error?: string
 }
 
+export type SchedulerTimelineBucketStatus = 'success' | 'pending' | 'failed' | 'empty'
+
+export interface SchedulerTimelineBucket {
+  start: number
+  end: number
+  status: SchedulerTimelineBucketStatus
+  attempts: SchedulerTimelineEntry[]
+}
+
 export interface SchedulerTimelineItem {
   league: string
   queryKey: string
-  entries: SchedulerTimelineEntry[]
+  buckets: SchedulerTimelineBucket[]
 }
 
 export interface SchedulerRunDiagnostic extends SchedulerRunDetails {

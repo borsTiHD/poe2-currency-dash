@@ -195,7 +195,8 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
           ok: true,
           price: quote?.price,
           sampleCount: quote?.sampleCount,
-          totalMatches: quote?.totalMatches
+          totalMatches: quote?.totalMatches,
+          fresh: true
         })
         continue
       }
@@ -287,6 +288,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     startedAt,
     finishedAt,
     status,
+    intervalMinutes,
     details: { configPath, leagues, rateLimited: rateLimitedSeen, results: reportedResults }
   })
   serverLog.info(`[trade] tracked items run finished (${status})`, {
@@ -386,6 +388,7 @@ async function runRetryQueue(startedAt: number) {
     startedAt,
     finishedAt,
     status,
+    intervalMinutes: resolveTradeItemIntervalMinutes(),
     details: { configPath, rateLimited: rateLimitedSeen, retryRun: true, results }
   })
   serverLog.info(`[trade] tracked items retry run finished (${status})`, {

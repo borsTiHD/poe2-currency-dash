@@ -53,14 +53,19 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     trackedItems = loaded.items
   }
 
+  const now = Date.now()
+  const snapshotIntervalMinutes = resolveSnapshotIntervalMinutes()
+  const tradeIntervalMinutes = resolveTradeItemIntervalMinutes()
   let diagnostics: SchedulerDiagnosticsResponse = { exchange: null, trade: null, retryQueue: { exchange: [], trade: [] }, timeline: { exchange: [], trade: [] } }
   try {
-    diagnostics = await readSchedulerDiagnostics()
+    diagnostics = await readSchedulerDiagnostics({
+      now,
+      intervalMinutes: { exchange: snapshotIntervalMinutes, trade: tradeIntervalMinutes }
+    })
   } catch (err) {
     serverLog.warn('[server-info] failed to read scheduler diagnostics', err)
   }
 
-  const now = Date.now()
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
@@ -69,20 +74,20 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     tradeEnabled,
     tradeSearchEnabled: tradeEnabled && resolveTradeSearchEnabled(),
     snapshots: {
-      intervalMinutes: resolveSnapshotIntervalMinutes(),
+      intervalMinutes: snapshotIntervalMinutes,
       retentionDays: resolveSnapshotRetentionDays(),
       leagues: parseList(config.snapshot.leagues),
       types: parseTypes(parseList(config.snapshot.types, ['Currency']))
     },
     trackedItems: {
-      intervalMinutes: resolveTradeItemIntervalMinutes(),
+      intervalMinutes: tradeIntervalMinutes,
       configPath: trackedConfigPath,
       items: trackedItems
     },
     diagnostics,
     nextRuns: {
-      exchange: nextIntervalStart(now, resolveSnapshotIntervalMinutes()),
-      trade: tradeEnabled ? nextIntervalStart(now, resolveTradeItemIntervalMinutes()) : null
+      exchange: nextIntervalStart(now, snapshotIntervalMinutes),
+      trade: tradeEnabled ? nextIntervalStart(now, tradeIntervalMinutes) : null
     }
   }
 })
