@@ -27,7 +27,24 @@ export function installNitroGlobals(runtime: Record<string, unknown>, query: () 
   globals.defineCachedFunction = (fn: unknown) => fn
   globals.defineTask = (definition: unknown) => definition
   globals.getQuery = () => query()
+  globals.useStorage = () => testStorage
   installRequestGlobals()
+}
+
+const testStorageItems = new Map<string, unknown>()
+
+/** In-memory stand-in for Nitro's `useStorage()` (installed by `installNitroGlobals`). */
+export const testStorage = {
+  items: testStorageItems,
+  async getItem(key: string) {
+    return testStorageItems.get(key) ?? null
+  },
+  async setItem(key: string, value: unknown) {
+    testStorageItems.set(key, value)
+  },
+  async removeItem(key: string) {
+    testStorageItems.delete(key)
+  }
 }
 
 interface TestRequestEvent {

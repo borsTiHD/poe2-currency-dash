@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExchangeOverviewResponse, SchedulerRunResult } from '~~/shared/types/poe'
 import type { TradePriceEstimate, TradeQueryParams } from '~~/server/utils/tradeApi'
-import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
+import { installNitroGlobals, testStorage, useTempDatabase } from './helpers/nitro'
 
 const getTradePriceEstimate = vi.fn<(league: string, params: TradeQueryParams, values: Record<string, number>) => Promise<TradePriceEstimate | null>>()
 const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOverviewResponse>>()
@@ -47,6 +47,8 @@ const { TRADE_SNAPSHOT_TASK: TRADE_TASK } = await import('~~/server/utils/schedu
 
 const BASE_TIME = Date.UTC(2026, 11, 17, 10, 5, 0)
 const HOUR_MS = 60 * 60 * 1000
+const TRACKED_CACHE_KEY = '/cache:nitro/handlers:poe2-exchange:exchangepoeninjaRiseTrackedItems.json'
+const CURRENCY_CACHE_KEY = '/cache:nitro/handlers:poe2-exchange:exchangepoeninjaRiseCurrency.json'
 const CURRENCY_RATES = { divine: 1, exalted: 0.0025, chaos: 0.01, regal: 0.002 }
 
 function estimate(price: number): TradePriceEstimate {
@@ -144,6 +146,8 @@ describe('snapshot:trade-items task', () => {
     getTradePriceEstimate
       .mockResolvedValueOnce({ ...estimate(0.04), icon: 'https://web.poecdn.com/gen/image/belt.png' })
       .mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
+    testStorage.items.set(TRACKED_CACHE_KEY, { value: 'stale' })
+    testStorage.items.set(CURRENCY_CACHE_KEY, { value: 'keep' })
 
     const { result } = await task.run({ payload: {} })
 
@@ -159,6 +163,9 @@ describe('snapshot:trade-items task', () => {
     expect(await readTrackedItemQuote('Rise', 'belt')).toMatchObject({ price: 0.04, icon: 'https://web.poecdn.com/gen/image/belt.png' })
     expect((await listSchedulerRetries(TRADE_TASK)).map(item => item.queryKey)).toEqual(['ring'])
 
+    expect(testStorage.items.has(TRACKED_CACHE_KEY)).toBe(false)
+    expect(testStorage.items.has(CURRENCY_CACHE_KEY)).toBe(true)
+
     const tracked = await readLatestSnapshot('Rise', 'TrackedItems')
     expect(tracked?.rates).toEqual({ divine: 1, exalted: 0.0025, chaos: 0.01, belt: 0.04 })
     expect(tracked?.volumes).toEqual({ belt: 50 })
@@ -167,7 +174,9 @@ describe('snapshot:trade-items task', () => {
   it('retries queued profiles once due and refreshes the tracked snapshot', async () => {
     vi.setSystemTime(BASE_TIME + 2 * 60 * 1000)
     getTradePriceEstimate.mockResolvedValueOnce(estimate(0.2))
+    testStorage.items.set(TRACKED_CACHE_KEY, { value: 'stale' })
     const { result } = await task.run({ payload: { retry: true } })
+    expect(testStorage.items.has(TRACKED_CACHE_KEY)).toBe(false)
     expect(getTradePriceEstimate).toHaveBeenCalledTimes(1)
     expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ baseType: 'Gold Ring' })
     expect(result.results).toEqual([expect.objectContaining({ profileId: 'ring', ok: true, retried: true })])

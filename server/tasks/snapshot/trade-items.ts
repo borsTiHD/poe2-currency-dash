@@ -26,6 +26,7 @@ import {
   rescheduleSchedulerRetry
 } from '~~/server/utils/schedulerRetryQueue'
 import { serverLog } from '~~/server/utils/serverLog'
+import { invalidateExchangeCache } from '~~/server/utils/exchangeCache'
 
 function resolveCycleDeadline(startedAt: number, intervalMinutes: number): number {
   const intervalMs = intervalMinutes * 60 * 1000
@@ -144,6 +145,7 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
     })
     serverLog.debug(`[trade] stored tracked items snapshot for ${league}`, { quotes: quoteCount })
   }
+  await invalidateExchangeCache(league, TRACKED_ITEMS_TYPE)
 }
 
 async function clearQueuedRetry(league: string, profileId: string): Promise<void> {

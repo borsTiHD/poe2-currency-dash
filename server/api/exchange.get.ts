@@ -6,6 +6,7 @@ import { buildTrackedItemsOverview } from '~~/server/utils/tradeItemsOverview'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
+import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeCache'
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -93,11 +94,11 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
 }, {
   maxAge: EXCHANGE_CACHE_MAX_AGE,
   swr: true,
-  name: 'poe2-exchange',
+  name: EXCHANGE_CACHE_NAME,
   getKey: (event) => {
     const q = getQuery(event)
     const league = typeof q.league === 'string' ? q.league : ''
     const type = typeof q.type === 'string' ? q.type : 'Currency'
-    return `exchange:${getExchangeProvider().name}:${league}:${type}`
+    return exchangeCacheKey(league, type)
   }
 })
