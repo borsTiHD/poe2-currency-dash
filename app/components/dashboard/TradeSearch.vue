@@ -45,14 +45,14 @@ const rarityOptions = computed(() => [
   { label: t('tradeSearch.rarities.unique'), value: 'unique' }
 ])
 
-const quoteRows = computed<Array<{ id: string, label: string, value: number }>>(() => {
+const quoteRows = computed<Array<{ id: string, label: string, value: number, image?: string }>>(() => {
   const quote = result.value?.quote
   if (!quote) return []
-  const rows: Array<{ id: string, label: string, value: number }> = []
+  const rows: Array<{ id: string, label: string, value: number, image?: string }> = []
   for (const id of TYPICAL_CURRENCY_IDS) {
     const value = quote.prices[id]
     if (typeof value !== 'number' || !Number.isFinite(value)) continue
-    rows.push({ id, label: TYPICAL_CURRENCY_META[id].name, value })
+    rows.push({ id, label: TYPICAL_CURRENCY_META[id].name, value, image: TYPICAL_CURRENCY_META[id].image })
   }
   if (rows.length) return rows
   return [{ id: 'primary', label: quote.primary, value: quote.median }]
@@ -170,6 +170,8 @@ onBeforeUnmount(() => {
   if (syncTimer) clearTimeout(syncTimer)
 })
 
+const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase'
+
 async function submitSearch() {
   if (!league.value) {
     error.value = t('tradeSearch.selectLeagueFirst')
@@ -216,243 +218,111 @@ async function submitSearch() {
 </script>
 
 <template>
-  <UCard
-    :ui="{
-      root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated overflow-hidden',
-      header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-      body: 'p-4 sm:p-5 space-y-4'
-    }"
-  >
-    <template #header>
-      <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <h2 class="text-base font-semibold text-highlighted">
+  <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
+    <section class="min-w-0 border border-default bg-elevated">
+      <header class="border-b border-default px-4 py-3 sm:px-5">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
             {{ t('tradeSearch.title') }}
           </h2>
-          <UBadge
-            color="neutral"
-            variant="outline"
-            size="sm"
-          >
+          <span class="font-condensed text-xs font-semibold tracking-[0.12em] text-primary uppercase">
             {{ t('tradeSearch.badge') }}
-          </UBadge>
+          </span>
         </div>
         <p class="text-xs text-muted">
           {{ t('tradeSearch.subtitle') }}
         </p>
-      </div>
-    </template>
+      </header>
 
-    <UAlert
-      color="neutral"
-      variant="subtle"
-      icon="i-lucide-info"
-      :description="t('tradeSearch.disclaimer')"
-      class="rounded-lg"
-    />
-
-    <form
-      class="grid gap-3 sm:grid-cols-2 xl:grid-cols-12"
-      @submit.prevent="submitSearch"
-    >
-      <div class="space-y-1.5 xl:col-span-3">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.baseType') }}</label>
-        <UInput
-          v-model="baseType"
-          :placeholder="t('tradeSearch.baseTypePlaceholder')"
-          class="w-full"
-        />
-      </div>
-      <div class="space-y-1.5 xl:col-span-3">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.itemName') }}</label>
-        <UInput
-          v-model="name"
-          :placeholder="t('tradeSearch.itemNamePlaceholder')"
-          class="w-full"
-        />
-      </div>
-      <div class="space-y-1.5 xl:col-span-2">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.rarity') }}</label>
-        <USelect
-          v-model="rarity"
-          :items="rarityOptions"
-          value-key="value"
-          label-key="label"
-          class="w-full"
-        />
-      </div>
-      <div class="space-y-1.5 xl:col-span-1">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.minIlvl') }}</label>
-        <UInput
-          v-model="minItemLevel"
-          type="number"
-          min="0"
-          max="100"
-          placeholder="0"
-          class="w-full"
-        />
-      </div>
-      <div class="space-y-1.5 xl:col-span-1">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('tradeSearch.minQuality') }}</label>
-        <UInput
-          v-model="minQuality"
-          type="number"
-          min="0"
-          max="100"
-          placeholder="0"
-          class="w-full"
-        />
-      </div>
-      <div class="flex items-end xl:col-span-2">
-        <UButton
-          type="submit"
-          color="primary"
-          icon="i-lucide-search"
-          :loading="loading"
-          class="w-full justify-center cursor-pointer"
-        >
-          {{ t('tradeSearch.search') }}
-        </UButton>
-      </div>
-    </form>
-
-    <div
-      v-if="trackedMatches.length"
-      class="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2"
-    >
-      <div class="flex items-center gap-2">
-        <UIcon
-          name="i-lucide-chart-candlestick"
-          class="size-4 text-primary"
-        />
-        <p class="text-xs font-semibold uppercase tracking-[0.06em] text-highlighted">
-          {{ t('tradeSearch.trackedMatchesTitle') }}
-        </p>
-      </div>
-      <div class="space-y-2">
-        <div
-          v-for="match in trackedMatches"
-          :key="match.profile.id"
-          class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-default/70 bg-elevated/70 px-3 py-2"
-        >
-          <div class="min-w-0 space-y-0.5">
-            <p class="truncate text-sm font-medium text-highlighted">
-              {{ trackedProfileLabel(match.profile) }}
-            </p>
-            <p class="text-xs text-muted">
-              {{ trackedProfileMeta(match.profile) }}
-            </p>
-          </div>
-          <div class="flex shrink-0 items-center gap-2">
-            <UBadge
-              :color="match.kind === 'exact' ? 'primary' : 'neutral'"
-              variant="subtle"
-              size="sm"
-            >
-              {{ match.kind === 'exact' ? t('tradeSearch.trackedExact') : t('tradeSearch.trackedPossible') }}
-            </UBadge>
-            <UButton
-              :to="trackedItemLink(match.profile)"
-              color="primary"
-              variant="soft"
-              size="xs"
-              icon="i-lucide-chart-candlestick"
-            >
-              {{ t('tradeSearch.viewTrackedHistory') }}
-            </UButton>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div
-      v-if="error"
-      class="space-y-2"
-    >
-      <UAlert
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :title="t('tradeSearch.searchFailedTitle')"
-        :description="error"
-        class="rounded-lg"
-      />
-      <div
-        v-if="openTradeUrl"
-        class="flex justify-end"
+      <form
+        class="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-6"
+        @submit.prevent="submitSearch"
       >
-        <UButton
-          :to="openTradeUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          color="neutral"
-          variant="outline"
-          size="xs"
-          icon="i-lucide-external-link"
-        >
-          {{ t('tradeSearch.openOnTrade') }}
-        </UButton>
-      </div>
-    </div>
-
-    <div
-      v-else-if="result?.quote"
-      class="rounded-lg border border-default/70 bg-default/30 p-4 space-y-3"
-    >
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="space-y-0.5">
-          <p class="text-sm font-medium text-highlighted">
-            {{ result.query.name || result.query.baseType }}
-          </p>
-          <p class="text-xs text-muted">
-            {{ result.query.rarity === 'any' ? t('tradeSearch.anyRarity') : t(`tradeSearch.rarities.${result.query.rarity ?? 'normal'}`) }}
-            <template v-if="result.query.minItemLevel !== undefined">
-              {{ t('tradeSearch.itemLevelSuffix', { value: result.query.minItemLevel }) }}
-            </template>
-            <template v-if="result.query.minQuality !== undefined">
-              {{ t('tradeSearch.qualitySuffix', { value: result.query.minQuality }) }}
-            </template>
-          </p>
+        <div class="lg:col-span-3">
+          <label :class="fieldLabel">{{ t('tradeSearch.baseType') }}</label>
+          <UInput
+            v-model="baseType"
+            :placeholder="t('tradeSearch.baseTypePlaceholder')"
+            size="lg"
+            class="w-full"
+          />
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <UBadge
-            v-if="result.quote.cached"
-            color="neutral"
-            variant="subtle"
-            size="sm"
+        <div class="lg:col-span-3">
+          <label :class="fieldLabel">{{ t('tradeSearch.itemName') }}</label>
+          <UInput
+            v-model="name"
+            :placeholder="t('tradeSearch.itemNamePlaceholder')"
+            size="lg"
+            class="w-full"
+          />
+        </div>
+        <div class="lg:col-span-2">
+          <label :class="fieldLabel">{{ t('tradeSearch.rarity') }}</label>
+          <USelect
+            v-model="rarity"
+            :items="rarityOptions"
+            value-key="value"
+            label-key="label"
+            class="w-full"
+          />
+        </div>
+        <div>
+          <label :class="fieldLabel">{{ t('tradeSearch.minIlvl') }}</label>
+          <UInput
+            v-model="minItemLevel"
+            type="number"
+            min="0"
+            max="100"
+            placeholder="0"
+            class="w-full"
+          />
+        </div>
+        <div>
+          <label :class="fieldLabel">{{ t('tradeSearch.minQuality') }}</label>
+          <UInput
+            v-model="minQuality"
+            type="number"
+            min="0"
+            max="100"
+            placeholder="0"
+            class="w-full"
+          />
+        </div>
+        <div class="flex items-end sm:col-span-2 lg:col-span-2">
+          <UButton
+            type="submit"
+            color="primary"
+            size="md"
+            icon="i-lucide-search"
+            :loading="loading"
+            class="w-full justify-center"
           >
-            {{ t('tradeSearch.cached') }}
-          </UBadge>
-          <UBadge
-            color="neutral"
-            variant="subtle"
-            size="sm"
-            class="tabular-nums"
-          >
-            {{ t('tradeSearch.listings', { count: result.quote.listingCount }) }}
-          </UBadge>
+            {{ t('tradeSearch.search') }}
+          </UButton>
         </div>
-      </div>
+      </form>
 
-      <div class="grid gap-2 sm:grid-cols-3">
-        <div
-          v-for="row in quoteRows"
-          :key="row.id"
-          class="rounded-md border border-default/70 bg-elevated/60 px-3 py-2"
-        >
-          <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-            {{ row.label }}
-          </p>
-          <p class="mt-0.5 text-lg font-semibold tabular-nums text-highlighted">
-            {{ formatRate(row.value) }}
-          </p>
-        </div>
-      </div>
+      <p class="flex gap-2 border-t border-default px-4 py-3 text-xs leading-5 text-dimmed sm:px-5">
+        <UIcon
+          name="i-lucide-info"
+          class="mt-0.5 size-3.5 shrink-0"
+        />
+        {{ t('tradeSearch.disclaimer') }}
+      </p>
+    </section>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <p>
-          {{ t('tradeSearch.medianLine', { sample: result.quote.sampleCount, time: updatedLabel }) }}
-        </p>
+    <div class="min-w-0 space-y-4">
+      <div
+        v-if="error"
+        class="space-y-2"
+      >
+        <UAlert
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="t('tradeSearch.searchFailedTitle')"
+          :description="error"
+        />
         <UButton
           v-if="openTradeUrl"
           :to="openTradeUrl"
@@ -466,24 +336,96 @@ async function submitSearch() {
           {{ t('tradeSearch.openOnTrade') }}
         </UButton>
       </div>
-    </div>
 
-    <div
-      v-else-if="result && !result.quote"
-      class="space-y-2"
-    >
-      <UAlert
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-search-x"
-        :description="result.message ?? t('tradeSearch.noListings')"
-        class="rounded-lg"
-      />
-      <div
-        v-if="openTradeUrl"
-        class="flex justify-end"
+      <article
+        v-else-if="result?.quote"
+        class="border border-t-2 border-default border-t-primary bg-elevated"
       >
+        <div class="space-y-1 p-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h3 class="min-w-0 font-condensed text-lg font-semibold tracking-wide text-highlighted">
+              {{ result.query.name || result.query.baseType }}
+            </h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <UBadge
+                v-if="result.quote.cached"
+                color="neutral"
+                variant="subtle"
+              >
+                {{ t('tradeSearch.cached') }}
+              </UBadge>
+              <UBadge
+                color="neutral"
+                variant="outline"
+              >
+                {{ t('tradeSearch.listings', { count: result.quote.listingCount }) }}
+              </UBadge>
+            </div>
+          </div>
+          <p class="text-xs text-muted">
+            {{ result.query.rarity === 'any' ? t('tradeSearch.anyRarity') : t(`tradeSearch.rarities.${result.query.rarity ?? 'normal'}`) }}
+            <template v-if="result.query.minItemLevel !== undefined">
+              {{ t('tradeSearch.itemLevelSuffix', { value: result.query.minItemLevel }) }}
+            </template>
+            <template v-if="result.query.minQuality !== undefined">
+              {{ t('tradeSearch.qualitySuffix', { value: result.query.minQuality }) }}
+            </template>
+          </p>
+        </div>
+
+        <dl class="divide-y divide-default border-y border-default">
+          <div
+            v-for="row in quoteRows"
+            :key="row.id"
+            class="flex items-center gap-3 px-4 py-3"
+          >
+            <img
+              v-if="row.image"
+              :src="row.image"
+              alt=""
+              class="size-7 object-contain"
+              loading="lazy"
+            >
+            <dt class="flex-1 text-sm text-muted">
+              {{ row.label }}
+            </dt>
+            <dd class="text-2xl font-semibold tracking-tight text-highlighted">
+              {{ formatRate(row.value) }}
+            </dd>
+          </div>
+        </dl>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-muted">
+          <p>
+            {{ t('tradeSearch.medianLine', { sample: result.quote.sampleCount, time: updatedLabel }) }}
+          </p>
+          <UButton
+            v-if="openTradeUrl"
+            :to="openTradeUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-external-link"
+          >
+            {{ t('tradeSearch.openOnTrade') }}
+          </UButton>
+        </div>
+      </article>
+
+      <div
+        v-else-if="result && !result.quote"
+        class="space-y-2"
+      >
+        <UAlert
+          color="neutral"
+          variant="subtle"
+          icon="i-lucide-search-x"
+          :description="result.message ?? t('tradeSearch.noListings')"
+        />
         <UButton
+          v-if="openTradeUrl"
           :to="openTradeUrl"
           target="_blank"
           rel="noopener noreferrer"
@@ -495,6 +437,63 @@ async function submitSearch() {
           {{ t('tradeSearch.openOnTrade') }}
         </UButton>
       </div>
+
+      <div
+        v-else
+        class="flex min-h-40 flex-col items-center justify-center gap-2 border border-dashed border-accented px-6 py-10 text-center"
+      >
+        <UIcon
+          :name="loading ? 'i-lucide-loader-circle' : 'i-lucide-scale'"
+          class="size-6 text-primary"
+          :class="loading ? 'animate-spin' : ''"
+        />
+        <p class="max-w-xs text-sm text-muted">
+          {{ loading ? t('common.loading') : t('tradeSearch.enterCriteria') }}
+        </p>
+      </div>
+
+      <section
+        v-if="trackedMatches.length"
+        class="border border-primary/40 bg-primary/5"
+      >
+        <header class="flex items-center gap-2 border-b border-primary/30 px-4 py-2.5">
+          <UIcon
+            name="i-lucide-chart-candlestick"
+            class="size-4 text-primary"
+          />
+          <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ t('tradeSearch.trackedMatchesTitle') }}
+          </h3>
+        </header>
+        <ul class="divide-y divide-default">
+          <li
+            v-for="match in trackedMatches"
+            :key="match.profile.id"
+            class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
+          >
+            <div class="min-w-0 space-y-0.5">
+              <p class="truncate text-sm font-medium text-highlighted">
+                {{ trackedProfileLabel(match.profile) }}
+              </p>
+              <p class="text-xs text-muted">
+                {{ trackedProfileMeta(match.profile) }} ·
+                <span :class="match.kind === 'exact' ? 'text-primary' : ''">
+                  {{ match.kind === 'exact' ? t('tradeSearch.trackedExact') : t('tradeSearch.trackedPossible') }}
+                </span>
+              </p>
+            </div>
+            <UButton
+              :to="trackedItemLink(match.profile)"
+              color="primary"
+              variant="outline"
+              size="xs"
+              trailing-icon="i-lucide-arrow-up-right"
+            >
+              {{ t('tradeSearch.viewTrackedHistory') }}
+            </UButton>
+          </li>
+        </ul>
+      </section>
     </div>
-  </UCard>
+  </div>
 </template>

@@ -1,20 +1,30 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'amber',
-      neutral: 'slate'
+      primary: 'brass',
+      success: 'verdigris',
+      error: 'cinnabar',
+      warning: 'amber',
+      info: 'sky',
+      neutral: 'umber'
     },
     card: {
       slots: {
-        root: 'rounded-xl bg-elevated ring-1 ring-default/70 shadow-sm dark:shadow-black/20'
+        root: 'rounded-xs bg-elevated ring-1 ring-default divide-default'
       }
     },
     badge: {
+      slots: {
+        base: 'rounded-xs font-medium'
+      },
       defaultVariants: {
         size: 'sm'
       }
     },
     button: {
+      slots: {
+        base: 'rounded-xs cursor-pointer'
+      },
       defaultVariants: {
         size: 'sm'
       }
@@ -32,6 +42,16 @@ export default defineAppConfig({
     selectMenu: {
       defaultVariants: {
         size: 'md'
+      }
+    },
+    alert: {
+      slots: {
+        root: 'rounded-xs'
+      }
+    },
+    tooltip: {
+      slots: {
+        content: 'rounded-xs'
       }
     }
   }

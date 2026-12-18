@@ -6,6 +6,7 @@ interface StatItem {
   label: string
   value: string
   hint?: string
+  inverseHint?: string
   image?: string
   sparkline?: Array<number | null>
   change?: number
@@ -25,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const statCurrencyIds = defineModel<string[]>('statCurrencyIds', { required: true })
+const { highlightedId, highlight } = useHighlightedCurrency()
 
 const availableIds = computed(() => new Set(props.currencyOptions.map(o => o.value)))
 
@@ -39,9 +41,14 @@ function hideCard(id: string) {
   statCurrencyIds.value = statCurrencyIds.value.filter(x => x !== id)
 }
 
-function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
-  return value > 0 ? 'success' : 'error'
+function changeClass(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
+  return value > 0 ? 'text-success' : 'text-error'
+}
+
+function changeIcon(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value) || value === 0) return 'i-lucide-minus'
+  return value > 0 ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right'
 }
 
 const cards = computed(() => props.items.map((stat) => {
@@ -51,10 +58,10 @@ const cards = computed(() => props.items.map((stat) => {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+  <section class="space-y-3">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div class="space-y-0.5">
-        <h2 class="text-sm font-semibold text-highlighted">
+        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
           {{ t('stats.title') }}
         </h2>
         <p class="text-xs text-muted">
@@ -68,6 +75,7 @@ const cards = computed(() => props.items.map((stat) => {
         label-key="label"
         multiple
         searchable
+        icon="i-lucide-plus"
         :placeholder="t('stats.addCurrencies')"
         class="w-full sm:w-72"
       />
@@ -75,110 +83,120 @@ const cards = computed(() => props.items.map((stat) => {
 
     <div
       v-if="cards.length"
-      class="grid auto-rows-fr gap-4 grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
+      class="grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))] gap-3"
     >
-      <UCard
+      <article
         v-for="card in cards"
         :key="card.id"
-        class="group relative isolate h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/35"
-        :ui="{
-          root: 'ring-1 ring-default/80 shadow-sm dark:shadow-black/25 bg-elevated rounded-2xl',
-          body: 'relative flex h-full min-h-[132px] flex-col justify-between gap-4 p-4 sm:p-5'
-        }"
+        class="group relative isolate flex min-h-36 flex-col overflow-hidden border border-t-2 border-default border-t-primary bg-elevated transition-[border-color,translate,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-accented hover:shadow-[0_10px_24px_-12px_rgb(0_0_0/0.45)]"
+        :class="highlightedId && highlightedId !== card.id ? 'opacity-70' : ''"
+        @mouseenter="highlight(card.id)"
+        @mouseleave="highlight(null)"
       >
         <NuxtLink
           :to="linkFor(card.id)"
           :aria-label="card.label"
-          class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-        />
-        <div
-          class="pointer-events-none absolute inset-0 z-0 bg-gradient-to-br from-elevated/30 via-transparent to-muted/50"
-          aria-hidden="true"
+          class="absolute inset-0 z-10"
+          @focus="highlight(card.id)"
+          @blur="highlight(null)"
         />
         <img
           v-if="card.image"
           :src="card.image"
           alt=""
           aria-hidden="true"
-          class="pointer-events-none select-none absolute -right-3 -bottom-5 z-0 size-32 object-contain opacity-[0.14] saturate-[0.9] transition-all duration-500 group-hover:scale-105 group-hover:opacity-20 dark:opacity-[0.18] sm:size-36"
+          class="pointer-events-none absolute -right-4 -bottom-6 -z-10 size-36 object-contain opacity-[0.13] transition-[opacity,scale,rotate] duration-500 ease-out select-none group-hover:scale-110 group-hover:-rotate-6 group-hover:opacity-25 dark:opacity-[0.16]"
           loading="lazy"
         >
         <div
           v-if="card.sparkline?.length"
-          class="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/5"
           aria-hidden="true"
         >
           <DashboardSparkline
             :values="card.sparkline"
             :positive="(card.change ?? 0) >= 0"
             :width="240"
-            :height="132"
+            :height="90"
             stretch
-            class="h-full w-full opacity-[0.22] saturate-[0.9] transition-opacity duration-500 group-hover:opacity-[0.3] dark:opacity-[0.26] dark:group-hover:opacity-[0.34]"
+            class="h-full w-full opacity-30 transition-opacity duration-500 group-hover:opacity-60"
           />
         </div>
 
-        <div class="pointer-events-none relative z-20 flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1 space-y-1">
-            <p
-              class="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
+        <div class="pointer-events-none relative z-20 flex flex-1 flex-col gap-3 p-4">
+          <div class="flex items-center gap-2">
+            <h3
+              class="min-w-0 flex-1 truncate font-condensed text-[13px] font-semibold tracking-[0.06em] text-toned uppercase"
               :title="card.label"
             >
               {{ card.label }}
-            </p>
-            <p
-              class="flex min-w-0 items-baseline gap-1.5"
-              :title="card.value"
-            >
-              <span class="shrink-0 whitespace-nowrap text-xl font-semibold tracking-tight text-highlighted tabular-nums sm:text-2xl">
-                {{ card.amount }}
-              </span>
-              <span
-                v-if="card.unit"
-                class="min-w-0 truncate text-sm font-medium text-muted"
-              >
-                {{ card.unit }}
-              </span>
-            </p>
+            </h3>
+            <span class="shrink-0 font-mono text-[11px] text-primary transition-opacity group-hover:opacity-0">
+              {{ t('stats.catalogueNo', { id: card.id }) }}
+            </span>
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-x"
+              :aria-label="t('stats.hideCard', { label: card.label })"
+              class="pointer-events-auto absolute top-2.5 right-2.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              @click.stop="hideCard(card.id)"
+              @keydown.enter.stop
+              @keydown.space.stop
+            />
           </div>
-          <UButton
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-x"
-            :aria-label="t('stats.hideCard', { label: card.label })"
-            class="pointer-events-auto shrink-0 cursor-pointer opacity-50 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-            @click.stop="hideCard(card.id)"
-            @keydown.enter.stop
-            @keydown.space.stop
-          />
-        </div>
 
-        <div class="pointer-events-none relative z-20 flex min-w-0 flex-wrap items-center gap-2">
-          <UBadge
-            v-if="card.change !== undefined"
-            :color="changeColor(card.change)"
-            variant="subtle"
-            size="sm"
-            class="tabular-nums font-medium"
-          >
-            {{ formatChange(card.change) }}
-          </UBadge>
           <p
-            v-if="card.hint"
-            class="truncate text-xs text-dimmed"
+            class="flex min-w-0 items-baseline gap-1.5"
+            :title="card.value"
           >
-            {{ card.hint }}
+            <span class="shrink-0 text-[1.75rem] leading-none font-semibold tracking-tight whitespace-nowrap text-highlighted">
+              {{ card.amount }}
+            </span>
+            <span
+              v-if="card.unit"
+              class="min-w-0 truncate text-sm text-muted"
+            >
+              {{ card.unit }}
+            </span>
           </p>
+
+          <p
+            v-if="card.inverseHint"
+            class="-mt-1.5 truncate text-xs text-muted"
+          >
+            {{ card.inverseHint }}
+          </p>
+
+          <div class="mt-auto flex min-w-0 items-center gap-2 text-xs">
+            <span
+              v-if="card.change !== undefined"
+              class="inline-flex items-center gap-0.5 font-semibold"
+              :class="changeClass(card.change)"
+            >
+              <UIcon
+                :name="changeIcon(card.change)"
+                class="size-3.5"
+              />
+              {{ formatChange(card.change) }}
+            </span>
+            <span
+              v-if="card.hint"
+              class="truncate text-dimmed"
+            >
+              {{ card.hint }}
+            </span>
+          </div>
         </div>
-      </UCard>
+      </article>
     </div>
 
     <div
       v-else
-      class="rounded-lg border border-dashed border-default/80 px-4 py-8 text-center text-xs text-muted"
+      class="border border-dashed border-accented px-4 py-8 text-center text-sm text-muted"
     >
       {{ t('stats.empty') }}
     </div>
-  </div>
+  </section>
 </template>

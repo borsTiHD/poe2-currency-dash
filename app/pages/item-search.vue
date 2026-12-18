@@ -42,6 +42,9 @@ watchEffect(() => {
   league.value = preferred?.name ?? ''
 })
 
+const darkScope = 'dark'
+const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
+
 useSeoMeta({
   title: () => t('meta.itemSearchTitle'),
   description: () => t('meta.itemSearchDescription')
@@ -49,40 +52,25 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 sm:py-8 lg:py-10">
-    <div class="space-y-6 lg:space-y-8">
-      <section class="space-y-2 max-w-2xl">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted">
+  <div>
+    <section
+      :class="darkScope"
+      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    >
+      <UContainer class="flex flex-col gap-5 py-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-2xl space-y-1.5">
+          <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
             {{ t('itemSearch.title') }}
           </h1>
-          <UBadge
-            color="primary"
-            variant="subtle"
-            size="sm"
-            class="font-medium"
-          >
-            {{ t('itemSearch.badge') }}
-          </UBadge>
+          <p class="text-sm leading-6 text-muted">
+            {{ t('itemSearch.subtitle') }}
+          </p>
         </div>
-        <p class="text-sm sm:text-[15px] leading-6 text-muted">
-          {{ t('itemSearch.subtitle') }}
-        </p>
-      </section>
-
-      <UAlert
-        v-if="featuresLoaded && !tradeSearchEnabled"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-info"
-        :title="t('itemSearch.disabledTitle')"
-        :description="t('itemSearch.disabledDescription')"
-        class="rounded-xl"
-      />
-
-      <template v-else>
-        <div class="max-w-sm space-y-1.5">
-          <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('itemSearch.league') }}</label>
+        <div
+          v-if="!(featuresLoaded && !tradeSearchEnabled)"
+          class="w-full lg:w-80"
+        >
+          <label :class="fieldLabel">{{ t('itemSearch.league') }}</label>
           <USelectMenu
             v-model="league"
             :items="leagueOptions"
@@ -94,9 +82,23 @@ useSeoMeta({
             class="w-full"
           />
         </div>
+      </UContainer>
+    </section>
 
-        <DashboardTradeSearch v-model:league="league" />
-      </template>
-    </div>
-  </UContainer>
+    <UContainer class="py-6 lg:py-8">
+      <UAlert
+        v-if="featuresLoaded && !tradeSearchEnabled"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-info"
+        :title="t('itemSearch.disabledTitle')"
+        :description="t('itemSearch.disabledDescription')"
+      />
+
+      <DashboardTradeSearch
+        v-else
+        v-model:league="league"
+      />
+    </UContainer>
+  </div>
 </template>

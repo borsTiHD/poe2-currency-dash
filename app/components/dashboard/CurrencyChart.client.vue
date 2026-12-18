@@ -21,8 +21,10 @@ import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, snapshotBucket, snapshotBucketMs } f
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
+import { seriesColor } from '~/utils/seriesColors'
 
 ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
+ChartJS.defaults.font.family = '\'Archivo\', ui-sans-serif, system-ui, sans-serif'
 
 const { t, locale } = useI18n()
 const props = defineProps<{
@@ -44,6 +46,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'zoom-change': [zoomed: boolean] }>()
 
 const chartRef = ref<{ chart?: Chart<'line'> } | null>(null)
+const { highlightedId, highlight } = useHighlightedCurrency()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 // chartjs-plugin-zoom accepts a single modifier key, so map it per platform.
@@ -73,16 +76,15 @@ watch([() => props.range, () => props.mode], () => nextTick(resetZoom))
 
 defineExpose({ resetZoom })
 
-// Deterministic palette with enough contrast on both themes.
-const PALETTE = [
-  '#22c55e', '#60a5fa', '#f59e0b', '#f472b6', '#a78bfa',
-  '#2dd4bf', '#fb7185', '#38bdf8', '#facc15', '#c084fc',
-  '#34d399', '#fb923c'
-]
+function colorFor(_id: string, index: number): string {
+  return seriesColor(index, isDark.value)
+}
 
-function colorFor(id: string, index: number): string {
-  // stable color by index in current selection
-  return PALETTE[index % PALETTE.length] ?? '#22c55e'
+function seriesEmphasis(id: string, color: string) {
+  const active = highlightedId.value
+  if (!active || !props.series.some(s => s.id === active)) return { color, width: 2 }
+  if (active === id) return { color, width: 3 }
+  return { color: hexToRgba(color, isDark.value ? 0.2 : 0.25), width: 1.5 }
 }
 
 const iconCache = new Map<string, HTMLCanvasElement | 'pending' | 'error'>()
@@ -198,15 +200,16 @@ const chartData = computed<ChartData<'line'>>(() => {
           }
         }
         const icon = pointStyleFor(s.image)
+        const emphasis = seriesEmphasis(s.id, c)
         return {
           label: s.name,
           data,
-          borderColor: c,
+          borderColor: emphasis.color,
           backgroundColor: c,
           pointRadius: window ? isolatedPointRadius(data) : 0,
           pointHoverRadius: 4,
           pointStyle: icon,
-          borderWidth: 2,
+          borderWidth: emphasis.width,
           tension: props.resolutionMinutes ? 0.15 : 0.25,
           spanGaps: !window
         }
@@ -227,15 +230,16 @@ const chartData = computed<ChartData<'line'>>(() => {
       const pad = Math.max(0, maxLen - s.sparkline.length)
       const data = [...Array.from({ length: pad }, () => null), ...s.sparkline]
       const icon = pointStyleFor(s.image)
+      const emphasis = seriesEmphasis(s.id, c)
       return {
         label: s.name,
         data,
-        borderColor: c,
+        borderColor: emphasis.color,
         backgroundColor: c,
         pointRadius: 0,
         pointHoverRadius: 4,
         pointStyle: icon,
-        borderWidth: 2,
+        borderWidth: emphasis.width,
         tension: 0.25,
         spanGaps: true
       }
@@ -243,8 +247,6 @@ const chartData = computed<ChartData<'line'>>(() => {
   }
 })
 
-// Ranges of the fixed window in which no series has a snapshot; drawn as a
-// shaded "no data" band so missing history is visible instead of hidden.
 const missingBands = computed<Array<{ from: number, to: number }>>(() => {
   if (!historyWindow.value) return []
   const datasets = chartData.value.datasets as Array<{ data?: Array<number | null> }>
@@ -273,8 +275,8 @@ const missingDataPlugin: Plugin<'line'> = {
     const x = scales.x!
     const labels = chart.data.labels ?? []
     const step = labels.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : chartArea.right - chartArea.left
-    const fill = isDark.value ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.045)'
-    const text = isDark.value ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+    const fill = isDark.value ? 'rgba(232,223,204,0.04)' : 'rgba(40,35,29,0.05)'
+    const text = isDark.value ? 'rgba(232,223,204,0.5)' : 'rgba(40,35,29,0.55)'
 
     ctx.save()
     for (const band of bands) {
@@ -288,7 +290,7 @@ const missingDataPlugin: Plugin<'line'> = {
         ctx.font = `11px ${ChartJS.defaults.font.family}`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText(band.from === 0 ? 'no data yet' : 'no data', (left + right) / 2, chartArea.top + 12)
+        ctx.fillText(band.from === 0 ? t('chart.noDataYet') : t('chart.noData'), (left + right) / 2, chartArea.top + 12)
       }
     }
     ctx.restore()
@@ -328,8 +330,8 @@ const historyOverlayPlugin: Plugin<'line'> = {
 
     if (props.chartType === 'candles') {
       const bodyWidth = Math.max(1, Math.min(12, Math.abs(step) * 0.6))
-      const up = '#22c55e'
-      const down = '#ef4444'
+      const up = isDark.value ? '#5db59a' : '#2f7d68'
+      const down = isDark.value ? '#e5765a' : '#b23e21'
       timeline.timestamps.forEach((t, index) => {
         const xCenter = x.getPixelForValue(index)
         for (const map of timeline.pointMaps) {
@@ -410,8 +412,8 @@ function pointAt(datasetIndex: number, dataIndex: number): CurrencyPoint | undef
 }
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
-  const grid = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
-  const tick = isDark.value ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)'
+  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
+  const tick = isDark.value ? '#ada18d' : '#584f42'
   const window = historyWindow.value
   const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
   const bounds = candleBounds.value
@@ -424,6 +426,11 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       legend: {
         display: true,
         position: 'bottom',
+        onHover: (_event, item) => {
+          const id = item.datasetIndex !== undefined ? props.series[item.datasetIndex]?.id : undefined
+          highlight(id ?? null)
+        },
+        onLeave: () => highlight(null),
         labels: {
           color: tick,
           boxWidth: 10,
@@ -450,14 +457,22 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           drag: {
             enabled: true,
             threshold: 4,
-            backgroundColor: isDark.value ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
-            borderColor: isDark.value ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)',
+            backgroundColor: 'rgba(195,147,64,0.14)',
+            borderColor: 'rgba(195,147,64,0.7)',
             borderWidth: 1
           },
           onZoomComplete: ({ chart }) => syncZoomState(chart)
         }
       },
       tooltip: {
+        backgroundColor: isDark.value ? '#100d0b' : '#17130f',
+        titleColor: '#f4eddf',
+        bodyColor: '#e2d9c6',
+        borderColor: '#c39340',
+        borderWidth: 1,
+        cornerRadius: 2,
+        padding: 10,
+        boxPadding: 4,
         filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
         itemSort: (a, b) => (b.parsed.y ?? Number.NEGATIVE_INFINITY) - (a.parsed.y ?? Number.NEGATIVE_INFINITY),
         callbacks: {

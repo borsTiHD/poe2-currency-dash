@@ -103,6 +103,14 @@ export default defineNuxtConfig({
     }
   },
 
+  fonts: {
+    defaults: {
+      weights: [400, 500, 600, 700],
+      styles: ['normal'],
+      subsets: ['latin', 'latin-ext']
+    }
+  },
+
   i18n: {
     locales: [
       { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' },

@@ -3,6 +3,8 @@ import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import {
   buildSeriesWithTargetSparkline,
   buildTargetOptionGroups,
+  formatChartNumber,
+  formatRateDisplay,
   computePercentChange,
   filterHistory,
   formatChange,
@@ -249,5 +251,21 @@ describe('history series', () => {
     expect(filterHistory(points, '24h')).toHaveLength(1)
     expect(filterHistory(points, 'all')).toHaveLength(2)
     expect(filterHistory(points, '7d')).toEqual([])
+  })
+})
+
+describe('small rate formatting', () => {
+  it('shows <0.1 instead of 0 for positive rates', () => {
+    expect(formatRateDisplay(0.004)).toBe('<0.1')
+    expect(formatRateDisplay(0)).toBe('0')
+    expect(formatRateDisplay(0.2)).toBe('0.2')
+    expect(formatRateDisplay(1195.4)).toBe('1,195')
+  })
+
+  it('keeps two significant digits on chart numbers below 0.05', () => {
+    expect(formatChartNumber(0.004018)).toBe('0.004')
+    expect(formatChartNumber(0.0123)).toBe('0.012')
+    expect(formatChartNumber(0.25)).toBe('0.3')
+    expect(formatChartNumber(0)).toBe('0')
   })
 })

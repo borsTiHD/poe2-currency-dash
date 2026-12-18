@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import type { RangeMode } from '~/composables/useDashboardSettings'
+
+defineProps<{
+  options: Array<{ label: string, value: RangeMode, disabled?: boolean }>
+  label: string
+}>()
+
+const { t } = useI18n()
+const range = defineModel<RangeMode>({ required: true })
+
+function shortLabel(value: RangeMode): string {
+  return value === 'all' ? t('filters.rangeAll') : value
+}
+</script>
+
+<template>
+  <div
+    class="inline-flex"
+    role="radiogroup"
+    :aria-label="label"
+  >
+    <UTooltip
+      v-for="(option, index) in options"
+      :key="option.value"
+      :text="option.label"
+      :delay-duration="300"
+    >
+      <button
+        type="button"
+        role="radio"
+        :aria-checked="range === option.value"
+        :aria-label="option.label"
+        :disabled="option.disabled"
+        class="h-8 min-w-11 border px-2.5 font-condensed text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-dimmed disabled:line-through disabled:decoration-1"
+        :class="[
+          index > 0 ? '-ml-px' : '',
+          range === option.value
+            ? 'relative z-10 border-(--ui-text-highlighted) bg-(--ui-text-highlighted) text-inverted'
+            : 'border-accented bg-default text-toned enabled:hover:bg-elevated enabled:hover:text-highlighted'
+        ]"
+        @click="range = option.value"
+      >
+        {{ shortLabel(option.value) }}
+      </button>
+    </UTooltip>
+  </div>
+</template>

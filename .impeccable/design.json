@@ -1,0 +1,716 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T08:59:14.498793+00:00",
+  "title": "Design System: poe2-currency-dash",
+  "extensions": {
+    "colorMeta": {
+      "brass": {
+        "role": "primary",
+        "displayName": "Cabinet Brass",
+        "tonalRamp": [
+          "#2a1d10",
+          "#4a3520",
+          "#634626",
+          "#835c29",
+          "#a57731",
+          "#c39340",
+          "#d0a855",
+          "#e9d6a6"
+        ]
+      },
+      "brass-ink": {
+        "role": "primary",
+        "displayName": "Brass Ink (light mode)",
+        "tonalRamp": [
+          "#2a1d10",
+          "#4a3520",
+          "#634626",
+          "#835c29",
+          "#a57731",
+          "#c39340",
+          "#d0a855",
+          "#e9d6a6"
+        ]
+      },
+      "brass-rule": {
+        "role": "primary",
+        "displayName": "Brass Rule",
+        "tonalRamp": [
+          "#2a1d10",
+          "#4a3520",
+          "#634626",
+          "#835c29",
+          "#a57731",
+          "#c39340",
+          "#d0a855",
+          "#e9d6a6"
+        ]
+      },
+      "verdigris-rise": {
+        "role": "secondary",
+        "displayName": "Verdigris Rise",
+        "tonalRamp": [
+          "#0e2621",
+          "#1f433b",
+          "#235146",
+          "#286555",
+          "#2f7d68",
+          "#3f9a80",
+          "#5db59a",
+          "#ace2d0"
+        ]
+      },
+      "verdigris-rise-ink": {
+        "role": "secondary",
+        "displayName": "Verdigris Rise (light mode)",
+        "tonalRamp": [
+          "#0e2621",
+          "#1f433b",
+          "#235146",
+          "#286555",
+          "#2f7d68",
+          "#3f9a80",
+          "#5db59a",
+          "#ace2d0"
+        ]
+      },
+      "cinnabar-fall": {
+        "role": "tertiary",
+        "displayName": "Cinnabar Fall",
+        "tonalRamp": [
+          "#36120b",
+          "#64291d",
+          "#792e1e",
+          "#93331e",
+          "#b23e21",
+          "#d14f2c",
+          "#e5765a",
+          "#f6c3b5"
+        ]
+      },
+      "cinnabar-fall-ink": {
+        "role": "tertiary",
+        "displayName": "Cinnabar Fall (light mode)",
+        "tonalRamp": [
+          "#36120b",
+          "#64291d",
+          "#792e1e",
+          "#93331e",
+          "#b23e21",
+          "#d14f2c",
+          "#e5765a",
+          "#f6c3b5"
+        ]
+      },
+      "lacquer": {
+        "role": "neutral",
+        "displayName": "Lacquer",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "lacquer-light-mode": {
+        "role": "neutral",
+        "displayName": "Lacquer (light-mode value)",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "drawer-lining": {
+        "role": "neutral",
+        "displayName": "Drawer Lining",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "cabinet-ground": {
+        "role": "neutral",
+        "displayName": "Cabinet Ground",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "cabinet-muted": {
+        "role": "neutral",
+        "displayName": "Cabinet Muted",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "cabinet-panel": {
+        "role": "neutral",
+        "displayName": "Cabinet Panel",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "cabinet-accented": {
+        "role": "neutral",
+        "displayName": "Cabinet Accented",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "cabinet-border": {
+        "role": "neutral",
+        "displayName": "Cabinet Border",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "cabinet-border-accented": {
+        "role": "neutral",
+        "displayName": "Cabinet Border Accented",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "label-cream": {
+        "role": "neutral",
+        "displayName": "Label Cream",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "label-cream-bright": {
+        "role": "neutral",
+        "displayName": "Label Cream Bright",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "label-cream-toned": {
+        "role": "neutral",
+        "displayName": "Label Cream Toned",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "label-cream-muted": {
+        "role": "neutral",
+        "displayName": "Label Cream Muted",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "label-cream-dimmed": {
+        "role": "neutral",
+        "displayName": "Label Cream Dimmed",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "limestone-ground": {
+        "role": "neutral",
+        "displayName": "Limestone Ground",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "limestone-muted": {
+        "role": "neutral",
+        "displayName": "Limestone Muted",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "limestone-panel": {
+        "role": "neutral",
+        "displayName": "Limestone Panel",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "limestone-accented": {
+        "role": "neutral",
+        "displayName": "Limestone Accented",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "limestone-border": {
+        "role": "neutral",
+        "displayName": "Limestone Border",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "limestone-border-accented": {
+        "role": "neutral",
+        "displayName": "Limestone Border Accented",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "ink-bright": {
+        "role": "neutral",
+        "displayName": "Ink Bright",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "ink-toned": {
+        "role": "neutral",
+        "displayName": "Ink Toned",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      },
+      "ink-dimmed": {
+        "role": "neutral",
+        "displayName": "Ink Dimmed",
+        "tonalRamp": [
+          "#15120f",
+          "#25201b",
+          "#3a342b",
+          "#51493c",
+          "#6a5f4d",
+          "#a3967f",
+          "#c3b9a8",
+          "#ede9e2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page and specimen names in the dark title bands; 1.875rem below sm."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Uppercase panel and section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Specimen card name."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Measured value on a specimen card."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, picker rows, form values."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Subtitles, status lines, hints, reciprocal line."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels above controls; brass in dark bands."
+      },
+      "catalogue": {
+        "displayName": "Catalogue",
+        "purpose": "Catalogue numbers, ids, provider names (mono)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "specimen-lift",
+        "value": "0 10px 24px -12px rgb(0 0 0 / 0.45)",
+        "purpose": "Only on a hovered specimen card, with a 2px upward translate."
+      }
+    ],
+    "motion": [
+      {
+        "name": "specimen-hover",
+        "value": "300ms ease-out",
+        "purpose": "Specimen card border, lift and shadow on hover."
+      },
+      {
+        "name": "specimen-ghost",
+        "value": "500ms ease-out",
+        "purpose": "Background icon scale/tilt/opacity and sparkline opacity on card hover."
+      },
+      {
+        "name": "colour-transition",
+        "value": "150ms (Tailwind transition-colors default)",
+        "purpose": "Segment, nav, link and row hover colour changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "focus": {
+      "name": "brass-bracket",
+      "value": "four 7px x 1px corner marks in --ui-primary, drawn 4px outside via ::after",
+      "appliesTo": "button, [role=radio], [role=switch], header a; other elements use a 1px primary outline offset 2px"
+    },
+    "seriesPalettes": {
+      "dark": [
+        "#7fb0d6",
+        "#c58fd0",
+        "#6fd0dd",
+        "#e48fbf",
+        "#b6c46a",
+        "#d9dde6",
+        "#9aa7ff",
+        "#a88be8",
+        "#5d8fe0",
+        "#d7b8f5",
+        "#9fe6f2",
+        "#f2b3dc"
+      ],
+      "light": [
+        "#2f6e9e",
+        "#8a4d98",
+        "#1f7f92",
+        "#a43f7a",
+        "#5f6b14",
+        "#4f5664",
+        "#4b58c4",
+        "#6a43b8",
+        "#2850a8",
+        "#7b52a6",
+        "#2a8a9c",
+        "#b04f97"
+      ],
+      "source": "app/utils/seriesColors.ts"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid brass action, e.g. trade search submit.",
+      "html": "<button class=\"ds-btn-primary\">Search</button>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-btn-primary{position:relative;background:var(--ds-brass);color:var(--ds-ink);border:0;border-radius:2px;padding:6px 10px;font:500 14px/20px Archivo,sans-serif;cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:#c39340}.ds-btn-primary:focus-visible{outline:none}.ds-btn-primary:focus-visible::after{content:'';position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--ds-brass),var(--ds-brass)) top left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/1px 7px no-repeat;}"
+    },
+    {
+      "name": "Outline Primary Button",
+      "kind": "button",
+      "refersTo": "button-outline-primary",
+      "description": "Brass outline link to a specimen detail page.",
+      "html": "<button class=\"ds-btn-outline\">Mirror of Kalandra &#8599;</button>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-btn-outline{position:relative;background:transparent;color:var(--ds-brass);border:1px solid color-mix(in oklab,var(--ds-brass) 50%,transparent);border-radius:2px;padding:6px 10px;font:500 14px/20px Archivo,sans-serif;cursor:pointer;transition:background .15s}.ds-btn-outline:hover{background:color-mix(in oklab,var(--ds-brass) 10%,transparent)}.ds-btn-outline:focus-visible{outline:none}.ds-btn-outline:focus-visible::after{content:'';position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--ds-brass),var(--ds-brass)) top left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/1px 7px no-repeat;}"
+    },
+    {
+      "name": "Drawer Tabs",
+      "kind": "chip",
+      "refersTo": "drawer-tab-active",
+      "description": "Category radiogroup: square butted segments, active drawer filled brass.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\" class=\"ds-seg-btn on\">Currency</button><button role=\"radio\" aria-checked=\"false\" class=\"ds-seg-btn\">Tracked items</button></div>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-seg{display:inline-flex;background:var(--ds-lining);padding:12px}.ds-seg-btn{position:relative;height:32px;padding:0 14px;margin-left:-1px;border:1px solid var(--ds-border-acc);background:var(--ds-bg);color:var(--ds-toned);font:500 14px/1 \"Archivo Narrow\",Archivo,sans-serif;letter-spacing:.025em;cursor:pointer;transition:color .15s,background .15s}.ds-seg-btn:first-child{margin-left:0}.ds-seg-btn:hover{background:var(--ds-panel);color:var(--ds-hi)}.ds-seg-btn.on{z-index:1;border-color:var(--ds-brass);background:var(--ds-brass);color:var(--ds-ink)}.ds-seg-btn:focus-visible{outline:none}.ds-seg-btn:focus-visible::after{content:'';position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--ds-brass),var(--ds-brass)) top left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/1px 7px no-repeat;}"
+    },
+    {
+      "name": "Range Segments",
+      "kind": "chip",
+      "refersTo": "range-segment-active",
+      "description": "Time range radiogroup: active range filled with bright cream, not brass.",
+      "html": "<div class=\"ds-rng\" role=\"radiogroup\"><button class=\"ds-rng-btn\">24h</button><button class=\"ds-rng-btn\">3d</button><button class=\"ds-rng-btn on\" aria-checked=\"true\">7d</button><button class=\"ds-rng-btn\">30d</button><button class=\"ds-rng-btn\" disabled>90d</button></div>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-rng{display:inline-flex;background:var(--ds-lining);padding:12px}.ds-rng-btn{position:relative;height:32px;min-width:44px;padding:0 10px;margin-left:-1px;border:1px solid var(--ds-border-acc);background:var(--ds-bg);color:var(--ds-toned);font:500 14px/1 \"Archivo Narrow\",Archivo,sans-serif;cursor:pointer}.ds-rng-btn:first-child{margin-left:0}.ds-rng-btn:enabled:hover{background:var(--ds-panel);color:var(--ds-hi)}.ds-rng-btn.on{z-index:1;border-color:var(--ds-hi);background:var(--ds-hi);color:var(--ds-ink)}.ds-rng-btn:disabled{color:var(--ds-dim);text-decoration:line-through;cursor:not-allowed}.ds-rng-btn:focus-visible{outline:none}.ds-rng-btn:focus-visible::after{content:'';position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--ds-brass),var(--ds-brass)) top left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/1px 7px no-repeat;}"
+    },
+    {
+      "name": "Specimen Card",
+      "kind": "card",
+      "refersTo": "specimen-card",
+      "description": "Market stat card: brass top edge, catalogue number, value, reciprocal line, change, faint icon and sparkline behind.",
+      "html": "<article class=\"ds-spec\"><svg class=\"ds-spec-trace\" viewBox=\"0 0 240 90\" preserveAspectRatio=\"none\"><path d=\"M0 20 Q60 60 120 70 T240 80 L240 90 L0 90Z\" fill=\"#e5765a\" fill-opacity=\".16\"/><path d=\"M0 20 Q60 60 120 70 T240 80\" stroke=\"#e5765a\" stroke-width=\"1.6\" fill=\"none\" vector-effect=\"non-scaling-stroke\"/></svg><div class=\"ds-spec-head\"><h3>Exalted Orb</h3><span>No. exalted</span></div><p class=\"ds-spec-val\"><b>&lt;0.1</b> Divine Orb</p><p class=\"ds-spec-recip\">1 Divine Orb = 249 Exalted Orb</p><p class=\"ds-spec-chg\">&#8600; -86.8%</p></article>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-spec{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:12px;min-height:144px;width:240px;padding:16px;background:var(--ds-panel);border:1px solid var(--ds-border);border-top:2px solid var(--ds-brass);color:var(--ds-text);transition:border-color .3s ease-out,translate .3s ease-out,box-shadow .3s ease-out}.ds-spec:hover{translate:0 -2px;border-color:var(--ds-border-acc);border-top-color:var(--ds-brass);box-shadow:0 10px 24px -12px rgb(0 0 0/.45)}.ds-spec-trace{position:absolute;left:0;right:0;bottom:0;height:60%;width:100%;z-index:-1;opacity:.3;transition:opacity .5s}.ds-spec:hover .ds-spec-trace{opacity:.6}.ds-spec-head{display:flex;align-items:center;gap:8px}.ds-spec-head h3{flex:1;margin:0;font:600 13px/1.4 \"Archivo Narrow\",Archivo,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ds-toned)}.ds-spec-head span{font:400 11px \"JetBrains Mono\",ui-monospace,monospace;color:var(--ds-brass)}.ds-spec-val{margin:0;font-size:14px;color:var(--ds-text-muted)}.ds-spec-val b{font-size:1.75rem;line-height:1;font-weight:600;letter-spacing:-.025em;color:var(--ds-hi)}.ds-spec-recip{margin:-6px 0 0;font-size:12px;color:var(--ds-text-muted)}.ds-spec-chg{margin:auto 0 0;font-size:12px;font-weight:600;color:var(--ds-fall)}.ds-spec:focus-within{outline:1px solid var(--ds-brass);outline-offset:2px;border-color:var(--ds-border-acc)}.ds-spec:active{translate:0 0}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Square 1px-ruled tool panel with uppercase headline, brass source tag and note subtitle.",
+      "html": "<section class=\"ds-panel\"><header><h2>Price history <span>7d API</span></h2><p>7-day trend from the upstream API (poe.ninja).</p></header><div class=\"ds-panel-body\">Chart</div></section>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-panel{background:var(--ds-panel);border:1px solid var(--ds-border);color:var(--ds-text);width:420px}.ds-panel header{padding:12px 20px;border-bottom:1px solid var(--ds-border)}.ds-panel h2{margin:0;font:600 16px/1.5 \"Archivo Narrow\",Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-hi)}.ds-panel h2 span{margin-left:12px;font-size:12px;letter-spacing:.12em;color:var(--ds-brass)}.ds-panel p{margin:2px 0 0;font-size:12px;color:var(--ds-text-muted)}.ds-panel-body{padding:16px 20px;font-size:14px;color:var(--ds-dim)}"
+    },
+    {
+      "name": "Labelled Select",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Brass field label over a 2px-cornered select on the drawer lining.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-sel\">Valued in</label><select id=\"ds-sel\" class=\"ds-select\"><option>Divine Orb</option><option>Exalted Orb</option></select></div>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-field{background:var(--ds-lining);padding:16px;width:260px}.ds-field label{display:block;margin-bottom:6px;font:600 11px/1.4 \"Archivo Narrow\",Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ds-brass)}.ds-select{width:100%;background:var(--ds-bg);color:var(--ds-text);border:1px solid var(--ds-border-acc);border-radius:2px;padding:6px 10px;font:400 14px Archivo,sans-serif}.ds-select:hover{border-color:var(--ds-dim)}.ds-select:focus-visible{outline:1px solid var(--ds-brass);outline-offset:2px}"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "Lacquer header with narrow uppercase wordmark and brass-underlined active item.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-nav-mark\">PoE2 Currency Dashboard</span><a class=\"ds-nav-on\" href=\"#\">Market</a><a href=\"#\">Item search</a><a href=\"#\">Server</a><span class=\"ds-nav-status\"><i></i>Server cached</span></header>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-nav{display:flex;align-items:stretch;gap:4px;height:52px;padding:0 24px;background:var(--ds-lacquer);border-bottom:1px solid var(--ds-border);color:var(--ds-text)}.ds-nav-mark{align-self:center;margin-right:28px;font:600 15px \"Archivo Narrow\",Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-hi)}.ds-nav a{position:relative;display:inline-flex;align-items:center;padding:0 10px;font-size:14px;color:var(--ds-text-muted);text-decoration:none;transition:color .15s}.ds-nav a:hover,.ds-nav a.ds-nav-on{color:var(--ds-hi)}.ds-nav a.ds-nav-on::before{content:\"\";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;background:var(--ds-brass)}.ds-nav a:focus-visible{outline:none}.ds-nav a:focus-visible::after{content:'';position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--ds-brass),var(--ds-brass)) top left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) top right/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom left/1px 7px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/7px 1px no-repeat,linear-gradient(var(--ds-brass),var(--ds-brass)) bottom right/1px 7px no-repeat;}.ds-nav-status{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;font:400 12px \"Archivo Narrow\",Archivo,sans-serif;letter-spacing:.025em;text-transform:uppercase;color:var(--ds-text-muted)}.ds-nav-status i{width:6px;height:6px;border-radius:50%;background:var(--ds-rise)}"
+    },
+    {
+      "name": "Chart Tooltip",
+      "kind": "custom",
+      "refersTo": "chart-tooltip",
+      "description": "Dark lacquer plaque with 1px brass border, in both colour modes.",
+      "html": "<div class=\"ds-tip\"><b>18 Dec, 09:00</b><p><i style=\"background:#7fb0d6\"></i>Exalted Orb: 0.004 Divine Orb</p><p><i style=\"background:#c58fd0\"></i>Chaos Orb: 0.046 Divine Orb</p></div>",
+      "css": ":host{--ds-lacquer:#100d0b;--ds-lining:#2b221a;--ds-rule:#c39340;--ds-brass:#d0a855;--ds-bg:#14110f;--ds-panel:#1e1915;--ds-muted:#1a1613;--ds-border:#3a322a;--ds-border-acc:#4d4234;--ds-text:#e2d9c6;--ds-hi:#f4eddf;--ds-toned:#cdc2ad;--ds-text-muted:#ada18d;--ds-dim:#908470;--ds-rise:#5db59a;--ds-fall:#e5765a;--ds-ink:#17130f;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;}.ds-tip{display:inline-block;background:var(--ds-lacquer);border:1px solid var(--ds-rule);border-radius:2px;padding:10px;color:var(--ds-text);font-size:12px}.ds-tip b{display:block;margin-bottom:4px;color:var(--ds-hi)}.ds-tip p{margin:2px 0;display:flex;align-items:center;gap:6px}.ds-tip i{width:10px;height:10px;display:inline-block}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Curio Cabinet",
+    "overview": "Every orb is a catalogued specimen in a collector's cabinet: a typed label with a catalogue number, a measured value and the trace of its movement. The interface is a warm lacquer-black cabinet (dark is the primary scene, for a second monitor at night) with drawer-lining brown panels, label-stock cream type and a single brass accent. Light mode is the same cabinet in daylight: a pale limestone ground with ink text, while the header and drawer band stay dark in both modes.\n\nDensity is high but calm. Readings sit in tight 1px-ruled panels with 2px corners at most; depth comes from tonal steps and rules, not shadows or glows. Rising values are verdigris, falling values cinnabar, and nothing else in the cabinet is allowed to be green, red or brass, so the market direction always reads first. Archivo carries everything; its narrow cut is the label stock, JetBrains Mono is reserved for catalogue numbers and ids, and every figure is tabular.\n\nThe world refuses the navy-and-neon fintech dashboard and parchment fantasy game cosplay. It may borrow the materials of Path of Exile (brass, lacquer, patina) but never its UI assets; item and currency icons come from the data providers.",
+    "keyCharacteristics": [
+      "A dark lacquer header plus a brass-ruled drawer band own the top of every page, in both colour modes.",
+      "Brass is the one accent: selection, focus, active drawer, field labels, catalogue numbers, specimen top edges.",
+      "Verdigris rises, cinnabar falls; series colours steer clear of both and of brass.",
+      "Square segmented controls, 1px rules, 2px corners, brass bracket focus.",
+      "Hovering one currency lifts it across cards, chart, volume, picker and table and dims the rest.",
+      "Tabular figures everywhere, at most one decimal."
+    ],
+    "rules": [
+      {
+        "name": "The One Brass Rule",
+        "body": "Brass marks the one thing that is selected, focused or active, plus the cabinet's labelling (field labels, catalogue numbers, specimen edges). It is never a data series colour or a decorative fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Market Colour Rule",
+        "body": "Verdigris means rising and cinnabar means falling, nothing else. Any new series, chart or badge palette must avoid green, red and brass hues so direction is never confused with identity.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dark Drawer Rule",
+        "body": "The header and the drawer band are dark in both colour modes. They opt into the dark tokens through a `darkScope` constant bound with `:class`, because the Nuxt UI ESLint rules forbid a literal `dark` class in templates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "`tnum` is on for the whole body. Values never jitter when they update, and columns of numbers align without extra work.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Decimal Rule",
+        "body": "Displayed rates have at most one decimal. A positive value that would round to zero shows `<0.1`, and a stat card showing `<0.1` adds a reciprocal line beneath it (\"1 Divine Orb = 249 Exalted Orb\") so the reading stays meaningful. Chart axes and tooltips are the one exception: values below 0.05 show two significant digits so a curve near zero is still legible.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Cabinet Rule",
+        "body": "Surfaces are flat at rest. The one shadow belongs to the specimen card's hover state; panels, controls, tooltips and popovers stay flat and rely on rules and tone.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Bracket Focus Rule",
+        "body": "Keyboard focus is shown with brass corner brackets, never with a glow, ring blur or filled halo.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Eleven Pixel Floor",
+        "body": "Functional text is never smaller than 11px.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** keep brass for the selected, focused or active thing and for cabinet labelling; use brass-700 on light grounds and brass-400 in dark scope.",
+      "**Do** colour direction only with verdigris (rising) and cinnabar (falling), and pick new series colours from `seriesColors.ts`.",
+      "**Do** open every page with the lacquer header and a dark lining band with a 1px brass rule, applied through the `darkScope` class binding.",
+      "**Do** use Archivo Narrow uppercase for labels and titles, Archivo for readings, and JetBrains Mono only for catalogue numbers and identifiers.",
+      "**Do** keep rates to one decimal, show `<0.1` for tiny positives and add the reciprocal line on specimen cards.",
+      "**Do** build selection groups as square, butted 1px segments, and show focus with the brass bracket.",
+      "**Do** wire any new per-currency view into the shared hover-lift highlight.",
+      "**Do** style components with per-component Tailwind classes and add every new string to both locale files."
+    ],
+    "donts": [
+      "**Don't** use glows, neon, gradients on surfaces, or shadows other than the specimen card's hover lift.",
+      "**Don't** round corners beyond 2px; only status dots are circular.",
+      "**Don't** use green, red or brass as a series identity colour.",
+      "**Don't** write a literal `dark` class in templates; bind the `darkScope` constant.",
+      "**Don't** move card or panel styling into a shared global component or class layer.",
+      "**Don't** copy Path of Exile UI assets or frame art; icons come from the data providers.",
+      "**Don't** set functional text below 11px."
+    ]
+  }
+}

@@ -228,7 +228,16 @@ export function formatRate(value: number | null | undefined): string {
   return formatNumber(value, 1)
 }
 
+export function formatRateDisplay(value: number | null | undefined): string {
+  const formatted = formatRate(value)
+  if (formatted === '0' && typeof value === 'number' && value > 0) return '<0.1'
+  return formatted
+}
+
 export function formatChartNumber(value: number | null | undefined): string {
+  if (typeof value === 'number' && Number.isFinite(value) && value !== 0 && Math.abs(value) < 0.05) {
+    return value.toLocaleString('en-US', { maximumSignificantDigits: 2 })
+  }
   return formatNumber(value, 1)
 }
 

@@ -65,12 +65,8 @@
   },
   "market": {
     "title": "Currency market",
-    "badge": "Path of Exile 2",
-    "subtitle": "Track exchange rates, compare currencies, and inspect short-term price movement. Data is fetched through the local server cache to stay within poe.ninja limits.",
     "feedUnavailable": "Feed unavailable",
     "liveViaCache": "Live via cache",
-    "updated": "Updated {time}",
-    "source": "Source {provider}",
     "rateLimitTitle": "Rate limit reached",
     "exchangeErrorTitle": "Could not load exchange data",
     "emptyTitle": "No data for this league / category",
@@ -100,14 +96,19 @@
     "snapshotsStored": "{count} snapshots stored",
     "preparingDemo": "Preparing demo data…",
     "demoHistory": "Demo history",
-    "serverInfo": "Server & scheduler info"
+    "serverInfo": "Server & scheduler info",
+    "moreCategories": "More categories",
+    "rangeAll": "All",
+    "bandLabel": "Market controls"
   },
   "stats": {
     "title": "Market cards",
     "subtitle": "Choose the currencies shown here independently of the comparison selection.",
     "addCurrencies": "Add currencies…",
     "hideCard": "Hide {label} card",
-    "empty": "No cards configured. Add a currency above to show its card."
+    "empty": "No cards configured. Add a currency above to show its card.",
+    "inverseHint": "1 {from} = {value} {to}",
+    "catalogueNo": "No. {id}"
   },
   "picker": {
     "title": "Currencies",
@@ -120,7 +121,8 @@
     "quickPicks": "Quick picks",
     "notes": "Notes",
     "noteCurrency": "The Currency category contains common orbs like Divine, Exalted, and Chaos.",
-    "noteOtherCategories": "Other categories (Fragments, Runes, Essences, Uncut Gems, etc.) load as separate cached requests."
+    "noteOtherCategories": "Other categories (Fragments, Runes, Essences, Uncut Gems, etc.) load as separate cached requests.",
+    "remove": "Remove {name}"
   },
   "table": {
     "title": "Selected currencies",
@@ -185,7 +187,9 @@
     "volumeEmpty": "No trade volume snapshots stored for this range yet. Volume history will appear as new snapshots are collected.",
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Traded volume",
-    "volumeAxisUnit": "Traded volume ({unit})"
+    "volumeAxisUnit": "Traded volume ({unit})",
+    "noData": "no data",
+    "noDataYet": "no data yet"
   },
   "volumeChart": {
     "loading": "Loading volume chart…",
@@ -369,6 +373,7 @@
       "30d": "30d",
       "90d": "90d",
       "all": "All collected"
-    }
+    },
+    "details": "About this signal"
   }
 }
