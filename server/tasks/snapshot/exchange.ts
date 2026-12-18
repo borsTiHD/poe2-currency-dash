@@ -18,7 +18,8 @@ import {
 } from '~~/server/utils/schedulerRetryQueue'
 import { serverLog } from '~~/server/utils/serverLog'
 import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
-import { resolveConfiguredSnapshotLeagues, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
+import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
+import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
 
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 

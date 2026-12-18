@@ -59,10 +59,6 @@ export function resolveSnapshotTypes(): ExchangeType[] {
   return expandSnapshotTypes(parseSnapshotList(useRuntimeConfig().snapshot.types, ['Currency']))
 }
 
-export function resolveConfiguredSnapshotLeagues(): string[] {
-  return parseSnapshotList(useRuntimeConfig().snapshot.leagues)
-}
-
 /**
  * Upstream cost of one snapshot run: every league × category is one provider request,
  * spaced by NUXT_UPSTREAM_MIN_INTERVAL_MS on the same host. Without configured leagues

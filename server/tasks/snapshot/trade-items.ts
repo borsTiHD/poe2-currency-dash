@@ -1,5 +1,5 @@
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
-import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/snapshotConfig'
+import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'

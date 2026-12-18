@@ -17,7 +17,8 @@ import { resolveDatabaseConfig } from '~~/server/utils/db'
 import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
 import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
-import { buildSnapshotBudget, parseSnapshotList, resolveConfiguredSnapshotLeagues, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
+import { buildSnapshotBudget, parseSnapshotList, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
+import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
 
 function resolveDatabaseDialect(): ServerInfoResponse['database'] {
   try {
