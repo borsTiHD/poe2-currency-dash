@@ -3,7 +3,9 @@
     "title": "PoE2 Währungs-Dashboard",
     "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit Live-Wechselkursen und eigener Preishistorie.",
     "itemSearchTitle": "Item-Suche · PoE2 Währungs-Dashboard",
-    "itemSearchDescription": "Durchsuche Basis-Items und andere handelbare Items in Path of Exile 2 über die GGG-Trade-API."
+    "itemSearchDescription": "Durchsuche Basis-Items und andere handelbare Items in Path of Exile 2 über die GGG-Trade-API.",
+    "watchlistTitle": "Watchlist · PoE2 Währungs-Dashboard",
+    "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -27,7 +29,8 @@
     "language": "Sprache",
     "repository": "GitHub-Repository",
     "serverInfo": "Server-Info",
-    "demoData": "Demodaten"
+    "demoData": "Demodaten",
+    "watchlist": "Watchlist"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -465,6 +468,32 @@
     "emptySnapshots": "In diesem Zeitraum gibt es noch nicht genug Snapshot-Historie.",
     "hiddenIlliquid": "{count} dünn gehandelte Einträge ausgeblendet.",
     "open": "{name} öffnen"
+  },
+  "watchlist": {
+    "title": "Watchlist",
+    "subtitle": "Einträge aus beliebigen Kategorien in einer Liste. Hinzufügen per Stern in der Markttabelle, den Kursbewegungen oder auf einer Detailseite (bis zu {entries} Einträge aus {categories} Kategorien).",
+    "listTitle": "Beobachtete Einträge",
+    "categoryCount": "{count} von {max} Kategorien",
+    "unit": "Kurs in {target} pro 1 Eintrag",
+    "unitInverted": "Einträge pro 1 {target}",
+    "range7d": "7 Tage · externer Verlauf von {provider} (eigene Snapshots für verfolgte Items)",
+    "rangeSnapshots": "{range} · eigene Snapshots",
+    "sortLabel": "Watchlist sortieren",
+    "sortCustom": "Eigene Reihenfolge",
+    "sortChange": "Stärkste Veränderung",
+    "sortName": "Name",
+    "clear": "Leeren",
+    "emptyTitle": "Deine Watchlist ist leer",
+    "emptyDescription": "Nutze den Stern neben einem Eintrag in der Marktübersicht oder auf einer Detailseite, um ihn hier hinzuzufügen.",
+    "statusMissing": "In dieser Liga nicht verfügbar",
+    "statusError": "Daten konnten nicht geladen werden",
+    "moveUp": "{name} nach oben verschieben",
+    "moveDown": "{name} nach unten verschieben",
+    "add": "{name} zur Watchlist hinzufügen",
+    "remove": "{name} von der Watchlist entfernen",
+    "limitTitle": "Watchlist ist voll",
+    "limitEntries": "Die Watchlist fasst bis zu {max} Einträge. Entferne zuerst einen.",
+    "limitCategories": "Die Watchlist umfasst höchstens {max} Kategorien, damit die Serveranfragen gering bleiben. Entferne zuerst einen Eintrag aus einer anderen Kategorie."
   },
   "dataSource": {
     "externalTitle": "Externer Verlauf ({provider})",

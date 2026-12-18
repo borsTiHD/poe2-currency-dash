@@ -201,6 +201,12 @@ function conversionPair(row: CurrencyTableRow) {
                       {{ row.original.baseType ?? row.original.id }}
                     </p>
                   </div>
+                  <DashboardWatchlistToggle
+                    :id="row.original.id"
+                    :type="row.original.type"
+                    :name="row.original.name"
+                    :image="row.original.image"
+                  />
                   <UTooltip
                     v-if="row.original.tradeUrl"
                     :text="t('table.openTrade')"

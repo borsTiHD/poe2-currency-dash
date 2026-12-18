@@ -185,6 +185,12 @@ function changeClass(entry: MoverEntry): string {
               >
                 {{ formatChange(entry.change) }}
               </span>
+              <DashboardWatchlistToggle
+                :id="entry.id"
+                :type="type"
+                :name="entry.name"
+                :image="entry.image"
+              />
             </NuxtLink>
           </li>
         </ol>

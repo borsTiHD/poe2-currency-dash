@@ -114,9 +114,19 @@ function changeClass(value: number | undefined): string {
               />
             </div>
             <div class="min-w-0 space-y-1">
-              <h1 class="truncate font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-                {{ coinName }}
-              </h1>
+              <div class="flex min-w-0 items-center gap-2">
+                <h1 class="truncate font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
+                  {{ coinName }}
+                </h1>
+                <DashboardWatchlistToggle
+                  v-if="currencyLine"
+                  :id="currencyId"
+                  :type="type"
+                  :name="coinName"
+                  :image="currencyLine.image"
+                  size="sm"
+                />
+              </div>
               <p class="text-xs text-muted">
                 {{ league || t('common.noLeague') }} · {{ typeLabel }} · <span class="font-mono text-primary">{{ t('stats.catalogueNo', { id: currencyId }) }}</span>
               </p>

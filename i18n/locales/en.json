@@ -3,7 +3,9 @@
     "title": "PoE2 Currency Dashboard",
     "description": "Self-hosted Path of Exile 2 currency tracker with live exchange rates and its own price history.",
     "itemSearchTitle": "Item search · PoE2 Currency Dashboard",
-    "itemSearchDescription": "Search Path of Exile 2 base items and other tradeable items via the GGG Trade API."
+    "itemSearchDescription": "Search Path of Exile 2 base items and other tradeable items via the GGG Trade API.",
+    "watchlistTitle": "Watchlist · PoE2 Currency Dashboard",
+    "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items."
   },
   "common": {
     "allTime": "All-time",
@@ -27,7 +29,8 @@
     "language": "Language",
     "repository": "GitHub repository",
     "serverInfo": "Server info",
-    "demoData": "Demo data"
+    "demoData": "Demo data",
+    "watchlist": "Watchlist"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -465,6 +468,32 @@
     "emptySnapshots": "Not enough snapshot history in this range yet.",
     "hiddenIlliquid": "{count} thinly traded entries hidden.",
     "open": "Open {name}"
+  },
+  "watchlist": {
+    "title": "Watchlist",
+    "subtitle": "Items from any category in one list. Add entries with the star in the market table, the movers list or on a detail page (up to {entries} entries from {categories} categories).",
+    "listTitle": "Watched items",
+    "categoryCount": "{count} of {max} categories",
+    "unit": "Rate in {target} per 1 item",
+    "unitInverted": "Items per 1 {target}",
+    "range7d": "7 days · external history from {provider} (own snapshots for tracked items)",
+    "rangeSnapshots": "{range} · own snapshots",
+    "sortLabel": "Sort watchlist",
+    "sortCustom": "Own order",
+    "sortChange": "Strongest change",
+    "sortName": "Name",
+    "clear": "Clear",
+    "emptyTitle": "Your watchlist is empty",
+    "emptyDescription": "Use the star next to an item in the market overview or on a detail page to add it here.",
+    "statusMissing": "Not available in this league",
+    "statusError": "Data could not be loaded",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "add": "Add {name} to watchlist",
+    "remove": "Remove {name} from watchlist",
+    "limitTitle": "Watchlist is full",
+    "limitEntries": "The watchlist holds up to {max} entries. Remove one first.",
+    "limitCategories": "The watchlist covers up to {max} categories to keep server requests low. Remove an entry from another category first."
   },
   "dataSource": {
     "externalTitle": "External history ({provider})",

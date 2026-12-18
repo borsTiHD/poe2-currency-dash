@@ -1,4 +1,4 @@
-import { useQuery, type QueryKey } from '@tanstack/vue-query'
+import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
@@ -21,14 +21,46 @@ export function useLeagues() {
   })
 }
 
+const EXCHANGE_STALE_MS = 5 * 60 * 1000
+
+function fetchExchange(league: string, type: ExchangeType) {
+  return $fetch<ExchangeApiResponse>('/api/exchange', { query: { league, type } })
+}
+
+function fetchMovers(league: string, type: ExchangeType, range: RangeMode) {
+  return $fetch<MoversApiResponse>('/api/movers', { query: { league, type, range } })
+}
+
 export function useExchange(league: Ref<string>, type: Ref<ExchangeType>) {
   return useQuery({
     queryKey: computed(() => ['exchange', league.value, type.value]),
-    queryFn: () => $fetch<ExchangeApiResponse>('/api/exchange', {
-      query: { league: league.value, type: type.value }
-    }),
+    queryFn: () => fetchExchange(league.value, type.value),
     enabled: computed(() => Boolean(league.value) && Boolean(type.value)),
-    staleTime: 5 * 60 * 1000
+    staleTime: EXCHANGE_STALE_MS
+  })
+}
+
+/** One exchange query per category (same cache keys as `useExchange`). */
+export function useExchanges(league: Ref<string>, types: Ref<ExchangeType[]>) {
+  return useQueries({
+    queries: computed(() => types.value.map(type => ({
+      queryKey: ['exchange', league.value, type],
+      queryFn: () => fetchExchange(league.value, type),
+      enabled: Boolean(league.value),
+      staleTime: EXCHANGE_STALE_MS
+    })))
+  })
+}
+
+/** One `/api/movers` query per category (same cache keys as non-demo `useMovers`). */
+export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<RangeMode>) {
+  return useQueries({
+    queries: computed(() => types.value.map(type => ({
+      queryKey: ['movers', league.value, type, range.value, 'real'],
+      queryFn: () => fetchMovers(league.value, type, range.value),
+      enabled: Boolean(league.value),
+      staleTime: EXCHANGE_STALE_MS
+    })))
   })
 }
 
@@ -116,13 +148,11 @@ export function useMovers(options: {
           base: options.demoExchange?.value ? demoBaseFromExchange(options.demoExchange.value) : { rates: {} },
           seed: options.demoSeed?.value ?? 1
         }))
-      : $fetch<MoversApiResponse>('/api/movers', {
-          query: { league: options.league.value, type: options.type.value, range: options.range.value }
-        }),
+      : fetchMovers(options.league.value, options.type.value, options.range.value),
     enabled: computed(() => options.enabled.value
       && Boolean(options.league.value)
       && (!options.demo?.value || demoExchangeReady(options))),
-    staleTime: 5 * 60 * 1000
+    staleTime: EXCHANGE_STALE_MS
   })
 
   const currentData = computed(() => {

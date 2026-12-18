@@ -8,12 +8,13 @@ import {
   useTable,
   type SortingState
 } from '@tanstack/vue-table'
-import type { CurrencySeries } from '~~/shared/types/poe'
+import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { seriesForRange } from '~/utils/rates'
 
 export interface CurrencyTableRow {
   id: string
+  type: ExchangeType
   name: string
   image?: string
   baseType?: string
@@ -56,6 +57,7 @@ export function useCurrencyTable(
         const mini = seriesForRange(s, range.value)
         return {
           id: s.id,
+          type: s.type,
           name: s.name,
           image: s.image,
           baseType: s.baseType,
