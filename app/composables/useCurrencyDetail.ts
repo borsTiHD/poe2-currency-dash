@@ -16,6 +16,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
+import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 
 const RANGE_MODES: RangeMode[] = ['24h', '3d', '7d', '30d', '90d', 'all']
 
@@ -47,11 +48,13 @@ export function useCurrencyDetail() {
 
   const queryType = asQueryString(route.query.type)
   const queryRange = asQueryString(route.query.range)
+  const queryInterval = asQueryString(route.query.interval)
   const league = ref(asQueryString(route.query.league))
   const type = ref<ExchangeType>(isExchangeType(queryType) ? queryType : 'Currency')
   const targetId = ref(asQueryString(route.query.target) || DEFAULT_TARGET_ID)
   const range = ref<RangeMode>(isRangeMode(queryRange) ? queryRange : '7d')
   const invert = ref(false)
+  const interval = ref<ChartIntervalSetting>(isChartIntervalSetting(queryInterval) ? queryInterval : 'auto')
 
   function syncQuery() {
     if (!import.meta.client) return
@@ -60,12 +63,13 @@ export function useCurrencyDetail() {
         league: league.value,
         type: type.value,
         target: targetId.value,
-        range: range.value
+        range: range.value,
+        ...(interval.value === 'auto' ? {} : { interval: interval.value })
       }
     })
   }
 
-  watch([league, type, targetId, range], syncQuery)
+  watch([league, type, targetId, range, interval], syncQuery)
 
   const { demoMode, demoAvailable } = useDemoMode()
   const { exchangeProvider } = useAppFeatures()
@@ -228,10 +232,12 @@ export function useCurrencyDetail() {
     targetId,
     range,
     invert,
+    interval,
     demoMode,
     demoAvailable,
     exchangeQuery,
     historyQuery,
+    historySince,
     exchangeData,
     lines,
     lineById,

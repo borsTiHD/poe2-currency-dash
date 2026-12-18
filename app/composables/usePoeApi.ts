@@ -1,5 +1,6 @@
 import { useQuery, type QueryKey } from '@tanstack/vue-query'
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, PoeLeague } from '~~/shared/types/poe'
+import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 
 /**
  * All data fetching goes through our own Nuxt server routes (/api/*).
@@ -54,7 +55,7 @@ export function useHistory(options: {
         target: options.target.value,
         ids: options.ids.value.join(','),
         ...(options.since?.value ? { since: options.since.value } : {}),
-        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: 'auto' }),
+        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: String(HISTORY_BASE_RESOLUTION_MINUTES) }),
         ...(options.demo?.value ? { demo: '1' } : {})
       }
     }),

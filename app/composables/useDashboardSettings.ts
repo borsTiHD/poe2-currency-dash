@@ -1,5 +1,6 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 
 export type RangeMode = '24h' | '3d' | '7d' | '30d' | '90d' | 'all'
 
@@ -14,6 +15,7 @@ export interface DashboardSettings {
   range: RangeMode
   logScale: boolean
   invertRate: boolean
+  chartInterval: ChartIntervalSetting
   targetIdByType: ExchangeTypeMap<string>
   selectedIdsByType: ExchangeTypeMap<string[]>
   statCurrencyIdsByType: ExchangeTypeMap<string[]>
@@ -64,6 +66,7 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
     if (isRangeMode(s.range)) out.range = s.range
     if (typeof s.logScale === 'boolean') out.logScale = s.logScale
     if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
+    if (isChartIntervalSetting(s.chartInterval)) out.chartInterval = s.chartInterval
 
     const targetMap = parseTargetMap(s.targetIdByType)
     if (targetMap) out.targetIdByType = targetMap
@@ -95,6 +98,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
   const range = ref<RangeMode>('7d')
   const logScale = ref(false)
   const invertRate = ref(false)
+  const chartInterval = ref<ChartIntervalSetting>('auto')
   const targetIdByType = ref<ExchangeTypeMap<string>>({ ...DEFAULT_TARGET_IDS })
   const selectedIdsByType = ref<ExchangeTypeMap<string[]>>({ Currency: [...DEFAULT_CURRENCY_IDS] })
   const statCurrencyIdsByType = ref<ExchangeTypeMap<string[]>>({ Currency: [...DEFAULT_STAT_CURRENCY_IDS] })
@@ -130,6 +134,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
         range: range.value,
         logScale: logScale.value,
         invertRate: invertRate.value,
+        chartInterval: chartInterval.value,
         targetIdByType: targetIdByType.value,
         selectedIdsByType: selectedIdsByType.value,
         statCurrencyIdsByType: statCurrencyIdsByType.value
@@ -148,6 +153,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     if (saved.range !== undefined) range.value = saved.range
     if (saved.logScale !== undefined) logScale.value = saved.logScale
     if (saved.invertRate !== undefined) invertRate.value = saved.invertRate
+    if (saved.chartInterval !== undefined) chartInterval.value = saved.chartInterval
     if (saved.targetIdByType !== undefined) {
       targetIdByType.value = { ...DEFAULT_TARGET_IDS, ...saved.targetIdByType }
     }
@@ -161,7 +167,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     saveSettings()
   })
 
-  watch([league, type, range, logScale, invertRate, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
+  watch([league, type, range, logScale, invertRate, chartInterval, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
     if (!settingsLoaded.value) return
     saveSettings()
   }, { deep: true })
@@ -174,6 +180,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     range,
     logScale,
     invertRate,
+    chartInterval,
     statCurrencyIds,
     settingsLoaded,
     targetIdByType,

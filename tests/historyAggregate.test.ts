@@ -35,8 +35,8 @@ describe('OHLC aggregation', () => {
     ]
     const result = aggregateOhlcPoints(points, 60)
     expect(result).toHaveLength(2)
-    expect(result[0]).toEqual({ t: base, v: 8, o: 10, h: 12, l: 8 })
-    expect(result[1]).toEqual({ t: base + hour, v: 18, o: 20, h: 20, l: 18 })
+    expect(result[0]).toEqual({ t: base, v: 8, o: 10, h: 12, l: 8, n: 3 })
+    expect(result[1]).toEqual({ t: base + hour, v: 18, o: 20, h: 20, l: 18, n: 2 })
   })
 
   it('skips invalid points', () => {
@@ -44,7 +44,7 @@ describe('OHLC aggregation', () => {
       { t: 0, v: Number.NaN },
       { t: 1, v: 0 },
       { t: 2, v: 5 }
-    ], 60)).toEqual([{ t: 0, v: 5, o: 5, h: 5, l: 5 }])
+    ], 60)).toEqual([{ t: 0, v: 5 }])
   })
 })
 

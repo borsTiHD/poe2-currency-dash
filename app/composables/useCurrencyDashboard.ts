@@ -19,6 +19,7 @@ export function useCurrencyDashboard() {
     range,
     logScale,
     invertRate,
+    chartInterval,
     statCurrencyIds,
     settingsLoaded,
     selectedIdsByType,
@@ -438,11 +439,13 @@ export function useCurrencyDashboard() {
     range,
     logScale,
     invertRate,
+    chartInterval,
     statCurrencyIds,
     demoMode,
     demoAvailable,
     // queries
     leaguesQuery,
+    historySince,
     exchangeQuery,
     historyQuery,
     // derived

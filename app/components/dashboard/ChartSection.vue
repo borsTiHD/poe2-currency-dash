@@ -3,8 +3,24 @@ import type { CurrencySeries } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
-import { formatCompact } from '~/utils/rates'
+import { formatCompact, rangeToMs } from '~/utils/rates'
 import { buildCandles, flatCandleShare } from '~/utils/candles'
+import {
+  CHART_INTERVAL_MINUTES,
+  MOVING_AVERAGE_PERIOD,
+  PARTIAL_COVERAGE_THRESHOLD,
+  aggregateToInterval,
+  availableIntervals,
+  averageToInterval,
+  bucketStart,
+  intervalMs,
+  isIntervalUsable,
+  nextBucketStart,
+  pickAutoInterval,
+  resolveInterval,
+  type ChartInterval,
+  type ChartIntervalSetting
+} from '~/utils/chartInterval'
 
 const { t } = useI18n()
 const { tradeIntervalMinutes } = useAppFeatures()
@@ -17,7 +33,7 @@ const props = defineProps<{
   provider: string
   sparklineWindowHours: number
   snapshotIntervalMinutes?: number
-  resolutionMinutes?: number | null
+  dataStart?: number
   allowCandles?: boolean
   demoMode?: boolean
   tracked?: boolean
@@ -29,19 +45,90 @@ const props = defineProps<{
   lineById: Map<string, ResolvedLine>
 }>()
 
+const logScale = defineModel<boolean>('logScale', { required: true })
+const intervalSetting = defineModel<ChartIntervalSetting>('interval', { default: 'auto' })
+
 const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeIntervalMinutes.value))
-const snapshotIntervalLabel = computed(() =>
-  formatSnapshotIntervalLabel(props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
+const snapshotMinutes = computed(() => props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
+const snapshotIntervalLabel = computed(() => formatSnapshotIntervalLabel(snapshotMinutes.value))
+const isHistory = computed(() => props.range !== '7d')
+
+const chart = ref<{ resetZoom?: () => void } | null>(null)
+const zoomKeyLabel = ref('Ctrl')
+const chartType = ref<'line' | 'candles'>('line')
+const showMovingAverage = ref(false)
+const viewWindow = ref<{ min: number, max: number } | null>(null)
+const effectiveChartType = computed<'line' | 'candles'>(() =>
+  props.allowCandles && isHistory.value ? chartType.value : 'line'
 )
-const resolutionLabel = computed(() => {
-  const minutes = props.resolutionMinutes
-  if (!minutes) return null
-  if (minutes % 1440 === 0) return `${minutes / 1440} d`
-  if (minutes % 60 === 0) return `${minutes / 60} h`
-  return `${minutes} min`
+
+const dataBounds = computed<{ start: number, end: number } | null>(() => {
+  let start = Number.POSITIVE_INFINITY
+  let end = Number.NEGATIVE_INFINITY
+  for (const s of props.series) {
+    for (const p of s.history) {
+      start = Math.min(start, p.t)
+      end = Math.max(end, p.t)
+    }
+  }
+  return Number.isFinite(start) && Number.isFinite(end) ? { start, end } : null
+})
+const fullWindow = computed<{ start: number, end: number } | null>(() => {
+  if (!isHistory.value) return null
+  const ms = rangeToMs(props.range)
+  if (ms !== null) {
+    const end = Date.now()
+    return { start: end - ms, end }
+  }
+  const data = dataBounds.value
+  return data ? { start: data.start, end: Math.max(data.end, data.start + 1) } : null
+})
+
+const intervalOptions = computed(() => availableIntervals(props.snapshotIntervalMinutes))
+const fullSpan = computed(() => fullWindow.value ? fullWindow.value.end - fullWindow.value.start : 0)
+const visibleSpan = computed(() => viewWindow.value ? viewWindow.value.max - viewWindow.value.min : fullSpan.value)
+const intervalKind = computed<'candles' | 'line'>(() => effectiveChartType.value === 'candles' ? 'candles' : 'line')
+const autoInterval = computed(() => pickAutoInterval(visibleSpan.value, intervalKind.value, intervalOptions.value))
+const interval = computed<ChartInterval | null>(() => {
+  if (!isHistory.value) return null
+  if (intervalSetting.value === 'auto') return autoInterval.value
+  return resolveInterval(intervalSetting.value, fullSpan.value, intervalKind.value, intervalOptions.value)
+})
+
+const intervalItems = computed(() => [
+  { label: t('chart.intervalAuto', { interval: t(`chart.intervalLabels.${autoInterval.value}`) }), value: 'auto' as ChartIntervalSetting },
+  ...intervalOptions.value.map(option => ({
+    label: t(`chart.intervalLabels.${option}`),
+    value: option as ChartIntervalSetting,
+    disabled: !isIntervalUsable(fullSpan.value, option) || (fullSpan.value > 0 && fullSpan.value < intervalMs(option))
+  }))
+])
+
+const chartWindow = computed<{ min: number, max: number } | null>(() => {
+  const window = fullWindow.value
+  const step = interval.value
+  if (!window || !step) return null
+  const min = bucketStart(window.start, step)
+  return { min, max: nextBucketStart(bucketStart(window.end, step), step) }
+})
+
+const aggregatedSeries = computed<CurrencySeries[]>(() => {
+  const step = interval.value
+  if (!step) return props.series
+  return props.series.map(s => ({
+    ...s,
+    history: aggregateToInterval(s.history, step),
+    volumeHistory: averageToInterval(s.volumeHistory, step)
+  }))
+})
+
+const intervalLabel = computed(() => interval.value ? t(`chart.intervalLabels.${interval.value}`) : '')
+const timeZone = computed(() => {
+  if (!import.meta.client) return ''
+  return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
 })
 const aggregatedNote = computed(() =>
-  resolutionLabel.value ? t('chart.aggregated', { resolution: resolutionLabel.value }) : ''
+  interval.value ? t('chart.aggregated', { interval: intervalLabel.value, timeZone: timeZone.value }) : ''
 )
 const volumeDescription = computed(() => t('chart.volumeDescription', {
   unit: props.volumeUnit ? t('chart.volumeUnitSuffix', { unit: props.volumeUnit }) : ''
@@ -62,34 +149,32 @@ const loadingLabel = computed(() =>
   props.demoPreparing ? t('chart.preparingDemo') : t('chart.loading')
 )
 
-const logScale = defineModel<boolean>('logScale', { required: true })
-
-const chart = ref<{ resetZoom?: () => void } | null>(null)
-const zoomed = ref(false)
-const zoomKeyLabel = ref('Ctrl')
-const chartType = ref<'line' | 'candles'>('line')
-const effectiveChartType = computed<'line' | 'candles'>(() =>
-  props.range === '7d' ? 'line' : chartType.value
+const candleHint = computed(() => {
+  const step = interval.value
+  if (effectiveChartType.value !== 'candles' || !step) return null
+  const singleSnapshot = CHART_INTERVAL_MINUTES[step] <= snapshotMinutes.value
+  const candles = aggregatedSeries.value.flatMap(s => [...buildCandles(s.history, intervalMs(step) * 2).values()])
+  const mostlyFlat = candles.length > 0 && flatCandleShare(candles) >= 0.5
+  const parts = [
+    singleSnapshot ? t('chart.candlesRawHint', { interval: snapshotIntervalLabel.value }) : null,
+    mostlyFlat ? t('chart.candlesFlatHint') : null
+  ].filter((part): part is string => Boolean(part))
+  return parts.length ? parts.join(' ') : null
+})
+const candleLegend = computed(() =>
+  effectiveChartType.value === 'candles'
+    ? t('chart.candleLegend', { percent: Math.round(PARTIAL_COVERAGE_THRESHOLD * 100) })
+    : null
 )
 
-const candleHint = computed(() => {
-  if (effectiveChartType.value !== 'candles' || props.resolutionMinutes) return null
-  const stepMs = (props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES) * 60 * 1000
-  const candles = props.series.flatMap(s => [...buildCandles(s.history, stepMs * 2).values()])
-  const mostlyFlat = candles.length > 0 && flatCandleShare(candles) >= 0.5
-  return {
-    text: t('chart.candlesRawHint', { interval: snapshotIntervalLabel.value }),
-    flat: mostlyFlat ? t('chart.candlesFlatHint') : null
-  }
-})
-
-watch(effectiveChartType, () => nextTick(resetZoom))
+watch(() => props.range, () => nextTick(resetZoom))
 
 onMounted(() => {
   if (/Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)) zoomKeyLabel.value = '\u2318'
 })
 
 function resetZoom() {
+  viewWindow.value = null
   chart.value?.resetZoom?.()
 }
 </script>
@@ -131,7 +216,27 @@ function resetZoom() {
 
       <div class="flex shrink-0 flex-wrap items-center gap-3">
         <div
-          v-if="allowCandles && range !== '7d'"
+          v-if="isHistory"
+          class="inline-flex items-center gap-2"
+        >
+          <span class="text-xs text-muted">{{ t('chart.interval') }}</span>
+          <UTooltip
+            :text="t('chart.intervalHelp')"
+            :delay-duration="300"
+          >
+            <USelect
+              v-model="intervalSetting"
+              :items="intervalItems"
+              value-key="value"
+              label-key="label"
+              size="xs"
+              class="w-36"
+              :aria-label="t('chart.interval')"
+            />
+          </UTooltip>
+        </div>
+        <div
+          v-if="allowCandles && isHistory"
           class="inline-flex"
           role="radiogroup"
           :aria-label="t('chart.title')"
@@ -154,8 +259,18 @@ function resetZoom() {
             {{ mode === 'line' ? t('chart.line') : t('chart.candles') }}
           </button>
         </div>
+        <label
+          v-if="effectiveChartType === 'candles'"
+          class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none"
+        >
+          <USwitch
+            v-model="showMovingAverage"
+            size="sm"
+          />
+          <span>{{ t('chart.movingAverage', { period: MOVING_AVERAGE_PERIOD }) }}</span>
+        </label>
         <UButton
-          v-if="zoomed"
+          v-if="viewWindow"
           color="neutral"
           variant="outline"
           size="xs"
@@ -189,13 +304,13 @@ function resetZoom() {
         color="neutral"
         variant="subtle"
         icon="i-lucide-chart-candlestick"
-        :description="candleHint.flat ? `${candleHint.text} ${candleHint.flat}` : candleHint.text"
+        :description="candleHint"
         class="mx-2 w-auto sm:mx-1"
       />
 
       <DashboardCurrencyChart
         ref="chart"
-        :series="series"
+        :series="aggregatedSeries"
         :mode="range === '7d' ? '7d' : 'history'"
         :range="range"
         :target-name="targetName"
@@ -203,13 +318,24 @@ function resetZoom() {
         :invert-rate="invertRate"
         :log-scale="logScale"
         :sparkline-window-hours="sparklineWindowHours"
-        :snapshot-interval-minutes="snapshotIntervalMinutes"
-        :resolution-minutes="resolutionMinutes"
+        :snapshot-interval-minutes="snapshotMinutes"
+        :interval="interval"
+        :window="chartWindow"
+        :view="viewWindow"
+        :data-start="dataStart"
         :chart-type="effectiveChartType"
+        :moving-average="showMovingAverage"
         :loading="loading"
         :loading-label="loadingLabel"
-        @zoom-change="zoomed = $event"
+        @view-change="viewWindow = $event"
       />
+
+      <p
+        v-if="candleLegend"
+        class="px-2 text-[11px] text-dimmed sm:px-1"
+      >
+        {{ candleLegend }}
+      </p>
 
       <p class="px-2 text-[11px] text-dimmed sm:px-1">
         {{ t('chart.zoomHelp', { modifier: zoomKeyLabel }) }}
@@ -229,10 +355,10 @@ function resetZoom() {
         </p>
       </div>
       <DashboardCurrencyVolumeChart
-        :series="series"
-        :range="range"
-        :snapshot-interval-minutes="snapshotIntervalMinutes"
-        :resolution-minutes="resolutionMinutes"
+        :series="aggregatedSeries"
+        :interval="interval"
+        :window="chartWindow"
+        :view="viewWindow"
         :volume-unit="volumeUnit"
         :listings="tracked"
         :loading="loading"

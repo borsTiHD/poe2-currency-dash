@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import {
+  downsampleValues,
   buildSeriesWithTargetSparkline,
   buildTargetOptionGroups,
   formatChartNumber,
@@ -267,5 +268,16 @@ describe('small rate formatting', () => {
     expect(formatChartNumber(0.0123)).toBe('0.012')
     expect(formatChartNumber(0.25)).toBe('0.3')
     expect(formatChartNumber(0)).toBe('0')
+  })
+})
+
+describe('downsampleValues', () => {
+  it('keeps short lists and thins long lists while keeping both ends', () => {
+    expect(downsampleValues([1, 2, 3], 5)).toEqual([1, 2, 3])
+    const values = Array.from({ length: 1000 }, (_, i) => i)
+    const result = downsampleValues(values, 120)
+    expect(result).toHaveLength(120)
+    expect(result[0]).toBe(0)
+    expect(result[119]).toBe(999)
   })
 })

@@ -2,7 +2,6 @@
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
-  CategoryScale,
   LinearScale,
   BarController,
   BarElement,
@@ -12,19 +11,30 @@ import {
   type ChartOptions
 } from 'chart.js'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
-import type { RangeMode } from '~/composables/useDashboardSettings'
-import { formatCompact, rangeToMs, relativeLabel } from '~/utils/rates'
+import { TRADE_TOTAL_MATCHES_CAP } from '~~/shared/types/constants'
+import { formatCompact } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
+import {
+  CHART_Y_AXIS_WIDTH,
+  bucketGrid,
+  formatBucketRange,
+  formatTimeTick,
+  nextBucketStart,
+  tickStepIsSubDay,
+  timeTicks,
+  type ChartInterval
+} from '~/utils/chartInterval'
 
-ChartJS.register(CategoryScale, LinearScale, BarController, BarElement, Tooltip, Legend)
+ChartJS.register(LinearScale, BarController, BarElement, Tooltip, Legend)
+
+type ViewWindow = { min: number, max: number }
 
 const props = defineProps<{
   series: CurrencySeries[]
-  range: RangeMode
-  snapshotIntervalMinutes?: number
-  resolutionMinutes?: number | null
+  interval: ChartInterval | null
+  window: ViewWindow | null
+  view?: ViewWindow | null
   volumeUnit?: string | null
   listings?: boolean
   loading?: boolean
@@ -55,44 +65,27 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-const bucketMs = computed(() => snapshotBucketMs(
-  props.resolutionMinutes ?? props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES
-))
-
-const historyWindow = computed<{ start: number, end: number } | null>(() => {
-  if (props.range === '7d' || props.range === 'all') return null
-  const ms = rangeToMs(props.range)
-  if (ms === null) return null
-  const step = bucketMs.value
-  const end = snapshotBucket(Date.now(), step)
-  return { start: snapshotBucket(end - ms, step), end }
-})
-
-const timestamps = computed<number[]>(() => {
-  const window = historyWindow.value
-  if (window) {
-    const out: number[] = []
-    const step = bucketMs.value
-    for (let t = window.start; t <= window.end; t += step) out.push(t)
-    return out
-  }
-  const set = new Set<number>()
-  for (const s of props.series) for (const p of s.volumeHistory) set.add(p.t)
-  return Array.from(set).sort((a, b) => a - b)
+const buckets = computed<Array<{ start: number, end: number, center: number }>>(() => {
+  const window = props.window
+  const interval = props.interval
+  if (!window || !interval) return []
+  return bucketGrid(window.min, window.max - 1, interval).map((start) => {
+    const end = nextBucketStart(start, interval)
+    return { start, end, center: start + (end - start) / 2 }
+  })
 })
 
 const hasVolumeData = computed(() => props.series.some(s => s.volumeHistory.length > 0))
 
-const chartData = computed<ChartData<'bar'>>(() => {
-  const ts = timestamps.value
+const chartData = computed<ChartData<'bar', Array<{ x: number, y: number | null }>>>(() => {
+  const list = buckets.value
   return {
-    labels: ts.map(t => new Date(t).toISOString()),
     datasets: props.series.map((s, i) => {
       const byT = new Map(s.volumeHistory.map(p => [p.t, p.v]))
       const color = colorFor(s.id, i)
       return {
         label: s.name,
-        data: ts.map(t => byT.get(t) ?? null),
+        data: list.map(b => ({ x: b.center, y: byT.get(b.start) ?? null })),
         backgroundColor: hexToRgba(color, barAlpha(s.id)),
         borderColor: color,
         borderWidth: 0,
@@ -108,8 +101,7 @@ const chartData = computed<ChartData<'bar'>>(() => {
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
   const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
   const tick = isDark.value ? '#ada18d' : '#584f42'
-  const window = historyWindow.value
-  const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
+  const visible = props.view ?? props.window
   const unit = props.volumeUnit ?? t('common.volume')
   const stacked = !props.listings
   return {
@@ -143,8 +135,8 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         itemSort: (a, b) => (b.parsed.y ?? Number.NEGATIVE_INFINITY) - (a.parsed.y ?? Number.NEGATIVE_INFINITY),
         callbacks: {
           title: (items) => {
-            const raw = items[0]?.label
-            return raw ? relativeLabel(raw, locale.value) : ''
+            const bucket = items[0] ? buckets.value[items[0].dataIndex] : undefined
+            return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : ''
           },
           label: (item) => {
             const y = item.parsed.y
@@ -160,21 +152,20 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
     },
     scales: {
       x: {
+        type: 'linear',
         stacked,
-        grid: { color: grid },
+        min: visible?.min,
+        max: visible?.max,
+        offset: false,
+        grid: { color: grid, offset: false },
+        afterBuildTicks: (scale) => {
+          scale.ticks = timeTicks(scale.min, scale.max).map(value => ({ value }))
+        },
         ticks: {
           color: tick,
-          maxTicksLimit: 7,
           maxRotation: 0,
-          callback: (_value, index) => {
-            const labels = (chartData.value.labels ?? []) as string[]
-            const raw = labels[index]
-            if (!raw) return ''
-            const d = new Date(raw)
-            if (Number.isNaN(d.getTime())) return ''
-            return hourTicks
-              ? d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
-              : d.toLocaleDateString(locale.value, { month: 'short', day: '2-digit' })
+          callback(value) {
+            return formatTimeTick(Number(value), tickStepIsSubDay(this.min, this.max), locale.value)
           }
         }
       },
@@ -182,6 +173,9 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         stacked,
         beginAtZero: true,
         grid: { color: grid },
+        afterFit: (scale) => {
+          scale.width = CHART_Y_AXIS_WIDTH
+        },
         ticks: {
           color: tick,
           callback: value => formatCompact(Number(value))

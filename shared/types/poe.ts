@@ -91,6 +91,8 @@ export interface CurrencyPoint {
   o?: number
   h?: number
   l?: number
+  // Number of snapshots in an aggregated bucket when more than one.
+  n?: number
 }
 
 export interface CurrencySeries {

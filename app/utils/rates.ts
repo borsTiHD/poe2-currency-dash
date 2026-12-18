@@ -299,6 +299,7 @@ function invertHistoryPoint(p: CurrencyPoint): CurrencyPoint | null {
   if (high !== null) point.h = high
   const low = invertRateValue(p.h)
   if (low !== null) point.l = low
+  if (p.n !== undefined) point.n = p.n
   return point
 }
 
@@ -329,7 +330,7 @@ export function seriesForRange(
 ): { sparkline: Array<number | null>, change?: number } {
   const sparkline: Array<number | null> = range === '7d'
     ? series.sparkline
-    : series.history.map(p => p.v)
+    : downsampleValues(series.history.map(p => p.v), MINI_SPARKLINE_MAX_POINTS)
   if (range === '7d') return { sparkline, change: computePercentChange(sparkline) }
 
   const points = series.history.filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
@@ -341,6 +342,16 @@ export function seriesForRange(
   if (!isFinitePositive(start) || !isFinitePositive(end)) return { sparkline, change: undefined }
   const change = ((end - start) / start) * 100
   return { sparkline, change: Number.isFinite(change) ? change : undefined }
+}
+
+const MINI_SPARKLINE_MAX_POINTS = 120
+
+export function downsampleValues(values: number[], maxPoints: number): number[] {
+  if (values.length <= maxPoints || maxPoints < 2) return values
+  const out: number[] = []
+  const step = (values.length - 1) / (maxPoints - 1)
+  for (let i = 0; i < maxPoints; i++) out.push(values[Math.round(i * step)]!)
+  return out
 }
 
 export function formatChange(value: number | undefined): string {

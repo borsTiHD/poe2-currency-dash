@@ -10,10 +10,12 @@ const {
   targetId,
   range,
   invert,
+  interval,
   demoMode,
   demoAvailable,
   exchangeQuery,
   historyQuery,
+  historySince,
   lineById,
   currencyLine,
   targetLine,
@@ -307,6 +309,7 @@ function changeClass(value: number | undefined): string {
 
         <DashboardChartSection
           v-model:log-scale="logScale"
+          v-model:interval="interval"
           :series="series"
           :range="range"
           :target-name="targetName"
@@ -316,7 +319,7 @@ function changeClass(value: number | undefined): string {
           :tracked="isTrackedType"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
-          :resolution-minutes="historyQuery.currentData.value?.resolutionMinutes ?? null"
+          :data-start="historySince"
           allow-candles
           :demo-mode="demoMode"
           :demo-preparing="demoMode && historyQuery.isLoading.value"

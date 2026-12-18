@@ -12,12 +12,14 @@ const {
   range,
   logScale,
   invertRate,
+  chartInterval,
   statCurrencyIds,
   demoMode,
   demoAvailable,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
+  historySince,
   lineById,
   targetLine,
   targetName,
@@ -134,6 +136,7 @@ function currencyLink(id: string) {
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <DashboardChartSection
           v-model:log-scale="logScale"
+          v-model:interval="chartInterval"
           :series="displaySeries"
           :range="range"
           :target-name="targetName"
@@ -141,7 +144,7 @@ function currencyLink(id: string) {
           :tracked="isTrackedType"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
-          :resolution-minutes="historyQuery.currentData.value?.resolutionMinutes ?? null"
+          :data-start="historySince"
           :display-unit="displayUnit"
           :invert-rate="invertRate"
           :demo-mode="demoMode"
