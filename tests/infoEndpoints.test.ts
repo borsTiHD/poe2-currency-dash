@@ -59,6 +59,8 @@ describe('GET /api/server-info', () => {
       serverTime: Date.now()
     })
     expect(info.trackedItems.items.map(item => item.id)).toEqual(['heavy-belt-normal-ilvl82'])
+    expect(info.snapshots.typesConfig).toEqual(['Currency', 'Bogus', 'Runes'])
+    expect(info.snapshots.budget).toMatchObject({ leagueCount: 2, typeCount: 2, requestsPerRun: 4, estimatedRunMs: 15_000, intervalMs: 30 * 60_000, status: 'ok', interactive: { requestLimit: 8 } })
   })
 
   it('omits tracked items and the trade schedule when trade is disabled', async () => {

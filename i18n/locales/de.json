@@ -450,6 +450,30 @@
       "lastChecked": "Letzte Prüfung",
       "lastTriggered": "Zuletzt ausgelöst",
       "lastDelivered": "Zuletzt zugestellt"
+    },
+    "budget": {
+      "title": "Upstream-Budget pro Snapshot-Lauf",
+      "requestsPerRun": "Provider-Anfragen pro Lauf",
+      "requestsPerRunValue": "{leagues} Liga(en) × {types} Kategorien = {count}",
+      "runDuration": "Geschätzte Laufzeit",
+      "runDurationValue": "{duration} von {interval}",
+      "perHour": "Scheduler-Anfragen pro Stunde",
+      "interactive": "Nutzer-Budget (Cache-Misses)",
+      "interactiveValue": "{count} pro {minutes} min, max. Wartezeit {wait} s",
+      "interactiveOff": "Aus (nur Scheduler)",
+      "note": "Anfragen an denselben Provider-Host haben {spacing} Abstand (NUXT_UPSTREAM_MIN_INTERVAL_MS).",
+      "autoLeague": "Keine Ligen konfiguriert, daher wird die aktuelle Liga verwendet.",
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "status": {
+        "ok": "Passt",
+        "tight": "Knapp",
+        "exceeds": "Zu groß"
+      },
+      "hint": {
+        "tight": "Ein Lauf braucht mehr als die Hälfte des Intervalls; Nutzeranfragen können währenddessen länger warten.",
+        "exceeds": "Ein Lauf dauert länger als das Intervall. Ligen/Kategorien reduzieren (NUXT_SNAPSHOT_TYPES) oder NUXT_SNAPSHOT_INTERVAL_MINUTES erhöhen."
+      }
     }
   },
   "recommendation": {

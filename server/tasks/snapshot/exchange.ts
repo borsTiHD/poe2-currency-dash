@@ -18,6 +18,7 @@ import {
 } from '~~/server/utils/schedulerRetryQueue'
 import { serverLog } from '~~/server/utils/serverLog'
 import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
+import { resolveConfiguredSnapshotLeagues, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 
@@ -70,9 +71,8 @@ async function clearQueuedRetry(league: string, type: string): Promise<void> {
 }
 
 async function runRegular(startedAt: number, options: { startup?: boolean } = {}) {
-  const config = useRuntimeConfig()
-  const leagues = await resolveLeagues(parseList(config.snapshot.leagues, []))
-  const types = parseTypes(parseList(config.snapshot.types, ['Currency']))
+  const leagues = await resolveLeagues(resolveConfiguredSnapshotLeagues())
+  const types = resolveSnapshotTypes()
   const provider = getExchangeProvider()
   const intervalMinutes = resolveSnapshotIntervalMinutes()
   const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
@@ -324,19 +324,4 @@ async function resolveLeagues(configured: string[]): Promise<string[]> {
     serverLog.error('[snapshot] failed to resolve current league, falling back to Standard', err)
   }
   return ['Standard']
-}
-
-function parseList(value: unknown, fallback: string[]): string[] {
-  if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
-  if (typeof value === 'string') {
-    const parts = value.split(',').map(s => s.trim()).filter(Boolean)
-    return parts.length ? parts : fallback
-  }
-  return fallback
-}
-
-function parseTypes(values: string[]): ExchangeType[] {
-  const allowed = new Set<string>(EXCHANGE_TYPES)
-  const filtered = values.filter(v => allowed.has(v) && v !== TRACKED_ITEMS_TYPE) as ExchangeType[]
-  return filtered.length ? filtered : ['Currency']
 }

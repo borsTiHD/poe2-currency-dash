@@ -58,6 +58,9 @@ services:
       #   SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium,
       #   UniqueWeapons, UniqueArmours, UniqueAccessories, UniqueFlasks, UniqueCharms,
       #   UniqueJewels, UniqueSanctumRelics, UniqueTablets, PrecursorTablets
+      # Presets (combinable, e.g. "preset:market,Breach"): preset:basic, preset:market
+      #   (Currency, Fragments, Runes, Essences, SoulCores), preset:all-market, preset:uniques, preset:all.
+      #   /server-info shows the resulting upstream budget per run.
       NUXT_SNAPSHOT_TYPES: Currency
 
       # [optional] Snapshot cadence in minutes (also the storage bucket size). Default 60.

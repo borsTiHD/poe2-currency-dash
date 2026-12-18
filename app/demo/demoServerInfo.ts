@@ -126,7 +126,20 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
       intervalMinutes: SNAPSHOT_INTERVAL_MINUTES,
       retentionDays: 125,
       leagues: [league],
-      types
+      types,
+      typesConfig: types,
+      budget: {
+        leagueCount: 1,
+        leaguesAutomatic: false,
+        typeCount: types.length,
+        requestsPerRun: types.length,
+        requestsPerHour: Math.round(types.length * 60 / SNAPSHOT_INTERVAL_MINUTES * 10) / 10,
+        minIntervalMs: 5000,
+        estimatedRunMs: Math.max(0, types.length - 1) * 5000,
+        intervalMs: SNAPSHOT_INTERVAL_MINUTES * MINUTE_MS,
+        status: 'ok',
+        interactive: { requestLimit: 8, windowMinutes: 5, maxWaitSeconds: 30 }
+      }
     },
     trackedItems: {
       intervalMinutes: TRADE_INTERVAL_MINUTES,

@@ -241,6 +241,23 @@ export interface SchedulerDiagnosticsResponse {
 
 export type DatabaseDialectName = 'sqlite' | 'postgres'
 
+export interface SnapshotBudget {
+  leagueCount: number
+  leaguesAutomatic: boolean
+  typeCount: number
+  requestsPerRun: number
+  requestsPerHour: number
+  minIntervalMs: number
+  estimatedRunMs: number
+  intervalMs: number
+  status: 'ok' | 'tight' | 'exceeds'
+  interactive: {
+    requestLimit: number
+    windowMinutes: number
+    maxWaitSeconds: number
+  }
+}
+
 export interface ServerInfoResponse {
   version: string
   provider: ExchangeProviderName
@@ -253,6 +270,8 @@ export interface ServerInfoResponse {
     retentionDays: number
     leagues: string[]
     types: ExchangeType[]
+    typesConfig: string[]
+    budget: SnapshotBudget
   }
   trackedItems: {
     intervalMinutes: number

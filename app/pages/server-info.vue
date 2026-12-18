@@ -115,6 +115,10 @@ const trackedGridNote = computed(() => {
 const snapshotTypes = computed(() =>
   (info.value?.snapshots.types ?? []).map(type => t(`categories.${type}`)).join(', ')
 )
+const snapshotTypesConfig = computed(() => {
+  const configured = info.value?.snapshots.typesConfig ?? []
+  return configured.some(entry => entry.toLowerCase().startsWith('preset:')) ? configured.join(', ') : ''
+})
 const snapshotLeagues = computed(() => {
   const leagues = info.value?.snapshots.leagues ?? []
   return leagues.length ? leagues.join(', ') : t('serverInfo.autoLeague')
@@ -465,9 +469,15 @@ useSeoMeta({
                   </dt>
                   <dd class="font-medium text-highlighted text-right">
                     {{ snapshotTypes }}
+                    <span
+                      v-if="snapshotTypesConfig"
+                      class="block font-mono text-[11px] font-normal text-dimmed"
+                    >{{ snapshotTypesConfig }}</span>
                   </dd>
                 </div>
               </dl>
+
+              <DashboardServerSnapshotBudget :budget="info.snapshots.budget" />
 
               <p class="text-xs text-muted">
                 {{ t('serverInfo.snapshotNote') }}

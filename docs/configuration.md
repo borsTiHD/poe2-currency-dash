@@ -10,7 +10,7 @@ All settings are optional `NUXT_*` environment variables. The complete list with
 | `NUXT_DATABASE_PATH` | `.data/snapshots.sqlite` | SQLite database file (absolute or relative to the project root). |
 | `NUXT_DATABASE_URL` | – | `postgres://…` switches to PostgreSQL, see [Deployment](deployment.md#postgresql-instead-of-sqlite). |
 | `NUXT_SNAPSHOT_LEAGUES` | current non-hardcore league | Comma-separated leagues for the snapshot scheduler. |
-| `NUXT_SNAPSHOT_TYPES` | `Currency` | Comma-separated categories for the snapshot scheduler. |
+| `NUXT_SNAPSHOT_TYPES` | `Currency` | Comma-separated categories for the snapshot scheduler; presets see below. |
 | `NUXT_SNAPSHOT_INTERVAL_MINUTES` | `60` | Snapshot cadence and bucket size. |
 | `NUXT_SNAPSHOT_RETENTION_DAYS` | `125` | Snapshots older than this are pruned per league/category. |
 | `NUXT_TRADE_ENABLED` | `true` | GGG Trade integration (tracked items + item search), see [Trade integration](trade.md). |
@@ -27,6 +27,20 @@ All settings are optional `NUXT_*` environment variables. The complete list with
 | `NUXT_TRUST_PROXY` | `false` | `true` (1 hop) or hop count behind reverse proxies, see [Deployment](deployment.md#public-deployments). |
 | `NUXT_SECURITY_FRAME_ANCESTORS` | `self` | CSP `frame-ancestors` (`none`, `*` or origins). |
 | `NUXT_SERVER_LOG_LEVEL` | `warn` | Server log verbosity, see below. |
+
+### Snapshot category presets
+
+`NUXT_SNAPSHOT_TYPES` accepts presets alongside single categories, e.g. `preset:market,Breach`. Duplicates are removed; unknown entries are skipped with one warning; if nothing valid remains, `Currency` is used.
+
+| Preset | Categories |
+|---|---|
+| `preset:basic` | Currency |
+| `preset:market` | Currency, Fragments, Runes, Essences, SoulCores |
+| `preset:all-market` | All currency-market categories |
+| `preset:uniques` | All unique item categories |
+| `preset:all` | All market and unique categories |
+
+Every league × category is one provider request per snapshot run. Requests to the same provider host are spaced by `NUXT_UPSTREAM_MIN_INTERVAL_MS` (default 5 s), so e.g. 2 leagues × `preset:all` (≈ 23 categories) take almost 4 minutes per run. The server info page shows this budget (requests per run, estimated run time vs. interval, the user request budget) and warns when a run needs more than half of, or longer than, the snapshot interval.
 
 ## Limits
 

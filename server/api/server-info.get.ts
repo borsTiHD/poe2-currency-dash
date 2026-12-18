@@ -1,5 +1,4 @@
-import type { ExchangeType, SchedulerDiagnosticsResponse, ServerInfoResponse } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import type { SchedulerDiagnosticsResponse, ServerInfoResponse } from '~~/shared/types/poe'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
@@ -18,15 +17,7 @@ import { resolveDatabaseConfig } from '~~/server/utils/db'
 import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
 import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
-
-function parseList(value: unknown, fallback: string[] = []): string[] {
-  if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
-  if (typeof value === 'string') {
-    const parts = value.split(',').map(s => s.trim()).filter(Boolean)
-    return parts.length ? parts : fallback
-  }
-  return fallback
-}
+import { buildSnapshotBudget, parseSnapshotList, resolveConfiguredSnapshotLeagues, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 
 function resolveDatabaseDialect(): ServerInfoResponse['database'] {
   try {
@@ -34,12 +25,6 @@ function resolveDatabaseDialect(): ServerInfoResponse['database'] {
   } catch {
     return null
   }
-}
-
-function parseTypes(values: string[]): ExchangeType[] {
-  const allowed = new Set<string>(EXCHANGE_TYPES)
-  const filtered = values.filter((value): value is ExchangeType => allowed.has(value))
-  return filtered.length ? filtered : ['Currency']
 }
 
 export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
@@ -59,6 +44,8 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
   const now = Date.now()
   const snapshotIntervalMinutes = resolveSnapshotIntervalMinutes()
   const tradeIntervalMinutes = resolveTradeItemIntervalMinutes()
+  const snapshotLeagues = resolveConfiguredSnapshotLeagues()
+  const snapshotTypes = resolveSnapshotTypes()
   let diagnostics: SchedulerDiagnosticsResponse = { exchange: null, trade: null, retryQueue: { exchange: [], trade: [] }, timeline: { exchange: [], trade: [] } }
   try {
     diagnostics = redactDiagnosticErrors(await readSchedulerDiagnostics({
@@ -86,8 +73,10 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     snapshots: {
       intervalMinutes: snapshotIntervalMinutes,
       retentionDays: resolveSnapshotRetentionDays(),
-      leagues: parseList(config.snapshot.leagues),
-      types: parseTypes(parseList(config.snapshot.types, ['Currency']))
+      leagues: snapshotLeagues,
+      types: snapshotTypes,
+      typesConfig: parseSnapshotList(config.snapshot.types, ['Currency']),
+      budget: buildSnapshotBudget({ leagues: snapshotLeagues, types: snapshotTypes, intervalMinutes: snapshotIntervalMinutes })
     },
     trackedItems: {
       intervalMinutes: tradeIntervalMinutes,

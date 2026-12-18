@@ -1,4 +1,5 @@
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/snapshotConfig'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'
@@ -167,7 +168,6 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     })
     return { result: { ranAt: new Date().toISOString(), skipped, results: [] } }
   }
-  const config = useRuntimeConfig()
   const { path: configPath, items } = await loadTrackedItemsConfig()
   if (!items.length) {
     const skipped = 'no enabled items configured'
@@ -179,7 +179,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     })
     return { result: { ranAt: new Date().toISOString(), configPath, skipped, results: [] } }
   }
-  const leagues = await resolveLeagues(parseList(config.snapshot.leagues))
+  const leagues = await resolveLeagues(resolveConfiguredSnapshotLeagues())
   const intervalMinutes = resolveTradeItemIntervalMinutes()
   const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
   const results: SchedulerRunResult[] = []
@@ -418,12 +418,6 @@ async function runRetryQueue(startedAt: number) {
     }))
   })
   return { result: { ranAt: new Date(finishedAt).toISOString(), configPath, retried: results.length, results } }
-}
-
-function parseList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
-  if (typeof value === 'string') return value.split(',').map(s => s.trim()).filter(Boolean)
-  return []
 }
 
 async function resolveLeagues(configured: string[]): Promise<string[]> {
