@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseDashboardSettings } from '~/composables/useDashboardSettings'
+import {
+  applyTargetSelection,
+  clearTargetOverride,
+  parseDashboardSettings,
+  resolvePreferredTargetId,
+  type TargetPreference
+} from '~/composables/useDashboardSettings'
 
 describe('dashboard settings parsing', () => {
   it('ignores legacy flat selection fields while keeping scalar settings', () => {
@@ -48,5 +54,42 @@ describe('dashboard settings parsing', () => {
       logScale: 'yes',
       invertRate: 1
     }))).toEqual({})
+  })
+})
+
+describe('target preference sync', () => {
+  const base: TargetPreference = { typicalTargetId: 'exalted', targetIdByType: { Abyss: 'bone' } }
+
+  it('uses the typical target for categories without an explicit item target', () => {
+    expect(resolvePreferredTargetId(base, 'Currency')).toBe('exalted')
+    expect(resolvePreferredTargetId(base, 'Ritual')).toBe('exalted')
+    expect(resolvePreferredTargetId(base, 'Abyss')).toBe('bone')
+  })
+
+  it('syncs a typical currency selection to all categories but keeps explicit item targets', () => {
+    const next = applyTargetSelection(
+      { typicalTargetId: 'exalted', targetIdByType: { Abyss: 'bone', Ritual: 'divine', Currency: 'annul' } },
+      'Currency',
+      'divine'
+    )
+    expect(next).toEqual({ typicalTargetId: 'divine', targetIdByType: { Abyss: 'bone' } })
+    expect(resolvePreferredTargetId(next, 'Currency')).toBe('divine')
+    expect(resolvePreferredTargetId(next, 'Ritual')).toBe('divine')
+  })
+
+  it('stores category-specific targets only for that category', () => {
+    const next = applyTargetSelection(base, 'Ritual', 'omen')
+    expect(next).toEqual({ typicalTargetId: 'exalted', targetIdByType: { Abyss: 'bone', Ritual: 'omen' } })
+    expect(resolvePreferredTargetId(next, 'Currency')).toBe('exalted')
+  })
+
+  it('clears a category override back to the typical target', () => {
+    expect(clearTargetOverride(base, 'Abyss')).toEqual({ typicalTargetId: 'exalted', targetIdByType: {} })
+    expect(clearTargetOverride(base, 'Currency')).toBe(base)
+  })
+
+  it('parses only typical currencies as synced target', () => {
+    expect(parseDashboardSettings(JSON.stringify({ typicalTargetId: 'chaos' })).typicalTargetId).toBe('chaos')
+    expect(parseDashboardSettings(JSON.stringify({ typicalTargetId: 'annul' })).typicalTargetId).toBeUndefined()
   })
 })

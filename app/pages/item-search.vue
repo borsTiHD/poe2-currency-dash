@@ -7,7 +7,7 @@ import { compareText } from '~/utils/sort'
 const { t } = useI18n()
 const route = useRoute()
 const queryLeague = computed(() => typeof route.query.league === 'string' ? route.query.league.trim() : '')
-const { league, settingsLoaded } = useDashboardSettings({ leagueOverride: queryLeague.value })
+const { league, settingsLoaded, typicalTargetId } = useDashboardSettings({ leagueOverride: queryLeague.value })
 const { tradeSearchEnabled, loaded: featuresLoaded } = useAppFeatures()
 const leaguesQuery = useLeagues()
 
@@ -98,6 +98,7 @@ useSeoMeta({
       <DashboardTradeSearch
         v-else
         v-model:league="league"
+        :preferred-currency-id="typicalTargetId"
       />
     </UContainer>
   </div>

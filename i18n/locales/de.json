@@ -230,7 +230,7 @@
     "axisUnit": "Handelsvolumen ({unit})"
   },
   "targetGroups": {
-    "typical": "Typische Währungen",
+    "typical": "Typische Währungen · überall synchron",
     "category": "{category}-Einträge",
     "primary": "Primär",
     "otherCategories": "Weitere Kategorien"

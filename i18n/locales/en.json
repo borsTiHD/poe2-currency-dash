@@ -230,7 +230,7 @@
     "axisUnit": "Traded volume ({unit})"
   },
   "targetGroups": {
-    "typical": "Typical currencies",
+    "typical": "Typical currencies · synced everywhere",
     "category": "{category} items",
     "primary": "Primary",
     "otherCategories": "Other categories"

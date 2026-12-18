@@ -23,6 +23,7 @@ const trackedItems = computed(() => trackedItemsData.value?.items ?? [])
 const route = useRoute()
 const router = useRouter()
 const league = defineModel<string>('league', { required: true })
+const props = defineProps<{ preferredCurrencyId?: string }>()
 
 const initialQuery = parseRouteQuery(route.query)
 const baseType = ref(initialQuery.baseType)
@@ -50,7 +51,10 @@ const quoteRows = computed<Array<{ id: string, label: string, value: number, ima
   const quote = result.value?.quote
   if (!quote) return []
   const rows: Array<{ id: string, label: string, value: number, image?: string }> = []
-  for (const id of TYPICAL_CURRENCY_IDS) {
+  const orderedIds = [...TYPICAL_CURRENCY_IDS].sort((a, b) =>
+    Number(b === props.preferredCurrencyId) - Number(a === props.preferredCurrencyId)
+  )
+  for (const id of orderedIds) {
     const value = quote.prices[id]
     if (typeof value !== 'number' || !Number.isFinite(value)) continue
     rows.push({ id, label: TYPICAL_CURRENCY_META[id].name, value, image: TYPICAL_CURRENCY_META[id].image })

@@ -23,6 +23,10 @@ export function useCurrencyDashboard() {
     chartInterval,
     statCurrencyIds,
     settingsLoaded,
+    typicalTargetId,
+    targetIdByType,
+    setCategoryTargetFallback,
+    clearCategoryTarget,
     selectedIdsByType,
     statCurrencyIdsByType
   } = useDashboardSettings()
@@ -90,12 +94,16 @@ export function useCurrencyDashboard() {
     const list = lines.value
     if (!list.length) return
     if (lineById.value.has(targetId.value) || referenceLineById.value.has(targetId.value)) return
-    const fallback = lineById.value.get(DEFAULT_TARGET_ID)
-      ?? referenceLineById.value.get(DEFAULT_TARGET_ID)
-      ?? lineById.value.get('exalted')
-      ?? referenceLineById.value.get('exalted')
+    const findLine = (id: string) => lineById.value.get(id) ?? referenceLineById.value.get(id)
+    if (targetIdByType.value[type.value] && findLine(typicalTargetId.value)) {
+      clearCategoryTarget()
+      return
+    }
+    const fallback = [typicalTargetId.value, DEFAULT_TARGET_ID, ...TYPICAL_CURRENCY_IDS]
+      .map(findLine)
+      .find((line): line is ResolvedLine => Boolean(line))
       ?? list[0]
-    if (fallback) targetId.value = fallback.id
+    if (fallback) setCategoryTargetFallback(fallback.id)
   })
 
   function defaultSelectionIds(forType: ExchangeType, list: ResolvedLine[]): string[] {

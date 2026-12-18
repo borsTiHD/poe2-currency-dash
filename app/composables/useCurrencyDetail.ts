@@ -13,7 +13,7 @@ import {
   type ResolvedLine
 } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
-import type { RangeMode } from '~/composables/useDashboardSettings'
+import { loadTargetPreference, resolvePreferredTargetId, saveTargetSelection, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
@@ -52,7 +52,22 @@ export function useCurrencyDetail() {
   const queryInterval = asQueryString(route.query.interval)
   const league = ref(asQueryString(route.query.league))
   const type = ref<ExchangeType>(isExchangeType(queryType) ? queryType : 'Currency')
-  const targetId = ref(asQueryString(route.query.target) || DEFAULT_TARGET_ID)
+  const queryTarget = asQueryString(route.query.target)
+  const currentTargetId = ref(queryTarget || DEFAULT_TARGET_ID)
+  const preferredTypicalTargetId = ref<string>(DEFAULT_TARGET_ID)
+  const targetId = computed<string>({
+    get: () => currentTargetId.value,
+    set: (value) => {
+      currentTargetId.value = value
+      if (value) saveTargetSelection(type.value, value)
+    }
+  })
+
+  onMounted(() => {
+    const preference = loadTargetPreference()
+    preferredTypicalTargetId.value = preference.typicalTargetId
+    if (!queryTarget) currentTargetId.value = resolvePreferredTargetId(preference, type.value)
+  })
   const range = ref<RangeMode>(isRangeMode(queryRange) ? queryRange : '7d')
   const invert = ref(false)
   const interval = ref<ChartIntervalSetting>(isChartIntervalSetting(queryInterval) ? queryInterval : 'auto')
@@ -124,10 +139,11 @@ export function useCurrencyDetail() {
       && (lineById.value.has(targetId.value) || referenceLineById.value.has(targetId.value))
     ) return
     const candidates = [...list, ...referenceLines.value].filter(l => l.id !== currencyId.value)
-    const fallback = candidates.find(l => l.id === DEFAULT_TARGET_ID)
-      ?? candidates.find(l => l.id === 'exalted')
+    const fallback = [preferredTypicalTargetId.value, DEFAULT_TARGET_ID, ...TYPICAL_CURRENCY_IDS]
+      .map(id => candidates.find(l => l.id === id))
+      .find((line): line is ResolvedLine => Boolean(line))
       ?? candidates[0]
-    if (fallback) targetId.value = fallback.id
+    if (fallback) currentTargetId.value = fallback.id
   })
 
   const targetOptions = computed(() => {
