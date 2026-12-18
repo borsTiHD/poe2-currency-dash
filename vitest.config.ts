@@ -21,7 +21,7 @@ export default defineConfig({
     restoreMocks: true,
     projects: [
       { extends: true, test: { name: 'sqlite' } },
-      { extends: true, test: { name: 'postgres', env: { TEST_DATABASE: 'postgres' } } }
+      { extends: true, test: { name: 'postgres', env: { TEST_DATABASE: 'postgres' }, testTimeout: 30_000, hookTimeout: 30_000 } }
     ],
     coverage: {
       provider: 'v8',
