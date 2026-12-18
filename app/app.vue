@@ -194,7 +194,7 @@ useSeoMeta({
               :class="footerLinkClass"
             >{{ exchangeProvider }}</NuxtLink>
             <template v-if="tradeEnabled">
-              {{ t('footer.and') }}
+              {{ ` ${t('footer.and')} ` }}
               <NuxtLink
                 :to="TRACKED_ITEMS_SOURCE_URL"
                 target="_blank"
