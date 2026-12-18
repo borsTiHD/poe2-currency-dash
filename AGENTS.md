@@ -11,7 +11,7 @@ Project guide for AI agents working in this repository.
 - Nuxt 4 + TypeScript + Vue 3
 - Nuxt UI + Tailwind CSS 4
 - TanStack Query (`@tanstack/vue-query`) for client data fetching/caching
-- TanStack Table v8 (`@tanstack/vue-table`) for currency table
+- TanStack Table v9 (`@tanstack/vue-table`, `useTable` with explicit `tableFeatures({ rowSortingFeature, sortedRowModel, sortFns })`; `@nuxt/ui` still ships v8 internally, so `nuxt.config.ts` excludes `@tanstack/vue-table` from `vite.optimizeDeps` — otherwise the dev prebundle resolves the bare id to v8 and v9 exports are missing) for currency table
 - Chart.js + `vue-chartjs` + `chartjs-plugin-zoom` for chart rendering/zoom
 - Package manager: `pnpm` (use pnpm only)
 

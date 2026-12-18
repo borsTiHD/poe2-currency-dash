@@ -9,5 +9,7 @@ minimumReleaseAgeExclude:
   - '@nuxt/ui'
 
 permissions:
+  '@tanstack/vue-table':
+    skills: false
   drizzle-kit:
     skills: false

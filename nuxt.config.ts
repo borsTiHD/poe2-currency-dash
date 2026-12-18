@@ -95,6 +95,12 @@ export default defineNuxtConfig({
     }
   },
 
+  vite: {
+    optimizeDeps: {
+      exclude: ['@tanstack/vue-table']
+    }
+  },
+
   typescript: {
     tsConfig: {
       // Type-check Vitest files for app code (tests/app) with the app context (`pnpm typecheck`).

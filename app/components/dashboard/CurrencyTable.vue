@@ -101,10 +101,7 @@ function conversionPair(row: CurrencyTableRow) {
                 :class="sorting.some(s => s.id === header.column.id) ? 'text-highlighted' : ''"
                 @click="header.column.toggleSorting()"
               >
-                <FlexRender
-                  :render="header.column.columnDef.header"
-                  :props="header.getContext()"
-                />
+                <FlexRender :header="header" />
                 <UIcon
                   :name="sortIcon(header.column.id)"
                   class="size-3.5 shrink-0"
@@ -112,10 +109,7 @@ function conversionPair(row: CurrencyTableRow) {
                 />
               </button>
               <template v-else-if="!header.isPlaceholder">
-                <FlexRender
-                  :render="header.column.columnDef.header"
-                  :props="header.getContext()"
-                />
+                <FlexRender :header="header" />
               </template>
               <UTooltip
                 v-if="header.column.id === 'volume' && !showListings"
@@ -134,7 +128,7 @@ function conversionPair(row: CurrencyTableRow) {
         <tbody class="divide-y divide-(--ui-border-muted)">
           <tr v-if="loading">
             <td
-              :colspan="table.getVisibleLeafColumns().length || 5"
+              :colspan="table.getAllLeafColumns().length || 5"
               class="px-4 py-14 text-center text-sm text-muted sm:px-5"
             >
               <span class="inline-flex items-center gap-2">
@@ -149,7 +143,7 @@ function conversionPair(row: CurrencyTableRow) {
 
           <tr v-else-if="table.getRowModel().rows.length === 0">
             <td
-              :colspan="table.getVisibleLeafColumns().length || 5"
+              :colspan="table.getAllLeafColumns().length || 5"
               class="px-4 py-14 text-center sm:px-5"
             >
               <div class="mx-auto max-w-sm space-y-1">
@@ -172,7 +166,7 @@ function conversionPair(row: CurrencyTableRow) {
             @mouseleave="highlight(null)"
           >
             <td
-              v-for="cell in row.getVisibleCells()"
+              v-for="cell in row.getAllCells()"
               :key="cell.id"
               class="px-4 py-2.5 align-middle whitespace-nowrap sm:px-5"
               :class="RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : ''"
@@ -302,10 +296,7 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else>
-                <FlexRender
-                  :render="cell.column.columnDef.cell"
-                  :props="cell.getContext()"
-                />
+                <FlexRender :cell="cell" />
               </template>
             </td>
           </tr>

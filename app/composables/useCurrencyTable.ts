@@ -1,8 +1,11 @@
 import {
   createColumnHelper,
-  getCoreRowModel,
-  getSortedRowModel,
-  useVueTable,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  tableFeatures,
+  useTable,
   type SortingState
 } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
@@ -20,6 +23,12 @@ export interface CurrencyTableRow {
   change?: number
   sparkline: Array<number | null>
 }
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic }
+})
 
 export function useCurrencyTable(
   series: Ref<CurrencySeries[]>,
@@ -59,31 +68,24 @@ export function useCurrencyTable(
       })
   })
 
-  const columnHelper = createColumnHelper<CurrencyTableRow>()
-  const columns = [
-    columnHelper.accessor('name', { header: () => t('table.columns.name'), enableSorting: true, sortingFn: 'alphanumeric' }),
-    columnHelper.accessor('price', { header: () => t('table.columns.price'), enableSorting: true, sortUndefined: 'last' }),
-    columnHelper.accessor(row => row.price, { id: 'comparison', header: () => t('table.columns.conversion'), enableSorting: true, sortUndefined: 'last' }),
-    columnHelper.accessor('change', { header: () => changeHeader.value, enableSorting: true, sortUndefined: 'last' }),
-    columnHelper.accessor('volume', { header: () => volumeHeader.value, enableSorting: true, sortUndefined: 'last' })
-  ]
+  const columnHelper = createColumnHelper<typeof features, CurrencyTableRow>()
+  const columns = columnHelper.columns([
+    columnHelper.accessor('name', { header: () => t('table.columns.name'), enableSorting: true, sortFn: 'alphanumeric' }),
+    columnHelper.accessor('price', { header: () => t('table.columns.price'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor(row => row.price, { id: 'comparison', header: () => t('table.columns.conversion'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor('change', { header: () => changeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor('volume', { header: () => volumeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' })
+  ])
 
-  const table = useVueTable({
-    get data() {
-      return filteredRows.value
-    },
+  const table = useTable({
+    features,
+    data: filteredRows,
     columns,
-    state: {
-      get sorting() {
-        return sorting.value
-      }
-    },
+    state: computed(() => ({ sorting: sorting.value })),
     onSortingChange: (updater) => {
       sorting.value = typeof updater === 'function' ? updater(sorting.value) : updater
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getRowId: row => row.id
+    getRowId: (row: CurrencyTableRow) => row.id
   })
 
   function sortIcon(id: string): string {
