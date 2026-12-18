@@ -224,9 +224,15 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      vue:
+        specifier: ^3.5.47
+        version: 3.5.47(typescript@6.0.3)
       vue-chartjs:
         specifier: ^5.3.7
         version: 5.3.7(chart.js@4.6.3)(vue@3.5.47(typescript@6.0.3))
+      vue-router:
+        specifier: ^5.7.2
+        version: 5.7.2(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.71.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
     devDependencies:
       '@electric-sql/pglite':
         specifier: ^0.6.3

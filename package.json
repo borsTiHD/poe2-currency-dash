@@ -33,7 +33,9 @@
     "nuxt": "^4.7.1",
     "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
-    "vue-chartjs": "^5.3.7"
+    "vue": "^3.5.47",
+    "vue-chartjs": "^5.3.7",
+    "vue-router": "^5.7.2"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
