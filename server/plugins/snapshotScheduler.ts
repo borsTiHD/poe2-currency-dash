@@ -1,8 +1,8 @@
+import { resolveSchedulerRetryLimits } from '~~/server/utils/limits'
 import { resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
 
 const TASK_NAME = 'snapshot:exchange'
-const RETRY_POLL_INTERVAL_MS = 15_000
 const STARTUP_DELAY_MS = 5000
 
 export default defineNitroPlugin((nitroApp) => {
@@ -42,7 +42,7 @@ export default defineNitroPlugin((nitroApp) => {
       if (stopped) return
       await enqueueTask({ retry: true })
       scheduleRetry()
-    }, RETRY_POLL_INTERVAL_MS)
+    }, resolveSchedulerRetryLimits().pollMs)
   }
 
   nitroApp.hooks.hook('close', () => {

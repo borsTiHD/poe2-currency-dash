@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'
-import { historyRateLimiter, HISTORY_REQUESTS_PER_MINUTE } from '~~/server/utils/rateLimit'
+import { historyRateLimiter } from '~~/server/utils/rateLimit'
+import { LIMIT_DEFAULTS } from '~~/server/utils/limits'
 import { installRequestGlobals } from './helpers/nitro'
 
 const tempDir = mkdtempSync(join(tmpdir(), 'poe2-history-endpoint-'))
@@ -146,7 +147,7 @@ describe('GET /api/history', () => {
   it('limits history requests per client', async () => {
     historyRateLimiter.reset()
     currentQuery = { league: LEAGUE, type: TRACKED_TYPE, target: 'divine', metaOnly: '1' }
-    for (let i = 0; i < HISTORY_REQUESTS_PER_MINUTE; i++) {
+    for (let i = 0; i < LIMIT_DEFAULTS.history.rateLimitPerMinute; i++) {
       await historyHandler!({ ip: '10.1.1.1' })
     }
     const event: { ip: string, headers?: Record<string, unknown> } = { ip: '10.1.1.1' }

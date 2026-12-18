@@ -39,7 +39,8 @@ globals.setResponseHeader = (event: FakeEvent, name: string, value: unknown) => 
 }
 
 const { TradeApiError, TradeRateLimitError } = await import('~~/server/utils/tradeApi')
-const { resetTradeSearchLimiterForTests, TRADE_SEARCH_GLOBAL_MAX_PER_WINDOW } = await import('~~/server/utils/tradeSearchLimiter')
+const { resetTradeSearchLimiterForTests } = await import('~~/server/utils/tradeSearchLimiter')
+const { LIMIT_DEFAULTS } = await import('~~/server/utils/limits')
 const handler = (await import('~~/server/api/trade/search.get')).default as unknown as (event: FakeEvent) => Promise<TradeSearchResponse>
 
 let ipCounter = 0
@@ -160,7 +161,7 @@ describe('GET /api/trade/search', () => {
   })
 
   it('caps uncached searches server-wide per minute and in parallel', async () => {
-    for (let i = 0; i < TRADE_SEARCH_GLOBAL_MAX_PER_WINDOW; i++) {
+    for (let i = 0; i < LIMIT_DEFAULTS.trade.searchMaxPerMinute; i++) {
       query = uniqueSearch()
       await handler(newEvent())
     }

@@ -1,3 +1,5 @@
+import { resolveHistoryRateLimit } from '~~/server/utils/limits'
+
 export interface RateLimitResult {
   ok: boolean
   retryAfterMs: number
@@ -18,7 +20,9 @@ interface WindowState {
  * Fixed-window limiter per key (e.g. client IP), bounded to `maxKeys`
  * entries so rotating keys cannot grow memory without limit.
  */
-export function createRateLimiter(options: { max: number, windowMs: number, maxKeys?: number }): RateLimiter {
+export function createRateLimiter(options: { max: number | (() => number), windowMs: number | (() => number), maxKeys?: number }): RateLimiter {
+  const max = () => typeof options.max === 'function' ? options.max() : options.max
+  const windowMs = () => typeof options.windowMs === 'function' ? options.windowMs() : options.windowMs
   const maxKeys = options.maxKeys ?? 10_000
   const windows = new Map<string, WindowState>()
 
@@ -39,10 +43,10 @@ export function createRateLimiter(options: { max: number, windowMs: number, maxK
       if (!state || state.resetAt <= now) {
         if (state) windows.delete(key)
         if (windows.size >= maxKeys) prune(now)
-        state = { count: 0, resetAt: now + options.windowMs }
+        state = { count: 0, resetAt: now + windowMs() }
         windows.set(key, state)
       }
-      if (state.count >= options.max) return { ok: false, retryAfterMs: state.resetAt - now }
+      if (state.count >= max()) return { ok: false, retryAfterMs: state.resetAt - now }
       state.count++
       return { ok: true, retryAfterMs: 0 }
     },
@@ -51,7 +55,5 @@ export function createRateLimiter(options: { max: number, windowMs: number, maxK
   }
 }
 
-export const HISTORY_REQUESTS_PER_MINUTE = 120
-
-/** Per-client limit for `/api/history` (synchronous SQLite reads block the event loop). */
-export const historyRateLimiter = createRateLimiter({ max: HISTORY_REQUESTS_PER_MINUTE, windowMs: 60_000 })
+/** Per-client limit for `/api/history` (synchronous SQLite reads block the event loop), NUXT_HISTORY_RATE_LIMIT_PER_MINUTE. */
+export const historyRateLimiter = createRateLimiter({ max: () => resolveHistoryRateLimit(), windowMs: 60_000 })

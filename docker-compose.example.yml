@@ -66,13 +66,41 @@ services:
       # [optional] Snapshots older than this many days are deleted. Default 125.
       # NUXT_SNAPSHOT_RETENTION_DAYS: 125
 
-      # [optional] Upstream budget for user-triggered fetches: requests per provider host in any
-      # 5-minute window (poe.ninja documents ~12). The rest stays reserved for the scheduler,
-      # which always gets the next free slot. Default 8; 0 = only the scheduler calls upstream.
+      # ---- Limits [optional]; values shown are the defaults (details in .env.example) ----
+      # Exchange provider (poe.ninja documents ~12 requests / 5 min):
+      # min gap between requests per host (ms), request timeout (ms), retries after HTTP 429.
+      # NUXT_UPSTREAM_MIN_INTERVAL_MS: 5000
+      # NUXT_UPSTREAM_TIMEOUT_MS: 15000
+      # NUXT_UPSTREAM_MAX_RETRIES: 3
+      # Scheduler reservation: user-triggered fetches may use this many requests per host and
+      # window; the scheduler always gets the next free slot. 0 = only the scheduler calls upstream.
       # NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
-
-      # [optional] Max seconds a user-triggered upstream request waits for a slot before 503. Default 30.
+      # NUXT_UPSTREAM_INTERACTIVE_WINDOW_MINUTES: 5
+      # Max seconds a user-triggered upstream request waits for a slot before 503.
       # NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
+      # Server cache freshness: exchange data per league+category, league list (minutes).
+      # NUXT_CACHE_EXCHANGE_MINUTES: 10
+      # NUXT_CACHE_LEAGUES_MINUTES: 360
+      # /api/history requests per client IP and minute.
+      # NUXT_HISTORY_RATE_LIMIT_PER_MINUTE: 120
+      # GGG Trade: min gap between requests (ms) and request timeout (ms).
+      # NUXT_TRADE_REQUEST_SPACING_MS: 750
+      # NUXT_TRADE_REQUEST_TIMEOUT_MS: 15000
+      # Free item search: per-client cooldown (s, 0 = off), server-wide parallel and per-minute
+      # uncached searches, result cache (min), "no listings" cache (min), max cached results.
+      # NUXT_TRADE_SEARCH_COOLDOWN_SECONDS: 10
+      # NUXT_TRADE_SEARCH_MAX_CONCURRENT: 2
+      # NUXT_TRADE_SEARCH_MAX_PER_MINUTE: 5
+      # NUXT_TRADE_SEARCH_CACHE_MINUTES: 10
+      # NUXT_TRADE_SEARCH_EMPTY_CACHE_MINUTES: 2
+      # NUXT_TRADE_SEARCH_CACHE_MAX_ENTRIES: 500
+      # Scheduler retry queue: attempts per query and interval, first delay (s, doubles),
+      # min delay after 429 (s), max delay (s), check cadence (s).
+      # NUXT_SCHEDULER_RETRY_MAX_ATTEMPTS: 4
+      # NUXT_SCHEDULER_RETRY_BASE_DELAY_SECONDS: 15
+      # NUXT_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS: 60
+      # NUXT_SCHEDULER_RETRY_MAX_DELAY_SECONDS: 300
+      # NUXT_SCHEDULER_RETRY_POLL_SECONDS: 15
 
       # [optional] SQLite database file. Default /data/snapshots.sqlite (set in the image).
       # Keep it inside the mounted volume.

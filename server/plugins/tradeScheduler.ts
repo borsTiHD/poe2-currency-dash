@@ -1,8 +1,8 @@
+import { resolveSchedulerRetryLimits } from '~~/server/utils/limits'
 import { ensureTrackedItemsConfigFile, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 
 const TASK_NAME = 'snapshot:trade-items'
-const RETRY_POLL_INTERVAL_MS = 15_000
 const STARTUP_DELAY_MS = 5000
 
 export default defineNitroPlugin((nitroApp) => {
@@ -48,7 +48,7 @@ export default defineNitroPlugin((nitroApp) => {
       if (stopped) return
       await enqueueTask({ retry: true })
       scheduleRetry()
-    }, RETRY_POLL_INTERVAL_MS)
+    }, resolveSchedulerRetryLimits().pollMs)
   }
 
   timer = setTimeout(async () => {

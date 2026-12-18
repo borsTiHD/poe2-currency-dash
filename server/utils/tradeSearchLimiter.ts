@@ -1,13 +1,11 @@
 import { createRateLimiter } from '~~/server/utils/rateLimit'
+import { resolveTradeSearchLimits } from '~~/server/utils/limits'
 
-export const TRADE_SEARCH_CLIENT_COOLDOWN_MS = 10_000
-export const TRADE_SEARCH_MAX_CONCURRENT = 2
-export const TRADE_SEARCH_GLOBAL_MAX_PER_WINDOW = 5
-export const TRADE_SEARCH_GLOBAL_WINDOW_MS = 60_000
+const TRADE_SEARCH_GLOBAL_WINDOW_MS = 60_000
 const BUSY_RETRY_MS = 5_000
 
-const clientLimiter = createRateLimiter({ max: 1, windowMs: TRADE_SEARCH_CLIENT_COOLDOWN_MS, maxKeys: 5_000 })
-const globalLimiter = createRateLimiter({ max: TRADE_SEARCH_GLOBAL_MAX_PER_WINDOW, windowMs: TRADE_SEARCH_GLOBAL_WINDOW_MS, maxKeys: 1 })
+const clientLimiter = createRateLimiter({ max: 1, windowMs: () => resolveTradeSearchLimits().cooldownMs, maxKeys: 5_000 })
+const globalLimiter = createRateLimiter({ max: () => resolveTradeSearchLimits().maxPerMinute, windowMs: TRADE_SEARCH_GLOBAL_WINDOW_MS, maxKeys: 1 })
 let running = 0
 
 export type TradeSearchSlot
@@ -21,9 +19,12 @@ export type TradeSearchSlot
  * items scheduler also depends on.
  */
 export function acquireTradeSearchSlot(clientKey: string, now = Date.now()): TradeSearchSlot {
-  const client = clientLimiter.hit(clientKey, now)
-  if (!client.ok) return { ok: false, reason: 'cooldown', retryAfterMs: client.retryAfterMs }
-  if (running >= TRADE_SEARCH_MAX_CONCURRENT) return { ok: false, reason: 'busy', retryAfterMs: BUSY_RETRY_MS }
+  const limits = resolveTradeSearchLimits()
+  if (limits.cooldownMs > 0) {
+    const client = clientLimiter.hit(clientKey, now)
+    if (!client.ok) return { ok: false, reason: 'cooldown', retryAfterMs: client.retryAfterMs }
+  }
+  if (running >= limits.maxConcurrent) return { ok: false, reason: 'busy', retryAfterMs: BUSY_RETRY_MS }
   const global = globalLimiter.hit('global', now)
   if (!global.ok) return { ok: false, reason: 'busy', retryAfterMs: global.retryAfterMs }
   running++

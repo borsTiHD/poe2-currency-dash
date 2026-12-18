@@ -42,7 +42,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 ### `GET /api/leagues`
 
 - Returns `PoeLeague[]`: `{ id, name, isCurrent, url?, realm? }`.
-- Implemented as `defineCachedEventHandler`, cached 6h with SWR, key `leagues:${provider}`.
+- Implemented as `defineCachedEventHandler`, cached 6h (`NUXT_CACHE_LEAGUES_MINUTES`) with SWR, key `leagues:${provider}`.
 - Leagues come from the configured provider. `isCurrent` is always merged from poe2scout's league endpoint (`IsCurrent`), even when the exchange provider is poe.ninja.
 - Makes no snapshot writes.
 
@@ -74,7 +74,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 }
 ```
 
-- Implemented as `defineCachedEventHandler`, cached 10 minutes with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
+- Implemented as `defineCachedEventHandler`, cached 10 minutes (`NUXT_CACHE_EXCHANGE_MINUTES`) with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
 - **On a real upstream fetch** (cache miss or SWR revalidation) the server:
   1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, priority queue where snapshot task requests go first, user-triggered requests limited to `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` per 5 minutes and `NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` queue time (else 503), host-wide 429 cooldown, 15s timeout, empty body → `null`).
   2. Normalizes the provider payload.
@@ -223,8 +223,7 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
-- `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT`: user-triggered upstream requests per provider host in any 5-minute window (default 8, `0` = scheduler only); the rest is reserved for the snapshot task
-- `NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS`: max queue time of a user-triggered upstream request before 503 (default 30)
+- Limits (`NUXT_UPSTREAM_*`, `NUXT_CACHE_*`, `NUXT_HISTORY_RATE_LIMIT_PER_MINUTE`, `NUXT_TRADE_REQUEST_*`, `NUXT_TRADE_SEARCH_*`, `NUXT_SCHEDULER_RETRY_*`): see the Limits table in the README and `.env.example`; resolved in `server/utils/limits.ts`
 - `NUXT_DEMO_ENABLED`: show/hide the client-side synthetic demo history toggle (default `true`)
 - `NUXT_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
 

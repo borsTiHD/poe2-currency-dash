@@ -4,7 +4,7 @@ import { installNitroGlobals, jsonResponse, settleWithTimers, type TestError } f
 const runtime: { upstream: Record<string, unknown> } = { upstream: {} }
 installNitroGlobals(runtime)
 
-const { fetchUpstreamJson, runWithUpstreamPriority, resolveUpstreamReservation } = await import('~~/server/utils/upstreamFetch')
+const { fetchUpstreamJson, runWithUpstreamPriority } = await import('~~/server/utils/upstreamFetch')
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -97,14 +97,6 @@ describe('fetchUpstreamJson', () => {
 })
 
 describe('fetchUpstreamJson scheduler reservation', () => {
-  it('resolves reservation defaults and config values', () => {
-    expect(resolveUpstreamReservation()).toEqual({ interactiveRequestLimit: 8, interactiveMaxWaitMs: 30_000 })
-    runtime.upstream = { interactiveRequestLimit: '0', interactiveMaxWaitSeconds: 5 }
-    expect(resolveUpstreamReservation()).toEqual({ interactiveRequestLimit: 0, interactiveMaxWaitMs: 5000 })
-    runtime.upstream = { interactiveRequestLimit: 'abc', interactiveMaxWaitSeconds: -1 }
-    expect(resolveUpstreamReservation()).toEqual({ interactiveRequestLimit: 8, interactiveMaxWaitMs: 30_000 })
-  })
-
   it('gives scheduler requests the next slot ahead of queued user requests', async () => {
     const order: string[] = []
     fetchMock.mockImplementation(async (input) => {

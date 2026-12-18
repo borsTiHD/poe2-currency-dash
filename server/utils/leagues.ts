@@ -1,7 +1,7 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames } from '~~/server/utils/providers/poe2scout'
 import { hasSnapshotsForLeague } from '~~/server/utils/snapshotStore'
-import { LEAGUES_CACHE_MAX_AGE } from '~~/shared/types/constants'
+import { resolveCacheLimits } from '~~/server/utils/limits'
 import type { PoeLeague } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -40,12 +40,12 @@ export async function fetchLeaguesWithCurrentFlag(): Promise<PoeLeague[]> {
 let cachedLeagues: (() => Promise<PoeLeague[]>) | null = null
 
 /**
- * Cached league list (6h SWR, keyed per provider). Shared by `/api/leagues`
+ * Cached league list (NUXT_CACHE_LEAGUES_MINUTES, default 6h, SWR, keyed per provider). Shared by `/api/leagues`
  * and league validation so validation never causes extra upstream calls.
  */
 export function getLeagues(): Promise<PoeLeague[]> {
   cachedLeagues ??= defineCachedFunction(fetchLeaguesWithCurrentFlag, {
-    maxAge: LEAGUES_CACHE_MAX_AGE,
+    maxAge: resolveCacheLimits().leaguesSeconds,
     swr: true,
     name: 'poe2-leagues',
     getKey: () => `leagues:${getExchangeProvider().name}`

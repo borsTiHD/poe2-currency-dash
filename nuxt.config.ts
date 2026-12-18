@@ -56,8 +56,10 @@ export default defineNuxtConfig({
     // NUXT_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
     // NUXT_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
     // NUXT_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
-    // NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT=8 (user-triggered exchange API requests per host in any 5-minute window; rest reserved for the scheduler; 0 = scheduler only)
-    // NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS=30 (max queue time of a user-triggered upstream request before 503)
+    // Limits (defaults below; explanations in .env.example, resolved in server/utils/limits.ts):
+    // NUXT_UPSTREAM_* (exchange provider requests), NUXT_CACHE_* (server response caches),
+    // NUXT_HISTORY_RATE_LIMIT_PER_MINUTE, NUXT_TRADE_REQUEST_* / NUXT_TRADE_SEARCH_* (GGG Trade),
+    // NUXT_SCHEDULER_RETRY_* (scheduler retry queue)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
@@ -77,11 +79,37 @@ export default defineNuxtConfig({
       priceSampleSize: 20,
       priceMethod: 'trimmed',
       itemsConfig: '',
-      userAgent: `poe2-currency-dash/${packageInfo.version ?? '0.0.0'} (self-hosted dashboard)`
+      userAgent: `poe2-currency-dash/${packageInfo.version ?? '0.0.0'} (self-hosted dashboard)`,
+      requestSpacingMs: 750,
+      requestTimeoutMs: 15000,
+      searchCooldownSeconds: 10,
+      searchMaxConcurrent: 2,
+      searchMaxPerMinute: 5,
+      searchCacheMinutes: 10,
+      searchEmptyCacheMinutes: 2,
+      searchCacheMaxEntries: 500
     },
     upstream: {
+      minIntervalMs: 5000,
+      timeoutMs: 15000,
+      maxRetries: 3,
       interactiveRequestLimit: 8,
+      interactiveWindowMinutes: 5,
       interactiveMaxWaitSeconds: 30
+    },
+    cache: {
+      exchangeMinutes: 10,
+      leaguesMinutes: 360
+    },
+    history: {
+      rateLimitPerMinute: 120
+    },
+    scheduler: {
+      retryMaxAttempts: 4,
+      retryBaseDelaySeconds: 15,
+      retryRateLimitDelaySeconds: 60,
+      retryMaxDelaySeconds: 300,
+      retryPollSeconds: 15
     },
     snapshot: {
       leagues: '',

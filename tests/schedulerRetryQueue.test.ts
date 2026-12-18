@@ -7,7 +7,6 @@ import {
   readSchedulerDiagnostics
 } from '~~/server/utils/schedulerDiagnostics'
 import {
-  MAX_RETRY_ATTEMPTS,
   computeRetryDelayMs,
   enqueueSchedulerRetry,
   listSchedulerRetries,
@@ -15,6 +14,10 @@ import {
   removeSchedulerRetry,
   rescheduleSchedulerRetry
 } from '~~/server/utils/schedulerRetryQueue'
+import { LIMIT_DEFAULTS } from '~~/server/utils/limits'
+import { installNitroGlobals } from './helpers/nitro'
+
+installNitroGlobals({})
 
 const tempDir = mkdtempSync(join(tmpdir(), 'poe2-scheduler-retry-'))
 const originalDbPath = process.env.NUXT_DATABASE_PATH
@@ -83,7 +86,7 @@ describe('scheduler retry queue', () => {
     expect(listed[0]?.attempts).toBe(3)
 
     const finalAttempt = await rescheduleSchedulerRetry(
-      { ...listed[0]!, attempts: MAX_RETRY_ATTEMPTS - 1 },
+      { ...listed[0]!, attempts: LIMIT_DEFAULTS.scheduler.retryMaxAttempts - 1 },
       new Error('still down'),
       'still down',
       due[0]!.nextRetryAt + 60_000

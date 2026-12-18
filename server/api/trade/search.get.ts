@@ -8,9 +8,7 @@ import { acquireTradeSearchSlot } from '~~/server/utils/tradeSearchLimiter'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
-
-const CACHE_TTL_MS = 10 * 60 * 1000
-const EMPTY_CACHE_TTL_MS = 2 * 60 * 1000
+import { resolveTradeSearchLimits } from '~~/server/utils/limits'
 
 interface CachedSearch {
   quote: TradeSearchQuote | null
@@ -18,17 +16,16 @@ interface CachedSearch {
   expiresAt: number
 }
 
-const MAX_SEARCH_CACHE_ENTRIES = 500
-
 const searchCache = new Map<string, CachedSearch>()
 
 function storeSearch(key: string, value: CachedSearch) {
   const now = Date.now()
-  if (searchCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+  const maxEntries = resolveTradeSearchLimits().cacheMaxEntries
+  if (searchCache.size >= maxEntries) {
     for (const [entryKey, entry] of searchCache) {
       if (entry.expiresAt <= now) searchCache.delete(entryKey)
     }
-    while (searchCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+    while (searchCache.size >= maxEntries) {
       const oldest = searchCache.keys().next().value
       if (oldest === undefined) break
       searchCache.delete(oldest)
@@ -145,7 +142,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
         name,
         durationMs: Date.now() - searchStartedAt
       })
-      const result: CachedSearch = { quote: null, message: 'No matching listings found.', expiresAt: Date.now() + EMPTY_CACHE_TTL_MS }
+      const result: CachedSearch = { quote: null, message: 'No matching listings found.', expiresAt: Date.now() + resolveTradeSearchLimits().emptyCacheMs }
       storeSearch(cacheKey, result)
       return {
         league,
@@ -177,7 +174,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       icon: estimate.icon,
       cached: false
     }
-    const result: CachedSearch = { quote, expiresAt: Date.now() + CACHE_TTL_MS }
+    const result: CachedSearch = { quote, expiresAt: Date.now() + resolveTradeSearchLimits().cacheMs }
     storeSearch(cacheKey, result)
     serverLog.debug('[api] trade search quote fetched', {
       league,

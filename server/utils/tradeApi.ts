@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
+import { resolveTradeApiLimits } from '~~/server/utils/limits'
 import { buildTradeSearchBody, type TradeQueryParams } from '~~/shared/utils/tradeQuery'
 import {
   DEFAULT_TRADE_PRICE_METHOD,
@@ -12,8 +13,6 @@ import {
 
 const BASE_URL = 'https://www.pathofexile.com/api/trade2'
 const REALM = 'poe2'
-const MIN_REQUEST_SPACING_MS = 750
-const REQUEST_TIMEOUT_MS = 15_000
 
 export type TradeRequestKind = 'search' | 'fetch'
 
@@ -172,7 +171,7 @@ function pruneHits(state: RateState, now: number) {
 
 function waitForSlot(kind: TradeRequestKind, state: RateState, now: number): number {
   pruneHits(state, now)
-  let wait = Math.max(0, cooldownUntil - now, lastRequestAt + MIN_REQUEST_SPACING_MS - now)
+  let wait = Math.max(0, cooldownUntil - now, lastRequestAt + resolveTradeApiLimits().requestSpacingMs - now)
   for (const rule of state.rules) {
     const hitsInPeriod = state.hits.filter(t => now - t < rule.periodMs)
     if (hitsInPeriod.length >= rule.maxHits) {
@@ -248,7 +247,7 @@ async function tradeRequestJson<T>(
           ...(init.body ? { 'Content-Type': 'application/json' } : {}),
           ...(init.headers ?? {})
         },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        signal: AbortSignal.timeout(resolveTradeApiLimits().requestTimeoutMs)
       })
     } catch (err) {
       serverLog.warn(`[trade] ${kind} request failed after ${Date.now() - requestNow}ms`, err)
