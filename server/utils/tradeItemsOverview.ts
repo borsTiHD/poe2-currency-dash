@@ -22,6 +22,7 @@ export async function buildTrackedItemsOverview(league: string): Promise<Exchang
       id: profile.id,
       primaryValue: quote.price,
       name: displayName,
+      image: quote.icon,
       baseType: profile.baseType,
       category: 'Tracked Item',
       listingCount: quote.listingCount ?? quote.totalMatches ?? undefined,
@@ -31,6 +32,7 @@ export async function buildTrackedItemsOverview(league: string): Promise<Exchang
   const items: ExchangeItem[] = lines.map(line => ({
     id: line.id,
     name: line.name ?? line.id,
+    image: line.image,
     category: line.category
   }))
   return {

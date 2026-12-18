@@ -179,6 +179,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       totalMatches: estimate.totalMatches,
       fetchedAt: estimate.fetchedAt,
       tradeUrl: estimate.tradeUrl,
+      icon: estimate.icon,
       cached: false
     }
     const result: CachedSearch = { quote, expiresAt: Date.now() + CACHE_TTL_MS }

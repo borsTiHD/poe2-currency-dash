@@ -293,6 +293,7 @@ export interface TradeSearchQuote {
   totalMatches: number
   fetchedAt: number
   tradeUrl: string
+  icon?: string
   cached: boolean
 }
 

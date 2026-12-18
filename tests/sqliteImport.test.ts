@@ -101,7 +101,8 @@ describe.skipIf(process.env.TEST_DATABASE !== 'postgres')('SQLite to PostgreSQL 
       price: 0.123456789,
       listingCount: 4,
       sampleCount: null,
-      totalMatches: 12
+      totalMatches: 12,
+      icon: null
     }])
 
     expect(await db.select().from(postgresSchema.appMeta)).toEqual([{ key: 'sqlite_import_completed_at', value: expect.any(String) }])

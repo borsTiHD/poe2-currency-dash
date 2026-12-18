@@ -42,6 +42,7 @@ export interface TradePriceEstimate {
   searchId: string
   tradeUrl: string
   fetchedAt: number
+  icon?: string
   listings: Array<TradeListingPrice & { primaryValue: number }>
 }
 
@@ -104,7 +105,23 @@ interface TradeFetchHttpResponse {
         currency?: string
       }
     }
+    item?: {
+      icon?: string
+    }
   } | null>
+}
+
+const TRADE_ICON_HOSTS = new Set(['web.poecdn.com'])
+
+export function normalizeTradeIcon(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value) return undefined
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || !TRADE_ICON_HOSTS.has(url.hostname)) return undefined
+    return url.toString()
+  } catch {
+    return undefined
+  }
 }
 
 function sleep(ms: number): Promise<void> {
@@ -392,8 +409,10 @@ export async function getTradePriceEstimate(
     entries.push(...(fetched.result ?? []))
   }
   const listings: Array<TradeListingPrice & { primaryValue: number }> = []
+  let icon: string | undefined
   for (const entry of entries) {
     if (!entry) continue
+    icon ??= normalizeTradeIcon(entry.item?.icon)
     const price = entry.listing?.price
     const amount = typeof price?.amount === 'number' ? price.amount : Number(price?.amount)
     const currency = typeof price?.currency === 'string' ? price.currency.toLowerCase() : ''
@@ -418,6 +437,7 @@ export async function getTradePriceEstimate(
     searchId,
     tradeUrl: `https://www.pathofexile.com/trade2/search/${REALM}/${encodeURIComponent(league)}/${searchId}`,
     fetchedAt: Date.now(),
+    icon,
     listings
   }
 }

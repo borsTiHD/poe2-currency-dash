@@ -9,6 +9,7 @@ export interface TrackedItemQuote {
   listingCount?: number
   sampleCount?: number
   totalMatches?: number
+  icon?: string
 }
 
 export async function upsertTrackedItemQuote(quote: TrackedItemQuote): Promise<void> {
@@ -22,7 +23,8 @@ export async function upsertTrackedItemQuote(quote: TrackedItemQuote): Promise<v
       price: quote.price,
       listingCount: quote.listingCount ?? null,
       sampleCount: quote.sampleCount ?? null,
-      totalMatches: quote.totalMatches ?? null
+      totalMatches: quote.totalMatches ?? null,
+      icon: quote.icon ?? null
     })
     .onConflictDoUpdate({
       target: [trackedItemQuotes.league, trackedItemQuotes.profileId],
@@ -31,7 +33,8 @@ export async function upsertTrackedItemQuote(quote: TrackedItemQuote): Promise<v
         price: quote.price,
         listingCount: quote.listingCount ?? null,
         sampleCount: quote.sampleCount ?? null,
-        totalMatches: quote.totalMatches ?? null
+        totalMatches: quote.totalMatches ?? null,
+        ...(quote.icon ? { icon: quote.icon } : {})
       }
     })
 }
@@ -51,7 +54,8 @@ export async function readTrackedItemQuotes(league: string): Promise<Map<string,
       price: Number(row.price),
       listingCount: row.listingCount == null ? undefined : Number(row.listingCount),
       sampleCount: row.sampleCount == null ? undefined : Number(row.sampleCount),
-      totalMatches: row.totalMatches == null ? undefined : Number(row.totalMatches)
+      totalMatches: row.totalMatches == null ? undefined : Number(row.totalMatches),
+      icon: row.icon ?? undefined
     })
   }
   return map
@@ -75,6 +79,7 @@ export async function readTrackedItemQuote(
     price: Number(row.price),
     listingCount: row.listingCount == null ? undefined : Number(row.listingCount),
     sampleCount: row.sampleCount == null ? undefined : Number(row.sampleCount),
-    totalMatches: row.totalMatches == null ? undefined : Number(row.totalMatches)
+    totalMatches: row.totalMatches == null ? undefined : Number(row.totalMatches),
+    icon: row.icon ?? undefined
   }
 }

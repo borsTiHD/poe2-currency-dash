@@ -18,9 +18,11 @@ function searchResponse(ids: string[], extra: Record<string, unknown> = {}, head
   return jsonResponse({ id: 'query-1', result: ids, total: ids.length * 10, ...extra }, { headers })
 }
 
-function fetchResponse(prices: Array<{ amount: unknown, currency: unknown } | null>) {
+function fetchResponse(prices: Array<{ amount: unknown, currency: unknown } | null>, icons: unknown[] = []) {
   return jsonResponse({
-    result: prices.map(price => (price === null ? null : { listing: { price } }))
+    result: prices.map((price, index) => (price === null
+      ? null
+      : { listing: { price }, ...(index < icons.length ? { item: { icon: icons[index] } } : {}) }))
   })
 }
 
@@ -69,6 +71,27 @@ describe('getTradePriceEstimate', () => {
       tradeUrl: 'https://www.pathofexile.com/trade2/search/poe2/Rise%20League/query-1'
     })
     expect(estimate?.listings.map(l => l.currency)).toEqual(['exalted', 'divine', 'chaos'])
+  })
+
+  it('takes the first trusted item icon from the fetched listings', async () => {
+    fetchMock
+      .mockResolvedValueOnce(searchResponse(['a', 'b', 'c']))
+      .mockResolvedValueOnce(fetchResponse(
+        [{ amount: 1, currency: 'divine' }, { amount: 2, currency: 'divine' }, { amount: 3, currency: 'divine' }],
+        ['https://evil.example/icon.png', 'not a url', 'https://web.poecdn.com/gen/image/abc/belt.png']
+      ))
+
+    const estimate = await settleWithTimers(getTradePriceEstimate('Rise', PARAMS, CURRENCY_VALUES), vi)
+    expect(estimate?.icon).toBe('https://web.poecdn.com/gen/image/abc/belt.png')
+  })
+
+  it('leaves the icon empty when listings carry no item icon', async () => {
+    fetchMock
+      .mockResolvedValueOnce(searchResponse(['a']))
+      .mockResolvedValueOnce(fetchResponse([{ amount: 1, currency: 'divine' }], ['http://web.poecdn.com/gen/image/x.png']))
+
+    const estimate = await settleWithTimers(getTradePriceEstimate('Rise', PARAMS, CURRENCY_VALUES), vi)
+    expect(estimate?.icon).toBeUndefined()
   })
 
   it('averages the two middle values for an even sample count', async () => {

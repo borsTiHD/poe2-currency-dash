@@ -343,9 +343,18 @@ async function submitSearch() {
       >
         <div class="space-y-1 p-4">
           <div class="flex flex-wrap items-start justify-between gap-2">
-            <h3 class="min-w-0 font-condensed text-lg font-semibold tracking-wide text-highlighted">
-              {{ result.query.name || result.query.baseType }}
-            </h3>
+            <div class="flex min-w-0 items-center gap-3">
+              <img
+                v-if="result.quote.icon"
+                :src="result.quote.icon"
+                alt=""
+                class="size-12 shrink-0 object-contain"
+                loading="lazy"
+              >
+              <h3 class="min-w-0 font-condensed text-lg font-semibold tracking-wide text-highlighted">
+                {{ result.query.name || result.query.baseType }}
+              </h3>
+            </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <UBadge
                 v-if="result.quote.cached"

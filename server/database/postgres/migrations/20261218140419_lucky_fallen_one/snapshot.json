@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba5212d0-38f2-48af-8f42-25bcc501cfb3",
+  "prevIds": [
+    "152adda0-08aa-4902-80cd-6a36ff4861ba"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tracked_item_quotes",
+        "icon"
+      ],
+      "writes": [
+        "s|col|public.tracked_item_quotes.icon",
+        "n|col|public.tracked_item_quotes.icon",
+        "e|col|public.tracked_item_quotes.icon"
+      ],
+      "reads": [
+        "n|tbl|public.tracked_item_quotes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracked_item_quotes",
+        "name": "icon",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

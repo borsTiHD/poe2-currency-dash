@@ -1,0 +1,1 @@
+ALTER TABLE `tracked_item_quotes` ADD `icon` text;

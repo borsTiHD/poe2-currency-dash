@@ -106,12 +106,21 @@ describe('tracked item quotes', () => {
   it('upserts quotes and maps optional fields', async () => {
     await upsertTrackedItemQuote({ league: 'Q', profileId: 'p', updatedAt: 1, price: 2, listingCount: 3 })
     expect(await readTrackedItemQuote('Q', 'p')).toEqual({
-      league: 'Q', profileId: 'p', updatedAt: 1, price: 2, listingCount: 3, sampleCount: undefined, totalMatches: undefined
+      league: 'Q', profileId: 'p', updatedAt: 1, price: 2, listingCount: 3, sampleCount: undefined, totalMatches: undefined, icon: undefined
     })
     await upsertTrackedItemQuote({ league: 'Q', profileId: 'p', updatedAt: 5, price: 4, sampleCount: 6, totalMatches: 7 })
     const quotes = await readTrackedItemQuotes('Q')
     expect(quotes.get('p')).toMatchObject({ updatedAt: 5, price: 4, listingCount: undefined, sampleCount: 6, totalMatches: 7 })
     expect(await readTrackedItemQuote('Q', 'missing')).toBeUndefined()
+  })
+
+  it('stores the item icon and keeps it when a later quote has none', async () => {
+    const icon = 'https://web.poecdn.com/gen/image/abc/belt.png'
+    await upsertTrackedItemQuote({ league: 'Q', profileId: 'i', updatedAt: 1, price: 2, icon })
+    await upsertTrackedItemQuote({ league: 'Q', profileId: 'i', updatedAt: 2, price: 3 })
+    expect(await readTrackedItemQuote('Q', 'i')).toMatchObject({ updatedAt: 2, price: 3, icon })
+    await upsertTrackedItemQuote({ league: 'Q', profileId: 'i', updatedAt: 3, price: 4, icon: `${icon}?v=2` })
+    expect((await readTrackedItemQuotes('Q')).get('i')?.icon).toBe(`${icon}?v=2`)
   })
 })
 
@@ -133,7 +142,7 @@ describe('snapshot:trade-items task', () => {
       { id: 'amulet', baseType: 'Gold Amulet' }
     ])
     getTradePriceEstimate
-      .mockResolvedValueOnce(estimate(0.04))
+      .mockResolvedValueOnce({ ...estimate(0.04), icon: 'https://web.poecdn.com/gen/image/belt.png' })
       .mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
 
     const { result } = await task.run({ payload: {} })
@@ -147,7 +156,7 @@ describe('snapshot:trade-items task', () => {
       expect.objectContaining({ profileId: 'belt', ok: true, price: 0.04 }),
       expect.objectContaining({ profileId: 'ring', ok: false, queued: true })
     ])
-    expect((await readTrackedItemQuote('Rise', 'belt'))?.price).toBe(0.04)
+    expect(await readTrackedItemQuote('Rise', 'belt')).toMatchObject({ price: 0.04, icon: 'https://web.poecdn.com/gen/image/belt.png' })
     expect((await listSchedulerRetries(TRADE_TASK)).map(item => item.queryKey)).toEqual(['ring'])
 
     const tracked = await readLatestSnapshot('Rise', 'TrackedItems')
@@ -183,7 +192,7 @@ describe('tracked items overview', () => {
       { id: 'hh', name: 'Headhunter', baseType: 'Leather Belt' },
       { id: 'no-quote', baseType: 'Nothing' }
     ])
-    await upsertTrackedItemQuote({ league: 'Rise', profileId: 'hh', updatedAt: BASE_TIME, price: 100, totalMatches: 3 })
+    await upsertTrackedItemQuote({ league: 'Rise', profileId: 'hh', updatedAt: BASE_TIME, price: 100, totalMatches: 3, icon: 'https://web.poecdn.com/gen/image/hh.png' })
     await appendSnapshot({ t: BASE_TIME - 2 * HOUR_MS, league: 'Rise', type: 'TrackedItems', rates: { belt: 0.02 } })
     await appendSnapshot({ t: BASE_TIME - HOUR_MS, league: 'Rise', type: 'TrackedItems', rates: { belt: 0.03 } })
 
@@ -193,6 +202,8 @@ describe('tracked items overview', () => {
       ['hh', 'Headhunter (Leather Belt)', 3]
     ])
     expect(overview.lines.every(line => line.sparkline === undefined)).toBe(true)
+    expect(overview.lines.find(line => line.id === 'hh')?.image).toBe('https://web.poecdn.com/gen/image/hh.png')
+    expect(overview.items.find(item => item.id === 'hh')?.image).toBe('https://web.poecdn.com/gen/image/hh.png')
     expect(overview.core.primary).toBe('divine')
   })
 })

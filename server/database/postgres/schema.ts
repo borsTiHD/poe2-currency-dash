@@ -18,7 +18,8 @@ export const trackedItemQuotes = pgTable('tracked_item_quotes', {
   price: doublePrecision('price').notNull(),
   listingCount: integer('listing_count'),
   sampleCount: integer('sample_count'),
-  totalMatches: integer('total_matches')
+  totalMatches: integer('total_matches'),
+  icon: text('icon')
 }, table => [
   primaryKey({ columns: [table.league, table.profileId] })
 ])

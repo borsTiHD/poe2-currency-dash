@@ -76,7 +76,8 @@ async function executeTradeProfile(
       price: estimate.estimatePrimary,
       listingCount: estimate.totalMatches,
       sampleCount: estimate.sampleCount,
-      totalMatches: estimate.totalMatches
+      totalMatches: estimate.totalMatches,
+      icon: estimate.icon
     })
     const durationMs = Date.now() - itemStartedAt
     serverLog.debug(`[trade] fetched quote for ${profile.id} in ${league}`, {
