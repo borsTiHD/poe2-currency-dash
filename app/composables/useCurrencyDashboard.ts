@@ -1,7 +1,7 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
-import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
+import { useExchange, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -9,6 +9,7 @@ import { useAppFeatures } from '~/composables/useAppFeatures'
 import { compareByLabel, compareText } from '~/utils/sort'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeRecommendation } from '~/utils/tradeRecommendation'
+import { rankMovers, snapshotChange, type MoversResult } from '~/utils/movers'
 
 export function useCurrencyDashboard() {
   const { t, locale } = useI18n()
@@ -334,6 +335,38 @@ export function useCurrencyDashboard() {
       image: targetLine.value?.image
     }
   }))
+  const moversQuery = useMovers({
+    league,
+    type,
+    range,
+    demo: demoMode,
+    demoSeed,
+    demoExchange: exchangeQuery.data,
+    enabled: usesSnapshots
+  })
+  const moversLiquidOnly = ref(true)
+  const moversWindow = computed(() => {
+    if (externalSparkline.value) return null
+    const data = moversQuery.currentData.value
+    return data?.start && data.end ? { from: data.start.t, to: data.end.t } : null
+  })
+  const moversLoading = computed(() => exchangeQuery.isLoading.value
+    || (usesSnapshots.value && moversQuery.isLoading.value))
+  const movers = computed<MoversResult | null>(() => {
+    const target = targetLine.value
+    if (!target || !lines.value.length) return null
+    const external = externalSparkline.value
+    const data = moversQuery.currentData.value
+    if (!external && !data) return null
+    const candidates = lines.value.map((line) => {
+      const rate = convertRate(toTarget(line.primaryValue, target.primaryValue))
+      if (!external) return { line, rate, change: snapshotChange(data, line.id, target.id, invertRate.value) }
+      const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], []))
+      return { line, rate, change: series ? seriesForRange(series, range.value).change : undefined }
+    })
+    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value })
+  })
+
   const primaryCurrencyName = computed(() => {
     const primary = exchangeData.value?.core.primary
     if (!primary) return null
@@ -482,6 +515,10 @@ export function useCurrencyDashboard() {
     rangeOptions,
     displaySeries,
     tradeRecommendation,
+    movers,
+    moversLiquidOnly,
+    moversWindow,
+    moversLoading,
     lastUpdated,
     isEmptyPayload,
     rateLimitHint,

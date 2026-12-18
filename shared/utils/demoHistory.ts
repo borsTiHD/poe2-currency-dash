@@ -1,4 +1,5 @@
-import type { CurrencyPoint, ExchangeApiResponse, ExchangeType, HistoryApiResponse, Sparkline } from '../types/poe'
+import type { CurrencyPoint, ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, Sparkline } from '../types/poe'
+import { rangeModeToMs, type RangeMode } from '../types/constants'
 import { resolveTypicalCurrencyPrimaryValues } from './typicalCurrencies'
 
 export const DEMO_HISTORY_DAYS = 120
@@ -199,6 +200,36 @@ export function buildDemoHistoryResponse(options: {
     snapshotCount,
     snapshotIntervalMinutes: DEMO_INTERVAL_MINUTES,
     resolutionMinutes: options.metaOnly ? null : DEMO_INTERVAL_MINUTES
+  }
+}
+
+/** Demo counterpart of /api/movers: first demo snapshot inside the range and the newest one for every base id. */
+export function buildDemoMoversResponse(options: {
+  league: string
+  type: ExchangeType
+  range: RangeMode
+  base: DemoBase
+  seed: number
+  now?: number
+}): MoversApiResponse {
+  const now = options.now ?? Date.now()
+  const { from, to } = demoHistoryWindow(now)
+  const rangeMs = rangeModeToMs(options.range)
+  const start = rangeMs === null ? from : Math.max(from, Math.ceil((now - rangeMs) / INTERVAL_MS) * INTERVAL_MS)
+  const model = createDemoModel(options.base, options.seed, to)
+  const startRates: Record<string, number> = {}
+  const endRates: Record<string, number> = {}
+  for (const id of Object.keys(options.base.rates)) {
+    startRates[id] = roundValue(model.rateAt(id, start))
+    endRates[id] = roundValue(model.rateAt(id, to))
+  }
+  const hasRange = to > start
+  return {
+    league: options.league,
+    type: options.type,
+    range: options.range,
+    start: hasRange ? { t: start, rates: startRates } : null,
+    end: hasRange ? { t: to, rates: endRates } : null
   }
 }
 

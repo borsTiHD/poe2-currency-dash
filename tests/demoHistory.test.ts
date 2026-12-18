@@ -3,6 +3,7 @@ import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import {
   DEMO_HISTORY_DAYS,
   buildDemoHistoryResponse,
+  buildDemoMoversResponse,
   buildDemoSparkline,
   createDemoModel,
   demoBaseFromExchange,
@@ -44,6 +45,21 @@ describe('demo history generator', () => {
     }).volumes.exalted!
     expect(exaltedVolumes[0]!.v).toBeGreaterThan(1234 * 0.29)
     expect(exaltedVolumes[0]!.v).toBeLessThan(1234 * 1.01)
+  })
+
+  it('builds movers from the demo model at the range start and the newest bucket', () => {
+    const movers = buildDemoMoversResponse({ league: 'Demo', type: 'Currency', range: '24h', base: BASE, seed: 9, now: NOW })
+    expect(movers.start?.t).toBe(BUCKET - 23 * HOUR_MS)
+    expect(movers.end?.t).toBe(BUCKET)
+    expect(movers.end?.rates.exalted).toBeCloseTo(0.004, 6)
+    const history = buildDemoHistoryResponse({
+      league: 'Demo', type: 'Currency', target: 'divine', ids: ['exalted'], base: BASE, seed: 9, now: NOW, since: NOW - DAY_MS
+    })
+    const first = history.points.exalted![0]!
+    expect(first.t).toBe(movers.start!.t)
+    expect(first.v).toBeCloseTo(movers.start!.rates.exalted! / movers.start!.rates.divine!, 6)
+    expect(buildDemoMoversResponse({ league: 'Demo', type: 'Currency', range: 'all', base: BASE, seed: 9, now: NOW }).start?.t)
+      .toBe(BUCKET - DEMO_HISTORY_DAYS * DAY_MS)
   })
 
   it('is deterministic per seed and differs between seeds', () => {

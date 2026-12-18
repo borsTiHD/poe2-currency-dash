@@ -85,6 +85,23 @@ export async function readLatestSnapshot(
   return row ? toRecord(row as SnapshotRow) : undefined
 }
 
+export async function readFirstSnapshot(
+  league: string,
+  type: ExchangeType,
+  since?: number
+): Promise<SnapshotRecord | undefined> {
+  const { db, tables: { snapshots } } = await useDb()
+  const conditions = [eq(snapshots.league, league), eq(snapshots.type, type)]
+  if (since !== undefined) conditions.push(gte(snapshots.t, since))
+  const [row] = await db
+    .select()
+    .from(snapshots)
+    .where(and(...conditions))
+    .orderBy(asc(snapshots.t))
+    .limit(1)
+  return row ? toRecord(row as SnapshotRow) : undefined
+}
+
 export async function readSnapshots(
   league: string,
   type: ExchangeType,

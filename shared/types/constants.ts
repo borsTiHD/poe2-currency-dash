@@ -132,6 +132,24 @@ export function formatSnapshotIntervalLabel(intervalMinutes: number): string {
   return `${minutes} min`
 }
 
+export const RANGE_MODES = ['24h', '3d', '7d', '30d', '90d', 'all'] as const
+export type RangeMode = typeof RANGE_MODES[number]
+
+export function isRangeMode(value: unknown): value is RangeMode {
+  return typeof value === 'string' && (RANGE_MODES as readonly string[]).includes(value)
+}
+
+export function rangeModeToMs(range: RangeMode): number | null {
+  switch (range) {
+    case '24h': return SNAPSHOT_DAY_MS
+    case '3d': return 3 * SNAPSHOT_DAY_MS
+    case '7d': return 7 * SNAPSHOT_DAY_MS
+    case '30d': return 30 * SNAPSHOT_DAY_MS
+    case '90d': return 90 * SNAPSHOT_DAY_MS
+    case 'all': return null
+  }
+}
+
 export const TRADE_PRICE_METHODS = ['trimmed', 'median', 'min'] as const
 export type TradePriceMethod = typeof TRADE_PRICE_METHODS[number]
 export const DEFAULT_TRADE_PRICE_METHOD: TradePriceMethod = 'trimmed'

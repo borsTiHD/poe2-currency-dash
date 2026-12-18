@@ -1,9 +1,9 @@
 import type { ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, isRangeMode, type RangeMode } from '~~/shared/types/constants'
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 
-export type RangeMode = '24h' | '3d' | '7d' | '30d' | '90d' | 'all'
+export type { RangeMode }
 
 const SETTINGS_KEY = 'poe2-dashboard:settings:v1'
 const DEFAULT_STAT_CURRENCY_IDS = ['divine', 'exalted', 'chaos']
@@ -26,10 +26,6 @@ export interface DashboardSettings {
 const DEFAULT_TYPICAL_TARGET_ID: TypicalCurrencyId = isTypicalCurrencyId(DEFAULT_TARGET_ID) ? DEFAULT_TARGET_ID : 'exalted'
 const DEFAULT_SELECTED_IDS: ExchangeTypeMap<string[]> = { Currency: [...DEFAULT_CURRENCY_IDS] }
 const DEFAULT_STAT_IDS: ExchangeTypeMap<string[]> = { Currency: [...DEFAULT_STAT_CURRENCY_IDS] }
-
-function isRangeMode(value: unknown): value is RangeMode {
-  return value === '24h' || value === '3d' || value === '7d' || value === '30d' || value === '90d' || value === 'all'
-}
 
 function isExchangeType(value: string): value is ExchangeType {
   return (EXCHANGE_TYPES as string[]).includes(value)

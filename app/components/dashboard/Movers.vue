@@ -1,0 +1,201 @@
+<script setup lang="ts">
+import type { RangeMode } from '~/composables/useDashboardSettings'
+import type { MoverEntry, MoversResult } from '~/utils/movers'
+import { formatChange, formatRateDisplay, usesExternalSparkline } from '~/utils/rates'
+import type { ExchangeType } from '~~/shared/types/poe'
+
+const props = defineProps<{
+  movers: MoversResult | null
+  range: RangeMode
+  type: ExchangeType
+  invertRate: boolean
+  targetName: string
+  provider: string
+  window: { from: number, to: number } | null
+  loading: boolean
+  linkFor: (id: string) => { path: string, query: Record<string, string> }
+}>()
+
+const liquidOnly = defineModel<boolean>('liquidOnly', { required: true })
+
+const { t, locale } = useI18n()
+
+const rangeLabel = computed(() => t(`recommendation.ranges.${props.range}`))
+const external = computed(() => usesExternalSparkline(props.range, props.type))
+const unitLabel = computed(() => props.invertRate
+  ? t('movers.unitInverted', { target: props.targetName })
+  : t('movers.unit', { target: props.targetName }))
+
+function formatTime(ts: number): string {
+  return new Date(ts).toLocaleString(locale.value, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+const sourceText = computed(() => {
+  if (external.value) return t('movers.sourceExternal', { provider: props.provider })
+  if (props.window) return t('movers.sourceSnapshots', { from: formatTime(props.window.from), to: formatTime(props.window.to) })
+  return t('movers.sourceSnapshotsEmpty')
+})
+
+const columns = computed(() => [
+  { key: 'rising', title: t('movers.rising'), icon: 'i-lucide-trending-up', iconClass: 'text-success', entries: props.movers?.rising ?? [] },
+  { key: 'falling', title: t('movers.falling'), icon: 'i-lucide-trending-down', iconClass: 'text-error', entries: props.movers?.falling ?? [] }
+])
+
+function changeClass(entry: MoverEntry): string {
+  return entry.change > 0 ? 'text-success' : 'text-error'
+}
+</script>
+
+<template>
+  <section class="border border-default bg-elevated">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <UIcon
+          name="i-lucide-activity"
+          class="size-5 shrink-0 text-primary"
+        />
+        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] whitespace-nowrap text-highlighted uppercase">
+          {{ t('movers.title') }}
+        </h2>
+        <span class="font-condensed text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-primary uppercase">
+          {{ rangeLabel }}
+        </span>
+        <UPopover
+          mode="hover"
+          :open-delay="150"
+          :content="{ side: 'bottom', align: 'start' }"
+        >
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            icon="i-lucide-info"
+            :aria-label="t('movers.details')"
+          />
+          <template #content>
+            <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
+              <p class="text-sm text-toned">
+                {{ t('movers.description') }}
+              </p>
+              <p class="text-muted">
+                {{ sourceText }}
+              </p>
+              <p class="text-muted">
+                {{ t('movers.liquidityHelp') }}
+              </p>
+              <p class="text-dimmed">
+                {{ t('recommendation.disclaimer') }}
+              </p>
+            </div>
+          </template>
+        </UPopover>
+      </div>
+      <span class="min-w-0 truncate text-xs text-muted">{{ unitLabel }}</span>
+      <USwitch
+        v-model="liquidOnly"
+        size="sm"
+        class="sm:ml-auto"
+        :label="t('movers.liquidOnly')"
+      />
+    </div>
+
+    <div
+      v-if="loading && !movers"
+      class="grid gap-px bg-(--ui-border) md:grid-cols-2"
+    >
+      <div
+        v-for="column in 2"
+        :key="column"
+        class="space-y-2 bg-elevated p-4"
+      >
+        <USkeleton
+          v-for="row in 5"
+          :key="row"
+          class="h-6 w-full"
+        />
+      </div>
+    </div>
+
+    <p
+      v-else-if="!movers || movers.ranked === 0"
+      class="px-4 py-6 text-sm text-muted"
+    >
+      {{ external ? t('movers.emptyExternal') : t('movers.emptySnapshots') }}
+    </p>
+
+    <div
+      v-else
+      class="grid gap-px bg-(--ui-border) md:grid-cols-2"
+    >
+      <div
+        v-for="column in columns"
+        :key="column.key"
+        class="bg-elevated px-4 py-3"
+      >
+        <h3 class="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-muted uppercase">
+          <UIcon
+            :name="column.icon"
+            class="size-4"
+            :class="column.iconClass"
+          />
+          {{ column.title }}
+        </h3>
+        <p
+          v-if="!column.entries.length"
+          class="py-2 text-sm text-dimmed"
+        >
+          {{ t('movers.none') }}
+        </p>
+        <ol
+          v-else
+          class="divide-y divide-default"
+        >
+          <li
+            v-for="entry in column.entries"
+            :key="entry.id"
+          >
+            <NuxtLink
+              :to="linkFor(entry.id)"
+              class="flex items-center gap-2.5 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+              :aria-label="t('movers.open', { name: entry.name })"
+            >
+              <img
+                v-if="entry.image"
+                :src="entry.image"
+                :alt="entry.name"
+                class="size-6 shrink-0 object-contain"
+                loading="lazy"
+              >
+              <UIcon
+                v-else
+                name="i-lucide-coins"
+                class="size-5 shrink-0 text-dimmed"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-highlighted">{{ entry.name }}</span>
+                <span
+                  v-if="entry.hint"
+                  class="block truncate text-xs text-dimmed"
+                >{{ entry.hint }}</span>
+              </span>
+              <span class="shrink-0 text-sm text-toned tabular-nums">{{ formatRateDisplay(entry.rate) }}</span>
+              <span
+                class="w-16 shrink-0 text-right text-sm font-semibold tabular-nums"
+                :class="changeClass(entry)"
+              >
+                {{ formatChange(entry.change) }}
+              </span>
+            </NuxtLink>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <p
+      v-if="movers && movers.hiddenIlliquid > 0"
+      class="border-t border-default px-4 py-2 text-xs text-dimmed"
+    >
+      {{ t('movers.hiddenIlliquid', { count: movers.hiddenIlliquid }) }}
+    </p>
+  </section>
+</template>

@@ -1,7 +1,8 @@
 import { useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
-import { buildDemoHistoryResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
+import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
 /**
  * All data fetching goes through our own Nuxt server routes (/api/*).
@@ -88,6 +89,50 @@ export function useHistory(options: {
   const isDataLoading = computed(() => query.isLoading.value || query.isPlaceholderData.value)
 
   return { ...query, currentData, isDataLoading }
+}
+
+export function useMovers(options: {
+  league: Ref<string>
+  type: Ref<ExchangeType>
+  range: Ref<RangeMode>
+  enabled: Ref<boolean>
+  demo?: Ref<boolean>
+  demoSeed?: Ref<number>
+  demoExchange?: Ref<ExchangeApiResponse | undefined>
+}) {
+  const query = useQuery({
+    queryKey: computed(() => [
+      'movers',
+      options.league.value,
+      options.type.value,
+      options.range.value,
+      options.demo?.value ? `demo:${options.demoSeed?.value ?? 0}:${options.demoExchange?.value?.fetchedAt ?? 0}` : 'real'
+    ]),
+    queryFn: () => options.demo?.value
+      ? Promise.resolve(buildDemoMoversResponse({
+          league: options.league.value,
+          type: options.type.value,
+          range: options.range.value,
+          base: options.demoExchange?.value ? demoBaseFromExchange(options.demoExchange.value) : { rates: {} },
+          seed: options.demoSeed?.value ?? 1
+        }))
+      : $fetch<MoversApiResponse>('/api/movers', {
+          query: { league: options.league.value, type: options.type.value, range: options.range.value }
+        }),
+    enabled: computed(() => options.enabled.value
+      && Boolean(options.league.value)
+      && (!options.demo?.value || demoExchangeReady(options))),
+    staleTime: 5 * 60 * 1000
+  })
+
+  const currentData = computed(() => {
+    const data = query.data.value
+    if (!data) return undefined
+    if (data.league !== options.league.value || data.type !== options.type.value || data.range !== options.range.value) return undefined
+    return data
+  })
+
+  return { ...query, currentData }
 }
 
 function demoExchangeReady(options: {

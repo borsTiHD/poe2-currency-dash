@@ -1,4 +1,4 @@
-import type { TradePriceMethod } from './constants'
+import type { RangeMode, TradePriceMethod } from './constants'
 
 export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
 
@@ -323,6 +323,19 @@ export interface HistoryApiResponse {
   snapshotCount: number
   snapshotIntervalMinutes: number
   resolutionMinutes: number | null
+}
+
+export interface MoversSnapshot {
+  t: number
+  rates: Record<string, number>
+}
+
+export interface MoversApiResponse {
+  league: string
+  type: ExchangeType
+  range: RangeMode
+  start: MoversSnapshot | null
+  end: MoversSnapshot | null
 }
 
 export interface SnapshotRecord {

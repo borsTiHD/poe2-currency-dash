@@ -1,12 +1,14 @@
-import type { AppConfigResponse, ExchangeApiResponse, ExchangeType, HistoryApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { AppConfigResponse, ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
   DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
-  TRACKED_ITEMS_TYPE
+  TRACKED_ITEMS_TYPE,
+  isRangeMode
 } from '~~/shared/types/constants'
 import {
   buildDemoHistoryResponse,
+  buildDemoMoversResponse,
   buildDemoSparkline,
   createDemoModel,
   demoBaseFromExchange,
@@ -82,6 +84,15 @@ export async function demoHistory(query: URLSearchParams, seed: number): Promise
   })
 }
 
+export async function demoMovers(query: URLSearchParams, seed: number): Promise<MoversApiResponse> {
+  const league = query.get('league') ?? ''
+  const type = (query.get('type') ?? 'Currency') as ExchangeType
+  const range = query.get('range') ?? '24h'
+  if (!isRangeMode(range)) throw new DemoApiError(400, 'Invalid range')
+  const exchange = await demoExchange(league, type, seed)
+  return buildDemoMoversResponse({ league, type, range, base: demoBaseFromExchange(exchange), seed })
+}
+
 export interface DemoApiContext {
   seed: number
   appVersion: string
@@ -98,6 +109,8 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoExchange(query.get('league') ?? '', query.get('type') ?? 'Currency', seed)
     case 'history':
       return await demoHistory(query, seed)
+    case 'movers':
+      return await demoMovers(query, seed)
     case 'tracked-items':
       return await demoTrackedItems()
     case 'trade/search':

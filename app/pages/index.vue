@@ -36,6 +36,10 @@ const {
   rangeOptions,
   displaySeries,
   tradeRecommendation,
+  movers,
+  moversLiquidOnly,
+  moversWindow,
+  moversLoading,
   lastUpdated,
   isEmptyPayload,
   rateLimitHint,
@@ -130,6 +134,19 @@ function currencyLink(id: string) {
         :recommendation="tradeRecommendation"
         :range="range"
         :invert-rate="invertRate"
+        :link-for="currencyLink"
+      />
+
+      <DashboardMovers
+        v-model:liquid-only="moversLiquidOnly"
+        :movers="movers"
+        :range="range"
+        :type="type"
+        :invert-rate="invertRate"
+        :target-name="targetName"
+        :provider="provider"
+        :window="moversWindow"
+        :loading="moversLoading"
         :link-for="currencyLink"
       />
 

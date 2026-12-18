@@ -447,6 +447,25 @@
     },
     "details": "Über dieses Signal"
   },
+  "movers": {
+    "title": "Kursbewegungen",
+    "details": "Über die Kursbewegungen",
+    "description": "Stärkste Kursveränderungen aller Einträge dieser Kategorie im gewählten Zeitraum, in der aktuellen Anzeigerichtung.",
+    "sourceExternal": "Basiert auf der 7-Tage-Sparkline von {provider}.",
+    "sourceSnapshotsEmpty": "Basiert auf eigenen Snapshots; für diesen Zeitraum gibt es noch nicht genug Daten.",
+    "sourceSnapshots": "Basiert auf eigenen Snapshots von {from} bis {to}.",
+    "liquidityHelp": "Mit „Nur liquide“ wird das am wenigsten gehandelte Viertel der Kategorie (nach Volumen oder Angebotszahl) ausgeblendet, damit dünn gehandelte Einträge die Liste nicht dominieren.",
+    "liquidOnly": "Nur liquide",
+    "unit": "Kurs in {target} pro 1 Eintrag",
+    "unitInverted": "Einträge pro 1 {target}",
+    "rising": "Steigend",
+    "falling": "Fallend",
+    "none": "Keine Einträge",
+    "emptyExternal": "Für diese Kategorie gibt es keine 7-Tage-Trenddaten.",
+    "emptySnapshots": "In diesem Zeitraum gibt es noch nicht genug Snapshot-Historie.",
+    "hiddenIlliquid": "{count} dünn gehandelte Einträge ausgeblendet.",
+    "open": "{name} öffnen"
+  },
   "dataSource": {
     "externalTitle": "Externer Verlauf ({provider})",
     "externalDetail": "7-Tage-Trend der Anbieter-API, nicht auf diesem Server gespeichert.",

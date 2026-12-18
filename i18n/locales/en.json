@@ -447,6 +447,25 @@
     },
     "details": "About this signal"
   },
+  "movers": {
+    "title": "Movers",
+    "details": "About movers",
+    "description": "Strongest rate changes of all items in this category over the selected range, in the current display direction.",
+    "sourceExternal": "Based on the 7d sparkline from {provider}.",
+    "sourceSnapshots": "Based on own snapshots from {from} to {to}.",
+    "sourceSnapshotsEmpty": "Based on own snapshots; not enough data for this range yet.",
+    "liquidityHelp": "With \"Liquid only\", the least traded quarter of the category (by volume or listing count) is hidden, so thinly traded items do not dominate the list.",
+    "liquidOnly": "Liquid only",
+    "unit": "Rate in {target} per 1 item",
+    "unitInverted": "Items per 1 {target}",
+    "rising": "Rising",
+    "falling": "Falling",
+    "none": "No entries",
+    "emptyExternal": "No 7d trend data available for this category.",
+    "emptySnapshots": "Not enough snapshot history in this range yet.",
+    "hiddenIlliquid": "{count} thinly traded entries hidden.",
+    "open": "Open {name}"
+  },
   "dataSource": {
     "externalTitle": "External history ({provider})",
     "externalDetail": "7-day trend from the provider API, not stored on this server.",

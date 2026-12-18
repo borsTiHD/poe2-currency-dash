@@ -1,0 +1,56 @@
+import type { MoversApiResponse, MoversSnapshot, SnapshotRecord } from '~~/shared/types/poe'
+import { EXCHANGE_TYPES, isRangeMode, rangeModeToMs } from '~~/shared/types/constants'
+import { readFirstSnapshot, readLatestSnapshot } from '~~/server/utils/snapshotStore'
+import { historyRateLimiter } from '~~/server/utils/rateLimit'
+import { resolveClientIp } from '~~/server/utils/trustProxy'
+import { serverLog } from '~~/server/utils/serverLog'
+
+const MAX_PARAM_LENGTH = 200
+
+/**
+ * Returns the first snapshot inside the requested range and the latest snapshot
+ * of a league+type (raw primaryValue rates of all ids). The client converts both
+ * into the selected target currency and ranks the strongest movers, so only two
+ * rows are read regardless of the category size. Shares the per-client budget
+ * of /api/history.
+ *
+ * Query: league (required), type (default Currency), range (24h|3d|7d|30d|90d|all, default 24h)
+ */
+export default defineEventHandler(async (event): Promise<MoversApiResponse> => {
+  const limit = historyRateLimiter.hit(resolveClientIp(event))
+  if (!limit.ok) {
+    setResponseHeader(event, 'Retry-After', Math.max(1, Math.ceil(limit.retryAfterMs / 1000)))
+    throw createError({ statusCode: 429, statusMessage: 'Too many history requests. Please slow down.' })
+  }
+  const q = getQuery(event)
+  const league = typeof q.league === 'string' ? q.league : ''
+  const type = typeof q.type === 'string' ? q.type : 'Currency'
+  const range = typeof q.range === 'string' ? q.range : '24h'
+
+  if (!league || league.length > MAX_PARAM_LENGTH) throw createError({ statusCode: 400, statusMessage: 'Missing or invalid league' })
+  if (!(EXCHANGE_TYPES as string[]).includes(type)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
+  if (!isRangeMode(range)) throw createError({ statusCode: 400, statusMessage: 'Invalid range' })
+  const exchangeType = type as MoversApiResponse['type']
+
+  const rangeMs = rangeModeToMs(range)
+  const since = rangeMs === null ? undefined : Date.now() - rangeMs
+  const [first, latest] = await Promise.all([
+    readFirstSnapshot(league, exchangeType, since),
+    readLatestSnapshot(league, exchangeType)
+  ])
+  const hasRange = Boolean(first && latest && latest.t > first.t)
+
+  serverLog.debug('[api] movers', { league, type, range, start: first?.t, end: latest?.t })
+
+  return {
+    league,
+    type: exchangeType,
+    range,
+    start: hasRange ? toMoversSnapshot(first!) : null,
+    end: hasRange ? toMoversSnapshot(latest!) : null
+  }
+})
+
+function toMoversSnapshot(record: SnapshotRecord): MoversSnapshot {
+  return { t: record.t, rates: record.rates }
+}

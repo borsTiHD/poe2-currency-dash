@@ -1,6 +1,6 @@
 import type { CurrencyPoint, CurrencySeries, ExchangeApiResponse, ExchangeLine, ExchangeType } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
-import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { TRACKED_ITEMS_TYPE, rangeModeToMs } from '~~/shared/types/constants'
 import { compareByLabel } from '~/utils/sort'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
@@ -392,14 +392,7 @@ export function usesExternalSparkline(range: RangeMode, type?: ExchangeType): bo
 }
 
 export function rangeToMs(range: RangeMode): number | null {
-  switch (range) {
-    case '24h': return 24 * 60 * 60 * 1000
-    case '3d': return 3 * 24 * 60 * 60 * 1000
-    case '7d': return 7 * 24 * 60 * 60 * 1000
-    case '30d': return 30 * 24 * 60 * 60 * 1000
-    case '90d': return 90 * 24 * 60 * 60 * 1000
-    case 'all': return null
-  }
+  return rangeModeToMs(range)
 }
 
 export function filterHistory(points: CurrencyPoint[], range: RangeMode, type?: ExchangeType): CurrencyPoint[] {
