@@ -183,6 +183,8 @@ async function copyTimelineEntry(entry: SchedulerTimelineEntry): Promise<void> {
   }
 }
 
+const darkScope = 'dark'
+
 useSeoMeta({
   title: () => t('serverInfo.title'),
   description: () => t('serverInfo.subtitle')
@@ -190,17 +192,33 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 sm:py-8 lg:py-10">
-    <div class="space-y-6 lg:space-y-8">
-      <section class="space-y-2 max-w-2xl">
-        <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted">
-          {{ t('serverInfo.title') }}
-        </h1>
-        <p class="text-sm sm:text-[15px] leading-6 text-muted">
-          {{ t('serverInfo.subtitle') }}
-        </p>
-      </section>
+  <div>
+    <section
+      :class="darkScope"
+      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    >
+      <UContainer class="flex flex-col gap-4 py-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-2xl space-y-1.5">
+          <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
+            {{ t('serverInfo.title') }}
+          </h1>
+          <p class="text-sm leading-6 text-muted">
+            {{ t('serverInfo.subtitle') }}
+          </p>
+        </div>
+        <div
+          v-if="info"
+          class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted"
+        >
+          <span class="font-mono text-primary">v{{ info.version }}</span>
+          <span>{{ info.provider }}</span>
+          <span>{{ databaseLabel }}</span>
+          <span>{{ snapshotInterval }}</span>
+        </div>
+      </UContainer>
+    </section>
 
+    <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
       <UAlert
         v-if="error"
         color="error"
@@ -208,12 +226,11 @@ useSeoMeta({
         icon="i-lucide-circle-alert"
         :title="t('serverInfo.loadErrorTitle')"
         :description="t('serverInfo.loadErrorDescription')"
-        class="rounded-xl"
       />
 
       <div
         v-else-if="pending && !info"
-        class="flex items-center justify-center gap-2 rounded-xl border border-default bg-elevated/60 py-14 text-sm text-muted"
+        class="flex items-center justify-center gap-2 border border-default bg-elevated/60 py-14 text-sm text-muted"
       >
         <UIcon
           name="i-lucide-loader-circle"
@@ -224,452 +241,429 @@ useSeoMeta({
 
       <template v-else-if="info">
         <div class="grid gap-4 lg:grid-cols-2">
-          <UCard
-            :ui="{
-              root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-              header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-              body: 'p-4 sm:p-5 space-y-4'
-            }"
-          >
-            <template #header>
+          <section class="border border-default bg-elevated">
+            <header class="border-b border-default px-4 py-3 sm:px-5">
               <div class="space-y-1">
-                <h2 class="text-base font-semibold text-highlighted">
+                <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                   {{ t('serverInfo.snapshotTitle') }}
                 </h2>
                 <p class="text-xs text-muted">
                   {{ t('serverInfo.snapshotSubtitle') }}
                 </p>
               </div>
-            </template>
+            </header>
+            <div class="p-4 sm:p-5 space-y-4">
+              <dl class="divide-y divide-default text-sm">
+                <div class="flex items-center justify-between gap-4 py-2">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.provider') }}
+                  </dt>
+                  <dd class="font-medium text-highlighted">
+                    {{ info.provider }}
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.database') }}
+                  </dt>
+                  <dd class="font-medium text-highlighted">
+                    {{ databaseLabel }}
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.interval') }}
+                  </dt>
+                  <dd class="font-medium text-highlighted tabular-nums">
+                    {{ snapshotInterval }}
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.retention') }}
+                  </dt>
+                  <dd class="font-medium text-highlighted tabular-nums">
+                    {{ t('serverInfo.retentionValue', { count: info.snapshots.retentionDays }) }}
+                  </dd>
+                </div>
+                <div class="flex items-start justify-between gap-4 py-2">
+                  <dt class="text-muted shrink-0">
+                    {{ t('serverInfo.leagues') }}
+                  </dt>
+                  <dd class="font-medium text-highlighted text-right">
+                    {{ snapshotLeagues }}
+                  </dd>
+                </div>
+                <div class="flex items-start justify-between gap-4 py-2">
+                  <dt class="text-muted shrink-0">
+                    {{ t('serverInfo.types') }}
+                  </dt>
+                  <dd class="font-medium text-highlighted text-right">
+                    {{ snapshotTypes }}
+                  </dd>
+                </div>
+              </dl>
 
-            <dl class="divide-y divide-default/70 text-sm">
-              <div class="flex items-center justify-between gap-4 py-2">
-                <dt class="text-muted">
-                  {{ t('serverInfo.provider') }}
-                </dt>
-                <dd class="font-medium text-highlighted">
-                  {{ info.provider }}
-                </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 py-2">
-                <dt class="text-muted">
-                  {{ t('serverInfo.database') }}
-                </dt>
-                <dd class="font-medium text-highlighted">
-                  {{ databaseLabel }}
-                </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 py-2">
-                <dt class="text-muted">
-                  {{ t('serverInfo.interval') }}
-                </dt>
-                <dd class="font-medium text-highlighted tabular-nums">
-                  {{ snapshotInterval }}
-                </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 py-2">
-                <dt class="text-muted">
-                  {{ t('serverInfo.retention') }}
-                </dt>
-                <dd class="font-medium text-highlighted tabular-nums">
-                  {{ t('serverInfo.retentionValue', { count: info.snapshots.retentionDays }) }}
-                </dd>
-              </div>
-              <div class="flex items-start justify-between gap-4 py-2">
-                <dt class="text-muted shrink-0">
-                  {{ t('serverInfo.leagues') }}
-                </dt>
-                <dd class="font-medium text-highlighted text-right">
-                  {{ snapshotLeagues }}
-                </dd>
-              </div>
-              <div class="flex items-start justify-between gap-4 py-2">
-                <dt class="text-muted shrink-0">
-                  {{ t('serverInfo.types') }}
-                </dt>
-                <dd class="font-medium text-highlighted text-right">
-                  {{ snapshotTypes }}
-                </dd>
-              </div>
-            </dl>
+              <p class="text-xs text-muted">
+                {{ t('serverInfo.snapshotNote') }}
+              </p>
+            </div>
+          </section>
 
-            <p class="text-xs text-muted">
-              {{ t('serverInfo.snapshotNote') }}
-            </p>
-          </UCard>
-
-          <UCard
-            :ui="{
-              root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-              header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-              body: 'p-4 sm:p-5 space-y-3'
-            }"
-          >
-            <template #header>
+          <section class="border border-default bg-elevated">
+            <header class="border-b border-default px-4 py-3 sm:px-5">
               <div class="space-y-1">
-                <h2 class="text-base font-semibold text-highlighted">
+                <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                   {{ t('serverInfo.featuresTitle') }}
                 </h2>
               </div>
-            </template>
-
-            <dl class="divide-y divide-default/70 text-sm">
-              <div class="flex items-center justify-between gap-4 py-2.5">
-                <dt class="text-muted">
-                  {{ t('serverInfo.appVersion') }}
-                </dt>
-                <dd class="font-mono text-xs font-medium text-highlighted">
-                  v{{ info.version }}
-                </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 py-2.5">
-                <dt class="text-muted">
-                  {{ t('serverInfo.demo') }}
-                </dt>
-                <dd>
-                  <UBadge
-                    :color="info.demoEnabled ? 'success' : 'neutral'"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    {{ info.demoEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
-                  </UBadge>
-                </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 py-2.5">
-                <dt class="text-muted">
-                  {{ t('serverInfo.tradeScheduler') }}
-                </dt>
-                <dd>
-                  <UBadge
-                    :color="info.tradeEnabled ? 'success' : 'neutral'"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    {{ info.tradeEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
-                  </UBadge>
-                </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 py-2.5">
-                <dt class="text-muted">
-                  {{ t('serverInfo.tradeSearch') }}
-                </dt>
-                <dd>
-                  <UBadge
-                    :color="info.tradeSearchEnabled ? 'success' : 'neutral'"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    {{ info.tradeSearchEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
-                  </UBadge>
-                </dd>
-              </div>
-            </dl>
-          </UCard>
+            </header>
+            <div class="p-4 sm:p-5 space-y-3">
+              <dl class="divide-y divide-default text-sm">
+                <div class="flex items-center justify-between gap-4 py-2.5">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.appVersion') }}
+                  </dt>
+                  <dd class="font-mono text-xs font-medium text-highlighted">
+                    v{{ info.version }}
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2.5">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.demo') }}
+                  </dt>
+                  <dd>
+                    <UBadge
+                      :color="info.demoEnabled ? 'success' : 'neutral'"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ info.demoEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
+                    </UBadge>
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2.5">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.tradeScheduler') }}
+                  </dt>
+                  <dd>
+                    <UBadge
+                      :color="info.tradeEnabled ? 'success' : 'neutral'"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ info.tradeEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
+                    </UBadge>
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-2.5">
+                  <dt class="text-muted">
+                    {{ t('serverInfo.tradeSearch') }}
+                  </dt>
+                  <dd>
+                    <UBadge
+                      :color="info.tradeSearchEnabled ? 'success' : 'neutral'"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ info.tradeSearchEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
+                    </UBadge>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
         </div>
 
-        <UCard
-          :ui="{
-            root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-            header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-            body: 'p-4 sm:p-5'
-          }"
-        >
-          <template #header>
+        <section class="border border-default bg-elevated">
+          <header class="border-b border-default px-4 py-3 sm:px-5">
             <div class="space-y-1">
-              <h2 class="text-base font-semibold text-highlighted">
+              <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                 {{ t('serverInfo.diagnosticsTitle') }}
               </h2>
               <p class="text-xs text-muted">
                 {{ t('serverInfo.diagnosticsSubtitle') }}
               </p>
             </div>
-          </template>
-
-          <div class="grid gap-4 lg:grid-cols-2">
-            <section
-              v-for="card in diagnosticCards"
-              :key="card.key"
-              class="flex min-w-0 flex-col gap-3 rounded-xl border border-default/80 bg-default/20 p-4"
-            >
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-sm font-semibold text-highlighted">
-                    {{ card.title }}
-                  </h3>
-                  <template v-if="card.run">
-                    <UBadge
-                      :color="diagnosticStatusColor(card.run.status)"
-                      variant="subtle"
-                      size="sm"
-                    >
-                      {{ diagnosticStatusLabel(card.run.status) }}
-                    </UBadge>
-                    <UBadge
-                      v-if="card.run.rateLimited"
-                      color="warning"
-                      variant="subtle"
-                      size="sm"
-                    >
-                      {{ t('serverInfo.diagnostics.rateLimited') }}
-                    </UBadge>
-                  </template>
-                </div>
-                <div
-                  v-if="card.run || card.nextRunAt"
-                  class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
-                >
-                  <span v-if="card.run">{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(card.run.finishedAt) }) }}</span>
-                  <span v-if="card.run">{{ t('serverInfo.diagnostics.duration', { duration: formatDuration(card.run.durationMs) }) }}</span>
-                  <span v-if="card.run?.results.length">
-                    {{ t('serverInfo.diagnostics.successCount', { success: diagnosticSuccessCount(card.run), total: card.run.results.length }) }}
-                  </span>
-                  <span v-if="card.nextRunAt">{{ t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.nextRunAt) }) }}</span>
-                </div>
-              </div>
-
-              <div
-                v-if="diagnosticRetryQueue(card.key).length"
-                class="space-y-1.5"
+          </header>
+          <div>
+            <div class="grid divide-y divide-default lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+              <section
+                v-for="card in diagnosticCards"
+                :key="card.key"
+                class="flex min-w-0 flex-col gap-3 p-4 sm:p-5"
               >
-                <p class="text-xs font-medium text-highlighted">
-                  {{ t('serverInfo.diagnostics.retryQueueTitle', { count: diagnosticRetryQueue(card.key).length }) }}
-                </p>
-                <div class="max-h-48 divide-y divide-default/60 overflow-y-auto rounded-lg border border-warning/30 bg-warning/5">
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
+                      {{ card.title }}
+                    </h3>
+                    <template v-if="card.run">
+                      <UBadge
+                        :color="diagnosticStatusColor(card.run.status)"
+                        variant="subtle"
+                        size="sm"
+                      >
+                        {{ diagnosticStatusLabel(card.run.status) }}
+                      </UBadge>
+                      <UBadge
+                        v-if="card.run.rateLimited"
+                        color="warning"
+                        variant="subtle"
+                        size="sm"
+                      >
+                        {{ t('serverInfo.diagnostics.rateLimited') }}
+                      </UBadge>
+                    </template>
+                  </div>
                   <div
-                    v-for="(item, index) in diagnosticRetryQueue(card.key)"
-                    :key="`${card.key}-retry-${index}`"
-                    class="flex items-start justify-between gap-3 px-3 py-2"
+                    v-if="card.run || card.nextRunAt"
+                    class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
                   >
-                    <div class="min-w-0 flex-1 space-y-0.5">
-                      <p class="truncate text-xs font-medium text-highlighted">
-                        {{ diagnosticRetryLabel(card.key, item) }}
-                        <span class="font-normal text-dimmed">· {{ item.league }}</span>
-                      </p>
-                      <p class="text-[11px] text-muted">
-                        {{ t('serverInfo.diagnostics.nextRetry', { time: formatDateTime(item.nextRetryAt) }) }}
-                      </p>
-                      <p class="break-words text-[11px] text-error">
-                        {{ item.lastError }}
-                      </p>
-                    </div>
-                    <div class="shrink-0 text-right text-[11px] text-dimmed tabular-nums">
-                      <p>{{ t('serverInfo.diagnostics.attempts', { count: item.attempts }) }}</p>
-                      <p>{{ t('serverInfo.diagnostics.expiresAt', { time: formatDateTime(item.expiresAt) }) }}</p>
-                    </div>
+                    <span v-if="card.run">{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(card.run.finishedAt) }) }}</span>
+                    <span v-if="card.run">{{ t('serverInfo.diagnostics.duration', { duration: formatDuration(card.run.durationMs) }) }}</span>
+                    <span v-if="card.run?.results.length">
+                      {{ t('serverInfo.diagnostics.successCount', { success: diagnosticSuccessCount(card.run), total: card.run.results.length }) }}
+                    </span>
+                    <span v-if="card.nextRunAt">{{ t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.nextRunAt) }) }}</span>
                   </div>
                 </div>
-              </div>
-
-              <div
-                v-if="!card.run"
-                class="rounded-lg border border-dashed border-default/80 px-3 py-6 text-center text-xs text-muted"
-              >
-                {{ t('serverInfo.diagnostics.noRun') }}
-              </div>
-
-              <template v-else>
-                <UAlert
-                  v-if="card.run.error"
-                  color="error"
-                  variant="subtle"
-                  icon="i-lucide-circle-alert"
-                  :description="t('serverInfo.diagnostics.runError', { error: card.run.error })"
-                  class="rounded-lg"
-                />
-                <p
-                  v-else-if="card.run.skipped"
-                  class="rounded-lg border border-default/70 bg-elevated/40 px-3 py-2 text-xs text-muted"
-                >
-                  {{ t('serverInfo.diagnostics.skipped', { reason: card.run.skipped }) }}
-                </p>
 
                 <div
-                  v-if="diagnosticTimeline(card.key).length"
+                  v-if="diagnosticRetryQueue(card.key).length"
                   class="space-y-1.5"
                 >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-[10px] font-medium uppercase tracking-[0.08em] text-muted">
-                      {{ t('serverInfo.diagnostics.timelineTitle') }}
-                    </p>
-                    <div class="flex items-center gap-2 text-[10px] text-dimmed">
-                      <span class="inline-flex items-center gap-1">
-                        <span class="size-1.5 rounded-sm bg-success" />
-                        {{ t('serverInfo.diagnostics.ok') }}
-                      </span>
-                      <span class="inline-flex items-center gap-1">
-                        <span class="size-1.5 rounded-sm bg-warning" />
-                        {{ t('serverInfo.diagnostics.queued') }}
-                      </span>
-                      <span class="inline-flex items-center gap-1">
-                        <span class="size-1.5 rounded-sm bg-error" />
-                        {{ t('serverInfo.diagnostics.failed') }}
-                      </span>
-                    </div>
-                  </div>
-                  <div class="divide-y divide-default/60 rounded-lg border border-default/70 bg-elevated/40">
+                  <p class="text-xs font-medium text-highlighted">
+                    {{ t('serverInfo.diagnostics.retryQueueTitle', { count: diagnosticRetryQueue(card.key).length }) }}
+                  </p>
+                  <div class="max-h-48 divide-y divide-default overflow-y-auto border border-warning/30 bg-warning/5">
                     <div
-                      v-for="item in diagnosticTimeline(card.key)"
-                      :key="`${card.key}-${item.league}-${item.queryKey}`"
-                      class="grid gap-1 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3"
+                      v-for="(item, index) in diagnosticRetryQueue(card.key)"
+                      :key="`${card.key}-retry-${index}`"
+                      class="flex items-start justify-between gap-3 px-3 py-2"
                     >
-                      <div class="min-w-0">
+                      <div class="min-w-0 flex-1 space-y-0.5">
                         <p class="truncate text-xs font-medium text-highlighted">
-                          {{ diagnosticQueryLabel(card.key, item.queryKey) }}
+                          {{ diagnosticRetryLabel(card.key, item) }}
+                          <span class="font-normal text-dimmed">· {{ item.league }}</span>
                         </p>
-                        <p class="truncate text-[10px] text-dimmed">
-                          {{ item.league }}
+                        <p class="text-[11px] text-muted">
+                          {{ t('serverInfo.diagnostics.nextRetry', { time: formatDateTime(item.nextRetryAt) }) }}
+                        </p>
+                        <p class="break-words text-[11px] text-error">
+                          {{ item.lastError }}
                         </p>
                       </div>
-                      <div class="flex items-center gap-2 sm:justify-end">
-                        <div class="flex items-center gap-0.5">
-                          <UTooltip
-                            v-for="(entry, index) in item.entries"
-                            :key="`${item.queryKey}-${index}`"
-                            :text="timelineEntryTooltip(entry)"
-                            :delay-duration="250"
-                          >
-                            <span
-                              class="inline-block h-5 w-1.5 rounded-[2px] transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                              :class="[timelineEntryClass(entry), entry.ok ? 'cursor-default' : 'cursor-pointer']"
-                              :role="entry.ok ? undefined : 'button'"
-                              :tabindex="entry.ok ? undefined : 0"
-                              :aria-label="timelineEntryTooltip(entry)"
-                              @click="copyTimelineEntry(entry)"
-                              @keydown.enter="copyTimelineEntry(entry)"
-                              @keydown.space.prevent="copyTimelineEntry(entry)"
-                            />
-                          </UTooltip>
-                        </div>
-                        <span class="w-8 text-right text-[10px] text-dimmed tabular-nums">
-                          {{ timelineUptime(item.entries) }}
+                      <div class="shrink-0 text-right text-[11px] text-dimmed tabular-nums">
+                        <p>{{ t('serverInfo.diagnostics.attempts', { count: item.attempts }) }}</p>
+                        <p>{{ t('serverInfo.diagnostics.expiresAt', { time: formatDateTime(item.expiresAt) }) }}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  v-if="!card.run"
+                  class="border border-dashed border-default px-3 py-6 text-center text-xs text-muted"
+                >
+                  {{ t('serverInfo.diagnostics.noRun') }}
+                </div>
+
+                <template v-else>
+                  <UAlert
+                    v-if="card.run.error"
+                    color="error"
+                    variant="subtle"
+                    icon="i-lucide-circle-alert"
+                    :description="t('serverInfo.diagnostics.runError', { error: card.run.error })"
+                  />
+                  <p
+                    v-else-if="card.run.skipped"
+                    class="border border-default bg-muted px-3 py-2 text-xs text-muted"
+                  >
+                    {{ t('serverInfo.diagnostics.skipped', { reason: card.run.skipped }) }}
+                  </p>
+
+                  <div
+                    v-if="diagnosticTimeline(card.key).length"
+                    class="space-y-1.5"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
+                        {{ t('serverInfo.diagnostics.timelineTitle') }}
+                      </p>
+                      <div class="flex items-center gap-2 text-[11px] text-dimmed">
+                        <span class="inline-flex items-center gap-1">
+                          <span class="size-1.5 rounded-sm bg-success" />
+                          {{ t('serverInfo.diagnostics.ok') }}
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                          <span class="size-1.5 rounded-sm bg-warning" />
+                          {{ t('serverInfo.diagnostics.queued') }}
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                          <span class="size-1.5 rounded-sm bg-error" />
+                          {{ t('serverInfo.diagnostics.failed') }}
                         </span>
                       </div>
                     </div>
+                    <div class="divide-y divide-default border border-default">
+                      <div
+                        v-for="item in diagnosticTimeline(card.key)"
+                        :key="`${card.key}-${item.league}-${item.queryKey}`"
+                        class="grid gap-1 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3"
+                      >
+                        <div class="min-w-0">
+                          <p class="truncate text-xs font-medium text-highlighted">
+                            {{ diagnosticQueryLabel(card.key, item.queryKey) }}
+                          </p>
+                          <p class="truncate text-[11px] text-dimmed">
+                            {{ item.league }}
+                          </p>
+                        </div>
+                        <div class="flex items-center gap-2 sm:justify-end">
+                          <div class="flex items-center gap-0.5">
+                            <UTooltip
+                              v-for="(entry, index) in item.entries"
+                              :key="`${item.queryKey}-${index}`"
+                              :text="timelineEntryTooltip(entry)"
+                              :delay-duration="250"
+                            >
+                              <span
+                                class="inline-block h-5 w-1.5 transition-opacity hover:opacity-75"
+                                :class="[timelineEntryClass(entry), entry.ok ? 'cursor-default' : 'cursor-pointer']"
+                                :role="entry.ok ? undefined : 'button'"
+                                :tabindex="entry.ok ? undefined : 0"
+                                :aria-label="timelineEntryTooltip(entry)"
+                                @click="copyTimelineEntry(entry)"
+                                @keydown.enter="copyTimelineEntry(entry)"
+                                @keydown.space.prevent="copyTimelineEntry(entry)"
+                              />
+                            </UTooltip>
+                          </div>
+                          <span class="w-8 text-right text-[11px] text-dimmed tabular-nums">
+                            {{ timelineUptime(item.entries) }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <p
-                  v-else-if="!card.run.error && !card.run.skipped"
-                  class="text-xs text-muted"
-                >
-                  {{ t('serverInfo.diagnostics.noResults') }}
-                </p>
-              </template>
-            </section>
+                  <p
+                    v-else-if="!card.run.error && !card.run.skipped"
+                    class="text-xs text-muted"
+                  >
+                    {{ t('serverInfo.diagnostics.noResults') }}
+                  </p>
+                </template>
+              </section>
+            </div>
           </div>
-        </UCard>
+        </section>
 
-        <UCard
-          :ui="{
-            root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-            header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-            body: 'p-4 sm:p-5 space-y-4'
-          }"
-        >
-          <template #header>
+        <section class="border border-default bg-elevated">
+          <header class="border-b border-default px-4 py-3 sm:px-5">
             <div class="space-y-1">
-              <h2 class="text-base font-semibold text-highlighted">
+              <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                 {{ t('serverInfo.trackedTitle') }}
               </h2>
               <p class="text-xs text-muted">
                 {{ t('serverInfo.trackedSubtitle') }}
               </p>
             </div>
-          </template>
+          </header>
+          <div class="p-4 sm:p-5 space-y-4">
+            <div class="grid gap-2 text-xs sm:grid-cols-2">
+              <p class="text-muted">
+                {{ t('serverInfo.trackedInterval') }}:
+                <span class="font-medium text-highlighted tabular-nums">{{ trackedInterval }}</span>
+              </p>
+              <p class="text-muted sm:text-right">
+                {{ t('serverInfo.trackedConfig') }}:
+                <span class="font-mono text-dimmed break-all">{{ info.trackedItems.configPath }}</span>
+              </p>
+            </div>
 
-          <div class="grid gap-2 text-xs sm:grid-cols-2">
-            <p class="text-muted">
-              {{ t('serverInfo.trackedInterval') }}:
-              <span class="font-medium text-highlighted tabular-nums">{{ trackedInterval }}</span>
-            </p>
-            <p class="text-muted sm:text-right">
-              {{ t('serverInfo.trackedConfig') }}:
-              <span class="font-mono text-dimmed break-all">{{ info.trackedItems.configPath }}</span>
-            </p>
-          </div>
+            <UAlert
+              v-if="!info.tradeEnabled"
+              color="neutral"
+              variant="subtle"
+              icon="i-lucide-info"
+              :description="t('serverInfo.trackedDisabled')"
+            />
 
-          <UAlert
-            v-if="!info.tradeEnabled"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-info"
-            :description="t('serverInfo.trackedDisabled')"
-            class="rounded-lg"
-          />
+            <UAlert
+              v-else-if="!info.trackedItems.items.length"
+              color="neutral"
+              variant="subtle"
+              icon="i-lucide-info"
+              :description="t('serverInfo.trackedEmpty')"
+            />
 
-          <UAlert
-            v-else-if="!info.trackedItems.items.length"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-info"
-            :description="t('serverInfo.trackedEmpty')"
-            class="rounded-lg"
-          />
-
-          <div
-            v-else
-            class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          >
             <div
-              v-for="item in info.trackedItems.items"
-              :key="item.id"
-              class="flex flex-col gap-2 rounded-lg border border-default/70 bg-default/30 p-3"
+              v-else
+              class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
             >
-              <div class="min-w-0 space-y-1">
-                <p class="truncate text-sm font-medium text-highlighted">
-                  {{ trackedProfileLabel(item) }}
-                </p>
-                <p class="truncate font-mono text-[11px] text-dimmed">
-                  {{ t('serverInfo.trackedId', { id: item.id }) }}
-                </p>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                <UBadge
-                  color="neutral"
-                  variant="subtle"
-                  size="sm"
-                >
-                  {{ trackedProfileRarity(item) }}
-                </UBadge>
-                <UBadge
-                  v-if="item.minItemLevel !== undefined"
-                  color="neutral"
-                  variant="subtle"
-                  size="sm"
-                >
-                  {{ t('serverInfo.trackedLevel', { value: item.minItemLevel }) }}
-                </UBadge>
-                <UBadge
-                  v-if="item.minQuality !== undefined && item.minQuality > 0"
-                  color="neutral"
-                  variant="subtle"
-                  size="sm"
-                >
-                  {{ t('serverInfo.trackedQuality', { value: item.minQuality }) }}
-                </UBadge>
-                <UBadge
-                  v-if="item.corrupted === true"
-                  color="neutral"
-                  variant="subtle"
-                  size="sm"
-                >
-                  {{ t('serverInfo.trackedCorrupted') }}
-                </UBadge>
-              </div>
-              <UButton
-                :to="trackedItemLink(item)"
-                color="neutral"
-                variant="outline"
-                size="xs"
-                icon="i-lucide-chart-candlestick"
-                class="mt-auto self-start cursor-pointer"
+              <div
+                v-for="item in info.trackedItems.items"
+                :key="item.id"
+                class="flex flex-col gap-2 border border-default border-t-2 border-t-primary bg-default p-3"
               >
-                {{ t('serverInfo.trackedViewHistory') }}
-              </UButton>
+                <div class="min-w-0 space-y-1">
+                  <p class="truncate text-sm font-medium text-highlighted">
+                    {{ trackedProfileLabel(item) }}
+                  </p>
+                  <p class="truncate font-mono text-[11px] text-dimmed">
+                    {{ t('serverInfo.trackedId', { id: item.id }) }}
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <UBadge
+                    color="neutral"
+                    variant="subtle"
+                    size="sm"
+                  >
+                    {{ trackedProfileRarity(item) }}
+                  </UBadge>
+                  <UBadge
+                    v-if="item.minItemLevel !== undefined"
+                    color="neutral"
+                    variant="subtle"
+                    size="sm"
+                  >
+                    {{ t('serverInfo.trackedLevel', { value: item.minItemLevel }) }}
+                  </UBadge>
+                  <UBadge
+                    v-if="item.minQuality !== undefined && item.minQuality > 0"
+                    color="neutral"
+                    variant="subtle"
+                    size="sm"
+                  >
+                    {{ t('serverInfo.trackedQuality', { value: item.minQuality }) }}
+                  </UBadge>
+                  <UBadge
+                    v-if="item.corrupted === true"
+                    color="neutral"
+                    variant="subtle"
+                    size="sm"
+                  >
+                    {{ t('serverInfo.trackedCorrupted') }}
+                  </UBadge>
+                </div>
+                <UButton
+                  :to="trackedItemLink(item)"
+                  color="neutral"
+                  variant="outline"
+                  size="xs"
+                  icon="i-lucide-chart-candlestick"
+                  class="mt-auto self-start cursor-pointer"
+                >
+                  {{ t('serverInfo.trackedViewHistory') }}
+                </UButton>
+              </div>
             </div>
           </div>
-        </UCard>
+        </section>
       </template>
-    </div>
-  </UContainer>
+    </UContainer>
+  </div>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { formatChange, formatCompact, formatRate } from '~/utils/rates'
+import { formatChange, formatCompact, formatRate, formatRateDisplay } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
@@ -28,9 +28,12 @@ const volumeHint = computed(() => {
   return unit ? t('table.volumeHint', { unit }) : t('table.volumeHintGeneric')
 })
 
-function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
-  return value > 0 ? 'success' : 'error'
+const { highlightedId, highlight } = useHighlightedCurrency()
+const RIGHT_ALIGNED = new Set(['price', 'change', 'volume'])
+
+function changeClass(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
+  return value > 0 ? 'text-success' : 'text-error'
 }
 
 function conversionPair(row: CurrencyTableRow) {
@@ -41,58 +44,44 @@ function conversionPair(row: CurrencyTableRow) {
 </script>
 
 <template>
-  <UCard
-    :ui="{
-      root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated overflow-hidden',
-      header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-      body: 'p-0 sm:p-0'
-    }"
-  >
-    <template #header>
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-semibold text-highlighted">
-              {{ t('table.title') }}
-            </h2>
-            <UBadge
-              color="neutral"
-              variant="outline"
-              size="sm"
-              class="tabular-nums text-dimmed"
-            >
-              {{ series.length }}
-            </UBadge>
-          </div>
-          <p class="text-xs text-muted">
-            <span v-if="invertRate">{{ t('table.invertNote', { target: targetName }) }}</span>
-            <span v-else>{{ t('table.pricesIn', { target: targetName }) }}</span>
-            <span v-if="showListings">{{ t('table.listingsNote') }}</span>
-            <span v-else>{{ volumeUnit ? t('table.volumeNote', { unit: volumeUnit }) : t('table.volumeNoteGeneric') }}</span>
-          </p>
+  <section class="min-w-0 border border-default bg-elevated">
+    <header class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div class="min-w-0 space-y-0.5">
+        <div class="flex items-baseline gap-2">
+          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ t('table.title') }}
+          </h2>
+          <span class="text-xs text-dimmed">{{ series.length }}</span>
         </div>
-        <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
-          <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none shrink-0">
-            <USwitch
-              v-model="invertRate"
-              size="xs"
-            />
-            <span>{{ invertRate ? t('table.perTarget') : t('table.perCurrency') }}</span>
-          </label>
-          <UInput
-            v-model="q"
-            icon="i-lucide-search"
-            :placeholder="t('table.filterPlaceholder')"
-            size="sm"
-            class="w-full sm:w-64"
-          />
-        </div>
+        <p class="text-xs text-muted">
+          <span v-if="invertRate">{{ t('table.invertNote', { target: targetName }) }}</span>
+          <span v-else>{{ t('table.pricesIn', { target: targetName }) }}</span>
+          {{ ' ' }}
+          <span v-if="showListings">{{ t('table.listingsNote') }}</span>
+          <span v-else>{{ volumeUnit ? t('table.volumeNote', { unit: volumeUnit }) : t('table.volumeNoteGeneric') }}</span>
+        </p>
       </div>
-    </template>
+      <div class="flex w-full flex-row flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
+        <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 text-xs text-muted select-none">
+          <USwitch
+            v-model="invertRate"
+            size="xs"
+          />
+          <span>{{ invertRate ? t('table.perTarget') : t('table.perCurrency') }}</span>
+        </label>
+        <UInput
+          v-model="q"
+          icon="i-lucide-search"
+          :placeholder="t('table.filterPlaceholder')"
+          size="sm"
+          class="w-full sm:w-64"
+        />
+      </div>
+    </header>
 
     <div class="overflow-x-auto">
       <table class="min-w-full text-sm">
-        <thead class="bg-muted/20">
+        <thead>
           <tr
             v-for="headerGroup in table.getHeaderGroups()"
             :key="headerGroup.id"
@@ -101,14 +90,15 @@ function conversionPair(row: CurrencyTableRow) {
               v-for="header in headerGroup.headers"
               :key="header.id"
               scope="col"
-              class="px-4 sm:px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted whitespace-nowrap border-b border-default/80"
-              :class="header.column.id === 'volume' ? 'text-right' : 'text-left'"
+              class="border-b border-default px-4 py-2.5 font-condensed text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-muted uppercase sm:px-5"
+              :class="RIGHT_ALIGNED.has(header.column.id) ? 'text-right' : 'text-left'"
               :aria-sort="ariaSort(header.column.id)"
             >
               <button
                 v-if="!header.isPlaceholder && header.column.getCanSort()"
                 type="button"
-                class="inline-flex items-center gap-1.5 hover:text-highlighted transition-colors rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-highlighted"
+                :class="sorting.some(s => s.id === header.column.id) ? 'text-highlighted' : ''"
                 @click="header.column.toggleSorting()"
               >
                 <FlexRender
@@ -134,18 +124,18 @@ function conversionPair(row: CurrencyTableRow) {
               >
                 <UIcon
                   name="i-lucide-info"
-                  class="inline-block size-3.5 text-dimmed ml-1 align-text-bottom"
+                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
                 />
               </UTooltip>
             </th>
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-default/70">
+        <tbody class="divide-y divide-(--ui-border-muted)">
           <tr v-if="loading">
             <td
               :colspan="table.getVisibleLeafColumns().length || 5"
-              class="px-4 sm:px-5 py-14 text-center text-sm text-muted"
+              class="px-4 py-14 text-center text-sm text-muted sm:px-5"
             >
               <span class="inline-flex items-center gap-2">
                 <UIcon
@@ -160,7 +150,7 @@ function conversionPair(row: CurrencyTableRow) {
           <tr v-else-if="table.getRowModel().rows.length === 0">
             <td
               :colspan="table.getVisibleLeafColumns().length || 5"
-              class="px-4 sm:px-5 py-14 text-center"
+              class="px-4 py-14 text-center sm:px-5"
             >
               <div class="mx-auto max-w-sm space-y-1">
                 <p class="text-sm font-medium text-highlighted">
@@ -176,39 +166,42 @@ function conversionPair(row: CurrencyTableRow) {
           <tr
             v-for="row in table.getRowModel().rows"
             :key="row.id"
-            class="relative cursor-pointer hover:bg-muted/30 transition-colors"
+            class="relative cursor-pointer transition-colors hover:bg-muted"
+            :class="highlightedId === row.original.id ? 'bg-primary/8' : ''"
+            @mouseenter="highlight(row.original.id)"
+            @mouseleave="highlight(null)"
           >
             <td
               v-for="cell in row.getVisibleCells()"
               :key="cell.id"
-              class="px-4 sm:px-5 py-3 whitespace-nowrap align-middle"
-              :class="cell.column.id === 'volume' ? 'text-right' : ''"
+              class="px-4 py-2.5 align-middle whitespace-nowrap sm:px-5"
+              :class="RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : ''"
             >
               <template v-if="cell.column.id === 'name'">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="flex size-8 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
-                    <img
-                      v-if="row.original.image"
-                      :src="row.original.image"
-                      :alt="row.original.name"
-                      class="size-5 object-contain"
-                      loading="lazy"
-                    >
-                    <UIcon
-                      v-else
-                      name="i-lucide-coins"
-                      class="size-4 text-dimmed"
-                    />
-                  </div>
+                <div class="flex min-w-0 items-center gap-3">
+                  <img
+                    v-if="row.original.image"
+                    :src="row.original.image"
+                    :alt="row.original.name"
+                    class="size-7 shrink-0 object-contain"
+                    loading="lazy"
+                  >
+                  <UIcon
+                    v-else
+                    name="i-lucide-coins"
+                    class="size-5 shrink-0 text-dimmed"
+                  />
                   <div class="min-w-0">
                     <NuxtLink
                       :to="linkFor(row.original.id)"
-                      class="block max-w-full truncate text-left text-sm font-medium text-highlighted hover:underline cursor-pointer after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      class="block max-w-full truncate text-left text-sm font-medium text-highlighted after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      @focus="highlight(row.original.id)"
+                      @blur="highlight(null)"
                     >
                       {{ row.original.name }}
                     </NuxtLink>
                     <p
-                      class="text-[11px] text-dimmed truncate"
+                      class="truncate text-[11px] text-dimmed"
                       :class="row.original.baseType ? '' : 'font-mono'"
                     >
                       {{ row.original.baseType ?? row.original.id }}
@@ -218,49 +211,53 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else-if="cell.column.id === 'price'">
-                <div class="flex items-baseline gap-1.5">
-                  <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
-                  <span class="text-dimmed text-xs">{{ invertRate ? row.original.name : targetName }}</span>
-                </div>
+                <span class="font-semibold text-highlighted">{{ formatRateDisplay(row.original.price) }}</span>
+                <span class="ml-1.5 text-xs text-dimmed">{{ invertRate ? row.original.name : targetName }}</span>
+                <span
+                  v-if="formatRateDisplay(row.original.price) === '<0.1'"
+                  class="block text-[11px] text-muted"
+                >{{ invertRate
+                  ? t('stats.inverseHint', { from: row.original.name, value: formatRate(1 / row.original.price), to: targetName })
+                  : t('stats.inverseHint', { from: targetName, value: formatRate(1 / row.original.price), to: row.original.name }) }}</span>
               </template>
 
               <template v-else-if="cell.column.id === 'comparison'">
                 <div class="pointer-events-none relative z-10 flex items-center gap-1.5">
-                  <span class="text-dimmed text-xs tabular-nums">1</span>
+                  <span class="text-xs text-dimmed">1</span>
                   <UTooltip :text="conversionPair(row.original).from.name">
-                    <span class="pointer-events-auto inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                    <span class="pointer-events-auto inline-flex size-6 shrink-0 items-center justify-center">
                       <img
                         v-if="conversionPair(row.original).from.image"
                         :src="conversionPair(row.original).from.image"
                         :alt="conversionPair(row.original).from.name"
-                        class="size-4 object-contain"
+                        class="size-5 object-contain"
                         loading="lazy"
                       >
                       <UIcon
                         v-else
                         name="i-lucide-coins"
-                        class="size-3.5 text-dimmed"
+                        class="size-4 text-dimmed"
                       />
                     </span>
                   </UTooltip>
                   <UIcon
                     name="i-lucide-arrow-left-right"
-                    class="size-3.5 text-dimmed mx-0.5"
+                    class="mx-0.5 size-3.5 text-primary"
                   />
-                  <span class="font-semibold tabular-nums text-highlighted">{{ formatRate(row.original.price) }}</span>
+                  <span class="font-semibold text-highlighted">{{ formatRateDisplay(row.original.price) }}</span>
                   <UTooltip :text="conversionPair(row.original).to.name">
-                    <span class="pointer-events-auto inline-flex size-6 items-center justify-center rounded-md bg-muted/50 ring-1 ring-default/70 shrink-0">
+                    <span class="pointer-events-auto inline-flex size-6 shrink-0 items-center justify-center">
                       <img
                         v-if="conversionPair(row.original).to.image"
                         :src="conversionPair(row.original).to.image"
                         :alt="conversionPair(row.original).to.name"
-                        class="size-4 object-contain"
+                        class="size-5 object-contain"
                         loading="lazy"
                       >
                       <UIcon
                         v-else
                         name="i-lucide-coins"
-                        class="size-3.5 text-dimmed"
+                        class="size-4 text-dimmed"
                       />
                     </span>
                   </UTooltip>
@@ -268,24 +265,22 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else-if="cell.column.id === 'change'">
-                <div class="flex items-center justify-between gap-3 min-w-[170px]">
-                  <UBadge
-                    :color="changeColor(row.original.change)"
-                    variant="subtle"
-                    size="sm"
-                    class="tabular-nums font-medium"
-                  >
-                    {{ formatChange(row.original.change) }}
-                  </UBadge>
+                <div class="flex min-w-[170px] items-center justify-end gap-3">
                   <DashboardSparkline
                     :values="row.original.sparkline"
                     :positive="(row.original.change ?? 0) >= 0"
                   />
+                  <span
+                    class="w-16 font-semibold"
+                    :class="changeClass(row.original.change)"
+                  >
+                    {{ formatChange(row.original.change) }}
+                  </span>
                 </div>
               </template>
 
               <template v-else-if="cell.column.id === 'volume'">
-                <span class="tabular-nums text-muted">{{ formatCompact(row.original.volume) }}</span>
+                <span class="text-toned">{{ formatCompact(row.original.volume) }}</span>
               </template>
 
               <template v-else>
@@ -299,5 +294,5 @@ function conversionPair(row: CurrencyTableRow) {
         </tbody>
       </table>
     </div>
-  </UCard>
+  </section>
 </template>

@@ -16,6 +16,7 @@ import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, snapshotBucket, snapshotBucketMs } f
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatCompact, rangeToMs, relativeLabel } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
+import { seriesColor } from '~/utils/seriesColors'
 
 ChartJS.register(CategoryScale, LinearScale, BarController, BarElement, Tooltip, Legend)
 
@@ -32,14 +33,16 @@ const { t, locale } = useI18n()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
-const PALETTE = [
-  '#22c55e', '#60a5fa', '#f59e0b', '#f472b6', '#a78bfa',
-  '#2dd4bf', '#fb7185', '#38bdf8', '#facc15', '#c084fc',
-  '#34d399', '#fb923c'
-]
+const { highlightedId } = useHighlightedCurrency()
 
-function colorFor(id: string, index: number): string {
-  return PALETTE[index % PALETTE.length] ?? '#22c55e'
+function colorFor(_id: string, index: number): string {
+  return seriesColor(index, isDark.value)
+}
+
+function barAlpha(id: string): number {
+  const active = highlightedId.value
+  if (!active || !props.series.some(s => s.id === active)) return 0.72
+  return active === id ? 0.9 : 0.18
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -89,10 +92,10 @@ const chartData = computed<ChartData<'bar'>>(() => {
       return {
         label: s.name,
         data: ts.map(t => byT.get(t) ?? null),
-        backgroundColor: hexToRgba(color, 0.72),
+        backgroundColor: hexToRgba(color, barAlpha(s.id)),
         borderColor: color,
         borderWidth: 0,
-        borderRadius: 2,
+        borderRadius: 1,
         barPercentage: 0.85,
         categoryPercentage: 0.9,
         stack: 'volume'
@@ -102,8 +105,8 @@ const chartData = computed<ChartData<'bar'>>(() => {
 })
 
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
-  const grid = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
-  const tick = isDark.value ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)'
+  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
+  const tick = isDark.value ? '#ada18d' : '#584f42'
   const window = historyWindow.value
   const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
   const unit = props.volumeUnit ?? t('common.volume')
@@ -126,6 +129,14 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         }
       },
       tooltip: {
+        backgroundColor: isDark.value ? '#100d0b' : '#17130f',
+        titleColor: '#f4eddf',
+        bodyColor: '#e2d9c6',
+        borderColor: '#c39340',
+        borderWidth: 1,
+        cornerRadius: 2,
+        padding: 10,
+        boxPadding: 4,
         filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
         itemSort: (a, b) => (b.parsed.y ?? Number.NEGATIVE_INFINITY) - (a.parsed.y ?? Number.NEGATIVE_INFINITY),
         callbacks: {

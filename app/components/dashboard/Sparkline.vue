@@ -105,8 +105,8 @@ const points = computed(() => {
   return { line, area, last }
 })
 
-const stroke = computed(() => props.positive ? 'var(--ui-color-success-500)' : 'var(--ui-color-error-500)')
-const fill = computed(() => props.positive ? 'var(--ui-color-success-500)' : 'var(--ui-color-error-500)')
+const stroke = computed(() => props.positive ? 'var(--ui-success)' : 'var(--ui-error)')
+const fill = computed(() => props.positive ? 'var(--ui-success)' : 'var(--ui-error)')
 </script>
 
 <template>

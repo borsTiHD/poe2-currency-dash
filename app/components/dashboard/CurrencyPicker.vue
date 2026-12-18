@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { QUICK_PICK_CURRENCY_IDS } from '~~/shared/types/constants'
+import type { CurrencySeries } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
+import { seriesColor } from '~/utils/seriesColors'
+import { formatChange, formatRateDisplay, seriesForRange } from '~/utils/rates'
+import type { RangeMode } from '~/composables/useDashboardSettings'
 
 interface SelectOption {
   label: string
@@ -10,6 +14,10 @@ interface SelectOption {
 }
 
 const props = defineProps<{
+  series: CurrencySeries[]
+  range: RangeMode
+  targetName: string
+  invertRate: boolean
   currencyOptions: SelectOption[]
   lineById: Map<string, ResolvedLine>
   availableIdSet: Set<string>
@@ -18,6 +26,8 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const selectedIds = defineModel<string[]>('selectedIds', { required: true })
+const colorMode = useColorMode()
+const { highlightedId, highlight } = useHighlightedCurrency()
 
 const emit = defineEmits<{
   selectDefaults: []
@@ -29,59 +39,65 @@ const availableQuickPicks = computed(() =>
   QUICK_PICK_CURRENCY_IDS.filter(id => props.availableIdSet.has(id))
 )
 
+const selectedRows = computed(() => selectedIds.value
+  .filter(id => props.availableIdSet.has(id))
+  .map((id) => {
+    const index = props.series.findIndex(s => s.id === id)
+    const series = index >= 0 ? props.series[index] : undefined
+    const line = props.lineById.get(id)
+    const change = series ? seriesForRange(series, props.range).change : undefined
+    return {
+      id,
+      name: line?.name ?? id,
+      image: line?.image,
+      color: index >= 0 ? seriesColor(index, colorMode.value === 'dark') : undefined,
+      reading: series ? formatRateDisplay(series.primaryValue) : null,
+      unit: props.invertRate ? line?.name ?? id : props.targetName,
+      change,
+      changeClass: change === undefined || !Number.isFinite(change) || change === 0
+        ? 'text-muted'
+        : change > 0 ? 'text-success' : 'text-error'
+    }
+  }))
+
 function isSelected(id: string): boolean {
   return selectedIds.value.includes(id)
 }
 </script>
 
 <template>
-  <UCard
-    :ui="{
-      root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated overflow-hidden',
-      header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-      body: 'p-4 sm:p-5 space-y-5'
-    }"
-  >
-    <template #header>
-      <div class="flex items-start justify-between gap-3">
-        <div class="space-y-1">
-          <h2 class="text-base font-semibold text-highlighted">
-            {{ t('picker.title') }}
-          </h2>
-          <p class="text-xs text-muted">
-            {{ t('picker.subtitle') }}
-          </p>
-        </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <UButton
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            @click="emit('selectDefaults')"
-          >
-            {{ t('picker.defaults') }}
-          </UButton>
-          <UButton
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            @click="emit('clear')"
-          >
-            {{ t('picker.clear') }}
-          </UButton>
-        </div>
+  <section class="flex min-w-0 flex-col border border-default bg-elevated">
+    <header class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
+      <div class="flex items-baseline gap-2">
+        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+          {{ t('picker.title') }}
+        </h2>
+        <span class="text-xs text-dimmed">{{ t('picker.selectedCount', { count: selectedIds.length }) }}</span>
       </div>
-    </template>
+      <div class="flex shrink-0 items-center gap-1">
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          @click="emit('selectDefaults')"
+        >
+          {{ t('picker.defaults') }}
+        </UButton>
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          @click="emit('clear')"
+        >
+          {{ t('picker.clear') }}
+        </UButton>
+      </div>
+    </header>
 
-    <div class="space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-          {{ t('picker.selectedCurrencies') }}
-        </label>
-        <span class="text-[11px] text-dimmed tabular-nums">
-          {{ t('picker.selectedCount', { count: selectedIds.length }) }}
-        </span>
-      </div>
+    <div class="space-y-4 p-4">
+      <p class="text-xs text-muted">
+        {{ t('picker.subtitle') }}
+      </p>
       <USelectMenu
         v-model="selectedIds"
         :items="currencyOptions"
@@ -89,58 +105,102 @@ function isSelected(id: string): boolean {
         label-key="label"
         multiple
         searchable
+        icon="i-lucide-plus"
         :loading="exchangeLoading"
         :placeholder="t('picker.searchPlaceholder')"
+        :aria-label="t('picker.selectedCurrencies')"
         class="w-full"
       />
-    </div>
 
-    <div
-      v-if="availableQuickPicks.length"
-      class="space-y-2"
-    >
-      <p class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-        {{ t('picker.quickPicks') }}
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <UButton
-          v-for="id in availableQuickPicks"
-          :key="id"
-          size="xs"
-          :color="isSelected(id) ? 'primary' : 'neutral'"
-          :variant="isSelected(id) ? 'soft' : 'outline'"
-          :disabled="!availableIdSet.has(id)"
-          class="rounded-lg"
-          @click="emit('toggle', id)"
+      <ul
+        v-if="selectedRows.length"
+        class="divide-y divide-default border-y border-default"
+      >
+        <li
+          v-for="row in selectedRows"
+          :key="row.id"
+          class="group flex items-center gap-2.5 py-1.5 pr-0.5 transition-opacity"
+          :class="highlightedId && highlightedId !== row.id ? 'opacity-55' : ''"
+          @mouseenter="highlight(row.id)"
+          @mouseleave="highlight(null)"
         >
-          <span class="inline-flex items-center gap-1.5">
+          <span
+            class="h-0.5 w-3 shrink-0"
+            :style="{ backgroundColor: row.color ?? 'var(--ui-border-accented)' }"
+            aria-hidden="true"
+          />
+          <img
+            v-if="row.image"
+            :src="row.image"
+            alt=""
+            class="size-5 shrink-0 object-contain"
+            loading="lazy"
+          >
+          <UIcon
+            v-else
+            name="i-lucide-coins"
+            class="size-4 shrink-0 text-dimmed"
+          />
+          <span class="min-w-0 flex-1 truncate text-sm text-toned group-hover:text-highlighted">{{ row.name }}</span>
+          <span
+            v-if="row.reading"
+            class="shrink-0 text-right text-xs"
+            :title="`${row.reading} ${row.unit}`"
+          >
+            <span class="font-semibold text-highlighted">{{ row.reading }}</span>
+            <span
+              v-if="row.change !== undefined"
+              class="ml-1.5 inline-block w-14"
+              :class="row.changeClass"
+            >{{ formatChange(row.change) }}</span>
+          </span>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-x"
+            :aria-label="t('picker.remove', { name: row.name })"
+            class="opacity-50 group-hover:opacity-100 focus-visible:opacity-100"
+            @click="emit('toggle', row.id)"
+          />
+        </li>
+      </ul>
+
+      <div
+        v-if="availableQuickPicks.length"
+        class="space-y-2"
+      >
+        <p class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
+          {{ t('picker.quickPicks') }}
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="id in availableQuickPicks"
+            :key="id"
+            type="button"
+            :aria-pressed="isSelected(id)"
+            class="inline-flex h-7 items-center gap-1.5 border px-2 text-xs transition-colors"
+            :class="isSelected(id)
+              ? 'border-primary bg-primary/10 text-highlighted'
+              : 'border-default text-muted hover:border-accented hover:text-highlighted'"
+            @click="emit('toggle', id)"
+          >
             <img
               v-if="lineById.get(id)?.image"
               :src="lineById.get(id)?.image"
-              :alt="lineById.get(id)?.name ?? id"
-              class="size-4 rounded-sm object-contain"
+              alt=""
+              class="size-4 object-contain"
               loading="lazy"
             >
             <span>{{ lineById.get(id)?.name ?? id }}</span>
-          </span>
-        </UButton>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="space-y-2 border-t border-default/80 pt-4">
-      <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-        {{ t('picker.notes') }}
-      </p>
-      <ul class="text-xs text-muted space-y-1.5 leading-5">
-        <li class="flex gap-2">
-          <span class="mt-1.5 size-1 rounded-full bg-(--ui-text-dimmed) shrink-0" />
-          <span>{{ t('picker.noteCurrency') }}</span>
-        </li>
-        <li class="flex gap-2">
-          <span class="mt-1.5 size-1 rounded-full bg-(--ui-text-dimmed) shrink-0" />
-          <span>{{ t('picker.noteOtherCategories') }}</span>
-        </li>
-      </ul>
+    <div class="mt-auto space-y-1.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed">
+      <p>{{ t('picker.noteCurrency') }}</p>
+      <p>{{ t('picker.noteOtherCategories') }}</p>
     </div>
-  </UCard>
+  </section>
 </template>

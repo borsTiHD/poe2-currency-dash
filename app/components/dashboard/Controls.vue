@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { RangeMode } from '~/composables/useDashboardSettings'
+import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 
 interface SelectOption {
   label: string
@@ -17,7 +18,7 @@ interface TypeOption {
   type?: 'label' | 'separator'
 }
 
-defineProps<{
+const props = defineProps<{
   leagueOptions: Array<{ label: string, value: string }>
   typeOptions: TypeOption[][]
   targetOptions: SelectOption[][]
@@ -25,6 +26,7 @@ defineProps<{
   leaguesLoading: boolean
   exchangeLoading: boolean
   exchangeFetching: boolean
+  feedError?: boolean
   lastUpdated: string | null
   snapshotCount: number
   demoAvailable?: boolean
@@ -39,145 +41,166 @@ const targetId = defineModel<string>('targetId', { required: true })
 const range = defineModel<RangeMode>('range', { required: true })
 const invertRate = defineModel<boolean>('invertRate', { required: true })
 const demoMode = defineModel<boolean>('demoMode', { default: false })
+
+const darkScope = 'dark'
+const PRIMARY_TYPES = new Set<string>(['Currency', TRACKED_ITEMS_TYPE])
+
+const typeItems = computed(() => props.typeOptions.flat().filter((o): o is TypeOption & { value: ExchangeType } => Boolean(o.value)))
+const primaryTypes = computed(() => typeItems.value.filter(o => PRIMARY_TYPES.has(o.value)))
+const otherTypes = computed(() => typeItems.value.filter(o => !PRIMARY_TYPES.has(o.value)))
+const otherActive = computed(() => !PRIMARY_TYPES.has(type.value))
+const otherType = computed<ExchangeType | undefined>({
+  get: () => otherActive.value ? type.value : undefined,
+  set: (value) => {
+    if (value) type.value = value
+  }
+})
+
+const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 </script>
 
 <template>
-  <UCard
-    :ui="{
-      root: 'ring-1 ring-default shadow-sm bg-gradient-to-b from-elevated to-muted/30 dark:from-elevated dark:to-muted/20',
-      body: 'p-4 sm:p-5 space-y-4'
-    }"
+  <section
+    :class="darkScope"
+    class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    :aria-label="t('filters.bandLabel')"
   >
-    <div class="flex items-center justify-between gap-3">
-      <div>
-        <h2 class="text-sm font-semibold text-highlighted">
-          {{ t('filters.title') }}
-        </h2>
-        <p class="text-xs text-muted mt-0.5">
-          {{ t('filters.subtitle') }}
-        </p>
-      </div>
-      <div
-        v-if="exchangeFetching"
-        class="inline-flex items-center gap-1.5 text-xs text-primary"
-      >
-        <UIcon
-          name="i-lucide-loader-circle"
-          class="size-3.5 animate-spin"
-        />
-        <span>{{ t('filters.refreshing') }}</span>
-      </div>
-    </div>
-
-    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.league') }}</label>
-        <USelectMenu
-          v-model="league"
-          :items="leagueOptions"
-          value-key="value"
-          label-key="label"
-          :loading="leaguesLoading"
-          :placeholder="t('filters.selectLeague')"
-          searchable
-          class="w-full"
-        />
-      </div>
-
-      <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.category') }}</label>
-        <USelectMenu
-          v-model="type"
-          :items="typeOptions"
-          value-key="value"
-          label-key="label"
-          class="w-full"
-        />
-      </div>
-
-      <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.valueShownIn') }}</label>
-        <USelectMenu
-          v-model="targetId"
-          :items="targetOptions"
-          value-key="value"
-          label-key="label"
-          :loading="exchangeLoading"
-          :placeholder="t('filters.selectTarget')"
-          searchable
-          class="w-full"
-        />
-        <label class="inline-flex items-center gap-2 pt-1 text-xs text-muted cursor-pointer select-none">
-          <USwitch
-            v-model="invertRate"
-            size="xs"
+    <UContainer class="py-4">
+      <div class="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,16rem)_auto] xl:items-start">
+        <div>
+          <label :class="fieldLabel">{{ t('filters.league') }}</label>
+          <USelectMenu
+            v-model="league"
+            :items="leagueOptions"
+            value-key="value"
+            label-key="label"
+            :loading="leaguesLoading"
+            :placeholder="t('filters.selectLeague')"
+            searchable
+            class="w-full"
           />
-          <span>{{ invertRate ? t('filters.invertOn') : t('filters.invertOff') }}</span>
-        </label>
+        </div>
+
+        <div class="min-w-0">
+          <span :class="fieldLabel">{{ t('filters.category') }}</span>
+          <div class="flex flex-wrap items-stretch gap-1.5">
+            <div
+              class="inline-flex"
+              role="radiogroup"
+              :aria-label="t('filters.category')"
+            >
+              <button
+                v-for="(option, index) in primaryTypes"
+                :key="option.value"
+                type="button"
+                role="radio"
+                :aria-checked="type === option.value"
+                class="h-8 border px-3.5 font-condensed text-sm font-medium tracking-wide transition-colors"
+                :class="[
+                  index > 0 ? '-ml-px' : '',
+                  type === option.value
+                    ? 'relative z-10 border-primary bg-primary text-inverted'
+                    : 'border-accented bg-default text-toned hover:text-highlighted hover:bg-elevated'
+                ]"
+                @click="type = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+            <USelectMenu
+              v-model="otherType"
+              :items="otherTypes"
+              value-key="value"
+              label-key="label"
+              :placeholder="t('filters.moreCategories')"
+              searchable
+              class="min-w-44 flex-1 sm:max-w-64"
+              :ui="{ base: otherActive ? 'ring-primary text-highlighted' : '' }"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label :class="fieldLabel">{{ t('filters.valueShownIn') }}</label>
+          <USelectMenu
+            v-model="targetId"
+            :items="targetOptions"
+            value-key="value"
+            label-key="label"
+            :loading="exchangeLoading"
+            :placeholder="t('filters.selectTarget')"
+            searchable
+            class="w-full"
+          />
+          <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none">
+            <USwitch
+              v-model="invertRate"
+              size="xs"
+              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
+            />
+            <span>{{ invertRate ? t('filters.invertOn') : t('filters.invertOff') }}</span>
+          </label>
+        </div>
+
+        <div>
+          <span :class="fieldLabel">{{ t('filters.timeRange') }}</span>
+          <DashboardRangeSelect
+            v-model="range"
+            :options="rangeOptions"
+            :label="t('filters.timeRange')"
+          />
+        </div>
       </div>
 
-      <div class="space-y-1.5">
-        <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('filters.timeRange') }}</label>
-        <USelect
-          v-model="range"
-          :items="rangeOptions"
-          value-key="value"
-          label-key="label"
-          class="w-full"
-        />
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-default/80 pt-3 text-xs text-muted">
-      <span class="inline-flex items-center gap-1.5">
-        <UIcon
-          name="i-lucide-database"
-          class="size-3.5 text-dimmed"
-        />
-        <span>{{ t('filters.apiLabel') }}</span>
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <UIcon
-          name="i-lucide-clock"
-          class="size-3.5 text-dimmed"
-        />
-        <span>{{ t('filters.lastFetch', { time: lastUpdated ?? '—' }) }}</span>
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <UIcon
-          name="i-lucide-hard-drive"
-          class="size-3.5 text-dimmed"
-        />
-        <span>{{ t('filters.snapshotsStored', { count: snapshotCount }) }}</span>
-      </span>
-      <NuxtLink
-        v-if="serverInfoEnabled"
-        to="/server-info"
-        class="inline-flex items-center gap-1.5 transition-colors hover:text-highlighted"
-      >
-        <UIcon
-          name="i-lucide-info"
-          class="size-3.5 text-dimmed"
-        />
-        <span>{{ t('filters.serverInfo') }}</span>
-      </NuxtLink>
-      <label
-        v-if="demoAvailable"
-        class="inline-flex items-center gap-2 cursor-pointer select-none sm:ml-auto"
-      >
-        <USwitch
-          v-model="demoMode"
-          size="xs"
-        />
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-default pt-3 text-xs text-muted">
+        <span class="inline-flex items-center gap-1.5">
+          <span
+            class="size-1.5 rounded-full"
+            :class="feedError ? 'bg-error' : 'bg-success'"
+          />
+          {{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ t('filters.apiLabel') }}
+        </span>
         <span class="inline-flex items-center gap-1.5">
           <UIcon
-            v-if="demoPreparing"
-            name="i-lucide-loader-circle"
-            class="size-3.5 animate-spin text-primary"
+            :name="exchangeFetching ? 'i-lucide-loader-circle' : 'i-lucide-clock'"
+            class="size-3.5"
+            :class="exchangeFetching ? 'animate-spin text-primary' : 'text-dimmed'"
           />
-          {{ demoPreparing ? t('filters.preparingDemo') : t('filters.demoHistory') }}
+          {{ exchangeFetching ? t('filters.refreshing') : t('filters.lastFetch', { time: lastUpdated ?? '—' }) }}
         </span>
-      </label>
-    </div>
-  </UCard>
+        <span class="inline-flex items-center gap-1.5">
+          <UIcon
+            name="i-lucide-archive"
+            class="size-3.5 text-dimmed"
+          />
+          {{ t('filters.snapshotsStored', { count: snapshotCount }) }}
+        </span>
+        <NuxtLink
+          v-if="serverInfoEnabled"
+          to="/server-info"
+          class="inline-flex items-center gap-1.5 underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary"
+        >
+          {{ t('filters.serverInfo') }}
+        </NuxtLink>
+        <label
+          v-if="demoAvailable"
+          class="inline-flex cursor-pointer items-center gap-2 select-none sm:ml-auto"
+        >
+          <USwitch
+            v-model="demoMode"
+            size="xs"
+            :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
+          />
+          <span class="inline-flex items-center gap-1.5">
+            <UIcon
+              v-if="demoPreparing"
+              name="i-lucide-loader-circle"
+              class="size-3.5 animate-spin text-primary"
+            />
+            {{ demoPreparing ? t('filters.preparingDemo') : t('filters.demoHistory') }}
+          </span>
+        </label>
+      </div>
+    </UContainer>
+  </section>
 </template>

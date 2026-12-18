@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatChange, formatCompact, formatRate } from '~/utils/rates'
+import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
 import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
 
 const { t } = useI18n()
@@ -44,132 +44,85 @@ const errorMessage = computed(() => {
   return err.statusMessage || err.message || t('errors.currencyLoadFailed')
 })
 
-function changeColor(value: number | undefined): 'success' | 'error' | 'neutral' {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'neutral'
-  return value > 0 ? 'success' : 'error'
+const darkScope = 'dark'
+const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
+const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] text-muted uppercase'
+
+function changeClass(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
+  return value > 0 ? 'text-success' : 'text-error'
 }
 </script>
 
 <template>
-  <UContainer class="py-6 sm:py-8 lg:py-10">
-    <div class="space-y-6 lg:space-y-8">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <NuxtLink
-          to="/"
-          class="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-highlighted transition-colors"
-        >
-          <UIcon
-            name="i-lucide-arrow-left"
-            class="size-3.5"
-          />
-          {{ t('detail.backToMarket') }}
-        </NuxtLink>
-        <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span class="inline-flex items-center gap-1.5 rounded-lg border border-default bg-elevated/60 px-3 py-1.5 shadow-sm">
+  <div>
+    <section
+      :class="darkScope"
+      class="relative isolate overflow-hidden border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    >
+      <img
+        v-if="currencyLine?.image"
+        :src="currencyLine.image"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-80 -translate-y-1/2 object-contain opacity-[0.07] select-none"
+      >
+      <UContainer class="space-y-5 py-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <NuxtLink
+            to="/"
+            class="inline-flex items-center gap-1.5 font-medium text-muted transition-colors hover:text-highlighted"
+          >
             <UIcon
-              name="i-lucide-database"
-              class="size-3.5 text-dimmed"
+              name="i-lucide-arrow-left"
+              class="size-3.5"
             />
-            {{ provider ?? '—' }}
-          </span>
-          <span class="inline-flex items-center gap-1.5 rounded-lg border border-default bg-elevated/60 px-3 py-1.5 shadow-sm">
-            <span
-              class="size-1.5 rounded-full"
-              :class="exchangeQuery.isError.value ? 'bg-error' : 'bg-success'"
-            />
-            {{ exchangeQuery.isError.value ? t('market.feedUnavailable') : t('market.liveViaCache') }}
-          </span>
-        </div>
-      </div>
-
-      <section class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex min-w-0 items-center gap-4">
-          <div class="flex size-14 sm:size-16 shrink-0 items-center justify-center rounded-2xl bg-elevated ring-1 ring-default/80 shadow-sm">
-            <img
-              v-if="currencyLine?.image"
-              :src="currencyLine.image"
-              :alt="coinName"
-              class="size-9 sm:size-10 object-contain"
-              loading="lazy"
-            >
-            <UIcon
-              v-else
-              name="i-lucide-coins"
-              class="size-6 text-dimmed"
-            />
-          </div>
-          <div class="min-w-0">
-            <h1 class="truncate text-2xl sm:text-3xl font-semibold tracking-tight text-highlighted">
-              {{ coinName }}
-            </h1>
-            <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span class="font-mono">{{ currencyId }}</span>
+            {{ t('detail.backToMarket') }}
+          </NuxtLink>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span class="inline-flex items-center gap-1.5">
               <span
-                v-if="currencyLine?.category"
-                class="text-dimmed"
-              >· {{ currencyLine.category }}</span>
-            </p>
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <UBadge
-                color="neutral"
-                variant="subtle"
-                size="sm"
+                class="size-1.5 rounded-full"
+                :class="exchangeQuery.isError.value ? 'bg-error' : 'bg-success'"
+              />
+              {{ exchangeQuery.isError.value ? t('market.feedUnavailable') : t('market.liveViaCache') }}
+            </span>
+            <span class="font-mono text-[11px]">{{ provider ?? '—' }}</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+          <div class="flex min-w-0 items-center gap-4">
+            <div class="relative flex size-18 shrink-0 items-center justify-center border border-(--cabinet-rule) bg-default">
+              <img
+                v-if="currencyLine?.image"
+                :src="currencyLine.image"
+                :alt="coinName"
+                class="size-12 object-contain"
+                loading="lazy"
               >
-                {{ league || t('common.noLeague') }}
-              </UBadge>
-              <UBadge
-                color="neutral"
-                variant="subtle"
-                size="sm"
-              >
-                {{ typeLabel }}
-              </UBadge>
+              <UIcon
+                v-else
+                name="i-lucide-coins"
+                class="size-7 text-dimmed"
+              />
+            </div>
+            <div class="min-w-0 space-y-1">
+              <h1 class="truncate font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
+                {{ coinName }}
+              </h1>
+              <p class="text-xs text-muted">
+                {{ league || t('common.noLeague') }} · {{ typeLabel }} · <span class="font-mono text-primary">{{ t('stats.catalogueNo', { id: currencyId }) }}</span>
+              </p>
             </div>
           </div>
-        </div>
-      </section>
 
-      <UAlert
-        v-if="exchangeQuery.isError.value"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :title="t('market.exchangeErrorTitle')"
-        :description="errorMessage ?? undefined"
-        class="rounded-xl"
-      />
-
-      <UAlert
-        v-else-if="notFound"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-search-x"
-        :title="t('detail.notFoundTitle')"
-        :description="t('detail.notFoundDescription', { id: currencyId, type: typeLabel, league })"
-        class="rounded-xl"
-      />
-
-      <div
-        v-else-if="exchangeQuery.isLoading.value && !hasPair"
-        class="flex items-center justify-center gap-2 rounded-xl border border-default bg-elevated/60 py-14 text-sm text-muted"
-      >
-        <UIcon
-          name="i-lucide-loader-circle"
-          class="size-4 animate-spin text-primary"
-        />
-        {{ t('detail.loadingCurrency') }}
-      </div>
-
-      <template v-else>
-        <UCard
-          :ui="{
-            root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated overflow-hidden',
-            body: 'p-4 sm:p-5'
-          }"
-        >
-          <div class="grid gap-4 md:grid-cols-2">
-            <div class="space-y-1.5">
-              <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('detail.compareWith') }}</label>
+          <div
+            v-if="!exchangeQuery.isError.value && !notFound"
+            class="flex flex-wrap items-end gap-x-6 gap-y-4"
+          >
+            <div class="w-full sm:w-64">
+              <label :class="fieldLabel">{{ t('detail.compareWith') }}</label>
               <USelectMenu
                 v-model="targetId"
                 :items="targetOptions"
@@ -181,132 +134,143 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
                 class="w-full"
               />
             </div>
-            <div class="space-y-1.5">
-              <label class="block text-[11px] font-medium uppercase tracking-[0.06em] text-muted">{{ t('detail.timeRange') }}</label>
-              <USelect
+            <div>
+              <span :class="fieldLabel">{{ t('detail.timeRange') }}</span>
+              <DashboardRangeSelect
                 v-model="range"
-                :items="rangeOptions"
-                value-key="value"
-                label-key="label"
-                class="w-full"
+                :options="rangeOptions"
+                :label="t('detail.timeRange')"
               />
             </div>
           </div>
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-default/80 pt-3">
-            <div class="flex flex-wrap items-center gap-4">
-              <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
-                <USwitch
-                  v-model="invert"
-                  size="sm"
-                />
-                <span>{{ t('detail.invertDirection') }}</span>
-              </label>
-              <label
-                v-if="demoAvailable"
-                class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none"
-              >
-                <USwitch
-                  v-model="demoMode"
-                  size="sm"
-                />
-                <span class="inline-flex items-center gap-1.5">
-                  <UIcon
-                    v-if="demoMode && historyQuery.isLoading.value"
-                    name="i-lucide-loader-circle"
-                    class="size-3.5 animate-spin text-primary"
-                  />
-                  {{ demoMode && historyQuery.isLoading.value ? t('detail.preparingDemo') : t('detail.demoHistory') }}
-                </span>
-              </label>
-            </div>
-            <p class="text-[11px] text-dimmed">
-              {{ invert ? t('detail.showingCoinPerTarget', { coin: coinName, target: targetName }) : t('detail.showingTargetPerCoin', { target: targetName, coin: coinName }) }}
-            </p>
-          </div>
-        </UCard>
+        </div>
 
         <div
-          v-if="hasPair"
-          class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          v-if="!exchangeQuery.isError.value && !notFound"
+          class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-default pt-3 text-xs text-muted"
         >
-          <UCard
-            :ui="{
-              root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-              body: 'p-4 sm:p-5'
-            }"
+          <label class="inline-flex cursor-pointer items-center gap-2 select-none">
+            <USwitch
+              v-model="invert"
+              size="xs"
+              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
+            />
+            <span>{{ t('detail.invertDirection') }}</span>
+          </label>
+          <label
+            v-if="demoAvailable"
+            class="inline-flex cursor-pointer items-center gap-2 select-none"
           >
-            <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+            <USwitch
+              v-model="demoMode"
+              size="xs"
+              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
+            />
+            <span class="inline-flex items-center gap-1.5">
+              <UIcon
+                v-if="demoMode && historyQuery.isLoading.value"
+                name="i-lucide-loader-circle"
+                class="size-3.5 animate-spin text-primary"
+              />
+              {{ demoMode && historyQuery.isLoading.value ? t('detail.preparingDemo') : t('detail.demoHistory') }}
+            </span>
+          </label>
+          <p class="text-dimmed sm:ml-auto">
+            {{ invert ? t('detail.showingCoinPerTarget', { coin: coinName, target: targetName }) : t('detail.showingTargetPerCoin', { target: targetName, coin: coinName }) }}
+          </p>
+        </div>
+      </UContainer>
+    </section>
+
+    <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
+      <UAlert
+        v-if="exchangeQuery.isError.value"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="t('market.exchangeErrorTitle')"
+        :description="errorMessage ?? undefined"
+      />
+
+      <UAlert
+        v-else-if="notFound"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-search-x"
+        :title="t('detail.notFoundTitle')"
+        :description="t('detail.notFoundDescription', { id: currencyId, type: typeLabel, league })"
+      />
+
+      <div
+        v-else-if="exchangeQuery.isLoading.value && !hasPair"
+        class="flex items-center justify-center gap-2 border border-default bg-elevated py-14 text-sm text-muted"
+      >
+        <UIcon
+          name="i-lucide-loader-circle"
+          class="size-4 animate-spin text-primary"
+        />
+        {{ t('detail.loadingCurrency') }}
+      </div>
+
+      <template v-else>
+        <div
+          v-if="hasPair"
+          class="grid border border-t-2 border-default border-t-primary bg-elevated sm:grid-cols-2 xl:grid-cols-4"
+        >
+          <div class="space-y-2 border-default p-4 sm:border-r sm:p-5">
+            <p :class="metricLabel">
               {{ t('detail.oneCoin', { coin: coinName }) }}
             </p>
-            <p class="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
-              {{ rateInTarget !== null ? formatRate(rateInTarget) : '—' }}
-              <span class="text-sm font-medium text-muted">{{ targetName }}</span>
+            <p class="flex items-baseline gap-1.5">
+              <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ rateInTarget !== null ? formatRateDisplay(rateInTarget) : '—' }}</span>
+              <span class="truncate text-sm text-muted">{{ targetName }}</span>
             </p>
-          </UCard>
+          </div>
 
-          <UCard
-            :ui="{
-              root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-              body: 'p-4 sm:p-5'
-            }"
-          >
-            <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+          <div class="space-y-2 border-t border-default p-4 sm:border-t-0 sm:p-5 xl:border-r">
+            <p :class="metricLabel">
               {{ t('detail.oneTarget', { target: targetName }) }}
             </p>
-            <p class="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
-              {{ inverseRate !== null ? formatRate(inverseRate) : '—' }}
-              <span class="text-sm font-medium text-muted">{{ coinName }}</span>
+            <p class="flex items-baseline gap-1.5">
+              <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ inverseRate !== null ? formatRateDisplay(inverseRate) : '—' }}</span>
+              <span class="truncate text-sm text-muted">{{ coinName }}</span>
             </p>
-          </UCard>
+          </div>
 
-          <UCard
-            :ui="{
-              root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-              body: 'p-4 sm:p-5'
-            }"
-          >
-            <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+          <div class="space-y-2 border-t border-default p-4 sm:border-r sm:p-5 xl:border-t-0">
+            <p :class="metricLabel">
               {{ t('detail.rangeChange', { range: rangeLabel }) }}
             </p>
-            <div class="mt-2 flex items-center justify-between gap-3">
-              <UBadge
-                :color="changeColor(rangeChange)"
-                variant="subtle"
-                size="sm"
-                class="tabular-nums font-medium"
+            <div class="flex items-center justify-between gap-3">
+              <span
+                class="text-3xl leading-none font-semibold tracking-tight"
+                :class="changeClass(rangeChange)"
               >
                 {{ formatChange(rangeChange) }}
-              </UBadge>
+              </span>
               <DashboardSparkline
                 v-if="rangeSparkline?.length"
                 :values="rangeSparkline"
                 :positive="(rangeChange ?? 0) >= 0"
-                :width="72"
-                :height="26"
-                class="shrink-0 opacity-90"
+                :width="96"
+                :height="32"
+                class="shrink-0"
               />
             </div>
-          </UCard>
+          </div>
 
-          <UCard
-            :ui="{
-              root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated',
-              body: 'p-4 sm:p-5'
-            }"
-          >
-            <p class="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+          <div class="space-y-2 border-t border-default p-4 sm:p-5 xl:border-t-0">
+            <p :class="metricLabel">
               {{ t('detail.tradedVolume') }}
             </p>
-            <p class="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-highlighted tabular-nums">
-              {{ formatCompact(currencyLine?.volumePrimaryValue) }}
+            <p class="flex items-baseline gap-1.5">
+              <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ formatCompact(currencyLine?.volumePrimaryValue) }}</span>
+              <span
+                v-if="primaryCurrencyName"
+                class="truncate text-sm text-muted"
+              >{{ t('detail.inCurrency', { currency: primaryCurrencyName }) }}</span>
             </p>
-            <p
-              v-if="primaryCurrencyName"
-              class="mt-1 text-xs text-dimmed"
-            >
-              {{ t('detail.inCurrency', { currency: primaryCurrencyName }) }}
-            </p>
-          </UCard>
+          </div>
         </div>
 
         <DashboardChartSection
@@ -329,6 +293,6 @@ function changeColor(value: number | undefined): 'success' | 'error' | 'neutral'
           :line-by-id="lineById"
         />
       </template>
-    </div>
-  </UContainer>
+    </UContainer>
+  </div>
 </template>

@@ -67,98 +67,85 @@ function resetZoom() {
 </script>
 
 <template>
-  <UCard
-    :ui="{
-      root: 'ring-1 ring-default/90 shadow-sm dark:shadow-black/25 bg-elevated overflow-hidden',
-      header: 'p-4 sm:p-5 border-b border-default/80 bg-elevated/30',
-      body: 'p-4 sm:p-5 space-y-4'
-    }"
-  >
-    <template #header>
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-semibold text-highlighted">
-              {{ t('chart.title') }}
-            </h2>
-            <UBadge
-              color="neutral"
-              variant="outline"
-              size="sm"
-              class="text-dimmed"
-            >
-              {{ range === '7d' ? t('chart.badgeApi') : demoMode ? t('chart.badgeDemo') : t('chart.badgeSnapshots') }}
-            </UBadge>
-          </div>
-          <p
-            v-if="sourceNote"
-            class="text-[11px] text-dimmed"
-          >
-            {{ sourceNote }}
-          </p>
-          <p class="text-xs text-muted">
-            <span v-if="range === '7d'">{{ t('chart.subtitle7d', { provider }) }}</span>
-            <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
-            <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
-          </p>
+  <section class="min-w-0 border border-default bg-elevated">
+    <header class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div class="min-w-0 space-y-0.5">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ t('chart.title') }}
+          </h2>
+          <span class="font-condensed text-xs font-semibold tracking-[0.12em] text-primary uppercase">
+            {{ range === '7d' ? t('chart.badgeApi') : demoMode ? t('chart.badgeDemo') : t('chart.badgeSnapshots') }}
+          </span>
         </div>
-
-        <div class="flex items-center gap-3 shrink-0">
-          <div
-            v-if="allowCandles && range !== '7d'"
-            class="inline-flex items-center rounded-lg border border-default p-0.5"
-          >
-            <UButton
-              color="neutral"
-              :variant="effectiveChartType === 'line' ? 'solid' : 'ghost'"
-              size="xs"
-              class="cursor-pointer"
-              @click="chartType = 'line'"
-            >
-              {{ t('chart.line') }}
-            </UButton>
-            <UButton
-              color="neutral"
-              :variant="effectiveChartType === 'candles' ? 'solid' : 'ghost'"
-              size="xs"
-              class="cursor-pointer"
-              @click="chartType = 'candles'"
-            >
-              {{ t('chart.candles') }}
-            </UButton>
-          </div>
-          <UButton
-            v-if="zoomed"
-            color="neutral"
-            variant="outline"
-            size="xs"
-            icon="i-lucide-rotate-ccw"
-            class="cursor-pointer"
-            @click="resetZoom"
-          >
-            {{ t('chart.resetZoom') }}
-          </UButton>
-          <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
-            <USwitch
-              v-model="logScale"
-              size="sm"
-            />
-            <span>{{ t('chart.logScale') }}</span>
-          </label>
-        </div>
+        <p class="text-xs text-muted">
+          <span v-if="range === '7d'">{{ t('chart.subtitle7d', { provider }) }}</span>
+          <span v-else-if="demoMode">{{ t('chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
+          <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
+        </p>
+        <p
+          v-if="sourceNote"
+          class="text-xs text-dimmed"
+        >
+          {{ sourceNote }}
+        </p>
       </div>
-    </template>
 
-    <UAlert
-      v-if="extremeSelected.length && !logScale"
-      color="neutral"
-      variant="subtle"
-      icon="i-lucide-info"
-      :description="t('chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
-      class="rounded-lg"
-    />
+      <div class="flex shrink-0 flex-wrap items-center gap-3">
+        <div
+          v-if="allowCandles && range !== '7d'"
+          class="inline-flex"
+          role="radiogroup"
+          :aria-label="t('chart.title')"
+        >
+          <button
+            v-for="(mode, index) in (['line', 'candles'] as const)"
+            :key="mode"
+            type="button"
+            role="radio"
+            :aria-checked="effectiveChartType === mode"
+            class="h-7 border px-3 font-condensed text-sm font-medium transition-colors"
+            :class="[
+              index > 0 ? '-ml-px' : '',
+              effectiveChartType === mode
+                ? 'relative z-10 border-primary bg-primary text-inverted'
+                : 'border-accented text-toned hover:bg-muted hover:text-highlighted'
+            ]"
+            @click="chartType = mode"
+          >
+            {{ mode === 'line' ? t('chart.line') : t('chart.candles') }}
+          </button>
+        </div>
+        <UButton
+          v-if="zoomed"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          icon="i-lucide-rotate-ccw"
+          @click="resetZoom"
+        >
+          {{ t('chart.resetZoom') }}
+        </UButton>
+        <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none">
+          <USwitch
+            v-model="logScale"
+            size="sm"
+          />
+          <span>{{ t('chart.logScale') }}</span>
+        </label>
+      </div>
+    </header>
 
-    <div class="rounded-lg border border-default/70 bg-default/30 p-2 sm:p-3">
+    <div class="space-y-3 px-2 pt-4 pb-3 sm:px-4">
+      <UAlert
+        v-if="extremeSelected.length && !logScale"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-info"
+        :description="t('chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
+        class="mx-2 w-auto sm:mx-1"
+      />
+
       <DashboardCurrencyChart
         ref="chart"
         :series="series"
@@ -176,46 +163,42 @@ function resetZoom() {
         :loading-label="loadingLabel"
         @zoom-change="zoomed = $event"
       />
-    </div>
 
-    <p class="text-[11px] text-dimmed">
-      {{ t('chart.zoomHelp', { modifier: zoomKeyLabel }) }}
-    </p>
+      <p class="px-2 text-[11px] text-dimmed sm:px-1">
+        {{ t('chart.zoomHelp', { modifier: zoomKeyLabel }) }}
+      </p>
+    </div>
 
     <div
       v-if="range !== '7d'"
-      class="space-y-2 border-t border-default/80 pt-4"
+      class="border-t border-default px-2 pt-4 pb-3 sm:px-4"
     >
-      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 class="text-sm font-semibold text-highlighted">
-            {{ t('chart.volumeTitle') }}
-          </h3>
-          <p class="text-[11px] text-muted">
-            {{ volumeDescription }}
-          </p>
-        </div>
+      <div class="mb-2 px-2 sm:px-1">
+        <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
+          {{ t('chart.volumeTitle') }}
+        </h3>
+        <p class="text-xs text-muted">
+          {{ volumeDescription }}
+        </p>
       </div>
-      <div class="rounded-lg border border-default/70 bg-default/30 p-2 sm:p-3">
-        <DashboardCurrencyVolumeChart
-          :series="series"
-          :range="range"
-          :snapshot-interval-minutes="snapshotIntervalMinutes"
-          :resolution-minutes="resolutionMinutes"
-          :volume-unit="volumeUnit"
-          :loading="loading"
-        />
-      </div>
+      <DashboardCurrencyVolumeChart
+        :series="series"
+        :range="range"
+        :snapshot-interval-minutes="snapshotIntervalMinutes"
+        :resolution-minutes="resolutionMinutes"
+        :volume-unit="volumeUnit"
+        :loading="loading"
+      />
     </div>
 
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-dimmed">
+    <footer class="flex flex-col gap-1 border-t border-default px-4 py-2.5 text-[11px] text-dimmed sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <p>
         <span v-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), target: targetName }) }}</span>
         <span v-else>{{ t('chart.valuesShownIn', { target: targetName }) }}</span>
       </p>
-      <p class="font-mono text-[10px] sm:text-[11px]">
+      <p class="font-mono text-[11px]">
         {{ invertRate ? 'price = primaryValue(target) / primaryValue(coin)' : 'price = primaryValue(coin) / primaryValue(target)' }}
       </p>
-    </div>
-  </UCard>
+    </footer>
+  </section>
 </template>
