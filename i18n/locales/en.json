@@ -324,6 +324,7 @@
       "tradeTitle": "Tracked items scheduler",
       "noRun": "No scheduler run has been recorded yet. Diagnostics appear after the next scheduled run.",
       "lastRun": "Last run: {time}",
+      "lastSuccess": "Last success: {time}",
       "nextRun": "Next run: {time}",
       "duration": "Duration: {duration}",
       "successCount": "{success} of {total} successful",

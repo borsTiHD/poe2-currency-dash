@@ -120,20 +120,21 @@ function diagnosticRetryLabel(cardKey: 'exchange' | 'trade', item: SchedulerRetr
   return diagnosticQueryLabel(cardKey, item.queryKey)
 }
 
-function timelineLastRunAt(entries: SchedulerTimelineEntry[]): number | undefined {
+function timelineLastSuccessAt(entries: SchedulerTimelineEntry[]): number | undefined {
   let latest: number | undefined
   for (const entry of entries) {
-    if (Number.isFinite(entry.runAt) && entry.runAt > 0 && (latest === undefined || entry.runAt > latest)) latest = entry.runAt
+    if (!entry.ok || !Number.isFinite(entry.runAt) || entry.runAt <= 0) continue
+    if (latest === undefined || entry.runAt > latest) latest = entry.runAt
   }
   return latest
 }
 
-type TimelineRow = SchedulerTimelineItem & { lastRunAt?: number }
+type TimelineRow = SchedulerTimelineItem & { lastSuccessAt?: number }
 
 function diagnosticTimeline(cardKey: 'exchange' | 'trade'): TimelineRow[] {
   const rows: TimelineRow[] = (diagnostics.value?.timeline[cardKey] ?? []).map(item => ({
     ...item,
-    lastRunAt: timelineLastRunAt(item.entries)
+    lastSuccessAt: timelineLastSuccessAt(item.entries)
   }))
   if (cardKey === 'exchange') {
     const order = new Map((info.value?.snapshots.types ?? []).map((type, index) => [type as string, index]))
@@ -532,11 +533,11 @@ useSeoMeta({
                           </p>
                           <p class="truncate text-[11px] text-dimmed">
                             {{ item.league }}
-                            <template v-if="item.lastRunAt">
+                            <template v-if="item.lastSuccessAt">
                               · <time
                                 class="tabular-nums"
-                                :datetime="new Date(item.lastRunAt).toISOString()"
-                              >{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(item.lastRunAt) }) }}</time>
+                                :datetime="new Date(item.lastSuccessAt).toISOString()"
+                              >{{ t('serverInfo.diagnostics.lastSuccess', { time: formatDateTime(item.lastSuccessAt) }) }}</time>
                             </template>
                           </p>
                         </div>
