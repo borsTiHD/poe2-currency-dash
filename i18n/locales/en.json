@@ -164,6 +164,8 @@
     "aggregated": " Aggregated as {resolution} OHLC.",
     "line": "Line",
     "candles": "Candles",
+    "candlesRawHint": "Short ranges use individual snapshots ({interval}): each candle opens at the previous snapshot's close and shows the change since then.",
+    "candlesFlatHint": "Most prices did not change between snapshots, so many candles appear as flat dashes. Longer ranges (30d, 90d) aggregate several snapshots per candle.",
     "resetZoom": "Reset zoom",
     "logScale": "Log scale",
     "zoomHelp": "Drag on the chart to zoom into a range · {modifier} + scroll to zoom · Shift + drag to pan · double-click to reset.",

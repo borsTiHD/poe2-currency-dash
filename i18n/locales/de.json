@@ -164,6 +164,8 @@
     "aggregated": " Aggregiert als {resolution} OHLC.",
     "line": "Linie",
     "candles": "Kerzen",
+    "candlesRawHint": "Kurze Zeiträume nutzen einzelne Snapshots ({interval}): Jede Kerze eröffnet beim Schlusskurs des vorherigen Snapshots und zeigt die Änderung seitdem.",
+    "candlesFlatHint": "Die meisten Preise haben sich zwischen den Snapshots nicht geändert, daher erscheinen viele Kerzen als flache Striche. Längere Zeiträume (30d, 90d) fassen mehrere Snapshots pro Kerze zusammen.",
     "resetZoom": "Zoom zurücksetzen",
     "logScale": "Log-Skala",
     "zoomHelp": "Ziehe im Chart, um in einen Zeitraum zu zoomen · {modifier} + Scrollen zum Zoomen · Shift + Ziehen zum Verschieben · Doppelklick zum Zurücksetzen.",

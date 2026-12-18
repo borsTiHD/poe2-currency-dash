@@ -22,6 +22,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChartNumber, historyLabels, rangeToMs, relativeLabel, sparklineLabels } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
+import { buildCandles, type Candle } from '~/utils/candles'
 
 ChartJS.register(CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
 ChartJS.defaults.font.family = '\'Archivo\', ui-sans-serif, system-ui, sans-serif'
@@ -156,6 +157,12 @@ const historyTimeline = computed<HistoryTimeline | null>(() => {
   }
   const pointMaps = props.series.map(s => new Map(s.history.map(p => [p.t, p])))
   return { timestamps, window, pointMaps }
+})
+
+const candleMaps = computed<Array<Map<number, Candle>>>(() => {
+  if (props.mode !== 'history' || props.chartType !== 'candles') return []
+  const maxGap = bucketMs.value * 2
+  return props.series.map(s => buildCandles(s.history, maxGap))
 })
 
 function isolatedPointRadius(data: Array<number | null>) {
@@ -334,13 +341,10 @@ const historyOverlayPlugin: Plugin<'line'> = {
       const down = isDark.value ? '#e5765a' : '#b23e21'
       timeline.timestamps.forEach((t, index) => {
         const xCenter = x.getPixelForValue(index)
-        for (const map of timeline.pointMaps) {
-          const p = map.get(t)
-          if (!p) continue
-          const open = p.o ?? p.v
-          const high = p.h ?? p.v
-          const low = p.l ?? p.v
-          const close = p.v
+        for (const map of candleMaps.value) {
+          const candle = map.get(t)
+          if (!candle) continue
+          const { o: open, h: high, l: low, c: close } = candle
           if (![open, high, low, close].every(isFinitePositiveNumber)) continue
           const color = close >= open ? up : down
           ctx.strokeStyle = color
@@ -381,13 +385,11 @@ const historyOverlayPlugin: Plugin<'line'> = {
 
 const candleBounds = computed<{ min: number, max: number } | null>(() => {
   if (props.mode !== 'history' || props.chartType !== 'candles') return null
-  const timeline = historyTimeline.value
-  if (!timeline) return null
   let min = Number.POSITIVE_INFINITY
   let max = Number.NEGATIVE_INFINITY
-  for (const map of timeline.pointMaps) {
+  for (const map of candleMaps.value) {
     for (const p of map.values()) {
-      for (const value of [p.o, p.h, p.l, p.v]) {
+      for (const value of [p.h, p.l]) {
         if (!isFinitePositiveNumber(value)) continue
         min = Math.min(min, value)
         max = Math.max(max, value)
@@ -409,6 +411,12 @@ function pointAt(datasetIndex: number, dataIndex: number): CurrencyPoint | undef
   const t = timeline.timestamps[dataIndex]
   if (t === undefined) return undefined
   return timeline.pointMaps[datasetIndex]?.get(t)
+}
+
+function candleAt(datasetIndex: number, dataIndex: number): Candle | undefined {
+  const t = historyTimeline.value?.timestamps[dataIndex]
+  if (t === undefined) return undefined
+  return candleMaps.value[datasetIndex]?.get(t)
 }
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
@@ -488,16 +496,18 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
               ? t('chart.tooltipSeriesInverted', { series: item.dataset.label, value: val, unit, target: props.targetName })
               : t('chart.tooltipSeriesTarget', { series: item.dataset.label, value: val, target: props.targetName })
             if (props.mode !== 'history') return main
-            const point = pointAt(item.datasetIndex, item.dataIndex)
-            if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return main
             if (props.chartType === 'candles') {
+              const candle = candleAt(item.datasetIndex, item.dataIndex)
+              if (!candle) return main
               return [
-                t('chart.tooltipOpen', { value: formatChartNumber(point.o) }),
-                t('chart.tooltipHigh', { value: formatChartNumber(point.h) }),
-                t('chart.tooltipLow', { value: formatChartNumber(point.l) }),
-                t('chart.tooltipClose', { value: formatChartNumber(point.v) })
+                t('chart.tooltipOpen', { value: formatChartNumber(candle.o) }),
+                t('chart.tooltipHigh', { value: formatChartNumber(candle.h) }),
+                t('chart.tooltipLow', { value: formatChartNumber(candle.l) }),
+                t('chart.tooltipClose', { value: formatChartNumber(candle.c) })
               ]
             }
+            const point = pointAt(item.datasetIndex, item.dataIndex)
+            if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return main
             return [
               main,
               t('chart.tooltipOhlc', {

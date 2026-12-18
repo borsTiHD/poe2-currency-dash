@@ -4,6 +4,7 @@ import type { ResolvedLine } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { formatCompact } from '~/utils/rates'
+import { buildCandles, flatCandleShare } from '~/utils/candles'
 
 const { t } = useI18n()
 const { tradeIntervalMinutes } = useAppFeatures()
@@ -70,6 +71,17 @@ const chartType = ref<'line' | 'candles'>('line')
 const effectiveChartType = computed<'line' | 'candles'>(() =>
   props.range === '7d' ? 'line' : chartType.value
 )
+
+const candleHint = computed(() => {
+  if (effectiveChartType.value !== 'candles' || props.resolutionMinutes) return null
+  const stepMs = (props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES) * 60 * 1000
+  const candles = props.series.flatMap(s => [...buildCandles(s.history, stepMs * 2).values()])
+  const mostlyFlat = candles.length > 0 && flatCandleShare(candles) >= 0.5
+  return {
+    text: t('chart.candlesRawHint', { interval: snapshotIntervalLabel.value }),
+    flat: mostlyFlat ? t('chart.candlesFlatHint') : null
+  }
+})
 
 watch(effectiveChartType, () => nextTick(resetZoom))
 
@@ -169,6 +181,15 @@ function resetZoom() {
         variant="subtle"
         icon="i-lucide-info"
         :description="t('chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
+        class="mx-2 w-auto sm:mx-1"
+      />
+
+      <UAlert
+        v-if="candleHint"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-chart-candlestick"
+        :description="candleHint.flat ? `${candleHint.text} ${candleHint.flat}` : candleHint.text"
         class="mx-2 w-auto sm:mx-1"
       />
 
