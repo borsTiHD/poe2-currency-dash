@@ -41,6 +41,12 @@ const navItems = computed(() => [
     active: route.path === '/watchlist'
   },
   {
+    to: '/portfolio',
+    label: t('header.portfolio'),
+    icon: 'i-lucide-wallet',
+    active: route.path === '/portfolio'
+  },
+  {
     to: '/item-search',
     label: t('header.itemSearch'),
     icon: 'i-lucide-search',

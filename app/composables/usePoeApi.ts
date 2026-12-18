@@ -64,6 +64,61 @@ export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, r
   })
 }
 
+/** One `/api/history` query per category for a fixed id list (portfolio value history); demo mode generates locally. */
+export function useHistories(options: {
+  league: Ref<string>
+  types: Ref<ExchangeType[]>
+  idsByType: Ref<Partial<Record<ExchangeType, string[]>>>
+  target: Ref<string>
+  since: Ref<number | null>
+  resolutionMinutes: Ref<number>
+  demo: Ref<boolean>
+  demoSeed: Ref<number>
+  demoExchanges: Ref<Partial<Record<ExchangeType, ExchangeApiResponse>>>
+}) {
+  return useQueries({
+    queries: computed(() => options.types.value.map((type) => {
+      const ids = [...(options.idsByType.value[type] ?? [])].sort()
+      const demo = options.demo.value
+      const exchange = options.demoExchanges.value[type]
+      return {
+        queryKey: [
+          'history-many',
+          options.league.value,
+          type,
+          options.target.value,
+          ids.join(','),
+          options.since.value ?? 'all',
+          options.resolutionMinutes.value,
+          demo ? `demo:${options.demoSeed.value}:${exchange?.fetchedAt ?? 0}` : 'real'
+        ],
+        queryFn: () => demo
+          ? Promise.resolve(buildDemoHistoryResponse({
+              league: options.league.value,
+              type,
+              target: options.target.value,
+              ids,
+              base: exchange ? demoBaseFromExchange(exchange) : { rates: {} },
+              seed: options.demoSeed.value || 1,
+              since: options.since.value
+            }))
+          : $fetch<HistoryApiResponse>('/api/history', {
+              query: {
+                league: options.league.value,
+                type,
+                target: options.target.value,
+                ids: ids.join(','),
+                ...(options.since.value ? { since: options.since.value } : {}),
+                resolution: String(options.resolutionMinutes.value)
+              }
+            }),
+        enabled: Boolean(options.league.value) && ids.length > 0 && (!demo || Boolean(exchange)),
+        staleTime: 5 * 60 * 1000
+      }
+    }))
+  })
+}
+
 export function useHistory(options: {
   league: Ref<string>
   type: Ref<ExchangeType>

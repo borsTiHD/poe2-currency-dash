@@ -5,7 +5,9 @@
     "itemSearchTitle": "Item-Suche · PoE2 Währungs-Dashboard",
     "itemSearchDescription": "Durchsuche Basis-Items und andere handelbare Items in Path of Exile 2 über die GGG-Trade-API.",
     "watchlistTitle": "Watchlist · PoE2 Währungs-Dashboard",
-    "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items."
+    "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items.",
+    "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
+    "portfolioDescription": "Wert deiner Path-of-Exile-2-Währungen und Items mit Wertverlauf."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -30,7 +32,8 @@
     "repository": "GitHub-Repository",
     "serverInfo": "Server-Info",
     "demoData": "Demodaten",
-    "watchlist": "Watchlist"
+    "watchlist": "Watchlist",
+    "portfolio": "Portfolio"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -590,5 +593,56 @@
     "serverInfoTitle": "Demo-Werte",
     "serverInfoDescription": "Diese statische Demo hat keinen Server und keinen Scheduler. Konfiguration, Läufe, Retry-Queue und Timeline unten sind erfundene Beispielwerte, die zeigen, was eine selbst gehostete Instanz anzeigt.",
     "helpLiveTracked": "Pseudo-Trade-Preise für die Demo-Profile, in deinem Browser erzeugt. Es werden keine GGG-Trade-Anfragen gestellt."
+  },
+  "portfolio": {
+    "title": "Portfolio",
+    "subtitle": "Bestände eintragen und ihren Wert in Divine, Exalted oder Chaos sehen, kategorieübergreifend und pro Liga. Wird nur in diesem Browser gespeichert.",
+    "valueTitle": "Portfolio-Wert",
+    "valueSubtitle": "Liga {league}",
+    "valueEmpty": "Unten Positionen hinzufügen, um ihren Wert zu sehen.",
+    "total": "Aktueller Wert",
+    "changeRange": "Änderung ({range})",
+    "valuedCount": "{valued} von {count} Positionen bewertet",
+    "historyNote": "Der Verlauf nutzt die eigene Snapshot-Historie des Servers für deine aktuellen Mengen (was dein Bestand damals wert gewesen wäre), keine vergangenen Trades.",
+    "historyCoverage": "Der Verlauf deckt {share} des aktuellen Werts ab; Positionen ohne Historie in diesem Zeitraum fehlen darin.",
+    "historyMissing": "Keine Historie in diesem Zeitraum: {names}",
+    "historyEmpty": "Für diese Positionen gibt es in diesem Zeitraum noch keine Snapshot-Historie. Sie entsteht, sobald der Server Snapshots der Kategorien speichert.",
+    "historyError": "Der Verlauf konnte nicht geladen werden.",
+    "chartLabel": "Portfolio-Wert",
+    "chartTooltip": "{value} {unit}",
+    "positionsTitle": "Positionen",
+    "sortLabel": "Positionen sortieren",
+    "sortValue": "Nach Wert",
+    "sortCategory": "Nach Kategorie",
+    "sortName": "Nach Name",
+    "import": "Importieren",
+    "export": "Exportieren",
+    "category": "Kategorie",
+    "item": "Item",
+    "itemPlaceholder": "Item wählen",
+    "itemSearch": "Item suchen…",
+    "amount": "Menge",
+    "amountPlaceholder": "z. B. 120",
+    "add": "Hinzufügen / setzen",
+    "amountFor": "Menge von {name}",
+    "unitValue": "à {value}",
+    "remove": "{name} entfernen",
+    "emptyTitle": "Noch keine Positionen",
+    "emptyDescription": "Kategorie und Item wählen, Menge eingeben und hinzufügen. Ein vorhandenes Item bekommt dabei die neue Menge.",
+    "toastAdded": "{name} hinzugefügt",
+    "toastUpdated": "Menge von {name} aktualisiert",
+    "limitPositions": "Höchstens {max} Positionen pro Liga.",
+    "limitCategories": "Höchstens {max} Kategorien pro Liga (jede kostet eine Preisabfrage).",
+    "importInvalid": "Die Datei ist kein gültiger Portfolio-Export.",
+    "importDone": "{count} Positionen in {league} importiert (bisherige ersetzt).",
+    "historyMissingMore": "Keine Historie in diesem Zeitraum: {names} und {more} weitere",
+    "ranges": {
+      "24h": "24 h",
+      "3d": "3 Tage",
+      "7d": "7 Tage",
+      "30d": "30 Tage",
+      "90d": "90 Tage",
+      "all": "Alle Snapshots"
+    }
   }
 }

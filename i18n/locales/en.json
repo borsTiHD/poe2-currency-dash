@@ -5,7 +5,9 @@
     "itemSearchTitle": "Item search · PoE2 Currency Dashboard",
     "itemSearchDescription": "Search Path of Exile 2 base items and other tradeable items via the GGG Trade API.",
     "watchlistTitle": "Watchlist · PoE2 Currency Dashboard",
-    "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items."
+    "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items.",
+    "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
+    "portfolioDescription": "Value of your Path of Exile 2 currency and item holdings with value history."
   },
   "common": {
     "allTime": "All-time",
@@ -30,7 +32,8 @@
     "repository": "GitHub repository",
     "serverInfo": "Server info",
     "demoData": "Demo data",
-    "watchlist": "Watchlist"
+    "watchlist": "Watchlist",
+    "portfolio": "Portfolio"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -590,5 +593,56 @@
     "serverInfoTitle": "Demo values",
     "serverInfoDescription": "This static demo has no server or scheduler. Configuration, runs, retry queue and timeline below are made-up example values that show what a self-hosted instance reports.",
     "helpLiveTracked": "pseudo trade prices for the demo profiles, generated in your browser. No GGG Trade requests are made."
+  },
+  "portfolio": {
+    "title": "Portfolio",
+    "subtitle": "Enter what you hold and see its value in Divine, Exalted or Chaos, across categories and per league. Stored only in this browser.",
+    "valueTitle": "Portfolio value",
+    "valueSubtitle": "League {league}",
+    "valueEmpty": "Add positions below to see their value.",
+    "total": "Current value",
+    "changeRange": "Change ({range})",
+    "valuedCount": "{valued} of {count} positions valued",
+    "historyNote": "The curve uses the server's own snapshot history for your current amounts (what your holdings would have been worth), not past trades.",
+    "historyCoverage": "The curve covers {share} of the current value; positions without history in this range are left out.",
+    "historyMissing": "No history in this range: {names}",
+    "historyEmpty": "No snapshot history for these positions in this range yet. History accrues as the server stores snapshots of the categories.",
+    "historyError": "History could not be loaded.",
+    "chartLabel": "Portfolio value",
+    "chartTooltip": "{value} {unit}",
+    "positionsTitle": "Positions",
+    "sortLabel": "Sort positions",
+    "sortValue": "By value",
+    "sortCategory": "By category",
+    "sortName": "By name",
+    "import": "Import",
+    "export": "Export",
+    "category": "Category",
+    "item": "Item",
+    "itemPlaceholder": "Choose item",
+    "itemSearch": "Search item…",
+    "amount": "Amount",
+    "amountPlaceholder": "e.g. 120",
+    "add": "Add / set",
+    "amountFor": "Amount of {name}",
+    "unitValue": "à {value}",
+    "remove": "Remove {name}",
+    "emptyTitle": "No positions yet",
+    "emptyDescription": "Choose a category and an item, enter the amount and add it. Adding an existing item sets its amount.",
+    "toastAdded": "{name} added",
+    "toastUpdated": "Amount of {name} updated",
+    "limitPositions": "Up to {max} positions per league.",
+    "limitCategories": "Up to {max} categories per league (each costs one price request).",
+    "importInvalid": "The file is not a valid portfolio export.",
+    "importDone": "{count} positions imported into {league} (replaced the previous ones).",
+    "historyMissingMore": "No history in this range: {names} and {more} more",
+    "ranges": {
+      "24h": "24 h",
+      "3d": "3 days",
+      "7d": "7 days",
+      "30d": "30 days",
+      "90d": "90 days",
+      "all": "All snapshots"
+    }
   }
 }

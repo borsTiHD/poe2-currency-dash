@@ -24,6 +24,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Tracked items & item search** with price estimates from the official GGG Trade site
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
+- **Portfolio** value calculator with value history, per league, stored in the browser (JSON import/export)
 - **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
 - **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules)
 - **Server info** page with scheduler status, uptime timeline and retry queue
