@@ -76,7 +76,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 
 - Implemented as `defineCachedEventHandler`, cached 10 minutes with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
 - **On a real upstream fetch** (cache miss or SWR revalidation) the server:
-  1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, 429 backoff, 15s timeout, empty body → `null`).
+  1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, priority queue where snapshot task requests go first, user-triggered requests limited to `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` per 5 minutes and `NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` queue time (else 503), host-wide 429 cooldown, 15s timeout, empty body → `null`).
   2. Normalizes the provider payload.
   3. Best-effort records a snapshot in the database via `recordSnapshotFromOverview()`; snapshot failures are logged and never break the live response.
 - **On a cache hit** no upstream request is made and no snapshot is written.
@@ -223,6 +223,8 @@ Environment variables related to snapshots:
 - `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
 - `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
 - `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
+- `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT`: user-triggered upstream requests per provider host in any 5-minute window (default 8, `0` = scheduler only); the rest is reserved for the snapshot task
+- `NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS`: max queue time of a user-triggered upstream request before 503 (default 30)
 - `NUXT_DEMO_ENABLED`: show/hide the client-side synthetic demo history toggle (default `true`)
 - `NUXT_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
 

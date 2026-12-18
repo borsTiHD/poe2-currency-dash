@@ -169,9 +169,10 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
 2. **Server response cache** (`defineCachedEventHandler`):
    - leagues: `maxAge = 6h`, SWR, key `leagues`
    - exchange: `maxAge = 10min`, SWR, key `exchange:${provider}:${league}:${type}`
-3. **Server-side upstream rate limiter** (`server/utils/poeNinja.ts`):
-   - minimum spacing of 5s between upstream requests (process-local queue)
-   - on HTTP 429: exponential backoff (respects `Retry-After` when present), max 3 retries
+3. **Server-side upstream rate limiter** (`server/utils/upstreamFetch.ts`):
+   - minimum spacing of 5s between upstream requests per host (process-local priority queue)
+   - scheduler reservation: requests of the snapshot task always get the next free slot; user-triggered fetches (cache misses/revalidations) may use at most `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` requests per host in any 5-minute window (default 8, `0` = scheduler only) and wait at most `NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` (default 30) for a slot, otherwise the API answers 503 (SWR-cached responses keep serving the stale value)
+   - on HTTP 429: host-wide cooldown (respects `Retry-After` when present, otherwise exponential backoff), max 3 retries
 4. **Client-side dedupe/caching** (TanStack Query):
    - `staleTime = 5 min`, `gcTime = 30 min`
    - `refetchOnWindowFocus/reconnect = false`
@@ -310,6 +311,7 @@ The image runs as the non-root `node` user (uid/gid 1000) and declares a `HEALTH
 For public deployments:
 
 - Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the trade search cooldown and history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
+- Scheduled snapshots keep a reserved share of the exchange provider budget: user-triggered upstream fetches are capped by `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` (default 8 per 5 minutes per host) and queue behind scheduler requests. Lower it (or set `0` for scheduler-only upstream access) if heavy public traffic still delays snapshots; configure the categories that matter in `NUXT_SNAPSHOT_TYPES`.
 - Free trade searches are limited per client (one uncached search per 10s) and server-wide (2 in parallel, 5 per minute), so the shared GGG budget stays available for tracked items. `/api/history` allows 120 requests per minute per client.
 - Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `NUXT_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
 - Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.

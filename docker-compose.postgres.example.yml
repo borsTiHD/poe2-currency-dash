@@ -44,6 +44,8 @@ services:
       # [recommended] See docker-compose.example.yml for all other options.
       NUXT_SNAPSHOT_LEAGUES: ""
       NUXT_SNAPSHOT_TYPES: Currency
+      # NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
+      # NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
       NUXT_TRUST_PROXY: "false"
       # NUXT_SECURITY_FRAME_ANCESTORS: "self"
       NUXT_SERVER_INFO_ENABLED: "true"

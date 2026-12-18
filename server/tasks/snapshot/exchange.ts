@@ -17,6 +17,7 @@ import {
   rescheduleSchedulerRetry
 } from '~~/server/utils/schedulerRetryQueue'
 import { serverLog } from '~~/server/utils/serverLog'
+import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
 
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 
@@ -285,30 +286,34 @@ export default defineTask<ExchangeTaskResult>({
     name: 'snapshot:exchange',
     description: 'Fetch current exchange rates from the configured provider and store a local snapshot for long-term history'
   },
-  async run(event): Promise<{ result: ExchangeTaskResult }> {
-    const startedAt = Date.now()
-    if (event.payload?.retry === true) {
-      try {
-        return await runRetryQueue(startedAt)
-      } catch (err) {
-        serverLog.error('[snapshot] exchange retry task failed', err)
-        throw err
-      }
-    }
+  run(event): Promise<{ result: ExchangeTaskResult }> {
+    return runWithUpstreamPriority('scheduler', () => runExchangeTask(event.payload))
+  }
+})
+
+async function runExchangeTask(payload: Record<string, unknown> | undefined): Promise<{ result: ExchangeTaskResult }> {
+  const startedAt = Date.now()
+  if (payload?.retry === true) {
     try {
-      return await runRegular(startedAt, { startup: event.payload?.startup === true })
+      return await runRetryQueue(startedAt)
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      await recordSchedulerRunSafely({
-        task: EXCHANGE_SNAPSHOT_TASK,
-        startedAt,
-        status: 'error',
-        details: { error: message, results: [] }
-      })
+      serverLog.error('[snapshot] exchange retry task failed', err)
       throw err
     }
   }
-})
+  try {
+    return await runRegular(startedAt, { startup: payload?.startup === true })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    await recordSchedulerRunSafely({
+      task: EXCHANGE_SNAPSHOT_TASK,
+      startedAt,
+      status: 'error',
+      details: { error: message, results: [] }
+    })
+    throw err
+  }
+}
 
 async function resolveLeagues(configured: string[]): Promise<string[]> {
   if (configured.length) return configured

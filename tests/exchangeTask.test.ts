@@ -20,6 +20,7 @@ installNitroGlobals(runtime)
 interface TaskResult { result: { skipped?: string, leagues?: string[], retried?: number, results: SchedulerRunResult[] } }
 const task = (await import('~~/server/tasks/snapshot/exchange')).default as unknown as { run: (event: { payload?: Record<string, unknown> }) => Promise<TaskResult> }
 const { readSnapshotMeta } = await import('~~/server/utils/snapshotStore')
+const { currentUpstreamPriority } = await import('~~/server/utils/upstreamFetch')
 const { listSchedulerRetries } = await import('~~/server/utils/schedulerRetryQueue')
 const { readSchedulerDiagnostics, EXCHANGE_SNAPSHOT_TASK } = await import('~~/server/utils/schedulerDiagnostics')
 
@@ -49,6 +50,20 @@ afterEach(() => {
 afterAll(() => db.cleanup())
 
 describe('snapshot:exchange task', () => {
+  it('runs upstream fetches with scheduler priority', async () => {
+    const priorities: string[] = []
+    fetchExchange.mockImplementation(async () => {
+      priorities.push(currentUpstreamPriority())
+      return overview(0.0025)
+    })
+    runtime.snapshot.types = 'Currency'
+    runtime.snapshot.leagues = 'Priority'
+    await task.run({ payload: { scheduledTime: BASE_TIME } })
+
+    expect(priorities).toEqual(['scheduler'])
+    expect(currentUpstreamPriority()).toBe('interactive')
+  })
+
   it('snapshots configured leagues x valid types, queues failures and records diagnostics', async () => {
     fetchExchange.mockImplementation(async (_league, type) => {
       if (type === 'Runes') throw Object.assign(new Error('Upstream down'), { statusCode: 503 })

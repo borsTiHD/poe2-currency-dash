@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installNitroGlobals, jsonResponse, settleWithTimers, type TestError } from './helpers/nitro'
 
-installNitroGlobals({})
+const runtime: { upstream: Record<string, unknown> } = { upstream: {} }
+installNitroGlobals(runtime)
 
-const { fetchUpstreamJson } = await import('~~/server/utils/upstreamFetch')
+const { fetchUpstreamJson, runWithUpstreamPriority, resolveUpstreamReservation } = await import('~~/server/utils/upstreamFetch')
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -11,6 +12,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockReset()
+  runtime.upstream = {}
 })
 
 afterEach(() => {
@@ -91,5 +93,106 @@ describe('fetchUpstreamJson', () => {
   it('rethrows network errors', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'))
     await expect(fetchUpstreamJson(uniqueUrl())).rejects.toThrow('fetch failed')
+  })
+})
+
+describe('fetchUpstreamJson scheduler reservation', () => {
+  it('resolves reservation defaults and config values', () => {
+    expect(resolveUpstreamReservation()).toEqual({ interactiveRequestLimit: 8, interactiveMaxWaitMs: 30_000 })
+    runtime.upstream = { interactiveRequestLimit: '0', interactiveMaxWaitSeconds: 5 }
+    expect(resolveUpstreamReservation()).toEqual({ interactiveRequestLimit: 0, interactiveMaxWaitMs: 5000 })
+    runtime.upstream = { interactiveRequestLimit: 'abc', interactiveMaxWaitSeconds: -1 }
+    expect(resolveUpstreamReservation()).toEqual({ interactiveRequestLimit: 8, interactiveMaxWaitMs: 30_000 })
+  })
+
+  it('gives scheduler requests the next slot ahead of queued user requests', async () => {
+    const order: string[] = []
+    fetchMock.mockImplementation(async (input) => {
+      order.push(new URL(String(input)).pathname)
+      return jsonResponse({})
+    })
+    const host = uniqueUrl('')
+
+    await fetchUpstreamJson(`${host}/user-1`)
+    const user2 = fetchUpstreamJson(`${host}/user-2`)
+    const user3 = fetchUpstreamJson(`${host}/user-3`)
+    const scheduled = runWithUpstreamPriority('scheduler', () => fetchUpstreamJson(`${host}/scheduler`))
+
+    await vi.advanceTimersByTimeAsync(15_000)
+    await Promise.all([user2, user3, scheduled])
+    expect(order).toEqual(['/user-1', '/scheduler', '/user-2', '/user-3'])
+  })
+
+  it('limits user requests per 5-minute window while scheduler requests keep their reserved budget', async () => {
+    runtime.upstream = { interactiveRequestLimit: 2, interactiveMaxWaitSeconds: 600 }
+    fetchMock.mockImplementation(async () => jsonResponse({}))
+    const host = uniqueUrl('')
+
+    await fetchUpstreamJson(`${host}/a`, { minIntervalMs: 0 })
+    await fetchUpstreamJson(`${host}/b`, { minIntervalMs: 0 })
+    const third = fetchUpstreamJson(`${host}/c`, { minIntervalMs: 0 })
+    await runWithUpstreamPriority('scheduler', () => fetchUpstreamJson(`${host}/s`, { minIntervalMs: 0 }))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+
+    await vi.advanceTimersByTimeAsync(299_999)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(1)
+    await third
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('rejects user requests with 503 when no slot is free within the max wait time', async () => {
+    runtime.upstream = { interactiveRequestLimit: 1, interactiveMaxWaitSeconds: 10 }
+    fetchMock.mockImplementation(async () => jsonResponse({}))
+    const host = uniqueUrl('')
+
+    await fetchUpstreamJson(`${host}/a`, { minIntervalMs: 0 })
+    await expect(fetchUpstreamJson(`${host}/b`, { minIntervalMs: 0 })).rejects.toMatchObject({ statusCode: 503 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops queued user requests that a scheduler burst pushes past their max wait time', async () => {
+    runtime.upstream = { interactiveMaxWaitSeconds: 8 }
+    fetchMock.mockImplementation(async () => jsonResponse({}))
+    const host = uniqueUrl('')
+
+    await fetchUpstreamJson(`${host}/a`)
+    const user = fetchUpstreamJson(`${host}/user`).catch((err: TestError) => err)
+    const scheduled = runWithUpstreamPriority('scheduler', () => Promise.all([
+      fetchUpstreamJson(`${host}/s1`),
+      fetchUpstreamJson(`${host}/s2`)
+    ]))
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    await scheduled
+    await expect(user).resolves.toMatchObject({ statusCode: 503 })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('serves only scheduler requests when the user share is 0', async () => {
+    runtime.upstream = { interactiveRequestLimit: 0 }
+    fetchMock.mockImplementation(async () => jsonResponse({ ok: true }))
+    const url = uniqueUrl()
+
+    await expect(fetchUpstreamJson(url)).rejects.toMatchObject({ statusCode: 503 })
+    await expect(fetchUpstreamJson(url, { priority: 'scheduler' })).resolves.toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies a 429 cooldown to the whole host', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '20' } }))
+      .mockImplementation(async () => jsonResponse({}))
+    const host = uniqueUrl('')
+
+    const failed = fetchUpstreamJson(`${host}/a`, { minIntervalMs: 0, maxRetries: 0 }).catch((err: TestError) => err)
+    await expect(failed).resolves.toMatchObject({ statusCode: 429 })
+    const scheduled = fetchUpstreamJson(`${host}/s`, { minIntervalMs: 0, priority: 'scheduler' })
+
+    await vi.advanceTimersByTimeAsync(19_999)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await scheduled
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

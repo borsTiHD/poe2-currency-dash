@@ -66,6 +66,14 @@ services:
       # [optional] Snapshots older than this many days are deleted. Default 125.
       # NUXT_SNAPSHOT_RETENTION_DAYS: 125
 
+      # [optional] Upstream budget for user-triggered fetches: requests per provider host in any
+      # 5-minute window (poe.ninja documents ~12). The rest stays reserved for the scheduler,
+      # which always gets the next free slot. Default 8; 0 = only the scheduler calls upstream.
+      # NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
+
+      # [optional] Max seconds a user-triggered upstream request waits for a slot before 503. Default 30.
+      # NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
+
       # [optional] SQLite database file. Default /data/snapshots.sqlite (set in the image).
       # Keep it inside the mounted volume.
       # NUXT_DATABASE_PATH: /data/snapshots.sqlite

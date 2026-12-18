@@ -56,6 +56,8 @@ export default defineNuxtConfig({
     // NUXT_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
     // NUXT_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
     // NUXT_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
+    // NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT=8 (user-triggered exchange API requests per host in any 5-minute window; rest reserved for the scheduler; 0 = scheduler only)
+    // NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS=30 (max queue time of a user-triggered upstream request before 503)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
@@ -76,6 +78,10 @@ export default defineNuxtConfig({
       priceMethod: 'trimmed',
       itemsConfig: '',
       userAgent: `poe2-currency-dash/${packageInfo.version ?? '0.0.0'} (self-hosted dashboard)`
+    },
+    upstream: {
+      interactiveRequestLimit: 8,
+      interactiveMaxWaitSeconds: 30
     },
     snapshot: {
       leagues: '',
