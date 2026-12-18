@@ -272,7 +272,6 @@
     "qualitySuffix": "· Qualität {value}%+",
     "cached": "Gecacht",
     "listings": "{count} Listings",
-    "medianLine": "Median aus {sample} Stichproben-Listings · abgerufen {time}",
     "noListings": "Keine passenden Listings gefunden.",
     "selectLeagueFirst": "Wähle zuerst eine Liga aus.",
     "enterCriteria": "Gib einen Basistyp oder einen Item-Namen ein.",
@@ -283,7 +282,15 @@
     "viewTrackedHistory": "Verlauf ansehen",
     "trackedProfileLevel": "ilvl {value}+",
     "trackedProfileQuality": "Qualität {value}%+",
-    "trackedProfileCorrupted": "verderbt"
+    "trackedProfileCorrupted": "verderbt",
+    "estimateLine": "Mittelwert der mittleren 50 % der {sample} günstigsten Listings · abgerufen {time}",
+    "estimateHelpTitle": "So entsteht dieser Preis",
+    "estimateHelpSearch": "Die GGG-Trade-Suche wird nach Preis sortiert und die {sample} günstigsten Online-Listings (von {total} Treffern) werden ausgewertet.",
+    "estimateHelpConvert": "Jeder Angebotspreis wird mit den aktuellen Wechselkursen dieses Servers in eine Währung umgerechnet.",
+    "estimateHelpTrim": "Das günstigste und das teuerste Viertel werden verworfen (Lockangebote, Ausreißer), der Rest wird gemittelt. Das reagiert weniger auf einzelne Listings als ein Median.",
+    "estimateHelpStats": "Günstigstes Listing: {min} · Median: {median} ({currency})",
+    "estimateHelpFilters": "Es zählen nur Items, die alle Filter erfüllen. Andere Filter (z. B. Item-Level) können zu sehr unterschiedlichen Preisen führen.",
+    "estimateHelpDisclaimer": "Angebotspreise sind keine Verkaufspreise; der tatsächliche Marktwert kann abweichen."
   },
   "serverInfo": {
     "title": "Server-Info",
@@ -421,6 +428,8 @@
     "trackedNoSnapshots": "Noch zu wenige Trade-Snapshots für einen Trend; der Server-Scheduler ergänzt sie regelmäßig.",
     "helpLiveTracked": "Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), regelmäßig vom Server-Scheduler abgefragt, unabhängig vom Zeitraum.",
     "helpTracked7d": "Trend aus den Trade-Snapshots, die dieser Server in den letzten 7 Tagen gespeichert hat; die Zeitpunkte sind angenähert.",
-    "helpSnapshotsTracked": "eigene Trade-Snapshots dieses Servers, gespeichert im Raster von {interval}; der Trade-Scheduler fragt die Preise alle {tradeInterval} ab. Der Verlauf beginnt erst mit dem ersten Snapshot; Rasterplätze zwischen den Abfragen erscheinen im Chart als „keine Daten“."
+    "helpSnapshotsTracked": "eigene Trade-Snapshots dieses Servers, gespeichert im Raster von {interval}; der Trade-Scheduler fragt die Preise alle {tradeInterval} ab. Der Verlauf beginnt erst mit dem ersten Snapshot; Rasterplätze zwischen den Abfragen erscheinen im Chart als „keine Daten“.",
+    "helpTrackedPriceLabel": "Preisberechnung:",
+    "helpTrackedPrice": "jede Abfrage wertet die {sample} günstigsten Online-Listings auf GGG Trade aus, die die getrackten Filter erfüllen, verwirft das günstigste und das teuerste Viertel und mittelt den Rest. Die Werte sind Angebots-, keine Verkaufspreise."
   }
 }

@@ -275,6 +275,7 @@ export interface AppConfigResponse {
 
 export interface TradeSearchQuote {
   primary: string
+  estimate: number
   median: number
   min: number
   prices: Record<string, number>

@@ -141,7 +141,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       league,
       params,
       currencyContext.currencyValues,
-      { maxListings: 10, maxWaitMs: 8_000 }
+      { maxWaitMs: 8_000 }
     )
     if (!estimate) {
       serverLog.debug('[api] trade search returned no listings', {
@@ -165,10 +165,11 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     for (const id of TYPICAL_CURRENCY_IDS) {
       const targetValue = currencyContext.typicalPrimaryValues[id]
       if (typeof targetValue !== 'number' || !Number.isFinite(targetValue) || targetValue <= 0) continue
-      prices[id] = estimate.medianPrimary / targetValue
+      prices[id] = estimate.estimatePrimary / targetValue
     }
     const quote: TradeSearchQuote = {
       primary: currencyContext.primary,
+      estimate: estimate.estimatePrimary,
       median: estimate.medianPrimary,
       min: estimate.minPrimary,
       prices,

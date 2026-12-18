@@ -55,7 +55,7 @@ const quoteRows = computed<Array<{ id: string, label: string, value: number, ima
     rows.push({ id, label: TYPICAL_CURRENCY_META[id].name, value, image: TYPICAL_CURRENCY_META[id].image })
   }
   if (rows.length) return rows
-  return [{ id: 'primary', label: quote.primary, value: quote.median }]
+  return [{ id: 'primary', label: quote.primary, value: quote.estimate }]
 })
 
 const updatedLabel = computed(() => {
@@ -396,9 +396,44 @@ async function submitSearch() {
         </dl>
 
         <div class="flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-muted">
-          <p>
-            {{ t('tradeSearch.medianLine', { sample: result.quote.sampleCount, time: updatedLabel }) }}
-          </p>
+          <div class="flex items-center gap-1">
+            <p>
+              {{ t('tradeSearch.estimateLine', { sample: result.quote.sampleCount, time: updatedLabel }) }}
+            </p>
+            <UPopover
+              mode="hover"
+              :content="{ side: 'top' }"
+            >
+              <UButton
+                icon="i-lucide-info"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                :aria-label="t('tradeSearch.estimateHelpTitle')"
+              />
+              <template #content>
+                <div class="max-w-sm space-y-2 p-3 text-xs">
+                  <p class="font-medium text-highlighted">
+                    {{ t('tradeSearch.estimateHelpTitle') }}
+                  </p>
+                  <ol class="list-decimal space-y-1 pl-4 text-muted">
+                    <li>{{ t('tradeSearch.estimateHelpSearch', { sample: result.quote.sampleCount, total: result.quote.totalMatches }) }}</li>
+                    <li>{{ t('tradeSearch.estimateHelpConvert') }}</li>
+                    <li>{{ t('tradeSearch.estimateHelpTrim') }}</li>
+                  </ol>
+                  <p class="text-toned">
+                    {{ t('tradeSearch.estimateHelpStats', { min: formatRate(result.quote.min), median: formatRate(result.quote.median), currency: result.quote.primary }) }}
+                  </p>
+                  <p class="text-muted">
+                    {{ t('tradeSearch.estimateHelpFilters') }}
+                  </p>
+                  <p class="text-dimmed">
+                    {{ t('tradeSearch.estimateHelpDisclaimer') }}
+                  </p>
+                </div>
+              </template>
+            </UPopover>
+          </div>
           <UButton
             v-if="openTradeUrl"
             :to="openTradeUrl"

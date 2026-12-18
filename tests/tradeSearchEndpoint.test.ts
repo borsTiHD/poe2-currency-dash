@@ -58,7 +58,8 @@ function uniqueSearch(extra: Record<string, unknown> = {}) {
 
 function estimate(overrides: Partial<TradePriceEstimate> = {}): TradePriceEstimate {
   return {
-    medianPrimary: 0.5,
+    estimatePrimary: 0.5,
+    medianPrimary: 0.4,
     minPrimary: 0.25,
     sampleCount: 4,
     totalMatches: 40,
@@ -107,7 +108,7 @@ describe('GET /api/trade/search', () => {
     query = uniqueSearch({ rarity: 'magic', minItemLevel: '82', corrupted: 'false' })
     const event = newEvent()
     const first = await handler(event)
-    expect(first.quote).toMatchObject({ median: 0.5, min: 0.25, cached: false, primary: 'divine' })
+    expect(first.quote).toMatchObject({ estimate: 0.5, median: 0.4, min: 0.25, cached: false, primary: 'divine' })
     expect(first.quote?.prices.divine).toBeCloseTo(0.5)
     expect(first.quote?.prices.exalted).toBeCloseTo(50)
     expect(first.quote?.prices.chaos).toBeCloseTo(10)

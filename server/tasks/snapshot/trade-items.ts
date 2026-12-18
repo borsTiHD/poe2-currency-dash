@@ -47,7 +47,7 @@ async function executeTradeProfile(
       league,
       profileParams,
       currencyContext.currencyValues,
-      { maxListings: 10, maxWaitMs: 30_000 }
+      { maxWaitMs: 30_000 }
     )
     if (!estimate) {
       serverLog.warn(`[trade] no matching listings for ${profile.id} in ${league}`, { durationMs: Date.now() - itemStartedAt })
@@ -67,14 +67,14 @@ async function executeTradeProfile(
       league,
       profileId: profile.id,
       updatedAt: estimate.fetchedAt,
-      price: estimate.medianPrimary,
+      price: estimate.estimatePrimary,
       listingCount: estimate.totalMatches,
       sampleCount: estimate.sampleCount,
       totalMatches: estimate.totalMatches
     })
     const durationMs = Date.now() - itemStartedAt
     serverLog.debug(`[trade] fetched quote for ${profile.id} in ${league}`, {
-      price: estimate.medianPrimary,
+      price: estimate.estimatePrimary,
       sampleCount: estimate.sampleCount,
       totalMatches: estimate.totalMatches,
       durationMs
@@ -86,7 +86,7 @@ async function executeTradeProfile(
         league,
         profileId: profile.id,
         ok: true,
-        price: estimate.medianPrimary,
+        price: estimate.estimatePrimary,
         sampleCount: estimate.sampleCount,
         totalMatches: estimate.totalMatches,
         durationMs

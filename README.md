@@ -96,7 +96,7 @@ See **Credits & Interfaces** below for the complete endpoint list across poe.nin
 - `GET /api/server-info` (404 when `NUXT_SERVER_INFO_ENABLED=false`)
   - Returns the active provider, snapshot scheduler settings (interval/retention/leagues/types), feature flags, tracked-items config path/refresh interval, configured tracked-item profiles, the latest scheduler diagnostics (`diagnostics.exchange` / `diagnostics.trade`: per-run status, duration, per-category/profile successes/failures, errors, rate-limit and skip reasons), and pending retry queue entries (`diagnostics.retryQueue.exchange` / `diagnostics.retryQueue.trade`). Powers the **Server info** page (`/server-info`, linked in the header and filter footer) so users can inspect what the schedulers track, what succeeded or failed on their last run, and what is waiting for a retry.
 - `GET /api/trade/search?league=<name>&baseType=<base>&name=<optional>&rarity=<normal|magic|rare|unique|any>&minItemLevel=<n>&minQuality=<n>`
-  - On-demand GGG Trade price estimate (median of up to 10 sampled listings converted to Divine/Exalted/Chaos) with a 10s per-client cooldown, 10-minute query cache and a clear UI disclaimer that it uses the shared server-side trade budget.
+  - On-demand GGG Trade price estimate (average of the middle 50% of up to 20 cheapest listings converted to Divine/Exalted/Chaos) with a 10s per-client cooldown, 10-minute query cache and a clear UI disclaimer that it uses the shared server-side trade budget.
   - Returns typical-currency prices, listing/sample counts, timestamp, and an official trade URL; disabled via `NUXT_TRADE_ENABLED=false` or `NUXT_TRADE_SEARCH_ENABLED=false`.
 - `GET /api/history?league=<name>&type=<type>&target=<id>&ids=a,b,c&resolution=auto`
   - Reads locally collected snapshots and returns cross-rate points in the requested target currency.
@@ -158,7 +158,7 @@ Supported profile fields: `id` (stable unique key), `label`, `baseType` and/or `
 
 ### Free price check
 
-The dedicated **Item search** page (`/item-search`, linked in the header alongside **Market overview**) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns median/min estimates in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
+The dedicated **Item search** page (`/item-search`, linked in the header alongside **Market overview**) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns an interquartile-mean estimate (plus median/min) in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
 
 Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically. Even when the API is rate-limited or busy, the server returns a pre-filled official `tradeUrl` (the compressed trade2 query URL) so the UI can offer **Open on GGG Trade** immediately. While typing/searching, `shared/utils/trackedItemMatch.ts` compares the criteria against the configured tracked-items profiles (`GET /api/tracked-items`) and shows exact/possible matches with a direct **View history** link to the tracked-item detail page.
 
@@ -376,7 +376,7 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
 - `GET /api/exchange?league={league}&type={type}` – normalized exchange/unique overview (cached 10min SWR). `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config; other types use the configured provider
 - `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}&demo=1` – local snapshot history with read-time OHLC/volume aggregation; supports tracked items and typical-currency targets
 - `GET /api/tracked-items` – list of active tracked-item profiles from `tracked-items.json` (empty when trade integration is disabled)
-- `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl` fallback)
+- `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (interquartile mean plus median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl` fallback)
 
 ### Internal server interfaces
 

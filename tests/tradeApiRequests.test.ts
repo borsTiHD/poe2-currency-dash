@@ -60,6 +60,7 @@ describe('getTradePriceEstimate', () => {
     expect(fetchUrl).toBe('https://www.pathofexile.com/api/trade2/fetch/a,b,c?query=query-1&realm=poe2')
 
     expect(estimate).toMatchObject({
+      estimatePrimary: 1,
       minPrimary: 0.5,
       medianPrimary: 1,
       sampleCount: 3,
@@ -76,6 +77,22 @@ describe('getTradePriceEstimate', () => {
       .mockResolvedValueOnce(fetchResponse([{ amount: 1, currency: 'divine' }, { amount: 3, currency: 'divine' }]))
     const estimate = await settleWithTimers(getTradePriceEstimate('L', PARAMS, CURRENCY_VALUES), vi)
     expect(estimate?.medianPrimary).toBe(2)
+    expect(estimate?.estimatePrimary).toBe(2)
+  })
+
+  it('samples up to 20 listings in two fetches and averages the middle 50%', async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => `id${i}`)
+    const prices = [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 50, 60, 70, 80, 90]
+    fetchMock
+      .mockResolvedValueOnce(searchResponse(ids))
+      .mockResolvedValueOnce(fetchResponse(prices.slice(0, 10).map(amount => ({ amount, currency: 'divine' }))))
+      .mockResolvedValueOnce(fetchResponse(prices.slice(10).map(amount => ({ amount, currency: 'divine' }))))
+    const estimate = await settleWithTimers(getTradePriceEstimate('L', PARAMS, CURRENCY_VALUES), vi)
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(String(fetchMock.mock.calls[1]![0])).toContain(`/fetch/${ids.slice(0, 10).join(',')}?`)
+    expect(String(fetchMock.mock.calls[2]![0])).toContain(`/fetch/${ids.slice(10, 20).join(',')}?`)
+    expect(estimate).toMatchObject({ sampleCount: 20, minPrimary: 1, medianPrimary: 2.5, estimatePrimary: 2.5 })
   })
 
   it('returns null without results or without convertible listings', async () => {
@@ -146,5 +163,19 @@ describe('trade rate limiting', () => {
     await settleWithTimers(getTradePriceEstimate('L', PARAMS, CURRENCY_VALUES), vi, 50)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(750)
+  })
+})
+
+describe('interquartileMean', () => {
+  it('falls back to the median for fewer than four values', async () => {
+    const { interquartileMean } = await import('~~/server/utils/tradeApi')
+    expect(interquartileMean([5, 1, 3])).toBe(3)
+    expect(interquartileMean([4, 2])).toBe(3)
+  })
+
+  it('drops the lowest and highest quarter before averaging', async () => {
+    const { interquartileMean } = await import('~~/server/utils/tradeApi')
+    expect(interquartileMean([1, 1, 1, 2, 5, 5, 5, 5, 5, 100])).toBeCloseTo(23 / 6)
+    expect(interquartileMean([0.01, 1, 1, 2, 5, 5, 5, 5])).toBe(3.25)
   })
 })

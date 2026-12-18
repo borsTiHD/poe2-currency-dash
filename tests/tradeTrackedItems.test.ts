@@ -51,6 +51,7 @@ const CURRENCY_RATES = { divine: 1, exalted: 0.0025, chaos: 0.01, regal: 0.002 }
 
 function estimate(price: number): TradePriceEstimate {
   return {
+    estimatePrimary: price,
     medianPrimary: price,
     minPrimary: price / 2,
     sampleCount: 5,

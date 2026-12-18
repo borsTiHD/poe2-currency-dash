@@ -133,3 +133,6 @@ export function formatSnapshotIntervalLabel(intervalMinutes: number): string {
   if (minutes % 60 === 0) return `${minutes / 60} h`
   return `${minutes} min`
 }
+
+export const TRADE_ESTIMATE_MAX_LISTINGS = 20
+export const TRADE_ESTIMATE_TRIM_FRACTION = 0.25

@@ -272,7 +272,6 @@
     "qualitySuffix": "· quality {value}%+",
     "cached": "Cached",
     "listings": "{count} listings",
-    "medianLine": "Median of {sample} sampled listings · fetched {time}",
     "noListings": "No matching listings found.",
     "selectLeagueFirst": "Select a league first.",
     "enterCriteria": "Enter a base type or an item name.",
@@ -283,7 +282,15 @@
     "viewTrackedHistory": "View history",
     "trackedProfileLevel": "ilvl {value}+",
     "trackedProfileQuality": "quality {value}%+",
-    "trackedProfileCorrupted": "corrupted"
+    "trackedProfileCorrupted": "corrupted",
+    "estimateLine": "Average of the middle 50% of the {sample} cheapest listings · fetched {time}",
+    "estimateHelpTitle": "How this price is calculated",
+    "estimateHelpSearch": "The GGG Trade search is sorted by price and the {sample} cheapest online listings (of {total} matches) are sampled.",
+    "estimateHelpConvert": "Each asking price is converted into one currency using the latest exchange rates of this server.",
+    "estimateHelpTrim": "The cheapest and most expensive quarter are dropped (price fixers, outliers) and the remaining listings are averaged. This reacts less to single listings than a median.",
+    "estimateHelpStats": "Cheapest listing: {min} · median: {median} ({currency})",
+    "estimateHelpFilters": "Only items matching all filters count. Different filters (e.g. item level) can lead to very different prices.",
+    "estimateHelpDisclaimer": "Asking prices are not sale prices; the actual market value can differ."
   },
   "serverInfo": {
     "title": "Server info",
@@ -421,6 +428,8 @@
     "trackedNoSnapshots": "Not enough trade snapshots for a trend yet; the server scheduler adds them regularly.",
     "helpLiveTracked": "estimates from GGG Trade listings (median of recent listings), queried regularly by the server scheduler, independent of the time range.",
     "helpTracked7d": "trend from the trade snapshots this server stored during the last 7 days; timestamps are approximated.",
-    "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart."
+    "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart.",
+    "helpTrackedPriceLabel": "Price calculation:",
+    "helpTrackedPrice": "each query samples the {sample} cheapest online listings on GGG Trade that match the tracked filters, drops the cheapest and most expensive quarter and averages the rest. Values are asking prices, not sale prices."
   }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { describeHistorySource } from '~/utils/historySource'
-import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_ESTIMATE_MAX_LISTINGS, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 
 const props = defineProps<{
   range: RangeMode
@@ -118,6 +118,13 @@ const detail = computed(() => {
             {{ tracked
               ? t('dataSource.helpSnapshotsTracked', { interval: intervalLabel, tradeInterval: tradeIntervalLabel })
               : t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
+          </p>
+          <p
+            v-if="tracked"
+            class="text-muted"
+          >
+            <span class="font-medium text-toned">{{ t('dataSource.helpTrackedPriceLabel') }}</span>
+            {{ t('dataSource.helpTrackedPrice', { sample: TRADE_ESTIMATE_MAX_LISTINGS }) }}
           </p>
           <p class="text-dimmed">
             {{ t('dataSource.helpScope') }}
