@@ -187,7 +187,6 @@
       "1d": "1 day",
       "1w": "1 week"
     },
-    "movingAverage": "Moving average ({period})",
     "movingAverageLabel": "Average of {period} candles",
     "candleLegend": "Hollow candle: period still running · Faded candle with dashed wick: incomplete data (less than {percent}% of the expected snapshots). Candles follow your local time.",
     "tooltipForming": " Still running · {count} of {expected} snapshots so far",
@@ -228,7 +227,25 @@
     "noData": "no data",
     "noDataYet": "no data yet",
     "badgeTracked": "Own trade snapshots",
-    "subtitleTrackedSnapshots": "Trade snapshots collected by this server (grid {interval}, queried every {tradeInterval}).{agg} Grid slots between queries show as “no data”."
+    "subtitleTrackedSnapshots": "Trade snapshots collected by this server (grid {interval}, queried every {tradeInterval}).{agg} Grid slots between queries show as “no data”.",
+    "indicatorsLabel": "Indicators",
+    "indicatorsNone": "None",
+    "indicators": {
+      "ma": "Moving average ({period})",
+      "bollinger": "Bollinger bands",
+      "rsi": "RSI",
+      "volatility": "Volatility"
+    },
+    "bollingerUpper": "Bollinger ({period}, {k}σ)",
+    "bollingerLower": "Bollinger lower band",
+    "bollingerMid": "Bollinger middle (SMA)",
+    "rsiTitle": "RSI ({period} candles)",
+    "rsiDescription": "Relative strength index of the candle closes (Wilder). Above {overbought} = strong recent rises, below {oversold} = strong recent falls. A hint, not a trading signal.",
+    "volatilityTitle": "Volatility ({period} candles, per {interval})",
+    "volatilityDescription": "Standard deviation of the log returns between candle closes, in percent per candle. Higher = bigger swings.",
+    "indicatorNotEnough": "Needs at least {needed} candles in the visible range, currently {count}. Choose a longer range or a shorter interval.",
+    "indicatorOverlayNotEnough": "{names}: needs at least {needed} candles, currently {count}. Choose a longer range or a shorter interval.",
+    "indicatorFirstSeries": "Indicators are calculated for {name}."
   },
   "volumeChart": {
     "loading": "Loading volume chart…",

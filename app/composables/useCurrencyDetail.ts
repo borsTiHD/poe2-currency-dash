@@ -1,4 +1,5 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
+import { parseIndicators, serializeIndicators, type ChartIndicator } from '~/utils/indicators'
 import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
@@ -71,6 +72,7 @@ export function useCurrencyDetail() {
   const range = ref<RangeMode>(isRangeMode(queryRange) ? queryRange : '7d')
   const invert = ref(false)
   const interval = ref<ChartIntervalSetting>(isChartIntervalSetting(queryInterval) ? queryInterval : 'auto')
+  const indicators = ref<ChartIndicator[]>(parseIndicators(route.query.indicators))
 
   function syncQuery() {
     if (!import.meta.client) return
@@ -80,12 +82,13 @@ export function useCurrencyDetail() {
         type: type.value,
         target: targetId.value,
         range: range.value,
-        ...(interval.value === 'auto' ? {} : { interval: interval.value })
+        ...(interval.value === 'auto' ? {} : { interval: interval.value }),
+        ...(indicators.value.length ? { indicators: serializeIndicators(indicators.value) } : {})
       }
     })
   }
 
-  watch([league, type, targetId, range, interval], syncQuery)
+  watch([league, type, targetId, range, interval, indicators], syncQuery)
 
   const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
   const { exchangeProvider } = useAppFeatures()
@@ -255,6 +258,7 @@ export function useCurrencyDetail() {
     range,
     invert,
     interval,
+    indicators,
     demoMode,
     demoAvailable,
     exchangeQuery,

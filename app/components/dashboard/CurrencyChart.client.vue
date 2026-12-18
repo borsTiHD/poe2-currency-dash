@@ -22,6 +22,7 @@ import { formatChartNumber, relativeLabel, sparklineLabels } from '~/utils/rates
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
 import { buildCandles, type Candle } from '~/utils/candles'
+import { BOLLINGER_PERIOD, BOLLINGER_STD_DEV, bollingerBands, type ChartIndicator } from '~/utils/indicators'
 import {
   CHART_Y_AXIS_WIDTH,
   MOVING_AVERAGE_PERIOD,
@@ -60,7 +61,7 @@ const props = defineProps<{
   view?: ViewWindow | null
   dataStart?: number
   chartType?: 'line' | 'candles'
-  movingAverage?: boolean
+  indicators?: ChartIndicator[]
   loading?: boolean
   loadingLabel?: string
 }>()
@@ -221,13 +222,38 @@ function isolatedPointRadius(data: XYPoint[]) {
   }
 }
 
+const candleCloses = computed(() => {
+  const candles = candleMaps.value[0]
+  return candles ? [...candles.values()].sort((a, b) => a.t - b.t).map(c => ({ t: c.t, v: c.c })) : []
+})
+
 const movingAverageData = computed<XYPoint[] | null>(() => {
   const timeline = historyTimeline.value
-  const candles = candleMaps.value[0]
-  if (!props.movingAverage || !timeline || !candles) return null
-  const closes = [...candles.values()].sort((a, b) => a.t - b.t).map(c => ({ t: c.t, v: c.c }))
-  const byT = new Map(computeMovingAverage(closes, MOVING_AVERAGE_PERIOD).map(p => [p.t, p.v]))
+  if (!props.indicators?.includes('ma') || !timeline || !candleCloses.value.length) return null
+  const byT = new Map(computeMovingAverage(candleCloses.value, MOVING_AVERAGE_PERIOD).map(p => [p.t, p.v]))
   return timeline.buckets.map(b => ({ x: b.center, y: byT.get(b.start) ?? null }))
+})
+
+const bollingerPoints = computed(() => {
+  if (!props.indicators?.includes('bollinger') || !historyTimeline.value) return []
+  return bollingerBands(candleCloses.value, BOLLINGER_PERIOD, BOLLINGER_STD_DEV)
+})
+
+const bollingerLabels = computed(() => ({
+  upper: t('chart.bollingerUpper', { period: BOLLINGER_PERIOD, k: BOLLINGER_STD_DEV }),
+  lower: t('chart.bollingerLower'),
+  mid: t('chart.bollingerMid')
+}))
+
+const bollingerData = computed<{ upper: XYPoint[], mid: XYPoint[], lower: XYPoint[] } | null>(() => {
+  const timeline = historyTimeline.value
+  if (!timeline || !bollingerPoints.value.length) return null
+  const byT = new Map(bollingerPoints.value.map(p => [p.t, p]))
+  const pick = (key: 'upper' | 'mid' | 'lower') => timeline.buckets.map((b) => {
+    const value = byT.get(b.start)?.[key]
+    return { x: b.center, y: value !== undefined && (!props.logScale || value > 0) ? value : null }
+  })
+  return { upper: pick('upper'), mid: pick('mid'), lower: pick('lower') }
 })
 
 const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
@@ -268,6 +294,24 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
         spanGaps: false
       }
     })
+    const bands = bollingerData.value
+    if (isCandles && bands) {
+      const color = isDark.value ? '#8fa8d8' : '#3f5f9e'
+      const base = {
+        borderColor: hexToRgba(color, 0.75),
+        backgroundColor: hexToRgba(color, isDark.value ? 0.08 : 0.07),
+        borderWidth: 1,
+        pointRadius: 0,
+        pointHoverRadius: 2,
+        tension: 0.2,
+        spanGaps: false
+      }
+      datasets.push(
+        { ...base, label: bollingerLabels.value.upper, data: bands.upper, fill: false },
+        { ...base, label: bollingerLabels.value.lower, data: bands.lower, fill: '-1' },
+        { ...base, label: bollingerLabels.value.mid, data: bands.mid, fill: false, borderDash: [2, 3], backgroundColor: color }
+      )
+    }
     const ma = movingAverageData.value
     if (isCandles && ma) {
       datasets.push({
@@ -472,6 +516,11 @@ const candleBounds = computed<{ min: number, max: number } | null>(() => {
       }
     }
   }
+  for (const band of bollingerPoints.value) {
+    if (visible && (band.t > visible.max || nextBucketStart(band.t, timeline.interval) < visible.min)) continue
+    if (isFinitePositiveNumber(band.upper)) max = Math.max(max, band.upper)
+    if (isFinitePositiveNumber(band.lower)) min = Math.min(min, band.lower)
+  }
   if (!Number.isFinite(min) || !Number.isFinite(max)) return null
   if (props.logScale) {
     const pad = Math.max(min * 0.02, 1e-9)
@@ -544,7 +593,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           pointStyle: 'circle',
           padding: 14,
           font: { size: 11 },
-          sort: (a, b) => compareText(a.text, b.text)
+          sort: (a, b) => compareText(a.text, b.text),
+          filter: item => item.text !== bollingerLabels.value.lower && item.text !== bollingerLabels.value.mid
         }
       },
       zoom: {

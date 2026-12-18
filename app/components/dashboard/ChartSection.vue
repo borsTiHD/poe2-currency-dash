@@ -5,6 +5,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { formatCompact, rangeToMs } from '~/utils/rates'
 import { buildCandles, flatCandleShare } from '~/utils/candles'
+import { CHART_INDICATORS, OVERLAY_INDICATORS, PANEL_INDICATORS, indicatorMinCandles, type ChartIndicator } from '~/utils/indicators'
 import { isExternalRange } from '~/utils/historySource'
 import {
   CHART_INTERVAL_MINUTES,
@@ -48,6 +49,7 @@ const props = defineProps<{
 
 const logScale = defineModel<boolean>('logScale', { required: true })
 const intervalSetting = defineModel<ChartIntervalSetting>('interval', { default: 'auto' })
+const indicators = defineModel<ChartIndicator[]>('indicators', { default: () => [] })
 
 const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeIntervalMinutes.value))
 const snapshotMinutes = computed(() => props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
@@ -57,7 +59,6 @@ const isHistory = computed(() => !isExternalRange(props.range, props.tracked))
 const chart = ref<{ resetZoom?: () => void } | null>(null)
 const zoomKeyLabel = ref('Ctrl')
 const chartType = ref<'line' | 'candles'>('line')
-const showMovingAverage = ref(false)
 const viewWindow = ref<{ min: number, max: number } | null>(null)
 const effectiveChartType = computed<'line' | 'candles'>(() =>
   props.allowCandles && isHistory.value ? chartType.value : 'line'
@@ -163,6 +164,35 @@ const candleHint = computed(() => {
   ].filter((part): part is string => Boolean(part))
   return parts.length ? parts.join(' ') : null
 })
+const indicatorItems = computed(() => CHART_INDICATORS.map(value => ({
+  value,
+  label: t(`chart.indicators.${value}`, { period: MOVING_AVERAGE_PERIOD })
+})))
+const indicatorsActive = computed(() => effectiveChartType.value === 'candles' ? indicators.value : [])
+const primaryCloses = computed(() => {
+  const step = interval.value
+  const first = aggregatedSeries.value[0]
+  if (!step || !first || effectiveChartType.value !== 'candles') return []
+  return [...buildCandles(first.history, intervalMs(step) * 2).values()]
+    .sort((a, b) => a.t - b.t)
+    .map(candle => ({ t: candle.t, v: candle.c }))
+})
+const panelIndicators = computed(() => indicatorsActive.value.filter((value): value is 'rsi' | 'volatility' => PANEL_INDICATORS.includes(value)))
+const overlayHint = computed(() => {
+  const missing = indicatorsActive.value
+    .filter(value => OVERLAY_INDICATORS.includes(value) && primaryCloses.value.length < indicatorMinCandles(value))
+  if (!missing.length) return null
+  return t('chart.indicatorOverlayNotEnough', {
+    names: missing.map(value => t(`chart.indicators.${value}`, { period: MOVING_AVERAGE_PERIOD })).join(', '),
+    needed: Math.max(...missing.map(indicatorMinCandles)),
+    count: primaryCloses.value.length
+  })
+})
+const indicatorSeriesNote = computed(() => {
+  if (!indicatorsActive.value.length || aggregatedSeries.value.length < 2) return null
+  return t('chart.indicatorFirstSeries', { name: aggregatedSeries.value[0]?.name ?? '' })
+})
+
 const candleLegend = computed(() =>
   effectiveChartType.value === 'candles'
     ? t('chart.candleLegend', { percent: Math.round(PARTIAL_COVERAGE_THRESHOLD * 100) })
@@ -172,6 +202,7 @@ const candleLegend = computed(() =>
 watch(() => props.range, () => nextTick(resetZoom))
 
 onMounted(() => {
+  if (props.allowCandles && indicators.value.length) chartType.value = 'candles'
   if (/Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)) zoomKeyLabel.value = '\u2318'
 })
 
@@ -261,16 +292,24 @@ function resetZoom() {
             {{ mode === 'line' ? t('chart.line') : t('chart.candles') }}
           </button>
         </div>
-        <label
+        <div
           v-if="effectiveChartType === 'candles'"
-          class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none"
+          class="inline-flex items-center gap-2"
         >
-          <USwitch
-            v-model="showMovingAverage"
-            size="sm"
+          <span class="text-xs text-muted">{{ t('chart.indicatorsLabel') }}</span>
+          <USelectMenu
+            v-model="indicators"
+            :items="indicatorItems"
+            value-key="value"
+            label-key="label"
+            multiple
+            :search-input="false"
+            :placeholder="t('chart.indicatorsNone')"
+            size="xs"
+            class="w-48"
+            :aria-label="t('chart.indicatorsLabel')"
           />
-          <span>{{ t('chart.movingAverage', { period: MOVING_AVERAGE_PERIOD }) }}</span>
-        </label>
+        </div>
         <UButton
           v-if="viewWindow"
           color="neutral"
@@ -302,6 +341,15 @@ function resetZoom() {
       />
 
       <UAlert
+        v-if="overlayHint"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-chart-spline"
+        :description="overlayHint"
+        class="mx-2 w-auto sm:mx-1"
+      />
+
+      <UAlert
         v-if="candleHint"
         color="neutral"
         variant="subtle"
@@ -326,11 +374,33 @@ function resetZoom() {
         :view="viewWindow"
         :data-start="dataStart"
         :chart-type="effectiveChartType"
-        :moving-average="showMovingAverage"
+        :indicators="indicatorsActive"
         :loading="loading"
         :loading-label="loadingLabel"
         @view-change="viewWindow = $event"
       />
+
+      <div
+        v-if="panelIndicators.length && interval && chartWindow"
+        class="space-y-3 border-t border-default pt-3"
+      >
+        <DashboardIndicatorPanel
+          v-for="kind in panelIndicators"
+          :key="kind"
+          :kind="kind"
+          :closes="primaryCloses"
+          :interval="interval"
+          :window="chartWindow"
+          :view="viewWindow"
+        />
+      </div>
+
+      <p
+        v-if="indicatorSeriesNote"
+        class="px-2 text-[11px] text-dimmed sm:px-1"
+      >
+        {{ indicatorSeriesNote }}
+      </p>
 
       <p
         v-if="candleLegend"

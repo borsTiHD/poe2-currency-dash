@@ -13,6 +13,7 @@ const {
   range,
   invert,
   interval,
+  indicators,
   demoMode,
   demoAvailable,
   exchangeQuery,
@@ -322,6 +323,7 @@ function changeClass(value: number | undefined): string {
         <DashboardChartSection
           v-model:log-scale="logScale"
           v-model:interval="interval"
+          v-model:indicators="indicators"
           :series="series"
           :range="range"
           :target-name="targetName"

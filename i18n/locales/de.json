@@ -187,7 +187,6 @@
       "1d": "1 Tag",
       "1w": "1 Woche"
     },
-    "movingAverage": "Gleitender Ø ({period})",
     "movingAverageLabel": "Ø aus {period} Kerzen",
     "candleLegend": "Hohle Kerze: Zeitraum läuft noch · Blasse Kerze mit gestricheltem Docht: lückenhafte Daten (weniger als {percent} % der erwarteten Snapshots). Kerzen richten sich nach deiner Ortszeit.",
     "tooltipForming": " Läuft noch · bisher {count} von {expected} Snapshots",
@@ -228,7 +227,25 @@
     "noData": "keine Daten",
     "noDataYet": "noch keine Daten",
     "badgeTracked": "Eigene Trade-Snapshots",
-    "subtitleTrackedSnapshots": "Von diesem Server gesammelte Trade-Snapshots (Raster {interval}, abgefragt alle {tradeInterval}).{agg} Rasterplätze zwischen den Abfragen erscheinen als „keine Daten“."
+    "subtitleTrackedSnapshots": "Von diesem Server gesammelte Trade-Snapshots (Raster {interval}, abgefragt alle {tradeInterval}).{agg} Rasterplätze zwischen den Abfragen erscheinen als „keine Daten“.",
+    "indicatorsLabel": "Indikatoren",
+    "indicatorsNone": "Keine",
+    "indicators": {
+      "ma": "Gleitender Ø ({period})",
+      "bollinger": "Bollinger-Bänder",
+      "rsi": "RSI",
+      "volatility": "Volatilität"
+    },
+    "bollingerUpper": "Bollinger ({period}, {k}σ)",
+    "bollingerLower": "Bollinger unteres Band",
+    "bollingerMid": "Bollinger Mitte (SMA)",
+    "rsiTitle": "RSI ({period} Kerzen)",
+    "rsiDescription": "Relative-Stärke-Index der Schlusskurse (Wilder). Über {overbought} = starke Anstiege zuletzt, unter {oversold} = starke Rückgänge zuletzt. Ein Hinweis, kein Handelssignal.",
+    "volatilityTitle": "Volatilität ({period} Kerzen, je {interval})",
+    "volatilityDescription": "Standardabweichung der Log-Renditen zwischen den Schlusskursen, in Prozent pro Kerze. Höher = größere Schwankungen.",
+    "indicatorNotEnough": "Braucht mindestens {needed} Kerzen im Zeitraum, aktuell {count}. Längeren Zeitraum oder kürzeres Intervall wählen.",
+    "indicatorOverlayNotEnough": "{names}: braucht mindestens {needed} Kerzen, aktuell {count}. Längeren Zeitraum oder kürzeres Intervall wählen.",
+    "indicatorFirstSeries": "Indikatoren werden für {name} berechnet."
   },
   "volumeChart": {
     "loading": "Volumen-Chart wird geladen…",
