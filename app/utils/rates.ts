@@ -16,6 +16,7 @@ export interface ResolvedLine {
   corrupted?: boolean
   levelRequired?: number
   variant?: string
+  tradeUrl?: string
   sparklineTotalChange?: number
   sparkline: Array<number | null>
 }
@@ -115,6 +116,7 @@ function toResolvedLine(
     corrupted: line.corrupted,
     levelRequired: line.levelRequired,
     variant: line.variant,
+    tradeUrl: line.tradeUrl,
     sparklineTotalChange: line.sparkline?.totalChange,
     sparkline: line.sparkline?.data ?? []
   }
@@ -217,6 +219,7 @@ export function buildSeriesWithTargetSparkline(
     corrupted: line.corrupted,
     levelRequired: line.levelRequired,
     variant: line.variant,
+    tradeUrl: line.tradeUrl,
     sparklineTotalChange: line.sparklineTotalChange,
     sparkline,
     history,

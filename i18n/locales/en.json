@@ -128,6 +128,7 @@
   },
   "table": {
     "title": "Selected currencies",
+    "openTrade": "Open on GGG Trade",
     "invertNote": "How many of each item per 1 {target}.",
     "pricesIn": "Prices in {target}.",
     "listingsNote": "Listing count is the number of current trade listings backing each price.",
@@ -218,6 +219,7 @@
     "7dTracked": "7 days · own trade snapshots"
   },
   "detail": {
+    "openTrade": "Open on GGG Trade",
     "backToMarket": "Back to market",
     "notFoundTitle": "Currency not found",
     "notFoundDescription": "“{id}” is not part of the loaded {type} list for {league}.",

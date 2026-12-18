@@ -116,6 +116,17 @@ function changeClass(value: number | undefined): string {
               <p class="text-xs text-muted">
                 {{ league || t('common.noLeague') }} · {{ typeLabel }} · <span class="font-mono text-primary">{{ t('stats.catalogueNo', { id: currencyId }) }}</span>
               </p>
+              <UButton
+                v-if="currencyLine?.tradeUrl"
+                :to="currencyLine.tradeUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                icon="i-lucide-external-link"
+                size="xs"
+                color="neutral"
+                variant="outline"
+                :label="t('detail.openTrade')"
+              />
             </div>
           </div>
 

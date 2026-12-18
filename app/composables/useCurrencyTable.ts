@@ -14,6 +14,7 @@ export interface CurrencyTableRow {
   name: string
   image?: string
   baseType?: string
+  tradeUrl?: string
   price: number
   volume?: number
   change?: number
@@ -49,6 +50,7 @@ export function useCurrencyTable(
           name: s.name,
           image: s.image,
           baseType: s.baseType,
+          tradeUrl: s.tradeUrl,
           price: s.primaryValue,
           volume: showListings.value ? s.listingCount : s.volumePrimaryValue,
           change: mini.change,

@@ -207,6 +207,25 @@ function conversionPair(row: CurrencyTableRow) {
                       {{ row.original.baseType ?? row.original.id }}
                     </p>
                   </div>
+                  TEST: {{ row.original.tradeUrl }}
+                  <UTooltip
+                    v-if="row.original.tradeUrl"
+                    :text="t('table.openTrade')"
+                  >
+                    <a
+                      :href="row.original.tradeUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="relative z-10 ml-1 inline-flex shrink-0 text-dimmed hover:text-primary"
+                      :aria-label="t('table.openTrade')"
+                      @click.stop
+                    >
+                      <UIcon
+                        name="i-lucide-external-link"
+                        class="size-4"
+                      />
+                    </a>
+                  </UTooltip>
                 </div>
               </template>
 

@@ -128,6 +128,7 @@
   },
   "table": {
     "title": "Ausgewählte Währungen",
+    "openTrade": "Auf GGG Trade öffnen",
     "invertNote": "Wie viele Einheiten jedes Items pro 1 {target}.",
     "pricesIn": "Preise in {target}.",
     "listingsNote": "Die Listing-Anzahl gibt die aktuellen Handelsangebote an, die jedem Preis zugrunde liegen.",
@@ -218,6 +219,7 @@
     "7dTracked": "7 Tage · eigene Trade-Snapshots"
   },
   "detail": {
+    "openTrade": "Auf GGG Trade öffnen",
     "backToMarket": "Zurück zum Markt",
     "notFoundTitle": "Währung nicht gefunden",
     "notFoundDescription": "„{id}“ ist nicht Teil der geladenen {type}-Liste für {league}.",

@@ -73,6 +73,7 @@ export interface ExchangeLine {
   listingCount?: number
   corrupted?: boolean
   levelRequired?: number
+  tradeUrl?: string
 }
 
 export interface ExchangeOverviewResponse {
@@ -105,6 +106,7 @@ export interface CurrencySeries {
   corrupted?: boolean
   levelRequired?: number
   variant?: string
+  tradeUrl?: string
   sparklineTotalChange?: number
   // sparkline values already converted to target currency
   sparkline: Array<number | null>

@@ -2,6 +2,7 @@ import type { ExchangeItem, ExchangeLine, ExchangeOverviewResponse, Sparkline } 
 import { SNAPSHOT_DAY_MS, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { loadTrackedItemsConfig } from '~~/server/utils/tradeConfig'
 import { readTrackedItemQuotes } from '~~/server/utils/tradeItemQuotes'
+import { buildTradeSearchUrl } from '~~/server/utils/tradeApi'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { readSnapshots } from '~~/server/utils/snapshotStore'
 
@@ -40,6 +41,7 @@ export async function buildTrackedItemsOverview(league: string): Promise<Exchang
       baseType: profile.baseType,
       category: 'Tracked Item',
       listingCount: quote.listingCount ?? quote.totalMatches ?? undefined,
+      tradeUrl: buildTradeSearchUrl(league, profile),
       sparkline: buildSparkline(history, profile.id, quote.price)
     })
   }
