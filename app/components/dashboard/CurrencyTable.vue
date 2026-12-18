@@ -207,7 +207,6 @@ function conversionPair(row: CurrencyTableRow) {
                       {{ row.original.baseType ?? row.original.id }}
                     </p>
                   </div>
-                  TEST: {{ row.original.tradeUrl }}
                   <UTooltip
                     v-if="row.original.tradeUrl"
                     :text="t('table.openTrade')"
