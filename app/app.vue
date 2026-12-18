@@ -14,7 +14,8 @@ useHead(() => ({
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
   ],
   link: [
-    { rel: 'icon', href: `${runtimeConfig.app.baseURL}favicon.ico` }
+    { rel: 'icon', type: 'image/svg+xml', href: `${runtimeConfig.app.baseURL}favicon.svg` },
+    { rel: 'icon', sizes: '32x32', href: `${runtimeConfig.app.baseURL}favicon.ico` }
   ],
   htmlAttrs: {
     lang: locale.value
