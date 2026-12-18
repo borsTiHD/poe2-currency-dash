@@ -45,11 +45,15 @@ export default defineNuxtConfig({
     // NUXT_TRADE_PRICE_METHOD=trimmed | median | min (default trimmed = mean of the middle 50%)
     // NUXT_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
     // NUXT_SERVER_LOG_LEVEL=silent | error | warn | info | debug (default: warn)
-    // NUXT_TRUST_PROXY=true | false (default false; trust X-Forwarded-For for client IPs)
+    // NUXT_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
+    // NUXT_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
     // NUXT_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
+    security: {
+      frameAncestors: ''
+    },
     serverInfo: {
       enabled: true
     },

@@ -111,10 +111,17 @@ services:
       # ---------------------------------------------------------------------
       # Public deployment / security
       # ---------------------------------------------------------------------
-      # [recommended] "true" only behind a reverse proxy that sets X-Forwarded-For
-      # (Traefik, nginx, Caddy). Without it, all users share the proxy IP's trade search
-      # cooldown. Keep "false" when the container is exposed directly. Default "false".
+      # [recommended] "true" only behind a reverse proxy that appends the client IP to
+      # X-Forwarded-For (Traefik, nginx, Caddy); a number = that many proxies in a chain
+      # (e.g. "2" for CDN + nginx). Without it, all users share the proxy IP's trade search
+      # cooldown and history rate limit. Keep "false" when the container is exposed directly.
+      # Default "false".
       NUXT_TRUST_PROXY: "false"
+
+      # [optional] CSP frame-ancestors for embedding in iframes (e.g. a homelab dashboard):
+      # "self" (default), "none", "*", or space-separated origins like
+      # "self https://home.example.com".
+      # NUXT_SECURITY_FRAME_ANCESTORS: "self"
 
       # [recommended] "false" hides /server-info and /api/server-info (config paths,
       # scheduler errors) for public deployments. Default "true".

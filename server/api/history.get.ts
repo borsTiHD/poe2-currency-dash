@@ -4,8 +4,11 @@ import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapsho
 import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { serverLog } from '~~/server/utils/serverLog'
+import { historyRateLimiter } from '~~/server/utils/rateLimit'
+import { resolveClientIp } from '~~/server/utils/trustProxy'
 
 const MAX_HISTORY_IDS = 100
+const MAX_PARAM_LENGTH = 200
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -20,6 +23,11 @@ function isExchangeType(value: unknown): value is ExchangeType {
  *        ids (comma-separated currency ids, required unless metaOnly, max 100)
  */
 export default defineEventHandler(async (event): Promise<HistoryApiResponse> => {
+  const limit = historyRateLimiter.hit(resolveClientIp(event))
+  if (!limit.ok) {
+    setResponseHeader(event, 'Retry-After', Math.max(1, Math.ceil(limit.retryAfterMs / 1000)))
+    throw createError({ statusCode: 429, statusMessage: 'Too many history requests. Please slow down.' })
+  }
   const q = getQuery(event)
   const league = typeof q.league === 'string' ? q.league : ''
   const typeRaw = typeof q.type === 'string' ? q.type : 'Currency'
@@ -38,6 +46,9 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (!league) throw createError({ statusCode: 400, statusMessage: 'Missing league' })
   if (!target) throw createError({ statusCode: 400, statusMessage: 'Missing target' })
   if (!isExchangeType(typeRaw)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
+  if (league.length > MAX_PARAM_LENGTH || target.length > MAX_PARAM_LENGTH) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid league or target' })
+  }
 
   const requestedIds = idsRaw ? Array.from(new Set(idsRaw.split(',').map(s => s.trim()).filter(Boolean))) : []
   if (!metaOnly && requestedIds.length === 0) {
@@ -45,6 +56,9 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   }
   if (requestedIds.length > MAX_HISTORY_IDS) {
     throw createError({ statusCode: 400, statusMessage: `Too many ids. Maximum is ${MAX_HISTORY_IDS}.` })
+  }
+  if (requestedIds.some(id => id.length > MAX_PARAM_LENGTH)) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid id' })
   }
   const startedAt = Date.now()
   serverLog.debug('[api] history request', {

@@ -303,8 +303,10 @@ The image runs as the non-root `node` user (uid/gid 1000) and declares a `HEALTH
 
 For public deployments:
 
-- Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that sets `X-Forwarded-For` (otherwise all users share the trade search cooldown of the proxy IP). Leave it `false` when the app is exposed directly, so clients cannot spoof their IP.
-- Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden.
+- Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the trade search cooldown and history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
+- Free trade searches are limited per client (one uncached search per 10s) and server-wide (2 in parallel, 5 per minute), so the shared GGG budget stays available for tracked items. `/api/history` allows 120 requests per minute per client.
+- Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `NUXT_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
+- Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.
 
 ### PostgreSQL instead of SQLite
 

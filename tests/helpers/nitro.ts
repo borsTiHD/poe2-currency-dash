@@ -27,6 +27,25 @@ export function installNitroGlobals(runtime: Record<string, unknown>, query: () 
   globals.defineCachedFunction = (fn: unknown) => fn
   globals.defineTask = (definition: unknown) => definition
   globals.getQuery = () => query()
+  installRequestGlobals()
+}
+
+interface TestRequestEvent {
+  ip?: string
+  requestHeaders?: Record<string, string>
+  headers?: Record<string, unknown>
+}
+
+/** Minimal H3 request helpers for handlers called with plain objects as events. */
+export function installRequestGlobals() {
+  const globals = globalThis as unknown as Globals
+  globals.getRequestIP = (event?: TestRequestEvent) => event?.ip ?? '127.0.0.1'
+  globals.getRequestHeader = (event: TestRequestEvent | undefined, name: string) => event?.requestHeaders?.[name.toLowerCase()]
+  globals.setResponseHeader = (event: TestRequestEvent | undefined, name: string, value: unknown) => {
+    if (!event) return
+    event.headers ??= {}
+    event.headers[name] = value
+  }
 }
 
 export function useTempDatabase(prefix: string) {

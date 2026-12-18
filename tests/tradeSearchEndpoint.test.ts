@@ -29,19 +29,17 @@ interface FakeEvent {
 }
 
 let query: Record<string, unknown> = {}
-const runtime = { trade: { enabled: true, searchEnabled: true, userAgent: 'test' }, trustProxy: false }
+const runtime: { trade: { enabled: boolean, searchEnabled: boolean, userAgent: string }, trustProxy: boolean | string } = { trade: { enabled: true, searchEnabled: true, userAgent: 'test' }, trustProxy: false }
 installNitroGlobals(runtime, () => query)
-const ipOptions: Array<{ xForwardedFor?: boolean }> = []
 const globals = globalThis as unknown as Record<string, unknown>
-globals.getRequestIP = (event: FakeEvent, options: { xForwardedFor?: boolean } = {}) => {
-  ipOptions.push(options)
-  return options.xForwardedFor && event.forwardedFor ? event.forwardedFor : event.ip
-}
+globals.getRequestIP = (event: FakeEvent) => event.ip
+globals.getRequestHeader = (event: FakeEvent, name: string) => (name === 'x-forwarded-for' ? event.forwardedFor : undefined)
 globals.setResponseHeader = (event: FakeEvent, name: string, value: unknown) => {
   event.headers[name] = value
 }
 
 const { TradeApiError, TradeRateLimitError } = await import('~~/server/utils/tradeApi')
+const { resetTradeSearchLimiterForTests, TRADE_SEARCH_GLOBAL_MAX_PER_WINDOW } = await import('~~/server/utils/tradeSearchLimiter')
 const handler = (await import('~~/server/api/trade/search.get')).default as unknown as (event: FakeEvent) => Promise<TradeSearchResponse>
 
 let ipCounter = 0
@@ -78,7 +76,7 @@ beforeEach(() => {
   runtime.trade.enabled = true
   runtime.trade.searchEnabled = true
   runtime.trustProxy = false
-  ipOptions.length = 0
+  resetTradeSearchLimiterForTests()
   getTradePriceEstimate.mockReset().mockResolvedValue(estimate())
   assertKnownLeague.mockReset().mockResolvedValue(undefined)
 })
@@ -137,7 +135,6 @@ describe('GET /api/trade/search', () => {
   it('only trusts X-Forwarded-For when NUXT_TRUST_PROXY is enabled', async () => {
     query = uniqueSearch()
     await handler(newEvent({ ip: '192.168.1.1', forwardedFor: '1.1.1.1' }))
-    expect(ipOptions.at(-1)).toEqual({ xForwardedFor: false })
     query = uniqueSearch()
     await expect(handler(newEvent({ ip: '192.168.1.1', forwardedFor: '2.2.2.2' }))).rejects.toMatchObject({ statusCode: 429 })
 
@@ -146,7 +143,49 @@ describe('GET /api/trade/search', () => {
     await handler(newEvent({ ip: '192.168.1.2', forwardedFor: '3.3.3.3' }))
     query = uniqueSearch()
     await expect(handler(newEvent({ ip: '192.168.1.2', forwardedFor: '4.4.4.4' }))).resolves.toBeTruthy()
-    expect(ipOptions.at(-1)).toEqual({ xForwardedFor: true })
+  })
+
+  it('ignores client-supplied left-most X-Forwarded-For entries', async () => {
+    runtime.trustProxy = true
+    query = uniqueSearch()
+    await handler(newEvent({ ip: '192.168.1.3', forwardedFor: 'spoof-1, 5.5.5.5' }))
+    query = uniqueSearch()
+    await expect(handler(newEvent({ ip: '192.168.1.3', forwardedFor: 'spoof-2, 5.5.5.5' }))).rejects.toMatchObject({ statusCode: 429 })
+
+    runtime.trustProxy = '2'
+    query = uniqueSearch()
+    await handler(newEvent({ ip: '192.168.1.4', forwardedFor: 'spoof-3, 6.6.6.6, 172.16.0.1' }))
+    query = uniqueSearch()
+    await expect(handler(newEvent({ ip: '192.168.1.4', forwardedFor: 'spoof-4, 6.6.6.6, 172.16.0.1' }))).rejects.toMatchObject({ statusCode: 429 })
+  })
+
+  it('caps uncached searches server-wide per minute and in parallel', async () => {
+    for (let i = 0; i < TRADE_SEARCH_GLOBAL_MAX_PER_WINDOW; i++) {
+      query = uniqueSearch()
+      await handler(newEvent())
+    }
+    query = uniqueSearch()
+    const event = newEvent()
+    await expect(handler(event)).rejects.toMatchObject({ statusCode: 503 })
+    expect(event.headers['Retry-After']).toBeGreaterThan(0)
+
+    resetTradeSearchLimiterForTests()
+    const pending: Array<(value: TradePriceEstimate) => void> = []
+    getTradePriceEstimate.mockImplementation(() => new Promise((resolve) => {
+      pending.push(resolve)
+    }))
+    query = uniqueSearch()
+    const first = handler(newEvent())
+    query = uniqueSearch()
+    const second = handler(newEvent())
+    query = uniqueSearch()
+    await expect(handler(newEvent())).rejects.toMatchObject({ statusCode: 503 })
+    await vi.waitFor(() => expect(pending).toHaveLength(2))
+    for (const resolve of pending) resolve(estimate())
+    await expect(Promise.all([first, second])).resolves.toHaveLength(2)
+    query = uniqueSearch()
+    getTradePriceEstimate.mockResolvedValue(estimate())
+    await expect(handler(newEvent())).resolves.toBeTruthy()
   })
 
   it('caches empty results with a message', async () => {

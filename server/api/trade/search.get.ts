@@ -2,14 +2,14 @@ import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
 import { resolveTradeEnabled, resolveTradePriceMethod, resolveTradePriceSampleSize, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
-import { resolveTrustProxy } from '~~/server/utils/trustProxy'
+import { resolveClientIp } from '~~/server/utils/trustProxy'
+import { acquireTradeSearchSlot } from '~~/server/utils/tradeSearchLimiter'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
 
 const CACHE_TTL_MS = 10 * 60 * 1000
 const EMPTY_CACHE_TTL_MS = 2 * 60 * 1000
-const CLIENT_COOLDOWN_MS = 10_000
 
 interface CachedSearch {
   quote: TradeSearchQuote | null
@@ -20,7 +20,6 @@ interface CachedSearch {
 const MAX_SEARCH_CACHE_ENTRIES = 500
 
 const searchCache = new Map<string, CachedSearch>()
-const clientLastSearch = new Map<string, number>()
 
 function storeSearch(key: string, value: CachedSearch) {
   const now = Date.now()
@@ -117,22 +116,17 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
   const searchStartedAt = Date.now()
   serverLog.debug('[api] trade search cache miss, querying trade API', { league, baseType, name, rarity })
 
-  const clientKey = getRequestIP(event, { xForwardedFor: resolveTrustProxy() }) ?? 'unknown'
-  const lastSearch = clientLastSearch.get(clientKey) ?? 0
-  if (now - lastSearch < CLIENT_COOLDOWN_MS) {
-    const waitSeconds = Math.ceil((CLIENT_COOLDOWN_MS - (now - lastSearch)) / 1000)
+  const slot = acquireTradeSearchSlot(resolveClientIp(event), now)
+  if (!slot.ok) {
+    const waitSeconds = Math.max(1, Math.ceil(slot.retryAfterMs / 1000))
     setResponseHeader(event, 'Retry-After', waitSeconds)
     throw createError({
-      statusCode: 429,
-      statusMessage: `Please wait ${waitSeconds}s before starting another trade search.`,
+      statusCode: slot.reason === 'cooldown' ? 429 : 503,
+      statusMessage: slot.reason === 'cooldown'
+        ? `Please wait ${waitSeconds}s before starting another trade search.`
+        : `Trade search is busy. Please try again in ${waitSeconds}s.`,
       data: { tradeUrl: fallbackTradeUrl }
     })
-  }
-  clientLastSearch.set(clientKey, now)
-  if (clientLastSearch.size > 1000) {
-    for (const [key, timestamp] of clientLastSearch) {
-      if (now - timestamp > 60 * 60 * 1000) clientLastSearch.delete(key)
-    }
   }
 
   try {
@@ -212,5 +206,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       throw createError({ statusCode: err.statusCode, statusMessage: err.message, data: { tradeUrl: fallbackTradeUrl } })
     }
     throw err
+  } finally {
+    slot.release()
   }
 })

@@ -15,6 +15,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { resolveDatabaseConfig } from '~~/server/utils/db'
+import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
 
 function parseList(value: unknown, fallback: string[] = []): string[] {
   if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
@@ -58,10 +59,10 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
   const tradeIntervalMinutes = resolveTradeItemIntervalMinutes()
   let diagnostics: SchedulerDiagnosticsResponse = { exchange: null, trade: null, retryQueue: { exchange: [], trade: [] }, timeline: { exchange: [], trade: [] } }
   try {
-    diagnostics = await readSchedulerDiagnostics({
+    diagnostics = redactDiagnosticErrors(await readSchedulerDiagnostics({
       now,
       intervalMinutes: { exchange: snapshotIntervalMinutes, trade: tradeIntervalMinutes }
-    })
+    }))
   } catch (err) {
     serverLog.warn('[server-info] failed to read scheduler diagnostics', err)
   }

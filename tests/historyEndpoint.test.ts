@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'
+import { historyRateLimiter, HISTORY_REQUESTS_PER_MINUTE } from '~~/server/utils/rateLimit'
+import { installRequestGlobals } from './helpers/nitro'
 
 const tempDir = mkdtempSync(join(tmpdir(), 'poe2-history-endpoint-'))
 const originalDbPath = process.env.NUXT_DATABASE_PATH
@@ -35,6 +37,7 @@ beforeAll(async () => {
   globals.defineEventHandler = (handler: unknown) => handler
   globals.getQuery = () => currentQuery
   globals.createError = (input: Record<string, unknown>) => Object.assign(new Error(String(input.statusMessage ?? 'error')), input)
+  installRequestGlobals()
 
   const nowBucket = Math.floor(Date.now() / HOUR_MS) * HOUR_MS
   await appendSnapshot({
@@ -128,5 +131,28 @@ describe('GET /api/history', () => {
       resolution: 'nope'
     }
     await expect(historyHandler!({})).rejects.toThrow(/Invalid resolution/)
+  })
+
+  it('rejects oversized league, target and id values', async () => {
+    const long = 'x'.repeat(201)
+    currentQuery = { league: long, type: TRACKED_TYPE, target: 'divine', metaOnly: '1' }
+    await expect(historyHandler!({})).rejects.toMatchObject({ statusCode: 400 })
+    currentQuery = { league: LEAGUE, type: TRACKED_TYPE, target: long, metaOnly: '1' }
+    await expect(historyHandler!({})).rejects.toMatchObject({ statusCode: 400 })
+    currentQuery = { league: LEAGUE, type: TRACKED_TYPE, target: 'divine', ids: long }
+    await expect(historyHandler!({})).rejects.toMatchObject({ statusCode: 400, statusMessage: 'Invalid id' })
+  })
+
+  it('limits history requests per client', async () => {
+    historyRateLimiter.reset()
+    currentQuery = { league: LEAGUE, type: TRACKED_TYPE, target: 'divine', metaOnly: '1' }
+    for (let i = 0; i < HISTORY_REQUESTS_PER_MINUTE; i++) {
+      await historyHandler!({ ip: '10.1.1.1' })
+    }
+    const event: { ip: string, headers?: Record<string, unknown> } = { ip: '10.1.1.1' }
+    await expect(historyHandler!(event)).rejects.toMatchObject({ statusCode: 429 })
+    expect(event.headers?.['Retry-After']).toBeGreaterThan(0)
+    await expect(historyHandler!({ ip: '10.1.1.2' })).resolves.toMatchObject({ snapshotCount: 3 })
+    historyRateLimiter.reset()
   })
 })
