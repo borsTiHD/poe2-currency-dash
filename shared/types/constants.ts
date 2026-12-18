@@ -134,5 +134,9 @@ export function formatSnapshotIntervalLabel(intervalMinutes: number): string {
   return `${minutes} min`
 }
 
-export const TRADE_ESTIMATE_MAX_LISTINGS = 20
+export const TRADE_PRICE_METHODS = ['trimmed', 'median', 'min'] as const
+export type TradePriceMethod = typeof TRADE_PRICE_METHODS[number]
+export const DEFAULT_TRADE_PRICE_METHOD: TradePriceMethod = 'trimmed'
+export const DEFAULT_TRADE_PRICE_SAMPLE_SIZE = 20
+export const MAX_TRADE_PRICE_SAMPLE_SIZE = 50
 export const TRADE_ESTIMATE_TRIM_FRACTION = 0.25

@@ -31,7 +31,7 @@ afterAll(() => {
 
 describe('GET /api/config', () => {
   it('reports feature flags, with trade search depending on trade', () => {
-    expect(appConfig()).toEqual({ exchangeProvider: 'poe2scout', demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: false, tradeIntervalMinutes: 120, serverInfoEnabled: true })
+    expect(appConfig()).toEqual({ exchangeProvider: 'poe2scout', demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: false, tradeIntervalMinutes: 120, tradePriceMethod: 'trimmed', tradePriceSampleSize: 20, serverInfoEnabled: true })
     runtime.trade.enabled = 'false'
     runtime.serverInfo.enabled = 'off'
     expect(appConfig()).toMatchObject({ tradeEnabled: false, tradeSearchEnabled: false, serverInfoEnabled: false })

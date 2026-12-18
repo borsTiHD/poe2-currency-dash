@@ -3,7 +3,13 @@ import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/sh
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'
 import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
-import { loadTrackedItemsConfig, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
+import {
+  loadTrackedItemsConfig,
+  resolveTradeEnabled,
+  resolveTradeItemIntervalMinutes,
+  resolveTradePriceMethod,
+  resolveTradePriceSampleSize
+} from '~~/server/utils/tradeConfig'
 import { getTradePriceEstimate, TradeRateLimitError } from '~~/server/utils/tradeApi'
 import { readTradeCurrencyContext, type TradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { readTrackedItemQuotes, upsertTrackedItemQuote } from '~~/server/utils/tradeItemQuotes'
@@ -47,7 +53,7 @@ async function executeTradeProfile(
       league,
       profileParams,
       currencyContext.currencyValues,
-      { maxWaitMs: 30_000 }
+      { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), maxWaitMs: 30_000 }
     )
     if (!estimate) {
       serverLog.warn(`[trade] no matching listings for ${profile.id} in ${league}`, { durationMs: Date.now() - itemStartedAt })

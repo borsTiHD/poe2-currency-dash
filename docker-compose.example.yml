@@ -92,6 +92,14 @@ services:
       # [optional] Refresh interval for tracked items in minutes (min 5). Default 120.
       # NUXT_TRADE_ITEM_INTERVAL_MINUTES: 120
 
+      # [optional] Trade price estimate: number of cheapest listings sampled per search /
+      # tracked item (1-50). Every 10 listings cost one extra GGG fetch request. Default 20.
+      # NUXT_TRADE_PRICE_SAMPLE_SIZE: 20
+
+      # [optional] How sampled listings are combined: "trimmed" (mean of the middle 50%,
+      # robust against price fixers), "median" or "min" (cheapest listing). Default "trimmed".
+      # NUXT_TRADE_PRICE_METHOD: trimmed
+
       # [optional] Tracked items JSON config. Default /data/tracked-items.json
       # (next to the database; created from the bundled template on first start).
       # NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json

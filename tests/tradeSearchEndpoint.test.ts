@@ -58,6 +58,7 @@ function uniqueSearch(extra: Record<string, unknown> = {}) {
 
 function estimate(overrides: Partial<TradePriceEstimate> = {}): TradePriceEstimate {
   return {
+    method: 'trimmed',
     estimatePrimary: 0.5,
     medianPrimary: 0.4,
     minPrimary: 0.25,

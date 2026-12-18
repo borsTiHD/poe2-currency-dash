@@ -283,14 +283,23 @@
     "trackedProfileLevel": "ilvl {value}+",
     "trackedProfileQuality": "Qualität {value}%+",
     "trackedProfileCorrupted": "verderbt",
-    "estimateLine": "Mittelwert der mittleren 50 % der {sample} günstigsten Listings · abgerufen {time}",
     "estimateHelpTitle": "So entsteht dieser Preis",
     "estimateHelpSearch": "Die GGG-Trade-Suche wird nach Preis sortiert und die {sample} günstigsten Online-Listings (von {total} Treffern) werden ausgewertet.",
     "estimateHelpConvert": "Jeder Angebotspreis wird mit den aktuellen Wechselkursen dieses Servers in eine Währung umgerechnet.",
-    "estimateHelpTrim": "Das günstigste und das teuerste Viertel werden verworfen (Lockangebote, Ausreißer), der Rest wird gemittelt. Das reagiert weniger auf einzelne Listings als ein Median.",
     "estimateHelpStats": "Günstigstes Listing: {min} · Median: {median} ({currency})",
     "estimateHelpFilters": "Es zählen nur Items, die alle Filter erfüllen. Andere Filter (z. B. Item-Level) können zu sehr unterschiedlichen Preisen führen.",
-    "estimateHelpDisclaimer": "Angebotspreise sind keine Verkaufspreise; der tatsächliche Marktwert kann abweichen."
+    "estimateHelpDisclaimer": "Angebotspreise sind keine Verkaufspreise; der tatsächliche Marktwert kann abweichen.",
+    "estimateLine": {
+      "trimmed": "Mittelwert der mittleren 50 % der {sample} günstigsten Listings · abgerufen {time}",
+      "median": "Median der {sample} günstigsten Listings · abgerufen {time}",
+      "min": "Günstigstes von {sample} ausgewerteten Listings · abgerufen {time}"
+    },
+    "estimateHelpMethod": {
+      "trimmed": "Das günstigste und das teuerste Viertel werden verworfen (Lockangebote, Ausreißer), der Rest wird gemittelt. Das reagiert weniger auf einzelne Listings als ein Median.",
+      "median": "Verwendet wird der Median (mittlerer Wert) dieser Listings.",
+      "min": "Verwendet wird das günstigste dieser Listings. Das reagiert stark auf einzelne Lockangebote."
+    },
+    "estimateHelpConfig": "Stichprobengröße und Methode legt der Serverbetreiber fest (NUXT_TRADE_PRICE_SAMPLE_SIZE, NUXT_TRADE_PRICE_METHOD)."
   },
   "serverInfo": {
     "title": "Server-Info",
@@ -430,6 +439,11 @@
     "helpTracked7d": "Trend aus den Trade-Snapshots, die dieser Server in den letzten 7 Tagen gespeichert hat; die Zeitpunkte sind angenähert.",
     "helpSnapshotsTracked": "eigene Trade-Snapshots dieses Servers, gespeichert im Raster von {interval}; der Trade-Scheduler fragt die Preise alle {tradeInterval} ab. Der Verlauf beginnt erst mit dem ersten Snapshot; Rasterplätze zwischen den Abfragen erscheinen im Chart als „keine Daten“.",
     "helpTrackedPriceLabel": "Preisberechnung:",
-    "helpTrackedPrice": "jede Abfrage wertet die {sample} günstigsten Online-Listings auf GGG Trade aus, die die getrackten Filter erfüllen, verwirft das günstigste und das teuerste Viertel und mittelt den Rest. Die Werte sind Angebots-, keine Verkaufspreise."
+    "helpTrackedPrice": "jede Abfrage wertet die {sample} günstigsten Online-Listings auf GGG Trade aus, die die getrackten Filter erfüllen; {method} Die Werte sind Angebots-, keine Verkaufspreise.",
+    "priceMethod": {
+      "trimmed": "das günstigste und das teuerste Viertel werden verworfen, der Rest wird gemittelt.",
+      "median": "verwendet wird der Median dieser Listings.",
+      "min": "verwendet wird das günstigste Listing."
+    }
   }
 }

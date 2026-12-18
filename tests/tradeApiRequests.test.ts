@@ -92,7 +92,18 @@ describe('getTradePriceEstimate', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(String(fetchMock.mock.calls[1]![0])).toContain(`/fetch/${ids.slice(0, 10).join(',')}?`)
     expect(String(fetchMock.mock.calls[2]![0])).toContain(`/fetch/${ids.slice(10, 20).join(',')}?`)
-    expect(estimate).toMatchObject({ sampleCount: 20, minPrimary: 1, medianPrimary: 2.5, estimatePrimary: 2.5 })
+    expect(estimate).toMatchObject({ sampleCount: 20, minPrimary: 1, medianPrimary: 2.5, estimatePrimary: 2.5, method: 'trimmed' })
+  })
+
+  it('respects sample size and price method options', async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => `id${i}`)
+    fetchMock
+      .mockResolvedValueOnce(searchResponse(ids))
+      .mockResolvedValueOnce(fetchResponse([1, 2, 3, 4, 50].map(amount => ({ amount, currency: 'divine' }))))
+    const estimate = await settleWithTimers(getTradePriceEstimate('L', PARAMS, CURRENCY_VALUES, { maxListings: 5, method: 'min' }), vi)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(String(fetchMock.mock.calls[1]![0])).toContain(`/fetch/${ids.slice(0, 5).join(',')}?`)
+    expect(estimate).toMatchObject({ estimatePrimary: 1, medianPrimary: 3, method: 'min' })
   })
 
   it('returns null without results or without convertible listings', async () => {
@@ -163,6 +174,16 @@ describe('trade rate limiting', () => {
     await settleWithTimers(getTradePriceEstimate('L', PARAMS, CURRENCY_VALUES), vi, 50)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(750)
+  })
+})
+
+describe('estimateTradePrice', () => {
+  it('applies the selected method', async () => {
+    const { estimateTradePrice } = await import('~~/server/utils/tradeApi')
+    const values = [9, 1, 2, 3, 4, 100, 5, 6]
+    expect(estimateTradePrice(values, 'min')).toBe(1)
+    expect(estimateTradePrice(values, 'median')).toBe(4.5)
+    expect(estimateTradePrice(values, 'trimmed')).toBe(4.5)
   })
 })
 

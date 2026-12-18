@@ -1,7 +1,7 @@
 import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
-import { resolveTradeEnabled, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
+import { resolveTradeEnabled, resolveTradePriceMethod, resolveTradePriceSampleSize, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
 import { resolveTrustProxy } from '~~/server/utils/trustProxy'
 import { readTradeCurrencyContext } from '~~/server/utils/tradeRates'
 import { serverLog } from '~~/server/utils/serverLog'
@@ -95,7 +95,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
   }
 
   const fallbackTradeUrl = buildTradeSearchUrl(league, params)
-  const cacheKey = JSON.stringify({ league: league.toLowerCase(), params })
+  const cacheKey = JSON.stringify({ league: league.toLowerCase(), params, sampleSize: resolveTradePriceSampleSize(), method: resolveTradePriceMethod() })
   const now = Date.now()
   const cached = searchCache.get(cacheKey)
   if (cached && cached.expiresAt > now) {
@@ -141,7 +141,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       league,
       params,
       currencyContext.currencyValues,
-      { maxWaitMs: 8_000 }
+      { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), maxWaitMs: 8_000 }
     )
     if (!estimate) {
       serverLog.debug('[api] trade search returned no listings', {
@@ -170,6 +170,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     const quote: TradeSearchQuote = {
       primary: currencyContext.primary,
       estimate: estimate.estimatePrimary,
+      method: estimate.method,
       median: estimate.medianPrimary,
       min: estimate.minPrimary,
       prices,

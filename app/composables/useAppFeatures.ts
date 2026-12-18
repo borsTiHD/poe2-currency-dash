@@ -1,5 +1,10 @@
 import type { AppConfigResponse } from '~~/shared/types/poe'
-import { DEFAULT_EXCHANGE_PROVIDER, DEFAULT_TRADE_ITEM_INTERVAL_MINUTES } from '~~/shared/types/constants'
+import {
+  DEFAULT_EXCHANGE_PROVIDER,
+  DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
+  DEFAULT_TRADE_PRICE_METHOD,
+  DEFAULT_TRADE_PRICE_SAMPLE_SIZE
+} from '~~/shared/types/constants'
 
 export function useAppFeatures() {
   const { data, pending } = useFetch<AppConfigResponse>('/api/config', {
@@ -10,6 +15,8 @@ export function useAppFeatures() {
       tradeEnabled: true,
       tradeSearchEnabled: true,
       tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
+      tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
+      tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
       serverInfoEnabled: true
     })
   })
@@ -19,6 +26,8 @@ export function useAppFeatures() {
     tradeEnabled: true,
     tradeSearchEnabled: true,
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
+    tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
+    tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
     serverInfoEnabled: true
   })
   return {
@@ -28,6 +37,8 @@ export function useAppFeatures() {
     tradeEnabled: computed(() => config.value.tradeEnabled),
     tradeSearchEnabled: computed(() => config.value.tradeSearchEnabled),
     tradeIntervalMinutes: computed(() => config.value.tradeIntervalMinutes),
+    tradePriceMethod: computed(() => config.value.tradePriceMethod),
+    tradePriceSampleSize: computed(() => config.value.tradePriceSampleSize),
     serverInfoEnabled: computed(() => config.value.serverInfoEnabled)
   }
 }

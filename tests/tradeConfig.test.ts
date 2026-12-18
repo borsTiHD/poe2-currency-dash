@@ -6,6 +6,8 @@ import {
   ensureTrackedItemsConfigFile,
   loadTrackedItemsConfig,
   resolveTradeItemIntervalMinutes,
+  resolveTradePriceMethod,
+  resolveTradePriceSampleSize,
   resolveTradeUserAgent
 } from '~~/server/utils/tradeConfig'
 
@@ -16,7 +18,9 @@ const ENV_KEYS = [
   'NUXT_TRADE_BASES_CONFIG',
   'NUXT_TRADE_ITEM_INTERVAL_MINUTES',
   'NUXT_TRADE_BASE_INTERVAL_MINUTES',
-  'NUXT_TRADE_USER_AGENT'
+  'NUXT_TRADE_USER_AGENT',
+  'NUXT_TRADE_PRICE_SAMPLE_SIZE',
+  'NUXT_TRADE_PRICE_METHOD'
 ] as const
 const originalEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]))
 
@@ -151,6 +155,26 @@ describe('tracked items config', () => {
     expect(resolveTradeItemIntervalMinutes()).toBe(45)
     process.env.NUXT_TRADE_ITEM_INTERVAL_MINUTES = 'invalid'
     expect(resolveTradeItemIntervalMinutes()).toBe(120)
+  })
+
+  it('resolves the price sample size with bounds', () => {
+    expect(resolveTradePriceSampleSize()).toBe(20)
+    process.env.NUXT_TRADE_PRICE_SAMPLE_SIZE = '10'
+    expect(resolveTradePriceSampleSize()).toBe(10)
+    process.env.NUXT_TRADE_PRICE_SAMPLE_SIZE = '500'
+    expect(resolveTradePriceSampleSize()).toBe(50)
+    process.env.NUXT_TRADE_PRICE_SAMPLE_SIZE = '0'
+    expect(resolveTradePriceSampleSize()).toBe(20)
+  })
+
+  it('resolves the price method and falls back on invalid values', () => {
+    expect(resolveTradePriceMethod()).toBe('trimmed')
+    process.env.NUXT_TRADE_PRICE_METHOD = 'MEDIAN'
+    expect(resolveTradePriceMethod()).toBe('median')
+    process.env.NUXT_TRADE_PRICE_METHOD = 'min'
+    expect(resolveTradePriceMethod()).toBe('min')
+    process.env.NUXT_TRADE_PRICE_METHOD = 'average'
+    expect(resolveTradePriceMethod()).toBe('trimmed')
   })
 
   it('resolves the user agent from runtime config', () => {

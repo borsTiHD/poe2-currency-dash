@@ -1,7 +1,13 @@
 import { gzipSync } from 'node:zlib'
 import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
-import { TRADE_ESTIMATE_MAX_LISTINGS, TRADE_ESTIMATE_TRIM_FRACTION } from '~~/shared/types/constants'
+import {
+  DEFAULT_TRADE_PRICE_METHOD,
+  DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+  MAX_TRADE_PRICE_SAMPLE_SIZE,
+  TRADE_ESTIMATE_TRIM_FRACTION,
+  type TradePriceMethod
+} from '~~/shared/types/constants'
 
 const BASE_URL = 'https://www.pathofexile.com/api/trade2'
 const REALM = 'poe2'
@@ -28,6 +34,7 @@ export interface TradeListingPrice {
 
 export interface TradePriceEstimate {
   estimatePrimary: number
+  method: TradePriceMethod
   medianPrimary: number
   minPrimary: number
   sampleCount: number
@@ -353,13 +360,21 @@ export function interquartileMean(values: number[]): number {
   return kept.reduce((sum, value) => sum + value, 0) / kept.length
 }
 
+export function estimateTradePrice(values: number[], method: TradePriceMethod): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  if (method === 'min') return sorted[0]!
+  if (method === 'median') return medianOf(sorted)
+  return interquartileMean(sorted)
+}
+
 export async function getTradePriceEstimate(
   league: string,
   params: TradeQueryParams,
   currencyValues: Record<string, number>,
-  options: { maxListings?: number, maxWaitMs?: number } = {}
+  options: { maxListings?: number, maxWaitMs?: number, method?: TradePriceMethod } = {}
 ): Promise<TradePriceEstimate | null> {
-  const maxListings = Math.max(1, Math.min(TRADE_ESTIMATE_MAX_LISTINGS, options.maxListings ?? TRADE_ESTIMATE_MAX_LISTINGS))
+  const maxListings = Math.max(1, Math.min(MAX_TRADE_PRICE_SAMPLE_SIZE, options.maxListings ?? DEFAULT_TRADE_PRICE_SAMPLE_SIZE))
+  const method = options.method ?? DEFAULT_TRADE_PRICE_METHOD
   const search = await searchTrade(league, params, options.maxWaitMs)
   if (search.error) {
     throw new TradeApiError(search.error.message ?? 'Trade search failed', 400)
@@ -394,7 +409,8 @@ export async function getTradePriceEstimate(
   const sorted = listings.map(l => l.primaryValue).sort((a, b) => a - b)
   const totalMatches = typeof search.total === 'number' && Number.isFinite(search.total) ? search.total : resultIds.length
   return {
-    estimatePrimary: interquartileMean(sorted),
+    estimatePrimary: estimateTradePrice(sorted, method),
+    method,
     medianPrimary: medianOf(sorted),
     minPrimary: sorted[0]!,
     sampleCount: listings.length,

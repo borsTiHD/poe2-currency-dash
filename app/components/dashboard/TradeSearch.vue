@@ -398,7 +398,7 @@ async function submitSearch() {
         <div class="flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-muted">
           <div class="flex items-center gap-1">
             <p>
-              {{ t('tradeSearch.estimateLine', { sample: result.quote.sampleCount, time: updatedLabel }) }}
+              {{ t(`tradeSearch.estimateLine.${result.quote.method}`, { sample: result.quote.sampleCount, time: updatedLabel }) }}
             </p>
             <UPopover
               mode="hover"
@@ -419,7 +419,7 @@ async function submitSearch() {
                   <ol class="list-decimal space-y-1 pl-4 text-muted">
                     <li>{{ t('tradeSearch.estimateHelpSearch', { sample: result.quote.sampleCount, total: result.quote.totalMatches }) }}</li>
                     <li>{{ t('tradeSearch.estimateHelpConvert') }}</li>
-                    <li>{{ t('tradeSearch.estimateHelpTrim') }}</li>
+                    <li>{{ t(`tradeSearch.estimateHelpMethod.${result.quote.method}`) }}</li>
                   </ol>
                   <p class="text-toned">
                     {{ t('tradeSearch.estimateHelpStats', { min: formatRate(result.quote.min), median: formatRate(result.quote.median), currency: result.quote.primary }) }}
@@ -429,6 +429,9 @@ async function submitSearch() {
                   </p>
                   <p class="text-dimmed">
                     {{ t('tradeSearch.estimateHelpDisclaimer') }}
+                  </p>
+                  <p class="text-dimmed">
+                    {{ t('tradeSearch.estimateHelpConfig') }}
                   </p>
                 </div>
               </template>

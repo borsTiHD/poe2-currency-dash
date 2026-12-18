@@ -1,3 +1,5 @@
+import type { TradePriceMethod } from './constants'
+
 export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
 
 export interface PoeLeague {
@@ -270,12 +272,15 @@ export interface AppConfigResponse {
   tradeEnabled: boolean
   tradeSearchEnabled: boolean
   tradeIntervalMinutes: number
+  tradePriceMethod: TradePriceMethod
+  tradePriceSampleSize: number
   serverInfoEnabled: boolean
 }
 
 export interface TradeSearchQuote {
   primary: string
   estimate: number
+  method: TradePriceMethod
   median: number
   min: number
   prices: Record<string, number>

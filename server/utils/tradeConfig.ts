@@ -1,7 +1,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
-import { DEFAULT_TRADE_ITEM_INTERVAL_MINUTES } from '~~/shared/types/constants'
+import {
+  DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
+  DEFAULT_TRADE_PRICE_METHOD,
+  DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+  MAX_TRADE_PRICE_SAMPLE_SIZE,
+  TRADE_PRICE_METHODS,
+  type TradePriceMethod
+} from '~~/shared/types/constants'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 
@@ -36,6 +43,23 @@ export function resolveTradeItemIntervalMinutes(): number {
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 5) return Math.floor(parsed)
   return DEFAULT_TRADE_ITEM_INTERVAL_MINUTES
+}
+
+export function resolveTradePriceSampleSize(): number {
+  const env = process.env.NUXT_TRADE_PRICE_SAMPLE_SIZE?.trim()
+  const raw: unknown = env || useRuntimeConfig().trade.priceSampleSize
+  const parsed = Number(raw)
+  if (Number.isFinite(parsed) && parsed >= 1) return Math.min(MAX_TRADE_PRICE_SAMPLE_SIZE, Math.floor(parsed))
+  return DEFAULT_TRADE_PRICE_SAMPLE_SIZE
+}
+
+export function resolveTradePriceMethod(): TradePriceMethod {
+  const env = process.env.NUXT_TRADE_PRICE_METHOD?.trim()
+  const raw: unknown = env || useRuntimeConfig().trade.priceMethod
+  const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+  if ((TRADE_PRICE_METHODS as readonly string[]).includes(normalized)) return normalized as TradePriceMethod
+  if (normalized) serverLog.warn(`[trade] invalid NUXT_TRADE_PRICE_METHOD "${normalized}", using ${DEFAULT_TRADE_PRICE_METHOD}`)
+  return DEFAULT_TRADE_PRICE_METHOD
 }
 
 export function resolveTradeUserAgent(): string {

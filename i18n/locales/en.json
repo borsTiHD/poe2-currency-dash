@@ -283,14 +283,23 @@
     "trackedProfileLevel": "ilvl {value}+",
     "trackedProfileQuality": "quality {value}%+",
     "trackedProfileCorrupted": "corrupted",
-    "estimateLine": "Average of the middle 50% of the {sample} cheapest listings · fetched {time}",
     "estimateHelpTitle": "How this price is calculated",
     "estimateHelpSearch": "The GGG Trade search is sorted by price and the {sample} cheapest online listings (of {total} matches) are sampled.",
     "estimateHelpConvert": "Each asking price is converted into one currency using the latest exchange rates of this server.",
-    "estimateHelpTrim": "The cheapest and most expensive quarter are dropped (price fixers, outliers) and the remaining listings are averaged. This reacts less to single listings than a median.",
     "estimateHelpStats": "Cheapest listing: {min} · median: {median} ({currency})",
     "estimateHelpFilters": "Only items matching all filters count. Different filters (e.g. item level) can lead to very different prices.",
-    "estimateHelpDisclaimer": "Asking prices are not sale prices; the actual market value can differ."
+    "estimateHelpDisclaimer": "Asking prices are not sale prices; the actual market value can differ.",
+    "estimateLine": {
+      "trimmed": "Average of the middle 50% of the {sample} cheapest listings · fetched {time}",
+      "median": "Median of the {sample} cheapest listings · fetched {time}",
+      "min": "Cheapest of {sample} sampled listings · fetched {time}"
+    },
+    "estimateHelpMethod": {
+      "trimmed": "The cheapest and most expensive quarter are dropped (price fixers, outliers) and the remaining listings are averaged. This reacts less to single listings than a median.",
+      "median": "The median (middle value) of these listings is used.",
+      "min": "The cheapest of these listings is used. This reacts strongly to single price-fixing listings."
+    },
+    "estimateHelpConfig": "The server operator sets sample size and method (NUXT_TRADE_PRICE_SAMPLE_SIZE, NUXT_TRADE_PRICE_METHOD)."
   },
   "serverInfo": {
     "title": "Server info",
@@ -430,6 +439,11 @@
     "helpTracked7d": "trend from the trade snapshots this server stored during the last 7 days; timestamps are approximated.",
     "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart.",
     "helpTrackedPriceLabel": "Price calculation:",
-    "helpTrackedPrice": "each query samples the {sample} cheapest online listings on GGG Trade that match the tracked filters, drops the cheapest and most expensive quarter and averages the rest. Values are asking prices, not sale prices."
+    "helpTrackedPrice": "each query samples the {sample} cheapest online listings on GGG Trade that match the tracked filters; {method} Values are asking prices, not sale prices.",
+    "priceMethod": {
+      "trimmed": "the cheapest and most expensive quarter are dropped and the rest is averaged.",
+      "median": "the median of these listings is used.",
+      "min": "the cheapest listing is used."
+    }
   }
 }
