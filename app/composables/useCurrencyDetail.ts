@@ -178,9 +178,9 @@ export function useCurrencyDetail() {
     const coin = currencyLine.value
     const target = targetLine.value
     if (!coin || !target) return null
-    const hist = historyQuery.data.value?.points ?? {}
+    const hist = historyQuery.currentData.value?.points ?? {}
     const points = range.value === '7d' ? [] : (hist[coin.id] ?? [])
-    const volumePoints = range.value === '7d' ? [] : (historyQuery.data.value?.volumes?.[coin.id] ?? [])
+    const volumePoints = range.value === '7d' ? [] : (historyQuery.currentData.value?.volumes?.[coin.id] ?? [])
     return buildSeriesWithTargetSparkline(coin, target, points, volumePoints)
   })
 
@@ -217,7 +217,7 @@ export function useCurrencyDetail() {
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
   const loading = computed(() =>
     exchangeQuery.isLoading.value
-    || ((range.value !== '7d' || demoMode.value) && historyQuery.isLoading.value)
+    || ((range.value !== '7d' || demoMode.value) && historyQuery.isDataLoading.value)
   )
   const notFound = computed(() => !exchangeQuery.isLoading.value && !exchangeQuery.isError.value && Boolean(exchangeData.value) && !currencyLine.value)
 

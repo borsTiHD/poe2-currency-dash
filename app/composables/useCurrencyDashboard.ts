@@ -284,9 +284,9 @@ export function useCurrencyDashboard() {
   function buildDisplaySeriesFor(line: ResolvedLine): CurrencySeries | null {
     const target = targetLine.value
     if (!target) return null
-    const hist = historyQuery.data.value?.points ?? {}
+    const hist = historyQuery.currentData.value?.points ?? {}
     const points = range.value === '7d' ? [] : (hist[line.id] ?? [])
-    const volumePoints = range.value === '7d' ? [] : (historyQuery.data.value?.volumes?.[line.id] ?? [])
+    const volumePoints = range.value === '7d' ? [] : (historyQuery.currentData.value?.volumes?.[line.id] ?? [])
     // Use both coin+target sparkline percent series to reconstruct absolute
     // values per point, then compute the cross-rate (sparkline is % change, not price).
     return applyRateMode(buildSeriesWithTargetSparkline(line, target, points, volumePoints))

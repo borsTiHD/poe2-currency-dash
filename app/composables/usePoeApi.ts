@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, type QueryKey } from '@tanstack/vue-query'
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, PoeLeague } from '~~/shared/types/poe'
 
 /**
@@ -37,7 +37,7 @@ export function useHistory(options: {
   metaOnly?: Ref<boolean>
   demo?: Ref<boolean>
 }) {
-  return useQuery({
+  const query = useQuery({
     queryKey: computed(() => [
       'history',
       options.league.value,
@@ -59,6 +59,24 @@ export function useHistory(options: {
       }
     }),
     enabled: computed(() => options.enabled.value && Boolean(options.league.value) && Boolean(options.target.value)),
-    staleTime: 5 * 60 * 1000
+    staleTime: 5 * 60 * 1000,
+    placeholderData: (previousData, previousQuery) =>
+      previousData && sameHistorySource(previousQuery?.queryKey, options) ? previousData : undefined
   })
+
+  const currentData = computed(() => query.isPlaceholderData.value ? undefined : query.data.value)
+  const isDataLoading = computed(() => query.isLoading.value || query.isPlaceholderData.value)
+
+  return { ...query, currentData, isDataLoading }
+}
+
+function sameHistorySource(
+  previousKey: QueryKey | undefined,
+  options: { league: Ref<string>, type: Ref<ExchangeType>, target: Ref<string>, demo?: Ref<boolean> }
+) {
+  if (!previousKey) return false
+  return previousKey[1] === options.league.value
+    && previousKey[2] === options.type.value
+    && previousKey[3] === options.target.value
+    && previousKey[6] === (options.demo?.value ? 'demo' : 'real')
 }

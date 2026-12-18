@@ -316,7 +316,7 @@ function changeClass(value: number | undefined): string {
           :tracked="isTrackedType"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
-          :resolution-minutes="historyQuery.data.value?.resolutionMinutes ?? null"
+          :resolution-minutes="historyQuery.currentData.value?.resolutionMinutes ?? null"
           allow-candles
           :demo-mode="demoMode"
           :demo-preparing="demoMode && historyQuery.isLoading.value"
