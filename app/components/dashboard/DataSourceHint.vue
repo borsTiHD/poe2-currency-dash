@@ -103,7 +103,7 @@ const detail = computed(() => {
           <p class="text-muted">
             <span class="font-medium text-toned">{{ t('dataSource.helpLiveLabel') }}</span>
             {{ demoBuild
-              ? t('demoBuild.helpLive', { date: demoFixture.date.value, league: demoFixture.league, provider })
+              ? tracked ? t('demoBuild.helpLiveTracked') : t('demoBuild.helpLive', { date: demoFixture.date.value, league: demoFixture.league, provider })
               : tracked ? t('dataSource.helpLiveTracked') : t('dataSource.helpLive', { provider }) }}
           </p>
           <p

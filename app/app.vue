@@ -33,14 +33,12 @@ const navItems = computed(() => [
     icon: 'i-lucide-layout-grid',
     active: route.path === '/' || route.path.startsWith('/currency/')
   },
-  ...(demoBuild
-    ? []
-    : [{
-        to: '/item-search',
-        label: t('header.itemSearch'),
-        icon: 'i-lucide-search',
-        active: route.path === '/item-search'
-      }]),
+  {
+    to: '/item-search',
+    label: t('header.itemSearch'),
+    icon: 'i-lucide-search',
+    active: route.path === '/item-search'
+  },
   ...(serverInfoEnabled.value
     ? [{
         to: '/server-info',

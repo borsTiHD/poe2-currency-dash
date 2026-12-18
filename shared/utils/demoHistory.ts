@@ -48,7 +48,7 @@ export interface DemoModel {
   volumeAt: (id: string, t: number) => number
 }
 
-function hashString(value: string): number {
+export function demoHash(value: string): number {
   let hash = 2166136261
   for (let i = 0; i < value.length; i++) {
     hash ^= value.charCodeAt(i)
@@ -57,7 +57,7 @@ function hashString(value: string): number {
   return hash >>> 0
 }
 
-function mulberry32(seed: number): () => number {
+export function demoRandom(seed: number): () => number {
   let state = seed | 0
   return () => {
     state = (state + 0x6D2B79F5) | 0
@@ -76,7 +76,7 @@ export function createDemoSeed(): number {
 }
 
 function fallbackRate(id: string): number {
-  return DEMO_FALLBACK_RATES[id] ?? 0.01 * (1 + (hashString(id) % 10000) / 1000)
+  return DEMO_FALLBACK_RATES[id] ?? 0.01 * (1 + (demoHash(id) % 10000) / 1000)
 }
 
 function curveLogMove(waves: DemoWave[], t: number): number {
@@ -100,7 +100,7 @@ export function createDemoModel(base: DemoBase, seed: number, anchorT: number): 
   const curveFor = (id: string): DemoCurve => {
     const existing = curves.get(id)
     if (existing) return existing
-    const rng = mulberry32((hashString(id) ^ seed) >>> 0)
+    const rng = demoRandom((demoHash(id) ^ seed) >>> 0)
     const waves: DemoWave[] = [
       { amp: 0.015 + rng() * 0.025, periodDays: 0.75 + rng() * 1.5, phase: rng() * Math.PI * 2 },
       { amp: 0.02 + rng() * 0.04, periodDays: 5 + rng() * 15, phase: rng() * Math.PI * 2 },
@@ -137,13 +137,14 @@ export function demoHistoryWindow(now: number): { from: number, to: number } {
   return { from: to - DEMO_HISTORY_DAYS * DAY_MS, to }
 }
 
-/** Base rates (primaryValue per id) and volumes taken from a live or fixture exchange response. */
+/** Base rates (primaryValue per id) and volumes (traded volume, else listing count) from an exchange response. */
 export function demoBaseFromExchange(exchange: Pick<ExchangeApiResponse, 'core' | 'lines'>): DemoBase {
   const rates: Record<string, number> = { ...resolveTypicalCurrencyPrimaryValues(exchange.core) }
   const volumes: Record<string, number> = {}
   for (const line of exchange.lines) {
     if (isFinitePositive(line.primaryValue)) rates[line.id] = line.primaryValue
-    if (isFinitePositive(line.volumePrimaryValue)) volumes[line.id] = line.volumePrimaryValue
+    const volume = isFinitePositive(line.volumePrimaryValue) ? line.volumePrimaryValue : line.listingCount
+    if (isFinitePositive(volume)) volumes[line.id] = volume
   }
   return { primary: exchange.core.primary, rates, volumes }
 }

@@ -485,6 +485,11 @@
     "helpExternal": "synthetic daily trend, generated in your browser from the same demo model as the longer ranges.",
     "helpSnapshots": "synthetic hourly history (120 days) including trade volume, generated in your browser with a new random seed on every visit.",
     "helpScope": "This static demo has no server: all prices are a fixed snapshot and all history is synthetic.",
-    "chartSubtitle": "Synthetic demo history ({interval}), generated in your browser.{agg}"
+    "chartSubtitle": "Synthetic demo history ({interval}), generated in your browser.{agg}",
+    "tradeSubtitle": "Try the price check for base items, uniques or other tradeable items. In this demo the results are pseudo values.",
+    "tradeDisclaimer": "Demo: no request is sent to GGG Trade. The result is a pseudo price generated in your browser (uniques from the demo data keep their demo price and icon). \"Open on GGG Trade\" opens the matching real search on the official trade site.",
+    "serverInfoTitle": "Demo values",
+    "serverInfoDescription": "This static demo has no server or scheduler. Configuration, runs, retry queue and timeline below are made-up example values that show what a self-hosted instance reports.",
+    "helpLiveTracked": "pseudo trade prices for the demo profiles, generated in your browser. No GGG Trade requests are made."
   }
 }

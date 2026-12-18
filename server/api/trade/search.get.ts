@@ -1,6 +1,7 @@
 import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
-import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError, type TradeQueryParams } from '~~/server/utils/tradeApi'
+import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError } from '~~/server/utils/tradeApi'
+import type { TradeQueryParams } from '~~/shared/utils/tradeQuery'
 import { resolveTradeEnabled, resolveTradePriceMethod, resolveTradePriceSampleSize, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
 import { acquireTradeSearchSlot } from '~~/server/utils/tradeSearchLimiter'

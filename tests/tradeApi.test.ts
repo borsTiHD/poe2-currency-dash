@@ -1,6 +1,7 @@
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { buildTradeSearchBody, buildTradeSearchUrl, formatTradeErrorMessage } from '~~/server/utils/tradeApi'
+import { buildTradeSearchUrl, formatTradeErrorMessage } from '~~/server/utils/tradeApi'
+import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 
 describe('trade search body', () => {
   it('builds base-item filters for PoE2 trade2', () => {

@@ -14,6 +14,7 @@ import {
 } from '~/utils/tradeSearchForm'
 
 const { t, locale } = useI18n()
+const demoBuild = useDemoBuild()
 const { data: trackedItemsData } = useFetch<TrackedItemsResponse>('/api/tracked-items', {
   key: 'tracked-items',
   default: () => ({ items: [] })
@@ -230,7 +231,7 @@ async function submitSearch() {
           </span>
         </div>
         <p class="text-xs text-muted">
-          {{ t('tradeSearch.subtitle') }}
+          {{ demoBuild ? t('demoBuild.tradeSubtitle') : t('tradeSearch.subtitle') }}
         </p>
       </header>
 
@@ -307,7 +308,7 @@ async function submitSearch() {
           name="i-lucide-info"
           class="mt-0.5 size-3.5 shrink-0"
         />
-        {{ t('tradeSearch.disclaimer') }}
+        {{ demoBuild ? t('demoBuild.tradeDisclaimer') : t('tradeSearch.disclaimer') }}
       </p>
     </section>
 

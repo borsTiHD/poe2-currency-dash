@@ -1,0 +1,171 @@
+import type {
+  ExchangeType,
+  SchedulerRetryQueueItem,
+  SchedulerRunDiagnostic,
+  SchedulerRunResult,
+  SchedulerTimelineBucket,
+  SchedulerTimelineEntry,
+  SchedulerTimelineItem,
+  ServerInfoResponse
+} from '~~/shared/types/poe'
+import { DEFAULT_TRADE_ITEM_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { demoHash, demoRandom } from '~~/shared/utils/demoHistory'
+import { DEMO_TRACKED_PROFILES } from './demoTrade'
+import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
+
+const SNAPSHOT_INTERVAL_MINUTES = 60
+const TRADE_INTERVAL_MINUTES = DEFAULT_TRADE_ITEM_INTERVAL_MINUTES
+const TIMELINE_INTERVAL_COUNT = 24
+const DEMO_SNAPSHOT_TYPES: ExchangeType[] = ['Currency', 'Runes', 'Essences']
+const RATE_LIMIT_ERROR = 'GGG trade rate limit reached (Retry-After 60s)'
+const MINUTE_MS = 60 * 1000
+
+interface TimelineOptions {
+  queryKey: string
+  intervalMinutes: number
+  now: number
+  /** Index (0 = oldest) of buckets that only have a failed attempt. */
+  failed?: number[]
+  /** Index of buckets without any attempt. */
+  empty?: number[]
+  /** The current bucket failed and waits for a queued retry. */
+  pendingCurrent?: boolean
+  points?: number
+}
+
+function bucketStart(now: number, intervalMinutes: number): number {
+  const ms = intervalMinutes * MINUTE_MS
+  return Math.floor(now / ms) * ms
+}
+
+function timelineItem(options: TimelineOptions): SchedulerTimelineItem {
+  const intervalMs = options.intervalMinutes * MINUTE_MS
+  const firstStart = bucketStart(options.now, options.intervalMinutes) - (TIMELINE_INTERVAL_COUNT - 1) * intervalMs
+  const rng = demoRandom(demoHash(options.queryKey))
+  const buckets: SchedulerTimelineBucket[] = []
+  for (let index = 0; index < TIMELINE_INTERVAL_COUNT; index++) {
+    const start = firstStart + index * intervalMs
+    const end = start + intervalMs
+    const runAt = Math.min(start + (15 + rng() * 40) * 1000, options.now)
+    const durationMs = Math.round(400 + rng() * 2600)
+    const current = index === TIMELINE_INTERVAL_COUNT - 1
+    if (options.empty?.includes(index)) {
+      buckets.push({ start, end, status: 'empty', attempts: [] })
+    } else if (current && options.pendingCurrent) {
+      buckets.push({ start, end, status: 'pending', attempts: [{ runAt, ok: false, durationMs, attempts: 1, queued: true, error: RATE_LIMIT_ERROR }] })
+    } else if (options.failed?.includes(index)) {
+      const attempts: SchedulerTimelineEntry[] = [
+        { runAt, ok: false, durationMs, attempts: 1, queued: true, error: RATE_LIMIT_ERROR },
+        { runAt: Math.min(runAt + 5 * MINUTE_MS, end - 1000), ok: false, durationMs, attempts: 2, retried: true, error: 'Upstream request timed out after 15000 ms' }
+      ]
+      buckets.push({ start, end, status: 'failed', attempts })
+    } else {
+      buckets.push({ start, end, status: 'success', attempts: [{ runAt, ok: true, durationMs, points: options.points }] })
+    }
+  }
+  return { league: demoFixtureIndex.league.id, queryKey: options.queryKey, buckets }
+}
+
+function lastRun(task: string, now: number, intervalMinutes: number, results: SchedulerRunResult[], extra: Partial<SchedulerRunDiagnostic> = {}): SchedulerRunDiagnostic {
+  const startedAt = bucketStart(now, intervalMinutes) + 15_000
+  const durationMs = results.reduce((sum, result) => sum + (result.durationMs ?? 0), 0)
+  const okCount = results.filter(result => result.ok).length
+  return {
+    task,
+    startedAt,
+    finishedAt: startedAt + durationMs,
+    status: okCount === results.length ? 'success' : okCount ? 'partial' : 'error',
+    durationMs,
+    interval: formatSnapshotIntervalLabel(intervalMinutes),
+    results,
+    ...extra
+  }
+}
+
+/** Plausible server-info payload for the static demo build (no real scheduler behind it). */
+export async function demoServerInfo(version: string, now = Date.now()): Promise<ServerInfoResponse> {
+  const league = demoFixtureIndex.league.id
+  const types = DEMO_SNAPSHOT_TYPES.filter(type => demoFixtureIndex.types.includes(type))
+  const lineCounts = await Promise.all(types.map(async type => (await loadDemoFixtureCategory(type))?.lines.length ?? 0))
+
+  const exchangeResults: SchedulerRunResult[] = types.map((type, index) => ({
+    league,
+    type,
+    ok: true,
+    points: lineCounts[index],
+    durationMs: 900 + (demoHash(type) % 2200),
+    attempts: 1
+  }))
+  const rateLimitedProfile = DEMO_TRACKED_PROFILES[DEMO_TRACKED_PROFILES.length - 1]!
+  const tradeResults: SchedulerRunResult[] = DEMO_TRACKED_PROFILES.map((profile) => {
+    const failed = profile.id === rateLimitedProfile.id
+    return failed
+      ? { league, profileId: profile.id, ok: false, durationMs: 650, attempts: 1, queued: true, nextRetryAt: now + 12 * MINUTE_MS, error: RATE_LIMIT_ERROR }
+      : { league, profileId: profile.id, ok: true, price: 0.01 + (demoHash(profile.id) % 300) / 1000, sampleCount: 20, totalMatches: 40 + (demoHash(profile.id) % 900), durationMs: 2400 + (demoHash(profile.id) % 3000), attempts: 1 }
+  })
+  const retryItem: SchedulerRetryQueueItem = {
+    task: 'snapshot:trade-items',
+    league,
+    queryKey: rateLimitedProfile.id,
+    attempts: 1,
+    firstFailedAt: now - 3 * MINUTE_MS,
+    lastAttemptAt: now - 3 * MINUTE_MS,
+    nextRetryAt: now + 12 * MINUTE_MS,
+    expiresAt: bucketStart(now, TRADE_INTERVAL_MINUTES) + TRADE_INTERVAL_MINUTES * MINUTE_MS,
+    lastError: RATE_LIMIT_ERROR
+  }
+
+  return {
+    version,
+    provider: demoFixtureIndex.provider,
+    database: 'sqlite',
+    demoEnabled: true,
+    tradeEnabled: true,
+    tradeSearchEnabled: true,
+    snapshots: {
+      intervalMinutes: SNAPSHOT_INTERVAL_MINUTES,
+      retentionDays: 125,
+      leagues: [league],
+      types
+    },
+    trackedItems: {
+      intervalMinutes: TRADE_INTERVAL_MINUTES,
+      configPath: '/data/tracked-items.json',
+      items: DEMO_TRACKED_PROFILES
+    },
+    diagnostics: {
+      exchange: lastRun('snapshot:exchange', now, SNAPSHOT_INTERVAL_MINUTES, exchangeResults, {
+        provider: demoFixtureIndex.provider,
+        leagues: [league],
+        types
+      }),
+      trade: lastRun('snapshot:trade-items', now, TRADE_INTERVAL_MINUTES, tradeResults, {
+        leagues: [league],
+        configPath: '/data/tracked-items.json',
+        rateLimited: true
+      }),
+      retryQueue: { exchange: [], trade: [retryItem] },
+      timeline: {
+        exchange: types.map((type, index) => timelineItem({
+          queryKey: type,
+          intervalMinutes: SNAPSHOT_INTERVAL_MINUTES,
+          now,
+          points: lineCounts[index],
+          failed: index === 0 ? [9] : [],
+          empty: index === types.length - 1 ? [0, 1] : []
+        })),
+        trade: DEMO_TRACKED_PROFILES.map(profile => timelineItem({
+          queryKey: profile.id,
+          intervalMinutes: TRADE_INTERVAL_MINUTES,
+          now,
+          pendingCurrent: profile.id === rateLimitedProfile.id,
+          failed: profile.id === DEMO_TRACKED_PROFILES[1]!.id ? [14] : []
+        }))
+      }
+    },
+    nextRuns: {
+      exchange: bucketStart(now, SNAPSHOT_INTERVAL_MINUTES) + SNAPSHOT_INTERVAL_MINUTES * MINUTE_MS,
+      trade: bucketStart(now, TRADE_INTERVAL_MINUTES) + TRADE_INTERVAL_MINUTES * MINUTE_MS
+    }
+  }
+}

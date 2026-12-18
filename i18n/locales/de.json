@@ -485,6 +485,11 @@
     "helpExternal": "synthetischer Tagesverlauf, im Browser aus demselben Demo-Modell erzeugt wie die längeren Zeiträume.",
     "helpSnapshots": "synthetischer stündlicher Verlauf (120 Tage) inklusive Handelsvolumen, bei jedem Aufruf mit neuem Zufallswert im Browser erzeugt.",
     "helpScope": "Diese statische Demo hat keinen Server: Alle Preise sind ein fester Stand, der gesamte Verlauf ist synthetisch.",
-    "chartSubtitle": "Synthetischer Demo-Verlauf ({interval}), in deinem Browser erzeugt.{agg}"
+    "chartSubtitle": "Synthetischer Demo-Verlauf ({interval}), in deinem Browser erzeugt.{agg}",
+    "tradeSubtitle": "Probiere den Preis-Check für Basis-Items, Uniques oder andere handelbare Items aus. In dieser Demo sind die Ergebnisse Pseudo-Werte.",
+    "tradeDisclaimer": "Demo: Es wird keine Anfrage an GGG Trade gesendet. Das Ergebnis ist ein in deinem Browser erzeugter Pseudo-Preis (Uniques aus den Demodaten behalten ihren Demo-Preis und ihr Icon). „Auf GGG Trade öffnen“ öffnet die passende echte Suche auf der offiziellen Trade-Seite.",
+    "serverInfoTitle": "Demo-Werte",
+    "serverInfoDescription": "Diese statische Demo hat keinen Server und keinen Scheduler. Konfiguration, Läufe, Retry-Queue und Timeline unten sind erfundene Beispielwerte, die zeigen, was eine selbst gehostete Instanz anzeigt.",
+    "helpLiveTracked": "Pseudo-Trade-Preise für die Demo-Profile, in deinem Browser erzeugt. Es werden keine GGG-Trade-Anfragen gestellt."
   }
 }

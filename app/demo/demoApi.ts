@@ -2,7 +2,8 @@ import type { AppConfigResponse, ExchangeApiResponse, ExchangeType, HistoryApiRe
 import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
-  DEFAULT_TRADE_PRICE_SAMPLE_SIZE
+  DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+  TRACKED_ITEMS_TYPE
 } from '~~/shared/types/constants'
 import {
   buildDemoHistoryResponse,
@@ -11,26 +12,25 @@ import {
   demoBaseFromExchange,
   demoHistoryWindow
 } from '~~/shared/utils/demoHistory'
+import { DemoApiError } from './errors'
+import { demoServerInfo } from './demoServerInfo'
+import { demoTrackedItems, demoTrackedItemsExchange, demoTradeSearch } from './demoTrade'
 import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
-const SPARKLINE_WINDOW_HOURS = 168
+export { DemoApiError }
 
-export class DemoApiError extends Error {
-  constructor(readonly statusCode: number, message: string) {
-    super(message)
-  }
-}
+const SPARKLINE_WINDOW_HOURS = 168
 
 export function demoAppConfig(): AppConfigResponse {
   return {
     exchangeProvider: demoFixtureIndex.provider,
     demoEnabled: true,
-    tradeEnabled: false,
-    tradeSearchEnabled: false,
+    tradeEnabled: true,
+    tradeSearchEnabled: true,
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
-    serverInfoEnabled: false
+    serverInfoEnabled: true
   }
 }
 
@@ -42,9 +42,11 @@ export function demoLeagues(): PoeLeague[] {
  * Static counterpart of /api/exchange for the demo build: fixture prices are the
  * "current" values and the 7d sparklines come from the same seeded demo model as
  * the client-side demo history, so all ranges tell one consistent story.
+ * TrackedItems are served from the demo profiles in demoTrade.ts.
  */
 export async function demoExchange(league: string, type: string, seed: number, now = Date.now()): Promise<ExchangeApiResponse> {
   if (league !== demoFixtureIndex.league.id) throw new DemoApiError(404, 'Unknown league')
+  if (type === TRACKED_ITEMS_TYPE) return await demoTrackedItemsExchange(league, now)
   const category = await loadDemoFixtureCategory(type)
   if (!category) throw new DemoApiError(404, 'Category is not part of the demo data')
   const model = createDemoModel(demoBaseFromExchange(category), seed, demoHistoryWindow(now).to)
@@ -80,7 +82,13 @@ export async function demoHistory(query: URLSearchParams, seed: number): Promise
   })
 }
 
-export async function handleDemoApiRequest(route: string, query: URLSearchParams, seed: number): Promise<unknown> {
+export interface DemoApiContext {
+  seed: number
+  appVersion: string
+}
+
+export async function handleDemoApiRequest(route: string, query: URLSearchParams, context: DemoApiContext): Promise<unknown> {
+  const { seed } = context
   switch (route) {
     case 'config':
       return demoAppConfig()
@@ -90,6 +98,12 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoExchange(query.get('league') ?? '', query.get('type') ?? 'Currency', seed)
     case 'history':
       return await demoHistory(query, seed)
+    case 'tracked-items':
+      return await demoTrackedItems()
+    case 'trade/search':
+      return await demoTradeSearch(query)
+    case 'server-info':
+      return await demoServerInfo(context.appVersion)
     default:
       throw new DemoApiError(404, 'Not available in the demo build')
   }
