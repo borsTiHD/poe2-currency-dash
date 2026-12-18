@@ -120,8 +120,21 @@ function diagnosticRetryLabel(cardKey: 'exchange' | 'trade', item: SchedulerRetr
   return diagnosticQueryLabel(cardKey, item.queryKey)
 }
 
-function diagnosticTimeline(cardKey: 'exchange' | 'trade'): SchedulerTimelineItem[] {
-  const rows = [...(diagnostics.value?.timeline[cardKey] ?? [])]
+function timelineLastRunAt(entries: SchedulerTimelineEntry[]): number | undefined {
+  let latest: number | undefined
+  for (const entry of entries) {
+    if (Number.isFinite(entry.runAt) && entry.runAt > 0 && (latest === undefined || entry.runAt > latest)) latest = entry.runAt
+  }
+  return latest
+}
+
+type TimelineRow = SchedulerTimelineItem & { lastRunAt?: number }
+
+function diagnosticTimeline(cardKey: 'exchange' | 'trade'): TimelineRow[] {
+  const rows: TimelineRow[] = (diagnostics.value?.timeline[cardKey] ?? []).map(item => ({
+    ...item,
+    lastRunAt: timelineLastRunAt(item.entries)
+  }))
   if (cardKey === 'exchange') {
     const order = new Map((info.value?.snapshots.types ?? []).map((type, index) => [type as string, index]))
     return rows.sort((a, b) => (
@@ -519,6 +532,12 @@ useSeoMeta({
                           </p>
                           <p class="truncate text-[11px] text-dimmed">
                             {{ item.league }}
+                            <template v-if="item.lastRunAt">
+                              · <time
+                                class="tabular-nums"
+                                :datetime="new Date(item.lastRunAt).toISOString()"
+                              >{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(item.lastRunAt) }) }}</time>
+                            </template>
                           </p>
                         </div>
                         <div class="flex items-center gap-2 sm:justify-end">
