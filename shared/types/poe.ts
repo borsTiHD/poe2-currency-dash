@@ -264,6 +264,7 @@ export interface ServerInfoResponse {
     exchange: number | null
     trade: number | null
   }
+  serverTime: number
 }
 
 export interface TrackedItemsResponse {

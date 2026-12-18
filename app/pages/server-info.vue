@@ -2,6 +2,7 @@
 import type { AppConfigResponse, SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineBucket, SchedulerTimelineBucketStatus, SchedulerTimelineEntry, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
+import { formatCountdown, nextOccurrence } from '~/utils/countdown'
 
 definePageMeta({
   middleware: async () => {
@@ -15,9 +16,80 @@ definePageMeta({
 const { t, locale } = useI18n()
 const demoBuild = useDemoBuild()
 const toast = useToast()
-const { data: info, pending, error } = useFetch<ServerInfoResponse>('/api/server-info', {
+const { data: info, pending, error, refresh } = useFetch<ServerInfoResponse>('/api/server-info', {
   key: 'server-info'
 })
+
+const RUN_GRACE_MS = 30_000
+const nowMs = ref<number | null>(null)
+const clockOffsetMs = ref(0)
+const autoRefreshedTargets = new Set<number>()
+let ticker: ReturnType<typeof setInterval> | null = null
+
+function syncClock() {
+  if (info.value?.serverTime) clockOffsetMs.value = info.value.serverTime - Date.now()
+}
+
+function scheduledTargets(): number[] {
+  if (!info.value) return []
+  const retries = [...info.value.diagnostics.retryQueue.exchange, ...info.value.diagnostics.retryQueue.trade]
+  return [info.value.nextRuns.exchange, info.value.nextRuns.trade, ...retries.map(item => item.nextRetryAt)]
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+}
+
+function autoRefreshAfterRuns() {
+  if (nowMs.value === null || pending.value) return
+  const now = nowMs.value
+  const due = scheduledTargets().filter(target => now >= target + RUN_GRACE_MS && !autoRefreshedTargets.has(target))
+  if (!due.length) return
+  for (const target of due) autoRefreshedTargets.add(target)
+  void refresh()
+}
+
+function tick() {
+  nowMs.value = Date.now() + clockOffsetMs.value
+  autoRefreshAfterRuns()
+}
+
+watch(() => info.value?.serverTime, syncClock)
+
+onMounted(() => {
+  syncClock()
+  tick()
+  ticker = setInterval(tick, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (ticker) clearInterval(ticker)
+  ticker = null
+})
+
+interface ScheduleState {
+  at: number
+  running: boolean
+}
+
+function scheduleState(nextRunAt: number | null, intervalMinutes: number): ScheduleState | null {
+  if (nextRunAt === null) return null
+  if (nowMs.value === null) return { at: nextRunAt, running: false }
+  const intervalMs = intervalMinutes * 60_000
+  const at = nextOccurrence(nextRunAt, intervalMs, nowMs.value)
+  const previous = at - intervalMs
+  return { at, running: previous >= nextRunAt && nowMs.value - previous < RUN_GRACE_MS }
+}
+
+function countdownLabel(state: ScheduleState): string {
+  if (state.running) return t('serverInfo.diagnostics.runningNow')
+  if (nowMs.value === null) return ''
+  return t('serverInfo.diagnostics.countdown', { countdown: formatCountdown(state.at - nowMs.value) })
+}
+
+function retryCountdownLabel(item: SchedulerRetryQueueItem): string {
+  if (nowMs.value === null) return ''
+  const remaining = item.nextRetryAt - nowMs.value
+  if (remaining <= 0) return t('serverInfo.diagnostics.due')
+  return t('serverInfo.diagnostics.countdown', { countdown: formatCountdown(remaining) })
+}
 
 const snapshotInterval = computed(() =>
   formatSnapshotIntervalLabel(info.value?.snapshots.intervalMinutes ?? 60)
@@ -68,13 +140,15 @@ const diagnosticCards = computed(() => [
     key: 'exchange' as const,
     title: t('serverInfo.diagnostics.exchangeTitle'),
     run: diagnostics.value?.exchange ?? null,
-    nextRunAt: info.value?.nextRuns.exchange ?? null
+    nextRunAt: info.value?.nextRuns.exchange ?? null,
+    schedule: scheduleState(info.value?.nextRuns.exchange ?? null, info.value?.snapshots.intervalMinutes ?? 60)
   },
   {
     key: 'trade' as const,
     title: t('serverInfo.diagnostics.tradeTitle'),
     run: diagnostics.value?.trade ?? null,
-    nextRunAt: info.value?.nextRuns.trade ?? null
+    nextRunAt: info.value?.nextRuns.trade ?? null,
+    schedule: scheduleState(info.value?.nextRuns.trade ?? null, info.value?.trackedItems.intervalMinutes ?? 120)
   }
 ])
 
@@ -506,6 +580,17 @@ useSeoMeta({
                         {{ t('serverInfo.diagnostics.rateLimited') }}
                       </UBadge>
                     </template>
+                    <UBadge
+                      v-if="card.schedule && nowMs !== null"
+                      :color="card.schedule.running ? 'warning' : 'primary'"
+                      variant="subtle"
+                      size="sm"
+                      :icon="card.schedule.running ? 'i-lucide-loader-circle' : 'i-lucide-timer'"
+                      class="ms-auto font-mono tabular-nums"
+                      :title="t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.schedule.at) })"
+                    >
+                      {{ countdownLabel(card.schedule) }}
+                    </UBadge>
                   </div>
                   <div
                     v-if="card.run || card.nextRunAt"
@@ -516,7 +601,7 @@ useSeoMeta({
                     <span v-if="card.run?.results.length">
                       {{ t('serverInfo.diagnostics.successCount', { success: diagnosticSuccessCount(card.run), total: card.run.results.length }) }}
                     </span>
-                    <span v-if="card.nextRunAt">{{ t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.nextRunAt) }) }}</span>
+                    <span v-if="card.schedule">{{ t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.schedule.at) }) }}</span>
                   </div>
                 </div>
 
@@ -540,6 +625,10 @@ useSeoMeta({
                         </p>
                         <p class="text-[11px] text-muted">
                           {{ t('serverInfo.diagnostics.nextRetry', { time: formatDateTime(item.nextRetryAt) }) }}
+                          <span
+                            v-if="nowMs !== null"
+                            class="font-mono text-highlighted tabular-nums"
+                          >· {{ retryCountdownLabel(item) }}</span>
                         </p>
                         <p class="break-words text-[11px] text-error">
                           {{ item.lastError }}

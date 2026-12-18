@@ -89,6 +89,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     nextRuns: {
       exchange: nextIntervalStart(now, snapshotIntervalMinutes),
       trade: tradeEnabled ? nextIntervalStart(now, tradeIntervalMinutes) : null
-    }
+    },
+    serverTime: now
   }
 })

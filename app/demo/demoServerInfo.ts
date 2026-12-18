@@ -166,6 +166,7 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
     nextRuns: {
       exchange: bucketStart(now, SNAPSHOT_INTERVAL_MINUTES) + SNAPSHOT_INTERVAL_MINUTES * MINUTE_MS,
       trade: bucketStart(now, TRADE_INTERVAL_MINUTES) + TRADE_INTERVAL_MINUTES * MINUTE_MS
-    }
+    },
+    serverTime: now
   }
 }
