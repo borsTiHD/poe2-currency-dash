@@ -191,6 +191,12 @@
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Traded volume",
     "volumeAxisUnit": "Traded volume ({unit})",
+    "listingsTitle": "Listings",
+    "listingsDescription": "Number of matching GGG Trade listings per stored trade snapshot. Bucketed values are averages per interval; the trade site caps counts at {cap}.",
+    "listingsLoading": "Loading listings chart…",
+    "listingsEmpty": "No listing counts stored for this range yet. Listing history will appear as new trade snapshots are collected.",
+    "listingsTooltip": " {series}: {value} listings",
+    "listingsAxis": "Listings",
     "noData": "no data",
     "noDataYet": "no data yet",
     "badgeTracked": "Own trade snapshots",
@@ -236,7 +242,8 @@
     "oneTarget": "1 {target}",
     "rangeChange": "{range} change",
     "tradedVolume": "Traded volume",
-    "inCurrency": "in {currency}"
+    "inCurrency": "in {currency}",
+    "listings": "Listings"
   },
   "itemSearch": {
     "title": "Item search",

@@ -12,7 +12,7 @@ import {
   type ChartOptions
 } from 'chart.js'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatCompact, rangeToMs, relativeLabel } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
@@ -26,6 +26,7 @@ const props = defineProps<{
   snapshotIntervalMinutes?: number
   resolutionMinutes?: number | null
   volumeUnit?: string | null
+  listings?: boolean
   loading?: boolean
 }>()
 
@@ -98,7 +99,7 @@ const chartData = computed<ChartData<'bar'>>(() => {
         borderRadius: 1,
         barPercentage: 0.85,
         categoryPercentage: 0.9,
-        stack: 'volume'
+        ...(props.listings ? {} : { stack: 'volume' })
       }
     })
   }
@@ -110,6 +111,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
   const window = historyWindow.value
   const hourTicks = window !== null && (window.end - window.start) <= 48 * 60 * 60 * 1000
   const unit = props.volumeUnit ?? t('common.volume')
+  const stacked = !props.listings
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -147,6 +149,10 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
           label: (item) => {
             const y = item.parsed.y
             const val = (y === null || y === undefined) ? '—' : formatCompact(y)
+            if (props.listings) {
+              const value = typeof y === 'number' && y >= TRADE_TOTAL_MATCHES_CAP ? `≥${val}` : val
+              return t('chart.listingsTooltip', { series: item.dataset.label, value })
+            }
             return t('chart.volumeTooltip', { series: item.dataset.label, value: val, unit })
           }
         }
@@ -154,7 +160,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
     },
     scales: {
       x: {
-        stacked: true,
+        stacked,
         grid: { color: grid },
         ticks: {
           color: tick,
@@ -173,7 +179,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         }
       },
       y: {
-        stacked: true,
+        stacked,
         beginAtZero: true,
         grid: { color: grid },
         ticks: {
@@ -182,9 +188,11 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         },
         title: {
           display: true,
-          text: props.volumeUnit
-            ? t('chart.volumeAxisUnit', { unit: props.volumeUnit })
-            : t('chart.volumeAxis'),
+          text: props.listings
+            ? t('chart.listingsAxis')
+            : props.volumeUnit
+              ? t('chart.volumeAxisUnit', { unit: props.volumeUnit })
+              : t('chart.volumeAxis'),
           color: tick,
           font: { size: 11 }
         }
@@ -205,7 +213,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
           name="i-lucide-loader-circle"
           class="size-4 animate-spin"
         />
-        {{ t('chart.volumeLoading') }}
+        {{ listings ? t('chart.listingsLoading') : t('chart.volumeLoading') }}
       </div>
     </div>
     <div
@@ -213,7 +221,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
       class="h-full w-full flex items-center justify-center px-4"
     >
       <p class="max-w-md text-center text-xs text-muted">
-        {{ t('chart.volumeEmpty') }}
+        {{ listings ? t('chart.listingsEmpty') : t('chart.volumeEmpty') }}
       </p>
     </div>
     <Bar

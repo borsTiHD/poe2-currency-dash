@@ -2,7 +2,8 @@
 import type { CurrencySeries } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
-import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { formatCompact } from '~/utils/rates'
 
 const { t } = useI18n()
 const { tradeIntervalMinutes } = useAppFeatures()
@@ -200,10 +201,10 @@ function resetZoom() {
     >
       <div class="mb-2 px-2 sm:px-1">
         <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('chart.volumeTitle') }}
+          {{ tracked ? t('chart.listingsTitle') : t('chart.volumeTitle') }}
         </h3>
         <p class="text-xs text-muted">
-          {{ volumeDescription }}
+          {{ tracked ? t('chart.listingsDescription', { cap: formatCompact(TRADE_TOTAL_MATCHES_CAP) }) : volumeDescription }}
         </p>
       </div>
       <DashboardCurrencyVolumeChart
@@ -212,6 +213,7 @@ function resetZoom() {
         :snapshot-interval-minutes="snapshotIntervalMinutes"
         :resolution-minutes="resolutionMinutes"
         :volume-unit="volumeUnit"
+        :listings="tracked"
         :loading="loading"
       />
     </div>

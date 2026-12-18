@@ -191,6 +191,12 @@
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Handelsvolumen",
     "volumeAxisUnit": "Handelsvolumen ({unit})",
+    "listingsTitle": "Listings",
+    "listingsDescription": "Anzahl passender GGG-Trade-Listings pro gespeichertem Trade-Snapshot. Gebucketete Werte sind Durchschnittswerte pro Intervall; die Trade-Seite begrenzt die Anzahl auf {cap}.",
+    "listingsLoading": "Listings-Chart wird geladen…",
+    "listingsEmpty": "Für diesen Zeitraum sind noch keine Listing-Zahlen gespeichert. Die Listing-Historie erscheint, sobald neue Trade-Snapshots gesammelt werden.",
+    "listingsTooltip": " {series}: {value} Listings",
+    "listingsAxis": "Listings",
     "noData": "keine Daten",
     "noDataYet": "noch keine Daten",
     "badgeTracked": "Eigene Trade-Snapshots",
@@ -236,7 +242,8 @@
     "oneTarget": "1 {target}",
     "rangeChange": "{range} Änderung",
     "tradedVolume": "Handelsvolumen",
-    "inCurrency": "in {currency}"
+    "inCurrency": "in {currency}",
+    "listings": "Listings"
   },
   "itemSearch": {
     "title": "Item-Suche",

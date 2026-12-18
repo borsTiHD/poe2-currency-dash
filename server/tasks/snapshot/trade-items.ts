@@ -123,11 +123,14 @@ async function executeTradeProfile(
 async function appendTrackedSnapshot(league: string, currencyContext: TradeCurrencyContext, items: TrackedItemProfile[]): Promise<void> {
   const quotes = await readTrackedItemQuotes(league)
   const rates: Record<string, number> = { ...currencyContext.typicalPrimaryValues }
+  const listings: Record<string, number> = {}
   let quoteCount = 0
   for (const profile of items) {
     const quote = quotes.get(profile.id)
     if (!quote || !Number.isFinite(quote.price) || quote.price <= 0) continue
     rates[profile.id] = quote.price
+    const listingCount = quote.listingCount ?? quote.totalMatches
+    if (typeof listingCount === 'number' && Number.isFinite(listingCount) && listingCount > 0) listings[profile.id] = listingCount
     quoteCount++
   }
   if (quoteCount > 0) {
@@ -135,7 +138,8 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
       t: Date.now(),
       league,
       type: TRACKED_ITEMS_TYPE as ExchangeType,
-      rates
+      rates,
+      ...(Object.keys(listings).length ? { volumes: listings } : {})
     })
     serverLog.debug(`[trade] stored tracked items snapshot for ${league}`, { quotes: quoteCount })
   }

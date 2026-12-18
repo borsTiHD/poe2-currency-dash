@@ -284,9 +284,18 @@ function changeClass(value: number | undefined): string {
 
           <div class="space-y-2 border-t border-default p-4 sm:p-5 xl:border-t-0">
             <p :class="metricLabel">
-              {{ t('detail.tradedVolume') }}
+              {{ isTrackedType ? t('detail.listings') : t('detail.tradedVolume') }}
             </p>
-            <p class="flex items-baseline gap-1.5">
+            <p
+              v-if="isTrackedType"
+              class="flex items-baseline gap-1.5"
+            >
+              <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ formatCompact(currencyLine?.listingCount) }}</span>
+            </p>
+            <p
+              v-else
+              class="flex items-baseline gap-1.5"
+            >
               <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ formatCompact(currencyLine?.volumePrimaryValue) }}</span>
               <span
                 v-if="primaryCurrencyName"

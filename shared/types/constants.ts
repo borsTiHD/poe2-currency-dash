@@ -48,6 +48,8 @@ export const TRACKED_ITEMS_SOURCE_NAME = 'GGG Trade'
 export const DEFAULT_TRADE_ITEM_INTERVAL_MINUTES = 120
 export const TRACKED_ITEMS_SOURCE_URL = 'https://www.pathofexile.com/trade2'
 
+export const TRADE_TOTAL_MATCHES_CAP = 10000
+
 export function isExchangeProvider(value: unknown): value is ExchangeProviderName {
   return typeof value === 'string' && (EXCHANGE_PROVIDERS as string[]).includes(value)
 }

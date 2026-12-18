@@ -152,6 +152,7 @@ describe('snapshot:trade-items task', () => {
 
     const tracked = await readLatestSnapshot('Rise', 'TrackedItems')
     expect(tracked?.rates).toEqual({ divine: 1, exalted: 0.0025, chaos: 0.01, belt: 0.04 })
+    expect(tracked?.volumes).toEqual({ belt: 50 })
   })
 
   it('retries queued profiles once due and refreshes the tracked snapshot', async () => {
