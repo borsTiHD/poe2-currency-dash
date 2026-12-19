@@ -27,7 +27,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Mini view** (`/mini`): compact auto-refreshing rate list for a second screen or an OBS browser source; installable as an app (web app manifest)
 - **Portfolio** value calculator with value history, per league, stored in the browser (JSON import/export)
 - **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
-- **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules)
+- **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules), plus personal browser alerts with system notifications
 - **Server info** page with scheduler status, uptime timeline and retry queue
 - **Fair to upstream APIs**: server-side proxy, caching and rate limiting – the browser never calls poe.ninja or GGG directly
 - English and German UI

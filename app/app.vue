@@ -181,6 +181,9 @@ useSeoMeta({
               class="w-32"
               :aria-label="t('header.language')"
             />
+            <ClientOnly>
+              <BrowserAlertsMenu />
+            </ClientOnly>
             <UColorModeButton />
             <UButton
               v-if="repositoryUrl"
@@ -244,6 +247,7 @@ useSeoMeta({
           </p>
         </UContainer>
       </footer>
+      <BrowserAlertsWatcher />
     </div>
   </UApp>
 </template>

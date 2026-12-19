@@ -54,6 +54,19 @@ export function useExchanges(league: Ref<string>, types: Ref<ExchangeType[]>, re
   })
 }
 
+/** One exchange query per league + category pair (browser alerts; same cache keys as `useExchange`). */
+export function useExchangeSources(sources: Ref<Array<{ league: string, type: ExchangeType }>>, refetchIntervalMs?: Ref<number | false>) {
+  return useQueries({
+    queries: computed(() => sources.value.map(source => ({
+      queryKey: ['exchange', source.league, source.type],
+      queryFn: () => fetchExchange(source.league, source.type),
+      staleTime: EXCHANGE_STALE_MS,
+      refetchInterval: refetchIntervalMs?.value ?? false,
+      refetchIntervalInBackground: Boolean(refetchIntervalMs?.value)
+    })))
+  })
+}
+
 /** One `/api/movers` query per category (same cache keys as non-demo `useMovers`). */
 export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<RangeMode>, refetchIntervalMs?: Ref<number | false>) {
   return useQueries({

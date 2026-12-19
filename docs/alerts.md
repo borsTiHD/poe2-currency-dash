@@ -1,6 +1,6 @@
 # Price alerts
 
-The server can notify you when an exchange rate crosses a threshold or moves by a given percentage. Alerts are an admin feature: rules and channels live in a JSON file on the server, there is no UI to edit them.
+The server can notify you when an exchange rate crosses a threshold or moves by a given percentage. Server alerts are an admin feature: rules and channels live in a JSON file on the server, there is no UI to edit them. Every visitor can additionally set personal [browser alerts](#browser-alerts).
 
 ## Setup
 
@@ -82,3 +82,13 @@ Rules are checked every time a snapshot of their category is stored: by the snap
 - `cooldownMinutes` additionally limits how often it fires. If the condition starts to hold during the cooldown, it fires at the first check after the cooldown if it still holds.
 - `changePercent` compares with the oldest stored snapshot inside the window. It needs history that covers at least 75 % of the window; until then the rule is not evaluated.
 - Webhooks are sent in the background (never blocking a request), retried once after 2 seconds, and the result is stored as "last delivered" / "last error" on `/server-info`.
+
+## Browser alerts
+
+Independent of the server alerts, every visitor can create personal alerts in the UI:
+
+- Open an item's detail page and click the bell next to its name. Pick **at or above** / **at or below** and a threshold in the selected comparison currency (rate = target units per 1 item, independent of the "invert" switch).
+- The bell in the app header lists all alerts with the current rate, shows which ones are met and lets you remove them or allow system notifications.
+- Alerts are stored in the browser (`localStorage` key `poe2-dashboard:browser-alerts:v1`, synced across tabs), at most 20 alerts across 6 league/category combinations. Nothing is sent to the server besides the normal `/api/exchange` requests.
+- They are only checked while a tab of the dashboard is open: prices are refetched every `NUXT_CACHE_EXCHANGE_MINUTES` (at least once per minute), so no extra upstream requests happen. There is no service worker or push service, so closed tabs never notify. Use the server alerts for reliable delivery.
+- An alert fires when its condition starts to hold. If it already holds when you create it, it fires only after the rate left the range and came back. A fired alert shows a message in the page and, after you allowed it, a system notification; it re-arms as soon as the condition stops holding.

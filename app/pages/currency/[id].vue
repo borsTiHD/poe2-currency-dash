@@ -127,6 +127,17 @@ function changeClass(value: number | undefined): string {
                   :image="currencyLine.image"
                   size="sm"
                 />
+                <DashboardAlertButton
+                  v-if="currencyLine && league && currencyId !== targetId"
+                  :league="league"
+                  :type="type"
+                  :item-id="currencyId"
+                  :name="coinName"
+                  :image="currencyLine.image"
+                  :target-id="targetId"
+                  :target-name="targetName"
+                  :rate="rateInTarget"
+                />
               </div>
               <p class="text-xs text-muted">
                 {{ league || t('common.noLeague') }} · {{ typeLabel }} · <span class="font-mono text-primary">{{ t('stats.catalogueNo', { id: currencyId }) }}</span>
