@@ -18,6 +18,7 @@
     "typecheck": "nuxt typecheck",
     "db:generate": "drizzle-kit generate --config drizzle.sqlite.config.ts && drizzle-kit generate --config drizzle.postgres.config.ts",
     "db:migrate": "drizzle-kit migrate --config drizzle.config.ts",
+    "release": "node scripts/release.mjs",
     "db:export": "node scripts/db-export.mjs",
     "db:import": "node scripts/db-import.mjs",
     "demo:fixture": "node scripts/demo-fixture.mjs",
