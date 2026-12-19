@@ -41,7 +41,15 @@
     "watchlist": "Watchlist",
     "portfolio": "Portfolio",
     "marketMap": "Market Map",
-    "marketTable": "Markt-Tabelle"
+    "marketTable": "Markt-Tabelle",
+    "market": "Markt",
+    "marketOverviewDescription": "Deine Auswahl mit Charts, Kennzahlen und Movers",
+    "marketTableDescription": "Alle Items in einer sortierbaren Tabelle",
+    "marketMapDescription": "Treemap nach Volumen und Preisänderung",
+    "tools": "Werkzeuge",
+    "server": "Server",
+    "openMenu": "Menü öffnen",
+    "serverStatusLink": "{status} · Server-Info öffnen"
   },
   "footer": {
     "dataFrom": "Daten von",
