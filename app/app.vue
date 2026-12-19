@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
+import { activeMarketLink } from '~/utils/navigation'
 
-const { t, locale, setLocale } = useI18n()
+const { t, locale } = useI18n()
 const runtimeConfig = useRuntimeConfig()
 const appVersion = runtimeConfig.public.appVersion
 const demoBuild = useDemoBuild()
@@ -36,20 +37,13 @@ const serverButtonLabel = computed(() => serverInfoEnabled.value
   ? t('header.serverStatusLink', { status: serverStatusLabel.value })
   : serverStatusLabel.value)
 
-const localeOptions = computed(() => [
-  { label: t('languages.en'), value: 'en', icon: 'i-circle-flags-gb' },
-  { label: t('languages.de'), value: 'de', icon: 'i-circle-flags-de' }
-])
-const selectedLocaleIcon = computed(() => localeOptions.value.find(option => option.value === locale.value)?.icon)
-const localeItems = computed(() => localeOptions.value.map(option => ({
-  label: option.label,
-  icon: option.icon,
-  type: 'checkbox' as const,
-  checked: option.value === locale.value,
-  onSelect: () => {
-    void setLocale(option.value as 'en' | 'de')
-  }
-})))
+const { navStyle, rememberMarketView } = useNavPreferences()
+const showMarketTabs = computed(() => navStyle.value === 'tabs' && Boolean(activeMarketLink(route.path)))
+
+watch(() => route.path, (path) => {
+  const view = activeMarketLink(path)
+  if (view && import.meta.client) rememberMarketView(view.to)
+}, { immediate: true })
 
 useSeoMeta({
   title: () => t('meta.title'),
@@ -155,20 +149,7 @@ useSeoMeta({
               class="mx-1 h-5 w-px bg-(--ui-border-accented)"
               aria-hidden="true"
             />
-            <UDropdownMenu
-              :items="localeItems"
-              :content="{ align: 'end' }"
-            >
-              <UButton
-                :icon="selectedLocaleIcon"
-                trailing-icon="i-lucide-chevron-down"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                :aria-label="t('header.language')"
-              />
-            </UDropdownMenu>
-            <UColorModeButton />
+            <HeaderSettingsMenu />
             <div class="flex items-center gap-1 sm:gap-1.5 lg:hidden">
               <span
                 class="mx-1 h-5 w-px bg-(--ui-border-accented)"
@@ -178,6 +159,7 @@ useSeoMeta({
             </div>
           </div>
         </UContainer>
+        <MarketTabs v-if="showMarketTabs" />
       </header>
 
       <div

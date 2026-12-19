@@ -48,7 +48,19 @@
     "tools": "Tools",
     "server": "Server",
     "openMenu": "Open menu",
-    "serverStatusLink": "{status} · open server info"
+    "serverStatusLink": "{status} · open server info",
+    "marketOverviewShort": "Overview",
+    "marketTableShort": "Table",
+    "marketMapShort": "Map",
+    "marketViews": "Market views",
+    "settings": "Settings",
+    "appearance": "Appearance",
+    "appearanceSystem": "System",
+    "appearanceLight": "Light",
+    "appearanceDark": "Dark",
+    "marketNavigation": "Market navigation",
+    "navStyleDropdown": "Dropdown in the header",
+    "navStyleTabs": "Tabs below the header"
   },
   "footer": {
     "dataFrom": "Data from",

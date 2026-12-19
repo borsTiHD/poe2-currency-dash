@@ -4,6 +4,7 @@ import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, isNavLinkActive 
 
 const { t } = useI18n()
 const route = useRoute()
+const { navStyle, marketTarget } = useNavPreferences()
 
 const marketActive = computed(() => Boolean(activeMarketLink(route.path)))
 const marketItems = computed<DropdownMenuItem[]>(() => MARKET_NAV_LINKS.map(link => ({
@@ -28,6 +29,7 @@ const linkClass = 'relative inline-flex items-center gap-2 px-2.5 text-sm transi
     :aria-label="t('header.mainNavigation')"
   >
     <UDropdownMenu
+      v-if="navStyle === 'dropdown'"
       :items="marketItems"
       :content="{ align: 'start', sideOffset: 2 }"
       :ui="{ content: 'w-72', itemDescription: 'whitespace-normal' }"
@@ -54,6 +56,24 @@ const linkClass = 'relative inline-flex items-center gap-2 px-2.5 text-sm transi
         />
       </button>
     </UDropdownMenu>
+    <NuxtLink
+      v-else
+      :to="marketTarget"
+      :aria-current="marketActive ? 'page' : undefined"
+      :class="[linkClass, marketActive ? 'text-highlighted' : 'text-muted hover:text-highlighted']"
+    >
+      <UIcon
+        name="i-lucide-chart-candlestick"
+        class="size-4"
+        :class="marketActive ? 'text-primary' : ''"
+      />
+      <span>{{ t('header.market') }}</span>
+      <span
+        v-if="marketActive"
+        class="absolute inset-x-2.5 -bottom-px h-0.5 bg-primary"
+        aria-hidden="true"
+      />
+    </NuxtLink>
 
     <NuxtLink
       v-for="link in primaryLinks"

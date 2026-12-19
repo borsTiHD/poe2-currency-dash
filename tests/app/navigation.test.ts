@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
+import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, isNavLinkActive, isNavStyle, marketLinkTarget } from '~/utils/navigation'
 
 describe('navigation', () => {
   it('marks the market overview active on the dashboard and detail pages', () => {
@@ -19,7 +19,21 @@ describe('navigation', () => {
     expect(isNavLinkActive(watchlist, '/portfolio')).toBe(false)
   })
 
-  it('describes every market view', () => {
-    expect(MARKET_NAV_LINKS.every(link => link.descriptionKey)).toBe(true)
+  it('describes every market view and has a short tab label', () => {
+    expect(MARKET_NAV_LINKS.every(link => link.descriptionKey && link.shortLabelKey)).toBe(true)
+  })
+
+  it('validates the navigation style', () => {
+    expect(isNavStyle('tabs')).toBe(true)
+    expect(isNavStyle('dropdown')).toBe(true)
+    expect(isNavStyle('sidebar')).toBe(false)
+    expect(isNavStyle(undefined)).toBe(false)
+  })
+
+  it('links the market entry to the last used market view', () => {
+    expect(marketLinkTarget('/market')).toBe('/market')
+    expect(marketLinkTarget('/market-map')).toBe('/market-map')
+    expect(marketLinkTarget('/watchlist')).toBe('/')
+    expect(marketLinkTarget(undefined)).toBe('/')
   })
 })
