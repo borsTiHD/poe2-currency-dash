@@ -39,6 +39,12 @@ const navItems = computed(() => [
     active: route.path === '/' || route.path.startsWith('/currency/')
   },
   {
+    to: '/market-map',
+    label: t('header.marketMap'),
+    icon: 'i-lucide-layout-panel-left',
+    active: route.path === '/market-map'
+  },
+  {
     to: '/watchlist',
     label: t('header.watchlist'),
     icon: 'i-lucide-star',

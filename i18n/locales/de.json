@@ -9,7 +9,9 @@
     "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
     "portfolioDescription": "Wert deiner Path-of-Exile-2-Währungen und Items mit Wertverlauf.",
     "miniTitle": "Mini-Ansicht · PoE2 Währungs-Dashboard",
-    "miniDescription": "Kompakte Live-Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle."
+    "miniDescription": "Kompakte Live-Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle.",
+    "marketMapTitle": "Market Map · PoE2 Währungs-Dashboard",
+    "marketMapDescription": "Treemap einer Path-of-Exile-2-Marktkategorie: Kachelgröße nach Handelsvolumen, Farbe nach Preisänderung."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -35,7 +37,8 @@
     "serverInfo": "Server-Info",
     "demoData": "Demodaten",
     "watchlist": "Watchlist",
-    "portfolio": "Portfolio"
+    "portfolio": "Portfolio",
+    "marketMap": "Market Map"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -562,6 +565,46 @@
     "limitTitle": "Watchlist ist voll",
     "limitEntries": "Die Watchlist fasst bis zu {max} Einträge. Entferne zuerst einen.",
     "limitCategories": "Die Watchlist umfasst höchstens {max} Kategorien, damit die Serveranfragen gering bleiben. Entferne zuerst einen Eintrag aus einer anderen Kategorie."
+  },
+  "marketMap": {
+    "title": "Market Map",
+    "subtitle": "Alle Einträge einer Kategorie auf einen Blick: Je größer die Kachel, desto mehr wird gehandelt; die Farbe zeigt, wie stark der Preis im gewählten Zeitraum gestiegen oder gefallen ist. Ein Klick öffnet die Detailseite.",
+    "category": "Kategorie",
+    "itemCount": "{count} Einträge",
+    "unit": "Änderung des Kurses in {target} pro 1 Eintrag",
+    "unitInverted": "Änderung der Einträge pro 1 {target}",
+    "sizeLabel": "Kachelgröße",
+    "sizeSqrt": "Volumen (ausgeglichen)",
+    "sizeLinear": "Volumen (proportional)",
+    "sizeEqual": "Gleich groß",
+    "sourceSizeVolume": "Kachelgröße: aktuelles Handelsvolumen laut {provider}.",
+    "sourceSizeListings": "Kachelgröße: aktuelle Anzahl der Listings (diese Kategorie hat kein Handelsvolumen).",
+    "sourceSizeEqual": "Kachelgröße: alle Einträge gleich groß.",
+    "sourceColorExternal": "Farbe: 7-Tage-Änderung aus der Sparkline von {provider}.",
+    "sourceColorSnapshots": "Farbe: Änderung in eigenen Snapshots von {from} bis {to}.",
+    "sourceColorSnapshotsEmpty": "Farbe: eigene Snapshots; für diesen Zeitraum liegen noch nicht genug Daten vor.",
+    "fetchedAt": "Preise abgerufen {time}.",
+    "noSnapshotsTitle": "Noch keine Snapshot-Historie für diesen Zeitraum",
+    "noSnapshotsDescription": "Diese Kategorie hat im gewählten Zeitraum weniger als zwei Snapshots, daher sind alle Kacheln grau. Wähle 7d für den externen Trend oder warte auf weitere Snapshots.",
+    "empty": "Keine Einträge in dieser Kategorie.",
+    "groupOther": "Sonstige",
+    "othersShort": "+{count}",
+    "othersCount": "{count} kleinere Einträge",
+    "othersHint": "Zu klein für eine eigene Kachel; zu einer Kachel zusammengefasst.",
+    "othersMore": "und {count} weitere",
+    "cardChange": "Änderung",
+    "cardRate": "Kurs",
+    "cardVolume": "Volumen",
+    "cardListings": "Listings",
+    "cardShare": "Anteil an der Fläche",
+    "noChange": "keine Daten",
+    "rate": "{value} {target}",
+    "rateInverted": "{value} pro 1 {target}",
+    "sizeVolumeValue": "{value} {currency}",
+    "sizeListingsValue": "{value}",
+    "legendLabel": "Farbskala von minus {cap} Prozent bis plus {cap} Prozent",
+    "legendMissing": "keine Änderungsdaten",
+    "legendOthers": "kleinere Einträge"
   },
   "dataSource": {
     "externalTitle": "Externer Verlauf ({provider})",

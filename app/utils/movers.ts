@@ -1,5 +1,13 @@
-import type { MoversApiResponse } from '~~/shared/types/poe'
-import { isFinitePositive, type ResolvedLine } from '~/utils/rates'
+import type { ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
+import type { RangeMode } from '~~/shared/types/constants'
+import {
+  buildSeriesWithTargetSparkline,
+  invertCurrencySeries,
+  isFinitePositive,
+  seriesForRange,
+  usesExternalSparkline,
+  type ResolvedLine
+} from '~/utils/rates'
 
 export const MOVERS_LIMIT = 5
 export const MOVERS_LIQUIDITY_QUANTILE = 0.25
@@ -52,6 +60,24 @@ export function snapshotChange(
   const ratio = invert ? from / to : to / from
   const change = (ratio - 1) * 100
   return Number.isFinite(change) ? change : undefined
+}
+
+/**
+ * Displayed change of one line vs. the target for a range: provider sparkline for
+ * the external `7d` range, otherwise the first/latest snapshot pair from `/api/movers`.
+ */
+export function lineRangeChange(
+  line: ResolvedLine,
+  target: ResolvedLine,
+  options: { type: ExchangeType, range: RangeMode, invert: boolean, movers?: Pick<MoversApiResponse, 'start' | 'end'> }
+): { change?: number, sparkline: Array<number | null> } {
+  if (usesExternalSparkline(options.range, options.type)) {
+    const series = buildSeriesWithTargetSparkline(line, target, [], [])
+    if (!series) return { sparkline: [] }
+    const mini = seriesForRange(options.invert ? invertCurrencySeries(series) : series, options.range)
+    return { change: mini.change, sparkline: mini.sparkline }
+  }
+  return { change: snapshotChange(options.movers, line.id, target.id, options.invert), sparkline: [] }
 }
 
 /** Traded volume (exchange categories) or listing count (uniques, tracked items) as liquidity proxy. */
