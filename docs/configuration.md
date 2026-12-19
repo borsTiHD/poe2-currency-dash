@@ -21,6 +21,7 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_TRADE_ITEM_INTERVAL_MINUTES` | `120` | Tracked items scheduler interval. |
 | `POE2_TRADE_PRICE_SAMPLE_SIZE` | `20` | Cheapest listings used for a price estimate (1–50). |
 | `POE2_TRADE_PRICE_METHOD` | `trimmed` | `trimmed` (interquartile mean), `median` or `min`. |
+| `POE2_TRADE_MIN_LISTING_AGE_SECONDS` | `30` | Listings indexed more recently are ignored for price estimates (`0` = off). |
 | `POE2_TRADE_USER_AGENT` | `poe2-currency-dash/<version>` | User-Agent for GGG Trade requests. |
 | `POE2_ALERTS_ENABLED` | `true` | Price alerts from the alerts config, see [Price alerts](alerts.md). |
 | `POE2_ALERTS_CONFIG` | `alerts.json` next to the database | Alert rules and webhook channels (keep private). |

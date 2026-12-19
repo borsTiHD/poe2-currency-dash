@@ -10,6 +10,7 @@ import {
   loadTrackedItemsConfig,
   resolveTradeEnabled,
   resolveTradeItemIntervalMinutes,
+  resolveTradeMinListingAgeSeconds,
   resolveTradePriceMethod,
   resolveTradePriceSampleSize
 } from '~~/server/utils/tradeConfig'
@@ -50,6 +51,7 @@ async function executeTradeProfile(
     maxItemLevel: profile.maxItemLevel,
     minQuality: profile.minQuality,
     corrupted: profile.corrupted,
+    instantBuyout: profile.instantBuyout,
     onlineOnly: profile.onlineOnly
   }
   try {
@@ -57,7 +59,7 @@ async function executeTradeProfile(
       league,
       profileParams,
       currencyContext.currencyValues,
-      { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), maxWaitMs: 30_000 }
+      { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), minListingAgeMs: resolveTradeMinListingAgeSeconds() * 1000, maxWaitMs: 30_000 }
     )
     if (!estimate) {
       serverLog.warn(`[trade] no matching listings for ${profile.id} in ${league}`, { durationMs: Date.now() - itemStartedAt })

@@ -3,6 +3,7 @@ import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import {
   resolveTradeEnabled,
   resolveTradeItemIntervalMinutes,
+  resolveTradeMinListingAgeSeconds,
   resolveTradePriceMethod,
   resolveTradePriceSampleSize,
   resolveTradeSearchEnabled
@@ -20,6 +21,7 @@ export default defineEventHandler((): AppConfigResponse => {
     tradeIntervalMinutes: resolveTradeItemIntervalMinutes(),
     tradePriceMethod: resolveTradePriceMethod(),
     tradePriceSampleSize: resolveTradePriceSampleSize(),
+    tradeMinListingAgeSeconds: resolveTradeMinListingAgeSeconds(),
     serverInfoEnabled: resolveServerInfoEnabled(),
     exchangeCacheMinutes: resolveCacheLimits().exchangeSeconds / 60
   }

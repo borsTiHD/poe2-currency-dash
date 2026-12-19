@@ -2,7 +2,7 @@ import type { TradeSearchQuote, TradeSearchResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeSearchUrl, getTradePriceEstimate, TradeApiError, TradeRateLimitError } from '~~/server/utils/tradeApi'
 import type { TradeQueryParams } from '~~/shared/utils/tradeQuery'
-import { resolveTradeEnabled, resolveTradePriceMethod, resolveTradePriceSampleSize, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
+import { resolveTradeEnabled, resolveTradeMinListingAgeSeconds, resolveTradePriceMethod, resolveTradePriceSampleSize, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
 import { acquireTradeSearchSlot } from '~~/server/utils/tradeSearchLimiter'
 import { incCounter } from '~~/server/utils/metrics'
@@ -89,11 +89,12 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
     maxItemLevel,
     minQuality,
     corrupted,
+    instantBuyout: true,
     onlineOnly: true
   }
 
   const fallbackTradeUrl = buildTradeSearchUrl(league, params)
-  const cacheKey = JSON.stringify({ league: league.toLowerCase(), params, sampleSize: resolveTradePriceSampleSize(), method: resolveTradePriceMethod() })
+  const cacheKey = JSON.stringify({ league: league.toLowerCase(), params, sampleSize: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), minListingAgeSeconds: resolveTradeMinListingAgeSeconds() })
   const now = Date.now()
   const cached = searchCache.get(cacheKey)
   if (cached && cached.expiresAt > now) {
@@ -136,7 +137,7 @@ export default defineEventHandler(async (event): Promise<TradeSearchResponse> =>
       league,
       params,
       currencyContext.currencyValues,
-      { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), maxWaitMs: 8_000 }
+      { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), minListingAgeMs: resolveTradeMinListingAgeSeconds() * 1000, maxWaitMs: 8_000 }
     )
     if (!estimate) {
       serverLog.debug('[api] trade search returned no listings', {

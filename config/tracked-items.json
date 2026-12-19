@@ -10,6 +10,7 @@
       "maxItemLevel": null,
       "minQuality": 0,
       "corrupted": false,
+      "instantBuyout": true,
       "onlineOnly": true,
       "enabled": true
     }

@@ -18,6 +18,12 @@ function searchResponse(ids: string[], extra: Record<string, unknown> = {}, head
   return jsonResponse({ id: 'query-1', result: ids, total: ids.length * 10, ...extra }, { headers })
 }
 
+function indexedResponse(entries: Array<{ amount: number, indexed?: string }>) {
+  return jsonResponse({
+    result: entries.map(({ amount, indexed }) => ({ listing: { price: { amount, currency: 'divine' }, ...(indexed ? { indexed } : {}) } }))
+  })
+}
+
 function fetchResponse(prices: Array<{ amount: unknown, currency: unknown } | null>, icons: unknown[] = []) {
   return jsonResponse({
     result: prices.map((price, index) => (price === null
@@ -71,6 +77,40 @@ describe('getTradePriceEstimate', () => {
       tradeUrl: 'https://www.pathofexile.com/trade2/search/poe2/Rise%20League/query-1'
     })
     expect(estimate?.listings.map(l => l.currency)).toEqual(['exalted', 'divine', 'chaos'])
+  })
+
+  it('skips recently indexed listings and refills the sample with one extra fetch chunk', async () => {
+    vi.setSystemTime(new Date('2026-12-19T16:00:00Z'))
+    const ids = Array.from({ length: 25 }, (_, i) => `id${i}`)
+    const fresh = '2026-12-19T15:59:50Z'
+    const old = '2026-12-19T15:00:00Z'
+    fetchMock
+      .mockResolvedValueOnce(searchResponse(ids))
+      .mockResolvedValueOnce(indexedResponse([
+        { amount: 0.1, indexed: fresh },
+        { amount: 0.1, indexed: fresh },
+        ...Array.from({ length: 8 }, () => ({ amount: 1, indexed: old }))
+      ]))
+      .mockResolvedValueOnce(indexedResponse(Array.from({ length: 10 }, () => ({ amount: 1, indexed: old }))))
+      .mockResolvedValueOnce(indexedResponse(Array.from({ length: 5 }, () => ({ amount: 1 }))))
+
+    const estimate = await settleWithTimers(getTradePriceEstimate('Rise League', PARAMS, CURRENCY_VALUES, { maxListings: 20, minListingAgeMs: 30_000 }), vi)
+
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(fetchMock.mock.calls[3]![0]).toContain('/fetch/id20,id21,id22,id23,id24?')
+    expect(estimate).toMatchObject({ sampleCount: 20, skippedRecentCount: 2, minPrimary: 1 })
+  })
+
+  it('keeps fresh listings when the minimum age is off', async () => {
+    vi.setSystemTime(new Date('2026-12-19T16:00:00Z'))
+    fetchMock
+      .mockResolvedValueOnce(searchResponse(['a', 'b']))
+      .mockResolvedValueOnce(indexedResponse([{ amount: 0.1, indexed: '2026-12-19T15:59:59Z' }, { amount: 1 }]))
+
+    const estimate = await settleWithTimers(getTradePriceEstimate('Rise League', PARAMS, CURRENCY_VALUES, { maxListings: 2 }), vi)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(estimate).toMatchObject({ sampleCount: 2, skippedRecentCount: 0, minPrimary: 0.1 })
   })
 
   it('takes the first trusted item icon from the fetched listings', async () => {

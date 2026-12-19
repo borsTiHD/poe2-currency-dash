@@ -28,6 +28,7 @@ export interface TradePriceEstimate {
   medianPrimary: number
   minPrimary: number
   sampleCount: number
+  skippedRecentCount: number
   totalMatches: number
   searchId: string
   tradeUrl: string
@@ -90,6 +91,7 @@ interface TradeSearchHttpResponse {
 interface TradeFetchHttpResponse {
   result?: Array<{
     listing?: {
+      indexed?: string
       price?: {
         amount?: number
         currency?: string
@@ -101,6 +103,7 @@ interface TradeFetchHttpResponse {
   } | null>
 }
 
+const TRADE_FETCH_CHUNK_SIZE = 10
 const TRADE_ICON_HOSTS = new Set(['web.poecdn.com'])
 
 export function normalizeTradeIcon(value: unknown): string | undefined {
@@ -328,6 +331,14 @@ async function fetchTradeListings(
   return tradeRequestJson<TradeFetchHttpResponse>('fetch', url, { method: 'GET' }, maxWaitMs)
 }
 
+/** True when a listing was indexed less than `minAgeMs` ago (fresh underpriced listings are usually bought instantly). */
+export function isRecentListing(indexed: unknown, now: number, minAgeMs: number): boolean {
+  if (typeof indexed !== 'string' || !indexed) return false
+  const indexedAt = Date.parse(indexed)
+  if (!Number.isFinite(indexedAt)) return false
+  return now - indexedAt < minAgeMs
+}
+
 export function medianOf(sorted: number[]): number {
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 === 0
@@ -354,7 +365,7 @@ export async function getTradePriceEstimate(
   league: string,
   params: TradeQueryParams,
   currencyValues: Record<string, number>,
-  options: { maxListings?: number, maxWaitMs?: number, method?: TradePriceMethod } = {}
+  options: { maxListings?: number, maxWaitMs?: number, method?: TradePriceMethod, minListingAgeMs?: number, now?: number } = {}
 ): Promise<TradePriceEstimate | null> {
   const maxListings = Math.max(1, Math.min(MAX_TRADE_PRICE_SAMPLE_SIZE, options.maxListings ?? DEFAULT_TRADE_PRICE_SAMPLE_SIZE))
   const method = options.method ?? DEFAULT_TRADE_PRICE_METHOD
@@ -368,27 +379,34 @@ export async function getTradePriceEstimate(
     : []
   if (!searchId || !resultIds.length) return null
 
-  const wanted = resultIds.slice(0, maxListings)
-  const entries: NonNullable<TradeFetchHttpResponse['result']> = []
-  for (let offset = 0; offset < wanted.length; offset += 10) {
-    const fetched = await fetchTradeListings(wanted.slice(offset, offset + 10), searchId, options.maxWaitMs)
-    entries.push(...(fetched.result ?? []))
-  }
+  const minListingAgeMs = Math.max(0, options.minListingAgeMs ?? 0)
+  const maxFetchIds = Math.min(resultIds.length, maxListings + (minListingAgeMs > 0 ? TRADE_FETCH_CHUNK_SIZE : 0))
   const listings: Array<TradeListingPrice & { primaryValue: number }> = []
   let icon: string | undefined
-  for (const entry of entries) {
-    if (!entry) continue
-    icon ??= normalizeTradeIcon(entry.item?.icon)
-    const price = entry.listing?.price
-    const amount = typeof price?.amount === 'number' ? price.amount : Number(price?.amount)
-    const currency = typeof price?.currency === 'string' ? price.currency.toLowerCase() : ''
-    if (!Number.isFinite(amount) || amount <= 0 || !currency) continue
-    const unitValue = currencyValues[currency]
-    if (typeof unitValue !== 'number' || !Number.isFinite(unitValue) || unitValue <= 0) continue
-    const primaryValue = amount * unitValue
-    if (!Number.isFinite(primaryValue) || primaryValue <= 0) continue
-    listings.push({ amount, currency, primaryValue })
+  let skippedRecentCount = 0
+  for (let offset = 0; offset < maxFetchIds && listings.length < maxListings; offset += TRADE_FETCH_CHUNK_SIZE) {
+    const chunk = resultIds.slice(offset, Math.min(offset + TRADE_FETCH_CHUNK_SIZE, maxFetchIds))
+    const fetched = await fetchTradeListings(chunk, searchId, options.maxWaitMs)
+    const now = options.now ?? Date.now()
+    for (const entry of fetched.result ?? []) {
+      if (!entry || listings.length >= maxListings) continue
+      icon ??= normalizeTradeIcon(entry.item?.icon)
+      if (minListingAgeMs > 0 && isRecentListing(entry.listing?.indexed, now, minListingAgeMs)) {
+        skippedRecentCount += 1
+        continue
+      }
+      const price = entry.listing?.price
+      const amount = typeof price?.amount === 'number' ? price.amount : Number(price?.amount)
+      const currency = typeof price?.currency === 'string' ? price.currency.toLowerCase() : ''
+      if (!Number.isFinite(amount) || amount <= 0 || !currency) continue
+      const unitValue = currencyValues[currency]
+      if (typeof unitValue !== 'number' || !Number.isFinite(unitValue) || unitValue <= 0) continue
+      const primaryValue = amount * unitValue
+      if (!Number.isFinite(primaryValue) || primaryValue <= 0) continue
+      listings.push({ amount, currency, primaryValue })
+    }
   }
+  if (skippedRecentCount > 0) serverLog.debug(`[trade] skipped ${skippedRecentCount} listings indexed within ${Math.round(minListingAgeMs / 1000)}s`)
   if (!listings.length) return null
 
   const sorted = listings.map(l => l.primaryValue).sort((a, b) => a - b)
@@ -399,6 +417,7 @@ export async function getTradePriceEstimate(
     medianPrimary: medianOf(sorted),
     minPrimary: sorted[0]!,
     sampleCount: listings.length,
+    skippedRecentCount,
     totalMatches,
     searchId,
     tradeUrl: `https://www.pathofexile.com/trade2/search/${REALM}/${encodeURIComponent(league)}/${searchId}`,

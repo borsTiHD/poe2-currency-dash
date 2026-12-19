@@ -59,6 +59,7 @@ function estimate(price: number): TradePriceEstimate {
     medianPrimary: price,
     minPrimary: price / 2,
     sampleCount: 5,
+    skippedRecentCount: 0,
     totalMatches: 50,
     searchId: 'q',
     tradeUrl: 'https://trade',

@@ -4,7 +4,8 @@ import {
   DEFAULT_EXCHANGE_PROVIDER,
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
-  DEFAULT_TRADE_PRICE_SAMPLE_SIZE
+  DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+  DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS
 } from '~~/shared/types/constants'
 
 export function useAppFeatures() {
@@ -18,6 +19,7 @@ export function useAppFeatures() {
       tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
       tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
       tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+      tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
       serverInfoEnabled: true,
       exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
     })
@@ -30,6 +32,7 @@ export function useAppFeatures() {
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+    tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
     serverInfoEnabled: true,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
   })
@@ -42,6 +45,7 @@ export function useAppFeatures() {
     tradeIntervalMinutes: computed(() => config.value.tradeIntervalMinutes),
     tradePriceMethod: computed(() => config.value.tradePriceMethod),
     tradePriceSampleSize: computed(() => config.value.tradePriceSampleSize),
+    tradeMinListingAgeSeconds: computed(() => config.value.tradeMinListingAgeSeconds),
     serverInfoEnabled: computed(() => config.value.serverInfoEnabled),
     exchangeCacheMinutes: computed(() => config.value.exchangeCacheMinutes)
   }

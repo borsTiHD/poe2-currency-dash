@@ -108,7 +108,7 @@
     "exchangeErrorTitle": "Wechselkursdaten konnten nicht geladen werden",
     "emptyTitle": "Keine Daten für diese Liga / Kategorie",
     "emptyDescription": "{provider} hat für diese Auswahl keine Ergebnisse geliefert. Das passiert oft bei inaktiven Ligen. Versuche eine andere Liga oder Kategorie.",
-    "sourceNoteTracked": "Preise verfolgter Items sind Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), aktualisiert durch den Server-Scheduler.",
+    "sourceNoteTracked": "Preise verfolgter Items sind Schätzungen aus GGG-Trade-Listings (günstigste Sofortkauf-Listings), aktualisiert durch den Server-Scheduler.",
     "emptyDescriptionTracked": "Für diese Liga sind noch keine Preise verfolgter Items gespeichert. Der Trade-Scheduler ergänzt sie bei seinem nächsten Lauf."
   },
   "errors": {
@@ -370,7 +370,8 @@
     "trackedProfileQuality": "Qualität {value}%+",
     "trackedProfileCorrupted": "verderbt",
     "estimateHelpTitle": "So entsteht dieser Preis",
-    "estimateHelpSearch": "Die GGG-Trade-Suche wird nach Preis sortiert und die {sample} günstigsten Online-Listings (von {total} Treffern) werden ausgewertet.",
+    "estimateHelpSearch": "Die GGG-Trade-Suche wird nach Preis sortiert und die {sample} günstigsten Sofortkauf-Listings (von {total} Treffern, dieselben Angebote wie im Ingame-Markt) werden ausgewertet.",
+    "estimateHelpRecent": "Listings, die vor weniger als {seconds} s indiziert wurden, werden übersprungen; solche Schnäppchen werden meist sofort gekauft.",
     "estimateHelpConvert": "Jeder Angebotspreis wird mit den aktuellen Wechselkursen dieses Servers in eine Währung umgerechnet.",
     "estimateHelpStats": "Günstigstes Listing: {min} · Median: {median} ({currency})",
     "estimateHelpFilters": "Es zählen nur Items, die alle Filter erfüllen. Andere Filter (z. B. Item-Level) können zu sehr unterschiedlichen Preisen führen.",
@@ -385,7 +386,7 @@
       "median": "Verwendet wird der Median (mittlerer Wert) dieser Listings.",
       "min": "Verwendet wird das günstigste dieser Listings. Das reagiert stark auf einzelne Lockangebote."
     },
-    "estimateHelpConfig": "Stichprobengröße und Methode legt der Serverbetreiber fest (POE2_TRADE_PRICE_SAMPLE_SIZE, POE2_TRADE_PRICE_METHOD)."
+    "estimateHelpConfig": "Stichprobengröße, Methode und Mindestalter der Listings legt der Serverbetreiber fest (POE2_TRADE_PRICE_SAMPLE_SIZE, POE2_TRADE_PRICE_METHOD, POE2_TRADE_MIN_LISTING_AGE_SECONDS)."
   },
   "serverInfo": {
     "title": "Server-Info",
@@ -698,10 +699,11 @@
     "helpSnapshots": "eigene Snapshots dieses Servers, gespeichert alle {interval} und bei Live-Abrufen. Der Verlauf beginnt erst mit dem ersten Snapshot; Lücken erscheinen im Chart als „keine Daten“. Nur hier gibt es einen Handelsvolumen-Verlauf.",
     "helpScope": "Der Zeitraum bestimmt Chart, Trend-Sparklines und Änderung % in Karten, Tabelle und Empfehlung.",
     "trackedTitle": "Eigene Trade-Snapshots",
-    "helpLiveTracked": "Schätzungen aus GGG-Trade-Listings (Median aktueller Listings), regelmäßig vom Server-Scheduler abgefragt, unabhängig vom Zeitraum.",
+    "helpLiveTracked": "Schätzungen aus GGG-Trade-Listings (günstigste Sofortkauf-Listings), regelmäßig vom Server-Scheduler abgefragt, unabhängig vom Zeitraum.",
     "helpSnapshotsTracked": "eigene Trade-Snapshots dieses Servers, gespeichert im Raster von {interval}; der Trade-Scheduler fragt die Preise alle {tradeInterval} ab. Der Verlauf beginnt erst mit dem ersten Snapshot; Rasterplätze zwischen den Abfragen erscheinen im Chart als „keine Daten“.",
     "helpTrackedPriceLabel": "Preisberechnung:",
-    "helpTrackedPrice": "jede Abfrage wertet die {sample} günstigsten Online-Listings auf GGG Trade aus, die die getrackten Filter erfüllen; {method} Die Werte sind Angebots-, keine Verkaufspreise.",
+    "helpTrackedRecent": "Listings, die vor weniger als {seconds} s indiziert wurden, werden übersprungen.",
+    "helpTrackedPrice": "jede Abfrage wertet die {sample} günstigsten Sofortkauf-Listings auf GGG Trade (Ingame-Markt) aus, die die getrackten Filter erfüllen; {method} Die Werte sind Angebots-, keine Verkaufspreise.",
     "priceMethod": {
       "trimmed": "das günstigste und das teuerste Viertel werden verworfen, der Rest wird gemittelt.",
       "median": "verwendet wird der Median dieser Listings.",

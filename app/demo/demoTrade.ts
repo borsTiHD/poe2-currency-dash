@@ -8,10 +8,10 @@ import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
 /** Tracked item profiles of the demo build (stand-in for tracked-items.json). */
 export const DEMO_TRACKED_PROFILES: TrackedItemProfile[] = [
-  { id: 'heavy-belt-normal-ilvl82', label: 'Heavy Belt (Normal, ilvl 82+)', baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, onlineOnly: true, enabled: true },
-  { id: 'sapphire-ring-normal-ilvl82', label: 'Sapphire Ring (Normal, ilvl 82+)', baseType: 'Sapphire Ring', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, onlineOnly: true, enabled: true },
-  { id: 'amethyst-ring-normal-ilvl82', label: 'Amethyst Ring (Normal, ilvl 82+)', baseType: 'Amethyst Ring', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, onlineOnly: true, enabled: true },
-  { id: 'stellar-amulet-normal-ilvl82', label: 'Stellar Amulet (Normal, ilvl 82+)', baseType: 'Stellar Amulet', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, onlineOnly: true, enabled: true }
+  { id: 'heavy-belt-normal-ilvl82', label: 'Heavy Belt (Normal, ilvl 82+)', baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, instantBuyout: true, onlineOnly: true, enabled: true },
+  { id: 'sapphire-ring-normal-ilvl82', label: 'Sapphire Ring (Normal, ilvl 82+)', baseType: 'Sapphire Ring', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, instantBuyout: true, onlineOnly: true, enabled: true },
+  { id: 'amethyst-ring-normal-ilvl82', label: 'Amethyst Ring (Normal, ilvl 82+)', baseType: 'Amethyst Ring', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, instantBuyout: true, onlineOnly: true, enabled: true },
+  { id: 'stellar-amulet-normal-ilvl82', label: 'Stellar Amulet (Normal, ilvl 82+)', baseType: 'Stellar Amulet', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, instantBuyout: true, onlineOnly: true, enabled: true }
 ]
 
 const RARITIES: TradeItemRarity[] = ['normal', 'magic', 'rare', 'unique', 'any']
@@ -130,6 +130,7 @@ export async function demoTradeSearch(query: URLSearchParams, now = Date.now()):
     maxItemLevel: parseOptionalInt(query.get('maxItemLevel')),
     minQuality: parseOptionalInt(query.get('minQuality')),
     corrupted: parseOptionalBoolean(query.get('corrupted')),
+    instantBuyout: true,
     onlineOnly: true
   }
   const tradeUrl = await buildDemoTradeUrl(demoFixtureIndex.sourceLeague, params)

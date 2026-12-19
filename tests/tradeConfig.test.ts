@@ -6,6 +6,7 @@ import {
   ensureTrackedItemsConfigFile,
   loadTrackedItemsConfig,
   resolveTradeItemIntervalMinutes,
+  resolveTradeMinListingAgeSeconds,
   resolveTradePriceMethod,
   resolveTradePriceSampleSize,
   resolveTradeUserAgent
@@ -20,7 +21,8 @@ const ENV_KEYS = [
   'NUXT_TRADE_BASE_INTERVAL_MINUTES',
   'NUXT_TRADE_USER_AGENT',
   'NUXT_TRADE_PRICE_SAMPLE_SIZE',
-  'NUXT_TRADE_PRICE_METHOD'
+  'NUXT_TRADE_PRICE_METHOD',
+  'NUXT_TRADE_MIN_LISTING_AGE_SECONDS'
 ] as const
 const originalEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]))
 
@@ -118,6 +120,7 @@ describe('tracked items config', () => {
           minItemLevel: 82,
           minQuality: 20,
           corrupted: false,
+          instantBuyout: false,
           onlineOnly: false
         },
         { id: 'unique-item', name: 'Duplicate' },
@@ -136,8 +139,10 @@ describe('tracked items config', () => {
       minItemLevel: 82,
       minQuality: 20,
       corrupted: false,
+      instantBuyout: false,
       onlineOnly: false
     })
+    expect(loaded.items[0]).toMatchObject({ instantBuyout: true, onlineOnly: true })
   })
 
   it('treats malformed JSON as an empty list', async () => {
@@ -165,6 +170,16 @@ describe('tracked items config', () => {
     expect(resolveTradePriceSampleSize()).toBe(50)
     process.env.NUXT_TRADE_PRICE_SAMPLE_SIZE = '0'
     expect(resolveTradePriceSampleSize()).toBe(20)
+  })
+
+  it('resolves the minimum listing age, 0 disables it', () => {
+    expect(resolveTradeMinListingAgeSeconds()).toBe(30)
+    process.env.NUXT_TRADE_MIN_LISTING_AGE_SECONDS = '90'
+    expect(resolveTradeMinListingAgeSeconds()).toBe(90)
+    process.env.NUXT_TRADE_MIN_LISTING_AGE_SECONDS = '0'
+    expect(resolveTradeMinListingAgeSeconds()).toBe(0)
+    process.env.NUXT_TRADE_MIN_LISTING_AGE_SECONDS = '-5'
+    expect(resolveTradeMinListingAgeSeconds()).toBe(30)
   })
 
   it('resolves the price method and falls back on invalid values', () => {

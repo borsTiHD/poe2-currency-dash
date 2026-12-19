@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
 import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
+  DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
   DEFAULT_TRADE_PRICE_METHOD,
   DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
   MAX_TRADE_PRICE_SAMPLE_SIZE,
@@ -63,6 +64,15 @@ export function resolveTradePriceMethod(): TradePriceMethod {
   return DEFAULT_TRADE_PRICE_METHOD
 }
 
+export function resolveTradeMinListingAgeSeconds(): number {
+  const env = process.env.NUXT_TRADE_MIN_LISTING_AGE_SECONDS?.trim()
+  const raw: unknown = env || useRuntimeConfig().trade.minListingAgeSeconds
+  const parsed = Number(raw)
+  if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed)
+  if (raw !== undefined && raw !== '') serverLog.warn(`[trade] invalid POE2_TRADE_MIN_LISTING_AGE_SECONDS "${String(raw)}", using ${DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS}`)
+  return DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS
+}
+
 export function resolveTradeUserAgent(): string {
   const raw: unknown = useRuntimeConfig().trade.userAgent
   if (typeof raw === 'string' && raw.trim()) return raw.trim()
@@ -119,6 +129,7 @@ function parseProfile(raw: unknown, index: number): TrackedItemProfile | null {
     maxItemLevel: numberOrUndefined(item.maxItemLevel),
     minQuality: numberOrUndefined(item.minQuality),
     corrupted: typeof item.corrupted === 'boolean' ? item.corrupted : undefined,
+    instantBuyout: typeof item.instantBuyout === 'boolean' ? item.instantBuyout : true,
     onlineOnly: typeof item.onlineOnly === 'boolean' ? item.onlineOnly : true,
     enabled: typeof item.enabled === 'boolean' ? item.enabled : true
   }

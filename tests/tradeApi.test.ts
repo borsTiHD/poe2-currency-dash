@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { buildTradeSearchUrl, formatTradeErrorMessage } from '~~/server/utils/tradeApi'
-import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
+import { buildTradeSearchUrl, formatTradeErrorMessage, isRecentListing } from '~~/server/utils/tradeApi'
+import { buildTradeSearchBody, resolveTradeListingStatus } from '~~/shared/utils/tradeQuery'
 
 describe('trade search body', () => {
   it('builds base-item filters for PoE2 trade2', () => {
@@ -14,7 +14,7 @@ describe('trade search body', () => {
     })
     expect(body.sort).toEqual({ price: 'asc' })
     expect(body.query).toEqual({
-      status: { option: 'available' },
+      status: { option: 'securable' },
       type: 'Heavy Belt',
       filters: {
         type_filters: {
@@ -37,6 +37,7 @@ describe('trade search body', () => {
     const body = buildTradeSearchBody({
       name: 'Headhunter',
       rarity: 'unique',
+      instantBuyout: false,
       onlineOnly: false
     })
     expect(body.query).toEqual({
@@ -55,7 +56,7 @@ describe('trade search body', () => {
   it('omits rarity filter for any and omits empty filters', () => {
     const body = buildTradeSearchBody({ baseType: 'Heavy Belt', rarity: 'any', minItemLevel: 80, maxItemLevel: 85 })
     expect(body.query).toEqual({
-      status: { option: 'available' },
+      status: { option: 'securable' },
       type: 'Heavy Belt',
       filters: {
         type_filters: {
@@ -65,6 +66,29 @@ describe('trade search body', () => {
         }
       }
     })
+  })
+})
+
+describe('trade listing status', () => {
+  it('defaults to instant buyout and falls back to the online option for in-person listings', () => {
+    expect(resolveTradeListingStatus({})).toBe('securable')
+    expect(resolveTradeListingStatus({ onlineOnly: false })).toBe('securable')
+    expect(resolveTradeListingStatus({ instantBuyout: false })).toBe('available')
+    expect(resolveTradeListingStatus({ instantBuyout: false, onlineOnly: true })).toBe('available')
+    expect(resolveTradeListingStatus({ instantBuyout: false, onlineOnly: false })).toBe('any')
+  })
+})
+
+describe('recent listing detection', () => {
+  const now = Date.parse('2026-12-19T16:00:00Z')
+  it('flags listings indexed within the minimum age', () => {
+    expect(isRecentListing('2026-12-19T15:59:45Z', now, 30_000)).toBe(true)
+    expect(isRecentListing('2026-12-19T15:59:30Z', now, 30_000)).toBe(false)
+    expect(isRecentListing('2026-12-18T10:00:00Z', now, 30_000)).toBe(false)
+  })
+  it('keeps listings without a parseable indexed time', () => {
+    expect(isRecentListing(undefined, now, 30_000)).toBe(false)
+    expect(isRecentListing('not a date', now, 30_000)).toBe(false)
   })
 })
 

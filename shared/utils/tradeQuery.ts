@@ -7,12 +7,19 @@ export interface TradeQueryParams {
   maxItemLevel?: number
   minQuality?: number
   corrupted?: boolean
+  instantBuyout?: boolean
   onlineOnly?: boolean
+}
+
+/** GGG Trade listing status: `securable` = Instant Buyout only (the in-game market), `available` = Instant Buyout and In Person. */
+export function resolveTradeListingStatus(params: Pick<TradeQueryParams, 'instantBuyout' | 'onlineOnly'>): 'securable' | 'available' | 'any' {
+  if (params.instantBuyout !== false) return 'securable'
+  return params.onlineOnly === false ? 'any' : 'available'
 }
 
 export function buildTradeSearchBody(params: TradeQueryParams): Record<string, unknown> {
   const query: Record<string, unknown> = {
-    status: { option: params.onlineOnly === false ? 'any' : 'available' }
+    status: { option: resolveTradeListingStatus(params) }
   }
   if (params.baseType) query.type = params.baseType
   if (params.name) query.name = params.name

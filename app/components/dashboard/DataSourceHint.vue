@@ -15,7 +15,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
-const { tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize } = useAppFeatures()
+const { tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize, tradeMinListingAgeSeconds } = useAppFeatures()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
 
@@ -131,6 +131,9 @@ const detail = computed(() => {
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpTrackedPriceLabel') }}</span>
             {{ t('dataSource.helpTrackedPrice', { sample: tradePriceSampleSize, method: t(`dataSource.priceMethod.${tradePriceMethod}`) }) }}
+            <template v-if="tradeMinListingAgeSeconds > 0">
+              {{ t('dataSource.helpTrackedRecent', { seconds: tradeMinListingAgeSeconds }) }}
+            </template>
           </p>
           <p class="text-dimmed">
             {{ demoBuild ? t('demoBuild.helpScope') : t('dataSource.helpScope') }}
