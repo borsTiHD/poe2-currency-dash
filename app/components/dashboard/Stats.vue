@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatChange } from '~/utils/rates'
+import type { LayoutPage } from '~/utils/layoutSections'
 
 interface StatItem {
   id: string
@@ -23,6 +24,7 @@ const props = defineProps<{
   items: StatItem[]
   currencyOptions: CurrencyOption[]
   linkFor: (id: string) => { path: string, query: Record<string, string> }
+  layoutPage?: LayoutPage
 }>()
 
 const statCurrencyIds = defineModel<string[]>('statCurrencyIds', { required: true })
@@ -61,10 +63,17 @@ const cards = computed(() => props.items.map((stat) => {
   <section class="space-y-3">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div class="space-y-0.5">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('stats.title') }}
-        </h2>
-        <p class="text-xs text-muted">
+        <div class="flex items-center gap-1.5">
+          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ t('stats.title') }}
+          </h2>
+          <LayoutHideButton
+            v-if="layoutPage"
+            :page="layoutPage"
+            section="stats"
+          />
+        </div>
+        <p class="layout-hint text-xs text-muted">
           {{ t('stats.subtitle') }}
         </p>
       </div>

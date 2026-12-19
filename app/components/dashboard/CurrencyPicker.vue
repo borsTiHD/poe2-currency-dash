@@ -108,7 +108,7 @@ function isSelected(id: string): boolean {
     </header>
 
     <div class="space-y-4 p-4">
-      <p class="text-xs text-muted">
+      <p class="layout-hint text-xs text-muted">
         {{ t('picker.subtitle') }}
       </p>
       <USelectMenu
@@ -211,7 +211,7 @@ function isSelected(id: string): boolean {
       </div>
     </div>
 
-    <div class="mt-auto space-y-1.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed">
+    <div class="layout-hint mt-auto space-y-1.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed">
       <p>{{ t('picker.noteCurrency') }}</p>
       <p>{{ t('picker.noteOtherCategories') }}</p>
     </div>

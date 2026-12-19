@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, SERVER_INFO_NAV_LINK, isNavLinkActive, type NavLink } from '~/utils/navigation'
+import { visibleNavLinks } from '~/utils/layoutSections'
 
 const { t } = useI18n()
 const route = useRoute()
 const { serverInfoEnabled } = useAppFeatures()
 const open = ref(false)
+const { hiddenNav } = useLayoutPreferences()
 
 watch(() => route.fullPath, () => {
   open.value = false
 })
 
 function entries(links: NavLink[]) {
-  return links.map(link => ({
+  return visibleNavLinks(links, hiddenNav.value, link => isNavLinkActive(link, route.path)).map(link => ({
     ...link,
     label: t(link.labelKey),
     description: link.descriptionKey ? t(link.descriptionKey) : undefined,
@@ -21,7 +23,7 @@ function entries(links: NavLink[]) {
 
 const groups = computed(() => [
   { key: 'market', title: t('header.market'), links: entries(MARKET_NAV_LINKS) },
-  { key: 'tools', title: t('header.tools'), links: entries(PRIMARY_NAV_LINKS) },
+  ...(entries(PRIMARY_NAV_LINKS).length ? [{ key: 'tools', title: t('header.tools'), links: entries(PRIMARY_NAV_LINKS) }] : []),
   ...(serverInfoEnabled.value ? [{ key: 'server', title: t('header.server'), links: entries([SERVER_INFO_NAV_LINK]) }] : [])
 ])
 </script>

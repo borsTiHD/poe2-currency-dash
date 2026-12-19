@@ -6,6 +6,7 @@ import demoFixtureIndex from '~/demo/fixture/index.json'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
+import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 import { compareByLabel, compareText } from '~/utils/sort'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeRecommendation } from '~/utils/tradeRecommendation'
@@ -335,6 +336,9 @@ export function useCurrencyDashboard() {
       image: targetLine.value?.image
     }
   }))
+  const { isHidden } = useLayoutPreferences()
+  const moversVisible = computed(() => !isHidden('dashboard', 'movers'))
+  const moversEnabled = computed(() => usesSnapshots.value && moversVisible.value)
   const moversQuery = useMovers({
     league,
     type,
@@ -342,7 +346,7 @@ export function useCurrencyDashboard() {
     demo: demoMode,
     demoSeed,
     demoExchange: exchangeQuery.data,
-    enabled: usesSnapshots
+    enabled: moversEnabled
   })
   const moversLiquidOnly = ref(true)
   const moversWindow = computed(() => {
@@ -351,7 +355,7 @@ export function useCurrencyDashboard() {
     return data?.start && data.end ? { from: data.start.t, to: data.end.t } : null
   })
   const moversLoading = computed(() => exchangeQuery.isLoading.value
-    || (usesSnapshots.value && moversQuery.isLoading.value))
+    || (moversEnabled.value && moversQuery.isLoading.value))
   const movers = computed<MoversResult | null>(() => {
     const target = targetLine.value
     if (!target || !lines.value.length) return null

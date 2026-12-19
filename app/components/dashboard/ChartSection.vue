@@ -7,6 +7,7 @@ import { formatCompact, rangeToMs } from '~/utils/rates'
 import { buildCandles, flatCandleShare } from '~/utils/candles'
 import { CHART_INDICATORS, OVERLAY_INDICATORS, PANEL_INDICATORS, indicatorMinCandles, type ChartIndicator } from '~/utils/indicators'
 import { isExternalRange } from '~/utils/historySource'
+import type { LayoutPage } from '~/utils/layoutSections'
 import {
   CHART_INTERVAL_MINUTES,
   MOVING_AVERAGE_PERIOD,
@@ -46,6 +47,7 @@ const props = defineProps<{
   loading: boolean
   extremeSelected: string[]
   lineById: Map<string, ResolvedLine>
+  layoutPage?: LayoutPage
 }>()
 
 const logScale = defineModel<boolean>('logScale', { required: true })
@@ -56,6 +58,9 @@ const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeInter
 const snapshotMinutes = computed(() => props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
 const snapshotIntervalLabel = computed(() => formatSnapshotIntervalLabel(snapshotMinutes.value))
 const isHistory = computed(() => !isExternalRange(props.range, props.tracked))
+const { isHidden } = useLayoutPreferences()
+const changeVisible = computed(() => !props.layoutPage || !isHidden(props.layoutPage, 'change'))
+const volumeVisible = computed(() => !props.layoutPage || !isHidden(props.layoutPage, 'volume'))
 
 const chart = ref<{ resetZoom?: () => void } | null>(null)
 const zoomKeyLabel = ref('Ctrl')
@@ -233,7 +238,7 @@ function resetZoom() {
             {{ sourceBadge.label }}
           </span>
         </div>
-        <p class="text-xs text-muted">
+        <p class="layout-hint text-xs text-muted">
           <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
           <span v-else-if="sourceKind === 'demoTrend'">{{ t('demoBuild.chartSubtitle7d') }}</span>
           <span v-else-if="demoMode">{{ t(demoBuild ? 'demoBuild.chartSubtitle' : 'chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
@@ -405,27 +410,34 @@ function resetZoom() {
 
       <p
         v-if="candleLegend"
-        class="px-2 text-[11px] text-dimmed sm:px-1"
+        class="layout-hint px-2 text-[11px] text-dimmed sm:px-1"
       >
         {{ candleLegend }}
       </p>
 
-      <p class="px-2 text-[11px] text-dimmed sm:px-1">
+      <p class="layout-hint px-2 text-[11px] text-dimmed sm:px-1">
         {{ t('chart.zoomHelp', { modifier: zoomKeyLabel }) }}
       </p>
     </div>
 
     <div
-      v-if="showChange && isHistory"
+      v-if="showChange && isHistory && changeVisible"
       class="border-t border-default px-2 pt-4 pb-3 sm:px-4"
     >
-      <div class="mb-2 px-2 sm:px-1">
-        <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('chart.changeTitle') }}
-        </h3>
-        <p class="text-xs text-muted">
-          {{ t('chart.changeDescription', { interval: intervalLabel }) }}
-        </p>
+      <div class="mb-2 flex items-start justify-between gap-3 px-2 sm:px-1">
+        <div class="min-w-0">
+          <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ t('chart.changeTitle') }}
+          </h3>
+          <p class="layout-hint text-xs text-muted">
+            {{ t('chart.changeDescription', { interval: intervalLabel }) }}
+          </p>
+        </div>
+        <LayoutHideButton
+          v-if="layoutPage"
+          :page="layoutPage"
+          section="change"
+        />
       </div>
       <DashboardPriceChangeChart
         :series="aggregatedSeries[0] ?? null"
@@ -437,16 +449,23 @@ function resetZoom() {
     </div>
 
     <div
-      v-if="isHistory"
+      v-if="isHistory && volumeVisible"
       class="border-t border-default px-2 pt-4 pb-3 sm:px-4"
     >
-      <div class="mb-2 px-2 sm:px-1">
-        <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ tracked ? t('chart.listingsTitle') : t('chart.volumeTitle') }}
-        </h3>
-        <p class="text-xs text-muted">
-          {{ tracked ? t('chart.listingsDescription', { cap: formatCompact(TRADE_TOTAL_MATCHES_CAP) }) : volumeDescription }}
-        </p>
+      <div class="mb-2 flex items-start justify-between gap-3 px-2 sm:px-1">
+        <div class="min-w-0">
+          <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ tracked ? t('chart.listingsTitle') : t('chart.volumeTitle') }}
+          </h3>
+          <p class="layout-hint text-xs text-muted">
+            {{ tracked ? t('chart.listingsDescription', { cap: formatCompact(TRADE_TOTAL_MATCHES_CAP) }) : volumeDescription }}
+          </p>
+        </div>
+        <LayoutHideButton
+          v-if="layoutPage"
+          :page="layoutPage"
+          section="volume"
+        />
       </div>
       <DashboardCurrencyVolumeChart
         :series="aggregatedSeries"
@@ -459,7 +478,26 @@ function resetZoom() {
       />
     </div>
 
-    <footer class="flex flex-col gap-1 border-t border-default px-4 py-2.5 text-[11px] text-dimmed sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div
+      v-else-if="volumeVisible"
+      class="layout-hint flex items-start gap-2 border-t border-default px-4 py-2.5 text-xs text-muted sm:px-5"
+    >
+      <UIcon
+        name="i-lucide-chart-column"
+        class="mt-0.5 size-3.5 shrink-0 text-dimmed"
+      />
+      <p class="min-w-0 flex-1">
+        <span class="font-medium text-toned">{{ t('chart.volumeTitle') }}:</span>
+        {{ t('chart.volumeExternalHint', { provider }) }}
+      </p>
+      <LayoutHideButton
+        v-if="layoutPage"
+        :page="layoutPage"
+        section="volume"
+      />
+    </div>
+
+    <footer class="layout-hint flex flex-col gap-1 border-t border-default px-4 py-2.5 text-[11px] text-dimmed sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <p>
         <span v-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), target: targetName }) }}</span>
         <span v-else>{{ t('chart.valuesShownIn', { target: targetName }) }}</span>

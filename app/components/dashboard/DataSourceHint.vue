@@ -72,7 +72,7 @@ const detail = computed(() => {
 </script>
 
 <template>
-  <div class="mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted">
+  <div class="layout-hint mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted">
     <UIcon
       :name="icon"
       class="mt-0.5 size-3.5 shrink-0"

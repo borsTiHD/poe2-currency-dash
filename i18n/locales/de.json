@@ -60,7 +60,8 @@
     "appearanceDark": "Dunkel",
     "marketNavigation": "Marktnavigation",
     "navStyleDropdown": "Dropdown im Header",
-    "navStyleTabs": "Reiter unter dem Header"
+    "navStyleTabs": "Reiter unter dem Header",
+    "display": "Anzeige"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -246,6 +247,7 @@
     "volumeUnitSuffix": " in {unit}",
     "volumeLoading": "Volumen-Chart wird geladen…",
     "volumeEmpty": "Für diesen Zeitraum sind noch keine Volumen-Snapshots gespeichert. Die Volumenhistorie erscheint, sobald neue Snapshots gesammelt werden.",
+    "volumeExternalHint": "Der 7-Tage-Verlauf von {provider} enthält kein Handelsvolumen. Wähle einen Zeitraum aus eigenen Snapshots (z. B. 24h oder 30d), um den Volumen-Chart zu sehen.",
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Handelsvolumen",
     "volumeAxisUnit": "Handelsvolumen ({unit})",
@@ -827,5 +829,52 @@
     "triggeredAbove": "{name} hat deine Schwelle erreicht",
     "triggeredBelow": "{name} ist auf deine Schwelle gefallen",
     "triggeredBody": "{rate} {target} (Alarm bei {value}) · {league}"
+  },
+  "layout": {
+    "customize": "Ansicht anpassen",
+    "customizeCount": "Ansicht anpassen ({count} ausgeblendet)",
+    "title": "Sichtbare Bereiche",
+    "description": "Blende aus, was du nicht brauchst. Es geht nichts verloren, du kannst alles jederzeit wieder einblenden.",
+    "savedHint": "In diesem Browser gespeichert",
+    "showAll": "Alle einblenden",
+    "hideSection": "{section} ausblenden",
+    "showSection": "{section} einblenden",
+    "hiddenToast": "{section} ausgeblendet",
+    "hiddenToastHint": "Über „Ansicht anpassen“ oder am Seitenende wieder einblendbar.",
+    "undo": "Rückgängig",
+    "hiddenNotice": "{count} Bereich ausgeblendet | {count} Bereiche ausgeblendet",
+    "hiddenNoticeLabel": "Ausgeblendete Bereiche",
+    "sections": {
+      "stats": "Marktkarten",
+      "statsDescription": "Kurskarten deiner gewählten Währungen",
+      "recommendation": "Trend-Empfehlung",
+      "recommendationDescription": "Stärkster Trend unter den ausgewählten Währungen",
+      "movers": "Movers",
+      "moversDescription": "Stärkste Gewinner und Verlierer der Kategorie",
+      "volume": "Volumen-Chart",
+      "volumeDescription": "Handelsvolumen bzw. Listings unter dem Preis-Chart",
+      "table": "Währungstabelle",
+      "tableDescription": "Sortierbare Tabelle der ganzen Kategorie",
+      "rates": "Kurskarten",
+      "ratesDescription": "Kurs, Gegenkurs, Veränderung und Volumen",
+      "change": "Veränderung pro Intervall",
+      "changeDescription": "Balkendiagramm der Veränderung je Intervall"
+    },
+    "showHints": "Erklärtexte anzeigen",
+    "showHintsDescription": "Hilfetexte, Quellenhinweise und Einheiten unter Titeln, auf allen Seiten",
+    "menuItems": "Menüpunkte",
+    "menuItemsHint": "In der Navigation anzeigen",
+    "columns": "Spalten",
+    "columnsCount": "Spalten ({count} ausgeblendet)",
+    "columnsHint": "Sichtbare Spalten",
+    "showAllColumns": "Alle Spalten einblenden",
+    "columnNames": {
+      "category": "Kategorie",
+      "price": "Preis",
+      "comparison": "Umrechnung",
+      "change": "Veränderung",
+      "volume": "Volumen",
+      "listings": "Listings"
+    }
   }
 }

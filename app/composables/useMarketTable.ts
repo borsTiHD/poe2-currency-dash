@@ -9,6 +9,8 @@ import {
   type SortingState
 } from '@tanstack/vue-table'
 import type { MarketRow } from '~/utils/marketTable'
+import { visibleSorting } from '~/utils/layoutSections'
+import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -33,13 +35,27 @@ export function useMarketTable(
   const showListings = computed(() => rows.value.some(row => row.listings !== undefined))
   const showCategory = computed(() => new Set(rows.value.map(row => options.categoryLabel(row))).size > 1)
 
+  const { isColumnHidden } = useLayoutPreferences()
+  const available = (id: MarketColumnId) => {
+    if (id === 'category') return showCategory.value
+    if (id === 'volume') return showVolume.value
+    if (id === 'listings') return showListings.value
+    return true
+  }
+  const isVisible = (id: string) => id === 'name' || (available(id as MarketColumnId) && !isColumnHidden('market', id))
+
   const sorting = ref<SortingState>([])
   const defaultSorting = computed<SortingState>(() => {
     if (showVolume.value) return [{ id: 'volume', desc: true }]
     if (showListings.value) return [{ id: 'listings', desc: true }]
     return [{ id: 'price', desc: true }]
   })
-  const activeSorting = computed(() => sorting.value.length ? sorting.value : defaultSorting.value)
+  const activeSorting = computed<SortingState>(() => visibleSorting(
+    sorting.value.length ? sorting.value : defaultSorting.value,
+    [...defaultSorting.value, { id: 'price', desc: true }],
+    isVisible,
+    { id: 'name', desc: false }
+  ))
 
   const columnHelper = createColumnHelper<typeof features, MarketRow>()
   const allColumns = columnHelper.columns([
@@ -51,13 +67,8 @@ export function useMarketTable(
     columnHelper.accessor('listings', { header: () => t('table.columns.listings'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' })
   ])
   const columnIds: MarketColumnId[] = ['name', 'category', 'price', 'change', 'volume', 'listings']
-  const columns = computed(() => allColumns.filter((_, index) => {
-    const id = columnIds[index]
-    if (id === 'category') return showCategory.value
-    if (id === 'volume') return showVolume.value
-    if (id === 'listings') return showListings.value
-    return true
-  }))
+  const columns = computed(() => allColumns.filter((_, index) => isVisible(columnIds[index]!)))
+  const availableColumns = computed(() => columnIds.filter(id => id !== 'name' && available(id)))
 
   const table = useTable({
     features,
@@ -93,5 +104,5 @@ export function useMarketTable(
     return activeSorting.value.some(s => s.id === id)
   }
 
-  return { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showCategory, showVolume, showListings }
+  return { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showCategory, showVolume, showListings, availableColumns }
 }

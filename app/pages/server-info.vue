@@ -362,7 +362,7 @@ useSeoMeta({
           <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
             {{ t('serverInfo.title') }}
           </h1>
-          <p class="text-sm leading-6 text-muted">
+          <p class="layout-hint text-sm leading-6 text-muted">
             {{ t('serverInfo.subtitle') }}
           </p>
         </div>

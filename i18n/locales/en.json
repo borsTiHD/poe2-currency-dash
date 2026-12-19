@@ -60,7 +60,8 @@
     "appearanceDark": "Dark",
     "marketNavigation": "Market navigation",
     "navStyleDropdown": "Dropdown in the header",
-    "navStyleTabs": "Tabs below the header"
+    "navStyleTabs": "Tabs below the header",
+    "display": "Display"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -246,6 +247,7 @@
     "volumeUnitSuffix": " in {unit}",
     "volumeLoading": "Loading volume chart…",
     "volumeEmpty": "No trade volume snapshots stored for this range yet. Volume history will appear as new snapshots are collected.",
+    "volumeExternalHint": "The 7-day history from {provider} has no traded volume. Pick a range from stored snapshots (e.g. 24h or 30d) to see the volume chart.",
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Traded volume",
     "volumeAxisUnit": "Traded volume ({unit})",
@@ -827,5 +829,52 @@
     "triggeredAbove": "{name} reached your threshold",
     "triggeredBelow": "{name} dropped to your threshold",
     "triggeredBody": "{rate} {target} (alert at {value}) · {league}"
+  },
+  "layout": {
+    "customize": "Customize view",
+    "customizeCount": "Customize view ({count} hidden)",
+    "title": "Visible sections",
+    "description": "Hide what you do not need. Nothing is lost, you can show it again at any time.",
+    "savedHint": "Saved in this browser",
+    "showAll": "Show all",
+    "hideSection": "Hide {section}",
+    "showSection": "Show {section}",
+    "hiddenToast": "{section} hidden",
+    "hiddenToastHint": "Show it again via \"Customize view\" or at the end of the page.",
+    "undo": "Undo",
+    "hiddenNotice": "{count} section hidden | {count} sections hidden",
+    "hiddenNoticeLabel": "Hidden sections",
+    "sections": {
+      "stats": "Market cards",
+      "statsDescription": "Rate cards of your chosen currencies",
+      "recommendation": "Trend recommendation",
+      "recommendationDescription": "Strongest trend among the selected currencies",
+      "movers": "Movers",
+      "moversDescription": "Strongest rising and falling items of the category",
+      "volume": "Volume chart",
+      "volumeDescription": "Trade volume or listings below the price chart",
+      "table": "Currency table",
+      "tableDescription": "Sortable table of the whole category",
+      "rates": "Rate cards",
+      "ratesDescription": "Exchange rate, inverse rate, change and volume",
+      "change": "Change per interval",
+      "changeDescription": "Bar chart of the change per interval"
+    },
+    "showHints": "Show explanations",
+    "showHintsDescription": "Help texts, source notes and units under titles, on every page",
+    "menuItems": "Menu items",
+    "menuItemsHint": "Shown in the navigation",
+    "columns": "Columns",
+    "columnsCount": "Columns ({count} hidden)",
+    "columnsHint": "Visible columns",
+    "showAllColumns": "Show all columns",
+    "columnNames": {
+      "category": "Category",
+      "price": "Price",
+      "comparison": "Conversion",
+      "change": "Change",
+      "volume": "Volume",
+      "listings": "Listings"
+    }
   }
 }

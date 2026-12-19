@@ -7,6 +7,15 @@ import type { MarketRow } from '~/utils/marketTable'
 
 const { t, locale } = useI18n()
 
+const marketTable = useTemplateRef<{ availableColumns: string[] }>('marketTable')
+const columnLabels = computed(() => ({
+  category: t('layout.columnNames.category'),
+  price: t('layout.columnNames.price'),
+  change: t('layout.columnNames.change'),
+  volume: t('layout.columnNames.volume'),
+  listings: t('layout.columnNames.listings')
+}))
+
 const {
   league,
   scope,
@@ -139,7 +148,7 @@ useSeoMeta({
           <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
             {{ t('marketTable.title') }}
           </h1>
-          <p class="text-sm leading-6 text-muted">
+          <p class="layout-hint text-sm leading-6 text-muted">
             {{ t('marketTable.subtitle') }}
           </p>
         </div>
@@ -243,6 +252,11 @@ useSeoMeta({
               size="sm"
               class="w-full sm:w-64"
             />
+            <LayoutColumnMenu
+              table="market"
+              :labels="columnLabels"
+              :available="marketTable?.availableColumns"
+            />
           </div>
         </header>
 
@@ -333,6 +347,7 @@ useSeoMeta({
         </div>
 
         <DashboardMarketTable
+          ref="marketTable"
           v-model:page="page"
           v-model:page-size="pageSize"
           :rows="filtered.rows"
@@ -344,7 +359,7 @@ useSeoMeta({
           :link-for="linkFor"
         />
 
-        <div class="space-y-0.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed sm:px-5">
+        <div class="layout-hint space-y-0.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed sm:px-5">
           <p>{{ priceSource }}</p>
           <p>{{ changeSource }}</p>
           <p v-if="oldestSnapshotNote">

@@ -80,7 +80,7 @@ useSeoMeta({
           <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
             {{ t('watchlist.title') }}
           </h1>
-          <p class="text-sm leading-6 text-muted">
+          <p class="layout-hint text-sm leading-6 text-muted">
             {{ t('watchlist.subtitle', { entries: MAX_WATCHLIST_ENTRIES, categories: MAX_WATCHLIST_CATEGORIES }) }}
           </p>
         </div>

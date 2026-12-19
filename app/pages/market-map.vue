@@ -76,7 +76,7 @@ useSeoMeta({
           <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
             {{ t('marketMap.title') }}
           </h1>
-          <p class="text-sm leading-6 text-muted">
+          <p class="layout-hint text-sm leading-6 text-muted">
             {{ t('marketMap.subtitle') }}
           </p>
         </div>
@@ -214,7 +214,7 @@ useSeoMeta({
             :range="range"
           />
 
-          <div class="space-y-0.5 text-[11px] leading-5 text-dimmed">
+          <div class="layout-hint space-y-0.5 text-[11px] leading-5 text-dimmed">
             <p>{{ sizeSource }}</p>
             <p>{{ colorSource }}</p>
             <p v-if="fetchedAt">

@@ -54,6 +54,8 @@ const {
   toggleCurrency
 } = useCurrencyDashboard()
 
+const { isHidden } = useLayoutPreferences()
+
 function currencyLink(id: string) {
   return currencyDetailLink(id, {
     league: league.value,
@@ -100,7 +102,11 @@ const miniLink = computed(() => ({
       :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
       :provider="provider"
       :history-pending="historyQuery.isPending.value"
-    />
+    >
+      <template #actions>
+        <LayoutCustomizer page="dashboard" />
+      </template>
+    </DashboardControls>
 
     <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
       <h1 class="sr-only">
@@ -135,14 +141,17 @@ const miniLink = computed(() => ({
       />
 
       <DashboardStats
+        v-if="!isHidden('dashboard', 'stats')"
         v-model:stat-currency-ids="statCurrencyIds"
+        layout-page="dashboard"
         :items="stats"
         :currency-options="currencyOptions"
         :link-for="currencyLink"
       />
 
       <DashboardTradeRecommendation
-        v-if="tradeRecommendation"
+        v-if="tradeRecommendation && !isHidden('dashboard', 'recommendation')"
+        layout-page="dashboard"
         :recommendation="tradeRecommendation"
         :range="range"
         :invert-rate="invertRate"
@@ -150,7 +159,9 @@ const miniLink = computed(() => ({
       />
 
       <DashboardMovers
+        v-if="!isHidden('dashboard', 'movers')"
         v-model:liquid-only="moversLiquidOnly"
+        layout-page="dashboard"
         :movers="movers"
         :range="range"
         :type="type"
@@ -183,6 +194,7 @@ const miniLink = computed(() => ({
           :source-note="sourceNote"
           :volume-unit="primaryCurrencyName"
           :line-by-id="lineById"
+          layout-page="dashboard"
         />
 
         <DashboardCurrencyPicker
@@ -203,7 +215,9 @@ const miniLink = computed(() => ({
       </div>
 
       <DashboardCurrencyTable
+        v-if="!isHidden('dashboard', 'table')"
         v-model:invert-rate="invertRate"
+        layout-page="dashboard"
         :series="displaySeries"
         :target-name="targetName"
         :range="range"
@@ -212,6 +226,8 @@ const miniLink = computed(() => ({
         :loading="exchangeQuery.isLoading.value"
         :link-for="currencyLink"
       />
+
+      <LayoutHiddenNotice page="dashboard" />
     </UContainer>
   </div>
 </template>

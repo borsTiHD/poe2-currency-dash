@@ -40,6 +40,7 @@ const {
 } = useCurrencyDetail()
 
 const logScale = ref(false)
+const { isHidden } = useLayoutPreferences()
 const coinName = computed(() => currencyLine.value?.name ?? currencyId.value)
 const typeLabel = computed(() => t(`categories.${type.value}`))
 const rangeLabel = computed(() => range.value === 'all' ? t('common.allTime') : range.value)
@@ -227,6 +228,7 @@ function changeClass(value: number | undefined): string {
           <p class="text-dimmed sm:ml-auto">
             {{ invert ? t('detail.showingCoinPerTarget', { coin: coinName, target: targetName }) : t('detail.showingTargetPerCoin', { target: targetName, coin: coinName }) }}
           </p>
+          <LayoutCustomizer page="detail" />
         </div>
       </UContainer>
     </section>
@@ -263,9 +265,15 @@ function changeClass(value: number | undefined): string {
 
       <template v-else>
         <div
-          v-if="hasPair"
-          class="grid border border-t-2 border-default border-t-primary bg-elevated sm:grid-cols-2 xl:grid-cols-4"
+          v-if="hasPair && !isHidden('detail', 'rates')"
+          class="group relative grid border border-t-2 border-default border-t-primary bg-elevated sm:grid-cols-2 xl:grid-cols-4"
         >
+          <div class="absolute top-1 right-1 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+            <LayoutHideButton
+              page="detail"
+              section="rates"
+            />
+          </div>
           <div class="space-y-2 border-default p-4 sm:border-r sm:p-5">
             <p :class="metricLabel">
               {{ t('detail.oneCoin', { coin: coinName }) }}
@@ -353,6 +361,12 @@ function changeClass(value: number | undefined): string {
           :extreme-selected="[]"
           :volume-unit="primaryCurrencyName"
           :line-by-id="lineById"
+          layout-page="detail"
+        />
+
+        <LayoutHiddenNotice
+          v-if="hasPair"
+          page="detail"
         />
       </template>
     </UContainer>
