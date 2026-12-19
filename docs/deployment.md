@@ -45,6 +45,26 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 - Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `NUXT_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
 - Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.
 
+## Mini view and app install
+
+`/mini` shows a compact rate list without header or footer, meant for a second screen, a phone or an OBS browser source. Open it from the dashboard (icon in the currency picker) or the watchlist (**Mini view** button); the link carries the current selection. Query parameters:
+
+| Parameter | Example | Meaning |
+| --- | --- | --- |
+| `items` | `Currency:divine,Runes:rune-id` | Entries as `Category:id` (same limits as the watchlist: 30 entries, 6 categories) |
+| `watchlist` | `1` | Show the watchlist stored in this browser instead of `items` |
+| `league` | `Standard` | League; default: the dashboard league of this browser or the current league |
+| `target` | `chaos` | Target currency; `divine`, `exalted`, `chaos` work for every category, other ids only within their category |
+| `range` | `24h` | Change range (`24h`, `3d`, `7d`, `30d`, `90d`, `all`; default `7d`) |
+| `invert` | `1` | Show items per 1 target instead of the target rate |
+| `bg` | `transparent` | Transparent background with text shadow (OBS overlay) |
+
+Hovering the view shows two small buttons in the top right corner: switch between solid and transparent background (updates `bg` in the URL) and copy the current link, e.g. to paste it into OBS. They stay hidden while the mouse is elsewhere, so they never show up in an OBS capture.
+
+The view refetches prices every `NUXT_CACHE_EXCHANGE_MINUTES` (at least once per minute), so it never causes more upstream requests than the server cache allows. An OBS browser source with `watchlist=1` has its own browser storage; use `items` there. OBS loads the page directly, so `NUXT_SECURITY_FRAME_ANCESTORS` only matters when you embed the dashboard in an `<iframe>` of another site (e.g. a home dashboard).
+
+The app ships a web app manifest and icons, so browsers offer to install it as an app (desktop/Android; iOS via "Add to Home Screen"). There is intentionally no service worker: prices always come fresh from the server, nothing is cached offline. Manifest paths are relative, so installs also work below a base path (`NUXT_APP_BASE_URL`, e.g. the GitHub Pages demo).
+
 ## Prometheus metrics
 
 `NUXT_METRICS_ENABLED=true` serves Prometheus metrics (text format) at `/metrics`. Set `NUXT_METRICS_TOKEN` when the endpoint is reachable from outside; scrapers then have to send `Authorization: Bearer <token>` (otherwise 401). Disabled, `/metrics` returns 404.

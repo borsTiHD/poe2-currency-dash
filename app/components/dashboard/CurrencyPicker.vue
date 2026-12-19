@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import { QUICK_PICK_CURRENCY_IDS } from '~~/shared/types/constants'
 import type { CurrencySeries } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
@@ -22,6 +23,7 @@ const props = defineProps<{
   lineById: Map<string, ResolvedLine>
   availableIdSet: Set<string>
   exchangeLoading: boolean
+  miniLink?: RouteLocationRaw
 }>()
 
 const { t } = useI18n()
@@ -68,13 +70,24 @@ function isSelected(id: string): boolean {
 <template>
   <section class="flex min-w-0 flex-col border border-default bg-elevated">
     <header class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
-      <div class="flex items-baseline gap-2">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('picker.title') }}
-        </h2>
-        <span class="text-xs text-dimmed">{{ t('picker.selectedCount', { count: selectedIds.length }) }}</span>
-      </div>
+      <h2 class="min-w-0 truncate font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+        {{ t('picker.title') }}
+      </h2>
       <div class="flex shrink-0 items-center gap-1">
+        <UTooltip
+          v-if="miniLink && selectedIds.length"
+          :text="t('mini.openHint')"
+        >
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-picture-in-picture-2"
+            :to="miniLink"
+            target="_blank"
+            :aria-label="t('mini.open')"
+          />
+        </UTooltip>
         <UButton
           size="xs"
           color="neutral"

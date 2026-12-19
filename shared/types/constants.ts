@@ -46,6 +46,7 @@ export const EXCHANGE_PROVIDER_URLS: Record<ExchangeProviderName, string> = {
 }
 export const TRACKED_ITEMS_SOURCE_NAME = 'GGG Trade'
 export const DEFAULT_TRADE_ITEM_INTERVAL_MINUTES = 120
+export const DEFAULT_EXCHANGE_CACHE_MINUTES = 10
 export const TRACKED_ITEMS_SOURCE_URL = 'https://www.pathofexile.com/trade2'
 
 export const TRADE_TOTAL_MATCHES_CAP = 10000

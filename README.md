@@ -19,11 +19,12 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 ## Features
 
 - **Live exchange rates** for all PoE2 currency markets and unique item categories, shown as cross-rates against any target currency (Divine, Exalted, Chaos or any item of the category)
-- **Charts** with zoom/pan, log scale, min/max bands, candlesticks and a trade volume chart
+- **Charts** with zoom/pan, log scale, min/max bands, candlesticks with indicators (moving average, Bollinger bands, RSI, volatility) and a trade volume chart
 - **Own snapshot history** beyond the provider's 7 days (24h up to "all collected"), stored in SQLite or PostgreSQL
 - **Tracked items & item search** with price estimates from the official GGG Trade site
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
+- **Mini view** (`/mini`): compact auto-refreshing rate list for a second screen or an OBS browser source; installable as an app (web app manifest)
 - **Portfolio** value calculator with value history, per league, stored in the browser (JSON import/export)
 - **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
 - **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules)

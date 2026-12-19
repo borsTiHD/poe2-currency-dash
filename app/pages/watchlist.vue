@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useWatchlistPage } from '~/composables/useWatchlistPage'
 import { currencyDetailLink } from '~/utils/routes'
+import { buildMiniQuery } from '~/utils/miniView'
 import { formatChange, formatRateDisplay } from '~/utils/rates'
 import { MAX_WATCHLIST_CATEGORIES, MAX_WATCHLIST_ENTRIES, type WatchlistRow } from '~/utils/watchlist'
 
@@ -50,6 +51,17 @@ function changeClass(value: number | undefined): string {
 }
 
 const customSort = computed(() => sort.value === 'custom')
+
+const miniLink = computed(() => ({
+  path: '/mini',
+  query: buildMiniQuery({
+    watchlist: true,
+    league: league.value,
+    target: typicalTargetId.value,
+    range: range.value,
+    invert: invertRate.value
+  })
+}))
 
 useSeoMeta({
   title: () => t('meta.watchlistTitle'),
@@ -135,6 +147,20 @@ useSeoMeta({
               class="w-44"
               :aria-label="t('watchlist.sortLabel')"
             />
+            <UTooltip
+              v-if="rows.length"
+              :text="t('mini.openHint')"
+            >
+              <UButton
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="i-lucide-picture-in-picture-2"
+                :label="t('mini.open')"
+                :to="miniLink"
+                target="_blank"
+              />
+            </UTooltip>
             <UButton
               v-if="rows.length"
               color="neutral"

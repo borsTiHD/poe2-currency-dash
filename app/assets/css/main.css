@@ -186,3 +186,8 @@
     background-clip: padding-box;
   }
 }
+
+html.mini-transparent,
+html.mini-transparent body {
+  background: transparent;
+}

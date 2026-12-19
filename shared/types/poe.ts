@@ -334,6 +334,7 @@ export interface AppConfigResponse {
   tradePriceMethod: TradePriceMethod
   tradePriceSampleSize: number
   serverInfoEnabled: boolean
+  exchangeCacheMinutes: number
 }
 
 export interface TradeSearchQuote {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCurrencyDashboard } from '~/composables/useCurrencyDashboard'
 import { currencyDetailLink } from '~/utils/routes'
+import { buildMiniQuery } from '~/utils/miniView'
 
 const { t } = useI18n()
 
@@ -61,6 +62,17 @@ function currencyLink(id: string) {
     range: range.value
   })
 }
+
+const miniLink = computed(() => ({
+  path: '/mini',
+  query: buildMiniQuery({
+    items: selectedIds.value.map(id => ({ type: type.value, id })),
+    league: league.value,
+    target: targetId.value,
+    range: range.value,
+    invert: invertRate.value
+  })
+}))
 </script>
 
 <template>
@@ -183,6 +195,7 @@ function currencyLink(id: string) {
           :line-by-id="lineById"
           :available-id-set="availableIdSet"
           :exchange-loading="exchangeQuery.isLoading.value"
+          :mini-link="miniLink"
           @select-defaults="selectDefaults"
           @clear="clearSelection"
           @toggle="toggleCurrency"

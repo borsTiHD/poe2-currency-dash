@@ -9,6 +9,7 @@ import {
 } from '~~/server/utils/tradeConfig'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
+import { resolveCacheLimits } from '~~/server/utils/limits'
 
 export default defineEventHandler((): AppConfigResponse => {
   return {
@@ -19,6 +20,7 @@ export default defineEventHandler((): AppConfigResponse => {
     tradeIntervalMinutes: resolveTradeItemIntervalMinutes(),
     tradePriceMethod: resolveTradePriceMethod(),
     tradePriceSampleSize: resolveTradePriceSampleSize(),
-    serverInfoEnabled: resolveServerInfoEnabled()
+    serverInfoEnabled: resolveServerInfoEnabled(),
+    exchangeCacheMinutes: resolveCacheLimits().exchangeSeconds / 60
   }
 })

@@ -1,26 +1,16 @@
-import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
-import { RANGE_MODES, TRACKED_ITEMS_TYPE, type RangeMode } from '~~/shared/types/constants'
+import { RANGE_MODES, type RangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
-import { buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
-import { useExchanges, useLeagues, useMoversMany } from '~/composables/usePoeApi'
+import { useLeagues } from '~/composables/usePoeApi'
+import { useWatchlistRows } from '~/composables/useWatchlistRows'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
-import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { usesExternalSparkline } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
-import {
-  buildWatchlistRows,
-  sortWatchlistRows,
-  watchlistTypes,
-  type WatchlistCategoryState,
-  type WatchlistSort
-} from '~/utils/watchlist'
+import { sortWatchlistRows, type WatchlistSort } from '~/utils/watchlist'
 
 export function useWatchlistPage() {
   const { t } = useI18n()
   const { league, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
-  const { demoMode, demoSeed } = useDemoMode()
-  const { exchangeProvider, tradeEnabled } = useAppFeatures()
+  const { exchangeProvider } = useAppFeatures()
   const watchlist = useWatchlist()
   const leaguesQuery = useLeagues()
   const sort = ref<WatchlistSort>('custom')
@@ -35,53 +25,14 @@ export function useWatchlistPage() {
     league.value = preferred?.name ?? ''
   })
 
-  const types = computed(() => watchlistTypes(watchlist.entries.value)
-    .filter(type => type !== TRACKED_ITEMS_TYPE || tradeEnabled.value))
-  const snapshotTypes = computed(() => demoMode.value
-    ? []
-    : types.value.filter(type => !usesExternalSparkline(range.value, type)))
-
-  const exchangeResults = useExchanges(league, types)
-  const moversResults = useMoversMany(league, snapshotTypes, range)
-
-  const categories = computed(() => {
-    const out: Partial<Record<ExchangeType, WatchlistCategoryState>> = {}
-    types.value.forEach((type, index) => {
-      const result = exchangeResults.value[index]
-      const data = result?.data as ExchangeApiResponse | undefined
-      const exchange = data && data.league === league.value && data.type === type ? data : undefined
-      out[type] = {
-        exchange,
-        movers: moversFor(type, exchange),
-        loading: Boolean(result?.isLoading) || !league.value,
-        error: Boolean(result?.isError)
-      }
-    })
-    return out
+  const { rows: rawRows, types } = useWatchlistRows({
+    entries: watchlist.entries,
+    league,
+    range,
+    targetId: typicalTargetId,
+    invert: invertRate
   })
-
-  function moversFor(type: ExchangeType, exchange: ExchangeApiResponse | undefined): MoversApiResponse | undefined {
-    if (usesExternalSparkline(range.value, type)) return undefined
-    if (demoMode.value) {
-      if (!exchange) return undefined
-      return buildDemoMoversResponse({
-        league: league.value,
-        type,
-        range: range.value,
-        base: demoBaseFromExchange(exchange),
-        seed: demoSeed.value || 1
-      })
-    }
-    const index = snapshotTypes.value.indexOf(type)
-    const data = index >= 0 ? moversResults.value[index]?.data as MoversApiResponse | undefined : undefined
-    return data && data.league === league.value && data.type === type && data.range === range.value ? data : undefined
-  }
-
-  const rows = computed(() => sortWatchlistRows(buildWatchlistRows(
-    watchlist.entries.value.filter(entry => entry.type !== TRACKED_ITEMS_TYPE || tradeEnabled.value),
-    categories.value,
-    { targetId: typicalTargetId.value, range: range.value, invert: invertRate.value }
-  ), sort.value))
+  const rows = computed(() => sortWatchlistRows(rawRows.value, sort.value))
 
   const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
   const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)

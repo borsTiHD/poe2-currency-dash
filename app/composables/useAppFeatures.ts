@@ -1,5 +1,6 @@
 import type { AppConfigResponse } from '~~/shared/types/poe'
 import {
+  DEFAULT_EXCHANGE_CACHE_MINUTES,
   DEFAULT_EXCHANGE_PROVIDER,
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
@@ -17,7 +18,8 @@ export function useAppFeatures() {
       tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
       tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
       tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
-      serverInfoEnabled: true
+      serverInfoEnabled: true,
+      exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
     })
   })
   const config = computed<AppConfigResponse>(() => data.value ?? {
@@ -28,7 +30,8 @@ export function useAppFeatures() {
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
-    serverInfoEnabled: true
+    serverInfoEnabled: true,
+    exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
   })
   return {
     config,
@@ -39,6 +42,7 @@ export function useAppFeatures() {
     tradeIntervalMinutes: computed(() => config.value.tradeIntervalMinutes),
     tradePriceMethod: computed(() => config.value.tradePriceMethod),
     tradePriceSampleSize: computed(() => config.value.tradePriceSampleSize),
-    serverInfoEnabled: computed(() => config.value.serverInfoEnabled)
+    serverInfoEnabled: computed(() => config.value.serverInfoEnabled),
+    exchangeCacheMinutes: computed(() => config.value.exchangeCacheMinutes)
   }
 }

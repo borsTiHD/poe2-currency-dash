@@ -41,25 +41,29 @@ export function useExchange(league: Ref<string>, type: Ref<ExchangeType>) {
 }
 
 /** One exchange query per category (same cache keys as `useExchange`). */
-export function useExchanges(league: Ref<string>, types: Ref<ExchangeType[]>) {
+export function useExchanges(league: Ref<string>, types: Ref<ExchangeType[]>, refetchIntervalMs?: Ref<number | false>) {
   return useQueries({
     queries: computed(() => types.value.map(type => ({
       queryKey: ['exchange', league.value, type],
       queryFn: () => fetchExchange(league.value, type),
       enabled: Boolean(league.value),
-      staleTime: EXCHANGE_STALE_MS
+      staleTime: EXCHANGE_STALE_MS,
+      refetchInterval: refetchIntervalMs?.value ?? false,
+      refetchIntervalInBackground: Boolean(refetchIntervalMs?.value)
     })))
   })
 }
 
 /** One `/api/movers` query per category (same cache keys as non-demo `useMovers`). */
-export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<RangeMode>) {
+export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<RangeMode>, refetchIntervalMs?: Ref<number | false>) {
   return useQueries({
     queries: computed(() => types.value.map(type => ({
       queryKey: ['movers', league.value, type, range.value, 'real'],
       queryFn: () => fetchMovers(league.value, type, range.value),
       enabled: Boolean(league.value),
-      staleTime: EXCHANGE_STALE_MS
+      staleTime: EXCHANGE_STALE_MS,
+      refetchInterval: refetchIntervalMs?.value ?? false,
+      refetchIntervalInBackground: Boolean(refetchIntervalMs?.value)
     })))
   })
 }

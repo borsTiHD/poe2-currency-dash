@@ -7,7 +7,9 @@
     "watchlistTitle": "Watchlist · PoE2 Währungs-Dashboard",
     "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items.",
     "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
-    "portfolioDescription": "Wert deiner Path-of-Exile-2-Währungen und Items mit Wertverlauf."
+    "portfolioDescription": "Wert deiner Path-of-Exile-2-Währungen und Items mit Wertverlauf.",
+    "miniTitle": "Mini-Ansicht · PoE2 Währungs-Dashboard",
+    "miniDescription": "Kompakte Live-Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -127,7 +129,6 @@
     "defaults": "Standard",
     "clear": "Leeren",
     "selectedCurrencies": "Ausgewählte Währungen",
-    "selectedCount": "{count} ausgewählt",
     "searchPlaceholder": "Währungen suchen und hinzufügen…",
     "quickPicks": "Schnellauswahl",
     "notes": "Hinweise",
@@ -661,5 +662,21 @@
       "90d": "90 Tage",
       "all": "Alle Snapshots"
     }
+  },
+  "mini": {
+    "open": "Mini-Ansicht",
+    "openHint": "Öffnet eine kompakte, sich selbst aktualisierende Kursliste dieser Auswahl in einem neuen Tab (z. B. für einen zweiten Bildschirm oder eine OBS-Browserquelle).",
+    "emptyTitle": "Nichts anzuzeigen",
+    "emptyItems": "Füge Einträge in der URL hinzu oder öffne die Mini-Ansicht aus dem Dashboard oder der Watchlist.",
+    "emptyWatchlist": "Deine Watchlist in diesem Browser ist leer.",
+    "unit": "Kurs in {target}",
+    "unitInverted": "Einheiten pro 1 {target}",
+    "updated": "Preise von {time} Uhr, Aktualisierung alle {minutes} min",
+    "missing": "{count} nicht in {league}",
+    "bgTransparent": "Transparenter Hintergrund (für OBS)",
+    "bgSolid": "Normaler Hintergrund",
+    "copyLink": "Link kopieren (z. B. für eine OBS-Browserquelle)",
+    "linkCopied": "Link kopiert",
+    "copyFailed": "Kopieren nicht möglich"
   }
 }

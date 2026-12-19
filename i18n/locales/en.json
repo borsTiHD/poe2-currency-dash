@@ -7,7 +7,9 @@
     "watchlistTitle": "Watchlist · PoE2 Currency Dashboard",
     "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items.",
     "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
-    "portfolioDescription": "Value of your Path of Exile 2 currency and item holdings with value history."
+    "portfolioDescription": "Value of your Path of Exile 2 currency and item holdings with value history.",
+    "miniTitle": "Mini view · PoE2 Currency Dashboard",
+    "miniDescription": "Compact live rate list for a second screen or an OBS browser source."
   },
   "common": {
     "allTime": "All-time",
@@ -127,7 +129,6 @@
     "defaults": "Defaults",
     "clear": "Clear",
     "selectedCurrencies": "Selected currencies",
-    "selectedCount": "{count} selected",
     "searchPlaceholder": "Search and add currencies…",
     "quickPicks": "Quick picks",
     "notes": "Notes",
@@ -661,5 +662,21 @@
       "90d": "90 days",
       "all": "All snapshots"
     }
+  },
+  "mini": {
+    "open": "Mini view",
+    "openHint": "Opens a compact, auto-refreshing rate list of this selection in a new tab (e.g. for a second screen or an OBS browser source).",
+    "emptyTitle": "Nothing to show",
+    "emptyItems": "Add items to the URL, or open the mini view from the dashboard or the watchlist.",
+    "emptyWatchlist": "Your watchlist in this browser is empty.",
+    "unit": "Rate in {target}",
+    "unitInverted": "Items per 1 {target}",
+    "updated": "Prices from {time}, refresh every {minutes} min",
+    "missing": "{count} not in {league}",
+    "bgTransparent": "Transparent background (for OBS)",
+    "bgSolid": "Solid background",
+    "copyLink": "Copy link (e.g. for an OBS browser source)",
+    "linkCopied": "Link copied",
+    "copyFailed": "Could not copy"
   }
 }

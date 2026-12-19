@@ -11,11 +11,14 @@ const demoFixture = useDemoFixtureInfo()
 
 useHead(() => ({
   meta: [
-    { name: 'viewport', content: 'width=device-width, initial-scale=1' }
+    { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+    { name: 'theme-color', content: '#1f1a14' }
   ],
   link: [
     { rel: 'icon', type: 'image/svg+xml', href: `${runtimeConfig.app.baseURL}favicon.svg` },
-    { rel: 'icon', sizes: '32x32', href: `${runtimeConfig.app.baseURL}favicon.ico` }
+    { rel: 'icon', sizes: '32x32', href: `${runtimeConfig.app.baseURL}favicon.ico` },
+    { rel: 'apple-touch-icon', href: `${runtimeConfig.app.baseURL}apple-touch-icon.png` },
+    { rel: 'manifest', href: `${runtimeConfig.app.baseURL}manifest.webmanifest` }
   ],
   htmlAttrs: {
     lang: locale.value
@@ -24,6 +27,7 @@ useHead(() => ({
 
 const darkScope = 'dark'
 const route = useRoute()
+const bare = computed(() => route.path === '/mini')
 const { serverInfoEnabled, exchangeProvider, tradeEnabled } = useAppFeatures()
 const footerLinkClass = 'text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary'
 
@@ -84,7 +88,16 @@ useSeoMeta({
 
 <template>
   <UApp>
-    <div class="flex min-h-screen flex-col bg-default text-default">
+    <div
+      v-if="bare"
+      class="min-h-screen text-default"
+    >
+      <NuxtPage />
+    </div>
+    <div
+      v-else
+      class="flex min-h-screen flex-col bg-default text-default"
+    >
       <header
         :class="darkScope"
         class="sticky top-0 z-40 border-b border-default bg-(--cabinet-lacquer) text-default"
