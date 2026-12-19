@@ -200,24 +200,27 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
         >
           {{ t('filters.serverInfo') }}
         </NuxtLink>
-        <label
-          v-if="demoAvailable"
-          class="inline-flex cursor-pointer items-center gap-2 select-none sm:ml-auto"
-        >
-          <USwitch
-            v-model="demoMode"
-            size="xs"
-            :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
-          />
-          <span class="inline-flex items-center gap-1.5">
-            <UIcon
-              v-if="demoPreparing"
-              name="i-lucide-loader-circle"
-              class="size-3.5 animate-spin text-primary"
+        <div class="inline-flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
+          <label
+            v-if="demoAvailable"
+            class="inline-flex cursor-pointer items-center gap-2 select-none"
+          >
+            <USwitch
+              v-model="demoMode"
+              size="xs"
+              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
             />
-            {{ demoPreparing ? t('filters.preparingDemo') : t('filters.demoHistory') }}
-          </span>
-        </label>
+            <span class="inline-flex items-center gap-1.5">
+              <UIcon
+                v-if="demoPreparing"
+                name="i-lucide-loader-circle"
+                class="size-3.5 animate-spin text-primary"
+              />
+              {{ demoPreparing ? t('filters.preparingDemo') : t('filters.demoHistory') }}
+            </span>
+          </label>
+          <slot name="actions" />
+        </div>
       </div>
     </UContainer>
   </section>

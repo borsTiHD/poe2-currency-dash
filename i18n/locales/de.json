@@ -827,5 +827,36 @@
     "triggeredAbove": "{name} hat deine Schwelle erreicht",
     "triggeredBelow": "{name} ist auf deine Schwelle gefallen",
     "triggeredBody": "{rate} {target} (Alarm bei {value}) · {league}"
+  },
+  "layout": {
+    "customize": "Ansicht anpassen",
+    "customizeCount": "Ansicht anpassen ({count} ausgeblendet)",
+    "title": "Sichtbare Bereiche",
+    "description": "Blende aus, was du nicht brauchst. Es geht nichts verloren, du kannst alles jederzeit wieder einblenden.",
+    "savedHint": "In diesem Browser gespeichert",
+    "showAll": "Alle einblenden",
+    "hideSection": "{section} ausblenden",
+    "showSection": "{section} einblenden",
+    "hiddenToast": "{section} ausgeblendet",
+    "hiddenToastHint": "Über „Ansicht anpassen“ oder am Seitenende wieder einblendbar.",
+    "undo": "Rückgängig",
+    "hiddenNotice": "{count} Bereich ausgeblendet | {count} Bereiche ausgeblendet",
+    "hiddenNoticeLabel": "Ausgeblendete Bereiche",
+    "sections": {
+      "stats": "Marktkarten",
+      "statsDescription": "Kurskarten deiner gewählten Währungen",
+      "recommendation": "Trend-Empfehlung",
+      "recommendationDescription": "Stärkster Trend unter den ausgewählten Währungen",
+      "movers": "Movers",
+      "moversDescription": "Stärkste Gewinner und Verlierer der Kategorie",
+      "volume": "Volumen-Chart",
+      "volumeDescription": "Handelsvolumen bzw. Listings unter dem Preis-Chart",
+      "table": "Währungstabelle",
+      "tableDescription": "Sortierbare Tabelle der ganzen Kategorie",
+      "rates": "Kurskarten",
+      "ratesDescription": "Kurs, Gegenkurs, Veränderung und Volumen",
+      "change": "Veränderung pro Intervall",
+      "changeDescription": "Balkendiagramm der Veränderung je Intervall"
+    }
   }
 }

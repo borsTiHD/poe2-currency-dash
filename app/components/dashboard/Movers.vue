@@ -3,6 +3,7 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { MoverEntry, MoversResult } from '~/utils/movers'
 import { formatChange, formatRateDisplay, usesExternalSparkline } from '~/utils/rates'
 import type { ExchangeType } from '~~/shared/types/poe'
+import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
   movers: MoversResult | null
@@ -14,6 +15,7 @@ const props = defineProps<{
   window: { from: number, to: number } | null
   loading: boolean
   linkFor: (id: string) => { path: string, query: Record<string, string> }
+  layoutPage?: LayoutPage
 }>()
 
 const liquidOnly = defineModel<boolean>('liquidOnly', { required: true })
@@ -96,6 +98,11 @@ function changeClass(entry: MoverEntry): string {
         size="sm"
         class="sm:ml-auto"
         :label="t('movers.liquidOnly')"
+      />
+      <LayoutHideButton
+        v-if="layoutPage"
+        :page="layoutPage"
+        section="movers"
       />
     </div>
 

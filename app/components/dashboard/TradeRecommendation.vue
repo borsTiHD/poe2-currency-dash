@@ -2,9 +2,11 @@
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { TradeRecommendation } from '~/utils/tradeRecommendation'
 import { formatChange, formatRateDisplay } from '~/utils/rates'
+import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
   recommendation: TradeRecommendation
+  layoutPage?: LayoutPage
   range: RangeMode
   invertRate: boolean
   linkFor: (id: string) => { path: string, query: Record<string, string> }
@@ -127,7 +129,7 @@ const summary = computed(() => props.recommendation.change >= 0
         </span>
       </div>
 
-      <div class="sm:ml-auto">
+      <div class="flex items-center gap-2 sm:ml-auto">
         <UButton
           :to="linkFor(recommendation.coinId)"
           color="primary"
@@ -137,6 +139,11 @@ const summary = computed(() => props.recommendation.change >= 0
         >
           {{ recommendation.coinName }}
         </UButton>
+        <LayoutHideButton
+          v-if="layoutPage"
+          :page="layoutPage"
+          section="recommendation"
+        />
       </div>
     </div>
   </section>

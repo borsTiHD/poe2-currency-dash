@@ -6,6 +6,7 @@ This document describes what happens when a user changes selections in the front
 
 - The browser **never calls poe.ninja or poe2scout directly**. All data requests go to local Nuxt routes under `/api/*`.
 - UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `range`, `logScale`, `invertRate`, plus per-category maps `targetIdByType`, `selectedIdsByType`, and `statCurrencyIdsByType` (currency selection, target, and market cards are stored independently per category). They are per browser and are not stored on the server.
+- Hidden page sections ("Customize view" on the dashboard and detail page) are stored in the cookie `poe2-dashboard:hidden-sections` (comma-separated `page.section` keys), so the server renders the reduced layout without a flash. A hidden section is not rendered and does not load its data (hidden movers skip `/api/movers`); a notice at the end of the page lists hidden sections and shows them again.
 - The currency detail route (`/currency/:id?league=…&type=…&target=…&range=…`) keeps `league`, `type`, `target`, and `range` in the URL query string. Changing the comparison currency or range updates the URL with `router.replace`. The detail chart's invert toggle is local UI state.
 - Server-side caches and snapshots are shared by all users. Active users therefore help populate shared history and warm the shared cache.
 
@@ -189,6 +190,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Location | Contents | Scope |
 | --- | --- | --- |
 | Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `range`, `logScale`, `invertRate`, per-category `targetIdByType`/`selectedIdsByType`/`statCurrencyIdsByType`) | Per browser |
+| Browser cookie (`poe2-dashboard:hidden-sections`) | Hidden dashboard/detail page sections | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
 | SQLite (`POE2_DATABASE_PATH`, default `.data/snapshots.sqlite`) or PostgreSQL (`POE2_DATABASE_URL`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |

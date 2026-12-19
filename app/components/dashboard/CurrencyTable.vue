@@ -4,9 +4,11 @@ import type { CurrencySeries } from '~~/shared/types/poe'
 import { formatChange, formatCompact, formatRate, formatRateDisplay } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
 import type { RangeMode } from '~/composables/useDashboardSettings'
+import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
   series: CurrencySeries[]
+  layoutPage?: LayoutPage
   targetName: string
   range: RangeMode
   target?: { id: string, name: string, image?: string }
@@ -72,6 +74,11 @@ function conversionPair(row: CurrencyTableRow) {
           :placeholder="t('table.filterPlaceholder')"
           size="sm"
           class="w-full sm:w-64"
+        />
+        <LayoutHideButton
+          v-if="layoutPage"
+          :page="layoutPage"
+          section="table"
         />
       </div>
     </header>
