@@ -37,6 +37,7 @@ const props = defineProps<{
   snapshotIntervalMinutes?: number
   dataStart?: number
   allowCandles?: boolean
+  showChange?: boolean
   demoMode?: boolean
   tracked?: boolean
   demoPreparing?: boolean
@@ -412,6 +413,27 @@ function resetZoom() {
       <p class="px-2 text-[11px] text-dimmed sm:px-1">
         {{ t('chart.zoomHelp', { modifier: zoomKeyLabel }) }}
       </p>
+    </div>
+
+    <div
+      v-if="showChange && isHistory"
+      class="border-t border-default px-2 pt-4 pb-3 sm:px-4"
+    >
+      <div class="mb-2 px-2 sm:px-1">
+        <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
+          {{ t('chart.changeTitle') }}
+        </h3>
+        <p class="text-xs text-muted">
+          {{ t('chart.changeDescription', { interval: intervalLabel }) }}
+        </p>
+      </div>
+      <DashboardPriceChangeChart
+        :series="aggregatedSeries[0] ?? null"
+        :interval="interval"
+        :window="chartWindow"
+        :view="viewWindow"
+        :loading="loading"
+      />
     </div>
 
     <div
