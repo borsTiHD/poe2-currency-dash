@@ -15,6 +15,7 @@ import {
 
 const { t, locale } = useI18n()
 const demoBuild = useDemoBuild()
+const { tradeMinListingAgeSeconds } = useAppFeatures()
 const { data: trackedItemsData } = useFetch<TrackedItemsResponse>('/api/tracked-items', {
   key: 'tracked-items',
   default: () => ({ items: [] })
@@ -432,6 +433,9 @@ async function submitSearch() {
                   </p>
                   <ol class="list-decimal space-y-1 pl-4 text-muted">
                     <li>{{ t('tradeSearch.estimateHelpSearch', { sample: result.quote.sampleCount, total: result.quote.totalMatches }) }}</li>
+                    <li v-if="tradeMinListingAgeSeconds > 0">
+                      {{ t('tradeSearch.estimateHelpRecent', { seconds: tradeMinListingAgeSeconds }) }}
+                    </li>
                     <li>{{ t('tradeSearch.estimateHelpConvert') }}</li>
                     <li>{{ t(`tradeSearch.estimateHelpMethod.${result.quote.method}`) }}</li>
                   </ol>

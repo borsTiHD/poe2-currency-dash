@@ -141,6 +141,10 @@ services:
       # robust against price fixers), "median" or "min" (cheapest listing). Default "trimmed".
       # POE2_TRADE_PRICE_METHOD: trimmed
 
+      # [optional] Ignore listings indexed less than this many seconds ago
+      # (fresh underpriced offers are usually bought instantly). 0 = off. Default 30.
+      # POE2_TRADE_MIN_LISTING_AGE_SECONDS: 30
+
       # [optional] Tracked items JSON config. Default /data/tracked-items.json
       # (next to the database; created from the bundled template on first start).
       # POE2_TRADE_ITEMS_CONFIG: /data/tracked-items.json

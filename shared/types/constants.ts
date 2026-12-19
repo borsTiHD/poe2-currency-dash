@@ -156,4 +156,5 @@ export type TradePriceMethod = typeof TRADE_PRICE_METHODS[number]
 export const DEFAULT_TRADE_PRICE_METHOD: TradePriceMethod = 'trimmed'
 export const DEFAULT_TRADE_PRICE_SAMPLE_SIZE = 20
 export const MAX_TRADE_PRICE_SAMPLE_SIZE = 50
+export const DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS = 30
 export const TRADE_ESTIMATE_TRIM_FRACTION = 0.25

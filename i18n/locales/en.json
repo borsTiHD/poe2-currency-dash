@@ -108,7 +108,7 @@
     "exchangeErrorTitle": "Could not load exchange data",
     "emptyTitle": "No data for this league / category",
     "emptyDescription": "{provider} returned an empty result for this selection. This often happens for inactive leagues. Try a different league or category.",
-    "sourceNoteTracked": "Tracked item estimates come from GGG Trade listings (median of recent listings), refreshed by the server scheduler.",
+    "sourceNoteTracked": "Tracked item estimates come from GGG Trade listings (cheapest instant buyout listings), refreshed by the server scheduler.",
     "emptyDescriptionTracked": "No tracked item prices are stored for this league yet. The trade scheduler adds them on its next run."
   },
   "errors": {
@@ -370,7 +370,8 @@
     "trackedProfileQuality": "quality {value}%+",
     "trackedProfileCorrupted": "corrupted",
     "estimateHelpTitle": "How this price is calculated",
-    "estimateHelpSearch": "The GGG Trade search is sorted by price and the {sample} cheapest online listings (of {total} matches) are sampled.",
+    "estimateHelpSearch": "The GGG Trade search is sorted by price and the {sample} cheapest instant buyout listings (of {total} matches, same offers as the in-game market) are sampled.",
+    "estimateHelpRecent": "Listings indexed less than {seconds}s ago are skipped; such underpriced offers are usually bought instantly.",
     "estimateHelpConvert": "Each asking price is converted into one currency using the latest exchange rates of this server.",
     "estimateHelpStats": "Cheapest listing: {min} · median: {median} ({currency})",
     "estimateHelpFilters": "Only items matching all filters count. Different filters (e.g. item level) can lead to very different prices.",
@@ -385,7 +386,7 @@
       "median": "The median (middle value) of these listings is used.",
       "min": "The cheapest of these listings is used. This reacts strongly to single price-fixing listings."
     },
-    "estimateHelpConfig": "The server operator sets sample size and method (POE2_TRADE_PRICE_SAMPLE_SIZE, POE2_TRADE_PRICE_METHOD)."
+    "estimateHelpConfig": "The server operator sets sample size, method and minimum listing age (POE2_TRADE_PRICE_SAMPLE_SIZE, POE2_TRADE_PRICE_METHOD, POE2_TRADE_MIN_LISTING_AGE_SECONDS)."
   },
   "serverInfo": {
     "title": "Server info",
@@ -698,10 +699,11 @@
     "helpSnapshots": "snapshots stored by this server itself, every {interval} and on live requests. History only starts with the first snapshot; gaps are shown as “no data” in the chart. Trade volume history is only available here.",
     "helpScope": "The time range determines the chart, the trend sparklines and the change % in cards, table and recommendation.",
     "trackedTitle": "Own trade snapshots",
-    "helpLiveTracked": "estimates from GGG Trade listings (median of recent listings), queried regularly by the server scheduler, independent of the time range.",
+    "helpLiveTracked": "estimates from GGG Trade listings (cheapest instant buyout listings), queried regularly by the server scheduler, independent of the time range.",
     "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart.",
     "helpTrackedPriceLabel": "Price calculation:",
-    "helpTrackedPrice": "each query samples the {sample} cheapest online listings on GGG Trade that match the tracked filters; {method} Values are asking prices, not sale prices.",
+    "helpTrackedRecent": "Listings indexed less than {seconds}s ago are skipped.",
+    "helpTrackedPrice": "each query samples the {sample} cheapest instant buyout listings on GGG Trade (in-game market) that match the tracked filters; {method} Values are asking prices, not sale prices.",
     "priceMethod": {
       "trimmed": "the cheapest and most expensive quarter are dropped and the rest is averaged.",
       "median": "the median of these listings is used.",

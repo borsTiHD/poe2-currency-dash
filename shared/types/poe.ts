@@ -143,6 +143,7 @@ export interface TrackedItemProfile {
   maxItemLevel?: number
   minQuality?: number
   corrupted?: boolean
+  instantBuyout?: boolean
   onlineOnly?: boolean
   enabled?: boolean
 }
@@ -333,6 +334,7 @@ export interface AppConfigResponse {
   tradeIntervalMinutes: number
   tradePriceMethod: TradePriceMethod
   tradePriceSampleSize: number
+  tradeMinListingAgeSeconds: number
   serverInfoEnabled: boolean
   exchangeCacheMinutes: number
 }

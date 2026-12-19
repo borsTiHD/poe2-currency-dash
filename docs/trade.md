@@ -24,6 +24,7 @@ The default template is tracked in the repository at [`config/tracked-items.json
       "maxItemLevel": null,
       "minQuality": 0,
       "corrupted": false,
+      "instantBuyout": true,
       "onlineOnly": true,
       "enabled": true
     }
@@ -42,7 +43,8 @@ Supported profile fields:
 | `minItemLevel` / `maxItemLevel` | Item level range. |
 | `minQuality` | Minimum quality. |
 | `corrupted` | Corrupted filter. |
-| `onlineOnly` | Only online sellers. |
+| `instantBuyout` | Default `true`: only Instant Buyout listings (trade status `securable`, the same offers as the in-game market). `false` also includes In Person listings, which are often stale or never answered and can be far below the real market price. |
+| `onlineOnly` | Only used with `instantBuyout: false`: `true` (default) = online sellers (`available`), `false` = any status. |
 | `enabled` | Disable a profile without removing it. |
 
 Tracked profiles are not limited to crafting bases — unique items or other trade-searchable items can be configured too.
@@ -51,7 +53,7 @@ The task stores the latest quotes in `tracked_item_quotes` and appends snapshots
 
 ## Price estimate
 
-For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest listings (default 20, in chunks of 10) and converts them via the latest Currency snapshot rates. The stored/displayed estimate follows `POE2_TRADE_PRICE_METHOD`:
+For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest listings (default 20, in chunks of 10) and converts them via the latest Currency snapshot rates. Listings indexed less than `POE2_TRADE_MIN_LISTING_AGE_SECONDS` ago (default 30, `0` = off, based on the listing's `indexed` time) are skipped, because fresh underpriced Instant Buyout offers are usually bought within seconds; to keep the sample size, one extra fetch chunk of 10 listings may be requested. The free item search always uses Instant Buyout listings. The stored/displayed estimate follows `POE2_TRADE_PRICE_METHOD`:
 
 - `trimmed` (default) – interquartile mean (average of the middle 50 %)
 - `median`

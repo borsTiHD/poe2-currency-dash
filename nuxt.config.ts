@@ -55,6 +55,7 @@ export default defineNuxtConfig({
     // POE2_TRADE_ITEM_INTERVAL_MINUTES=120
     // POE2_TRADE_PRICE_SAMPLE_SIZE=20 (1-50 cheapest listings per price estimate; every 10 cost one fetch request)
     // POE2_TRADE_PRICE_METHOD=trimmed | median | min (default trimmed = mean of the middle 50%)
+    // POE2_TRADE_MIN_LISTING_AGE_SECONDS=30 (listings indexed more recently are ignored; 0 = off)
     // POE2_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
     // POE2_SERVER_LOG_LEVEL=silent | error | warn | info | debug (default: warn)
     // POE2_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
@@ -90,6 +91,7 @@ export default defineNuxtConfig({
       itemIntervalMinutes: 120,
       priceSampleSize: 20,
       priceMethod: 'trimmed',
+      minListingAgeSeconds: 30,
       itemsConfig: '',
       userAgent: `poe2-currency-dash/${packageInfo.version ?? '0.0.0'} (self-hosted dashboard)`,
       requestSpacingMs: 750,

@@ -62,6 +62,7 @@ function estimate(overrides: Partial<TradePriceEstimate> = {}): TradePriceEstima
     medianPrimary: 0.4,
     minPrimary: 0.25,
     sampleCount: 4,
+    skippedRecentCount: 0,
     totalMatches: 40,
     searchId: 'abc',
     tradeUrl: 'https://www.pathofexile.com/trade2/search/poe2/Rise/abc',
@@ -113,7 +114,7 @@ describe('GET /api/trade/search', () => {
     expect(first.quote?.prices.divine).toBeCloseTo(0.5)
     expect(first.quote?.prices.exalted).toBeCloseTo(50)
     expect(first.quote?.prices.chaos).toBeCloseTo(10)
-    expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ rarity: 'magic', minItemLevel: 82, corrupted: false, onlineOnly: true })
+    expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ rarity: 'magic', minItemLevel: 82, corrupted: false, instantBuyout: true, onlineOnly: true })
 
     const second = await handler(event)
     expect(second.quote?.cached).toBe(true)

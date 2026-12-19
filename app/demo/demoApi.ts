@@ -15,6 +15,7 @@ import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
   DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+  DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
   EXCHANGE_TYPES,
   TRACKED_ITEMS_TYPE,
   isRangeMode
@@ -46,6 +47,7 @@ export function demoAppConfig(): AppConfigResponse {
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+    tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
     serverInfoEnabled: true,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
   }
