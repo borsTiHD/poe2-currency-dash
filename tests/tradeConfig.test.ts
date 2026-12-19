@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { readTrackedItemsTemplate, trackedItemsTemplateIds } from './helpers/trackedItemsTemplate'
 import {
   ensureTrackedItemsConfigFile,
   loadTrackedItemsConfig,
@@ -72,8 +73,9 @@ describe('tracked items config', () => {
     expect(first.created).toBe(true)
     expect(first.path).toBe(join(dir, 'tracked-items.json'))
     const parsed = JSON.parse(readFileSync(first.path, 'utf8')) as { items: Array<Record<string, unknown>> }
-    expect(parsed.items[0]?.id).toBe('heavy-belt-normal-ilvl82')
-    expect(parsed.items[0]?.baseType).toBe('Heavy Belt')
+    const template = readTrackedItemsTemplate()
+    expect(parsed.items.map(item => item.id)).toEqual(template.map(item => item.id))
+    expect(parsed.items[0]?.baseType).toBe(template[0]?.baseType)
 
     const second = await ensureTrackedItemsConfigFile()
     expect(second.created).toBe(false)
@@ -91,9 +93,10 @@ describe('tracked items config', () => {
     expect(ensured.created).toBe(true)
     expect(ensured.path).toBe(join(dir, 'tracked-items.json'))
     const persisted = JSON.parse(readFileSync(join(dir, 'tracked-items.json'), 'utf8')) as { items: Array<{ id: string }> }
-    expect(persisted.items[0]?.id).toBe('heavy-belt-normal-ilvl82')
+    expect(persisted.items.map(item => item.id)).toEqual(trackedItemsTemplateIds())
+    expect(persisted.items.some(item => item.id === 'legacy-ring')).toBe(false)
     const loaded = await loadTrackedItemsConfig()
-    expect(loaded.items.map(item => item.id)).toEqual(['heavy-belt-normal-ilvl82'])
+    expect(loaded.items.map(item => item.id)).toEqual(trackedItemsTemplateIds())
     expect(resolveTradeItemIntervalMinutes()).toBe(120)
   })
 

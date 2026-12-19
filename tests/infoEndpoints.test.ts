@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
+import { trackedItemsTemplateIds } from './helpers/trackedItemsTemplate'
 
 const db = useTempDatabase('info-endpoints')
 const runtime = {
@@ -58,7 +59,7 @@ describe('GET /api/server-info', () => {
       nextRuns: { exchange: Date.UTC(2026, 11, 17, 10, 30, 0), trade: Date.UTC(2026, 11, 17, 12, 0, 0) },
       serverTime: Date.now()
     })
-    expect(info.trackedItems.items.map(item => item.id)).toEqual(['heavy-belt-normal-ilvl82'])
+    expect(info.trackedItems.items.map(item => item.id)).toEqual(trackedItemsTemplateIds())
     expect(info.snapshots.typesConfig).toEqual(['Currency', 'Bogus', 'Runes'])
     expect(info.snapshots.budget).toMatchObject({ leagueCount: 2, typeCount: 2, requestsPerRun: 4, estimatedRunMs: 15_000, intervalMs: 30 * 60_000, status: 'ok', interactive: { requestLimit: 8 } })
   })
