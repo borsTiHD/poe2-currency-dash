@@ -28,7 +28,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 ## Reading history
 
 - `/api/history` converts stored rates to the requested target at read time (see [API](api.md#app-http-endpoints)).
-- Long ranges are aggregated into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles.
+- Long ranges are aggregated into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles and shows a bar chart of the percent change per interval below the price chart.
 - The UI labels ranges transparently: the **7 days** range comes from the provider sparkline (globe icon), all other ranges from own snapshots (enabled only when snapshots exist).
 
 ## Cross-rate calculation

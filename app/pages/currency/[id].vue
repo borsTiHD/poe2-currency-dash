@@ -346,6 +346,7 @@ function changeClass(value: number | undefined): string {
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :data-start="historySince"
           allow-candles
+          show-change
           :demo-mode="demoMode"
           :demo-preparing="demoMode && historyQuery.isLoading.value"
           :loading="loading"
