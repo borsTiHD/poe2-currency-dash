@@ -85,7 +85,7 @@ A server-less demo SPA can be built from a committed fixture of real prices; his
 
 - `pnpm demo:fixture --url http://localhost:3000` refreshes the fixture in `app/demo/fixture/` from a running instance (`--league`, `--types` optional). Commit the result.
 - `pnpm generate:demo` builds the SPA into `.output/public` (set `NUXT_APP_BASE_URL=/<repo>/` for project pages, optional `NUXT_PUBLIC_REPOSITORY_URL` to override the header/banner repository link (default: `repository` from `package.json`, empty hides it)); `pnpm dev:demo` runs the demo mode locally.
-- `.github/workflows/pages.yml` deploys it on pushes to `main` or manually. Enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+- `.github/workflows/pages.yml` deploys it after every successful release (when the `release` workflow has finished) or manually via **Run workflow**. Enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 - Item search, tracked items and the server info page work with pseudo values (the "Open on GGG Trade" link still opens the real search); the demo never calls poe.ninja or the GGG trade API.
 
 ## CI/CD & releases
