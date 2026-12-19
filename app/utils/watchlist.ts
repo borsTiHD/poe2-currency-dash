@@ -2,17 +2,13 @@ import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/sh
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import type { RangeMode } from '~~/shared/types/constants'
 import {
-  buildSeriesWithTargetSparkline,
-  invertCurrencySeries,
   invertRateValue,
   resolveLines,
   resolveTypicalCurrencyLines,
-  seriesForRange,
   toTarget,
-  usesExternalSparkline,
   type ResolvedLine
 } from '~/utils/rates'
-import { snapshotChange } from '~/utils/movers'
+import { lineRangeChange } from '~/utils/movers'
 
 export const MAX_WATCHLIST_ENTRIES = 30
 export const MAX_WATCHLIST_CATEGORIES = 6
@@ -121,7 +117,7 @@ export interface WatchlistRow {
 
 export type WatchlistSort = 'custom' | 'change' | 'name'
 
-function findTarget(lines: ResolvedLine[], typicalLines: ResolvedLine[], targetId: string): ResolvedLine | undefined {
+export function findTarget(lines: ResolvedLine[], typicalLines: ResolvedLine[], targetId: string): ResolvedLine | undefined {
   return lines.find(line => line.id === targetId) ?? typicalLines.find(line => line.id === targetId)
 }
 
@@ -165,15 +161,14 @@ export function buildWatchlistRows(
     row.rate = options.invert ? invertRateValue(rate) : rate
     if (line.id === target.id) return row
 
-    if (usesExternalSparkline(options.range, entry.type)) {
-      const series = buildSeriesWithTargetSparkline(line, target, [], [])
-      if (!series) return row
-      const mini = seriesForRange(options.invert ? invertCurrencySeries(series) : series, options.range)
-      row.change = mini.change
-      row.sparkline = mini.sparkline
-      return row
-    }
-    row.change = snapshotChange(state.movers, line.id, target.id, options.invert)
+    const { change, sparkline } = lineRangeChange(line, target, {
+      type: entry.type,
+      range: options.range,
+      invert: options.invert,
+      movers: state.movers
+    })
+    row.change = change
+    row.sparkline = sparkline
     return row
   })
 }

@@ -9,7 +9,9 @@
     "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
     "portfolioDescription": "Value of your Path of Exile 2 currency and item holdings with value history.",
     "miniTitle": "Mini view · PoE2 Currency Dashboard",
-    "miniDescription": "Compact live rate list for a second screen or an OBS browser source."
+    "miniDescription": "Compact live rate list for a second screen or an OBS browser source.",
+    "marketMapTitle": "Market map · PoE2 Currency Dashboard",
+    "marketMapDescription": "Treemap of a Path of Exile 2 market category: tile size by traded volume, color by price change."
   },
   "common": {
     "allTime": "All-time",
@@ -35,7 +37,8 @@
     "serverInfo": "Server info",
     "demoData": "Demo data",
     "watchlist": "Watchlist",
-    "portfolio": "Portfolio"
+    "portfolio": "Portfolio",
+    "marketMap": "Market map"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -562,6 +565,46 @@
     "limitTitle": "Watchlist is full",
     "limitEntries": "The watchlist holds up to {max} entries. Remove one first.",
     "limitCategories": "The watchlist covers up to {max} categories to keep server requests low. Remove an entry from another category first."
+  },
+  "marketMap": {
+    "title": "Market map",
+    "subtitle": "Every item of a category at a glance: the larger the tile, the more it is traded; the color shows how much its price rose or fell in the selected range. Click a tile to open its detail page.",
+    "category": "Category",
+    "itemCount": "{count} items",
+    "unit": "Change of the rate in {target} per 1 item",
+    "unitInverted": "Change of the items per 1 {target}",
+    "sizeLabel": "Tile size",
+    "sizeSqrt": "Volume (balanced)",
+    "sizeLinear": "Volume (proportional)",
+    "sizeEqual": "Equal size",
+    "sourceSizeVolume": "Tile size: current traded volume from {provider}.",
+    "sourceSizeListings": "Tile size: current listing count (this category has no traded volume).",
+    "sourceSizeEqual": "Tile size: all items equal.",
+    "sourceColorExternal": "Color: 7d change from the {provider} sparkline.",
+    "sourceColorSnapshots": "Color: change in own snapshots from {from} to {to}.",
+    "sourceColorSnapshotsEmpty": "Color: own snapshots; not enough data for this range yet.",
+    "fetchedAt": "Prices fetched {time}.",
+    "noSnapshotsTitle": "No snapshot history for this range yet",
+    "noSnapshotsDescription": "This category has fewer than two snapshots in the selected range, so all tiles are gray. Choose 7d for the external trend or wait for more snapshots.",
+    "empty": "No items in this category.",
+    "groupOther": "Other",
+    "othersShort": "+{count}",
+    "othersCount": "{count} smaller items",
+    "othersHint": "Too small to show on their own; merged into one tile.",
+    "othersMore": "and {count} more",
+    "cardChange": "Change",
+    "cardRate": "Rate",
+    "cardVolume": "Volume",
+    "cardListings": "Listings",
+    "cardShare": "Share of the map",
+    "noChange": "no data",
+    "rate": "{value} {target}",
+    "rateInverted": "{value} per 1 {target}",
+    "sizeVolumeValue": "{value} {currency}",
+    "sizeListingsValue": "{value}",
+    "legendLabel": "Color scale from minus {cap} percent to plus {cap} percent",
+    "legendMissing": "no change data",
+    "legendOthers": "smaller items"
   },
   "dataSource": {
     "externalTitle": "External history ({provider})",
