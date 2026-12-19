@@ -13,3 +13,7 @@ permissions:
     skills: false
   drizzle-kit:
     skills: false
+
+overrides:
+  tar: ^8.0.2
+  minimatch@<11.0.8: ^11.0.8
