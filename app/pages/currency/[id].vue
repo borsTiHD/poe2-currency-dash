@@ -209,14 +209,12 @@ function changeClass(value: number | undefined): string {
           v-if="!exchangeQuery.isError.value && !notFound"
           class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-default pt-3 text-xs text-muted"
         >
-          <label class="inline-flex cursor-pointer items-center gap-2 select-none">
-            <USwitch
-              v-model="invert"
-              size="xs"
-              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
-            />
-            <span>{{ t('detail.invertDirection') }}</span>
-          </label>
+          <DashboardRateDirectionSwitch
+            v-model="invert"
+            :amount="targetAmount"
+            :target-name="targetName"
+            :target-image="targetLine?.image"
+          />
           <label
             v-if="demoAvailable"
             class="inline-flex cursor-pointer items-center gap-2 select-none"
@@ -235,10 +233,9 @@ function changeClass(value: number | undefined): string {
               {{ demoMode && historyQuery.isLoading.value ? t('detail.preparingDemo') : t('detail.demoHistory') }}
             </span>
           </label>
-          <p class="text-dimmed sm:ml-auto">
-            {{ invert ? t('detail.showingCoinPerTarget', { coin: coinName, amount: rateAmountLabel, target: targetName }) : t('detail.showingTargetPerCoin', { target: targetName, coin: coinName }) }}
-          </p>
-          <LayoutCustomizer page="detail" />
+          <div class="sm:ml-auto">
+            <LayoutCustomizer page="detail" />
+          </div>
         </div>
       </UContainer>
     </section>

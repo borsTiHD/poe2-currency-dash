@@ -123,13 +123,12 @@ useSeoMeta({
               :label="t('filters.timeRange')"
             />
           </div>
-          <label class="inline-flex cursor-pointer items-center gap-2 pb-1.5 text-xs text-muted select-none">
-            <USwitch
-              v-model="invertRate"
-              size="xs"
-            />
-            <span>{{ invertRate ? t('filters.invertOn') : t('filters.invertOff') }}</span>
-          </label>
+          <DashboardRateDirectionSwitch
+            v-model="invertRate"
+            class="pb-1.5"
+            :target-name="targetName"
+            :target-image="targetImage"
+          />
         </div>
       </UContainer>
     </section>

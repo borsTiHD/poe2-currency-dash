@@ -49,6 +49,8 @@ const range = defineModel<RangeMode>('range', { required: true })
 const invertRate = defineModel<boolean>('invertRate', { required: true })
 const demoMode = defineModel<boolean>('demoMode', { default: false })
 
+const selectedTarget = computed(() => props.targetOptions.flat().find(o => o.value && o.value === targetId.value))
+
 const darkScope = 'dark'
 const PRIMARY_TYPES = new Set<string>(['Currency', TRACKED_ITEMS_TYPE])
 
@@ -147,14 +149,13 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
               class="w-20 shrink-0"
             />
           </UFieldGroup>
-          <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none">
-            <USwitch
-              v-model="invertRate"
-              size="xs"
-              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
-            />
-            <span>{{ invertRate ? t('filters.invertOnAmount') : t('filters.invertOff') }}</span>
-          </label>
+          <DashboardRateDirectionSwitch
+            v-model="invertRate"
+            class="mt-2"
+            :amount="targetAmount"
+            :target-name="selectedTarget?.label ?? t('common.target')"
+            :target-image="selectedTarget?.avatar?.src"
+          />
         </div>
 
         <div>
