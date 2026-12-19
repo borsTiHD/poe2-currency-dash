@@ -11,7 +11,9 @@
     "miniTitle": "Mini view · PoE2 Currency Dashboard",
     "miniDescription": "Compact live rate list for a second screen or an OBS browser source.",
     "marketMapTitle": "Market map · PoE2 Currency Dashboard",
-    "marketMapDescription": "Treemap of a Path of Exile 2 market category: tile size by traded volume, color by price change."
+    "marketMapDescription": "Treemap of a Path of Exile 2 market category: tile size by traded volume, color by price change.",
+    "marketTableTitle": "Market table · PoE2 Currency Dashboard",
+    "marketTableDescription": "Sortable table of the whole Path of Exile 2 market: one category live or every tracked category from stored snapshots."
   },
   "common": {
     "allTime": "All-time",
@@ -38,7 +40,8 @@
     "demoData": "Demo data",
     "watchlist": "Watchlist",
     "portfolio": "Portfolio",
-    "marketMap": "Market map"
+    "marketMap": "Market map",
+    "marketTable": "Market table"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -610,6 +613,49 @@
     "legendLabel": "Color scale from minus {cap} percent to plus {cap} percent",
     "legendMissing": "no change data",
     "legendOthers": "smaller items"
+  },
+  "marketTable": {
+    "title": "Market table",
+    "subtitle": "The whole market in one sortable table: one category live, or every category the server tracks from its own snapshots. Click a row to open its detail page.",
+    "allCategories": "All tracked categories ({available}/{total})",
+    "allCategoriesTitle": "All tracked categories",
+    "allUnavailable": "\"All tracked categories\" needs at least two categories that the server snapshots regularly.",
+    "itemCount": "{count} items",
+    "unit": "Price in {target} per 1 item",
+    "unitInverted": "Items per 1 {target}",
+    "searchPlaceholder": "Search name, base type, group…",
+    "liquidOnly": "Liquid only",
+    "liquidHint": "Hides the lower quarter of each category by traded volume or listing count.",
+    "filterAll": "All",
+    "chipTooltip": "{count} items · latest snapshot {time}",
+    "notIncluded": "{count} not included",
+    "notIncludedTitle": "Categories without current snapshot data",
+    "notIncludedHint": "Choose a single category to see it live. Server admins add categories to the snapshot scheduler via POE2_SNAPSHOT_TYPES.",
+    "statusStale": "last snapshot {time}, too old",
+    "statusEmpty": "tracked, no snapshots yet",
+    "statusUntracked": "not tracked by the server",
+    "loading": "Loading market…",
+    "emptyTitle": "No items to show",
+    "emptyDescription": "Clear the search or the category filter, or pick another category.",
+    "range": "{from}–{to} of {total}",
+    "perPage": "{count} per page",
+    "pageSize": "Rows per page",
+    "volumeHint": "Current traded volume converted into {target}, comparable across categories. Use it as a liquidity indicator.",
+    "noSnapshotsDescription": "There are fewer than two snapshots in the selected range, so no change can be shown. Choose a longer range or wait for more snapshots.",
+    "sourcePricesAll": "Prices: latest own snapshot of each category (server scheduler, every {minutes} min); no live request to the data provider.",
+    "sourcePricesAllGeneric": "Prices: latest own snapshot of each category; no live request to the data provider.",
+    "sourcePricesLive": "Prices: live from {provider} via the server cache ({minutes} min).",
+    "sourcePricesTracked": "Prices: GGG Trade estimates from the server's tracked item runs.",
+    "sourceChangeExternal": "Change: 7d trend from the {provider} sparkline.",
+    "sourceChangeSnapshots": "Change: own snapshots from {from} to {to}.",
+    "sourceChangeEmpty": "Change: own snapshots; not enough data for this range yet.",
+    "sourceOldest": "The oldest latest snapshot of an included category is from {time}.",
+    "hiddenIlliquid": "{count} illiquid items hidden.",
+    "columns": {
+      "name": "Item",
+      "category": "Category",
+      "volume": "Volume ({target})"
+    }
   },
   "dataSource": {
     "externalTitle": "External history ({provider})",

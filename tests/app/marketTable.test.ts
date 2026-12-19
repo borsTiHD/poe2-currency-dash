@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest'
+import type { ExchangeApiResponse, ExchangeLine, ExchangeType, MarketApiResponse, MoversApiResponse } from '~~/shared/types/poe'
+import {
+  availableMarketCategories,
+  buildMarketRowsFromExchange,
+  buildMarketRowsFromOverview,
+  filterMarketRows,
+  marketBreadth,
+  pageCount,
+  type MarketRow
+} from '~/utils/marketTable'
+
+function exchange(type: ExchangeType, lines: ExchangeLine[]): ExchangeApiResponse {
+  return {
+    league: 'L',
+    type,
+    fetchedAt: 0,
+    source: 'cache',
+    provider: 'poe.ninja',
+    sparklineWindowHours: 168,
+    core: { primary: 'divine', rates: { exalted: 100, chaos: 20 }, items: [] },
+    items: [],
+    lines
+  }
+}
+
+function market(partial: Partial<MarketApiResponse>): MarketApiResponse {
+  return {
+    league: 'L',
+    range: '24h',
+    generatedAt: 0,
+    intervalMinutes: 60,
+    categories: [],
+    references: {},
+    items: [],
+    ...partial
+  }
+}
+
+function row(type: ExchangeType, id: string, extra: Partial<MarketRow> = {}): MarketRow {
+  return { key: `${type}:${id}`, type, id, name: id, group: '', rate: 1, sparkline: [], ...extra }
+}
+
+describe('buildMarketRowsFromExchange', () => {
+  const data = exchange('Runes', [
+    { id: 'iron', name: 'Iron Rune', primaryValue: 0.1, volumePrimaryValue: 50, category: '[Rune|Rune]' },
+    { id: 'axe', name: 'Axe', primaryValue: 2, listingCount: 7, baseType: 'Hatchet' }
+  ])
+  const movers: Pick<MoversApiResponse, 'start' | 'end'> = {
+    start: { t: 0, rates: { iron: 0.05, exalted: 0.01 } },
+    end: { t: 1, rates: { iron: 0.1, exalted: 0.01 } }
+  }
+
+  it('converts rate and volume into the target and keeps listings', () => {
+    const rows = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: false })
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toMatchObject({ key: 'Runes:iron', group: 'Rune', rate: 10, volume: 5000, change: 100 })
+    expect(rows[1]).toMatchObject({ hint: 'Hatchet', listings: 7, rate: 200 })
+    expect(rows[1]!.change).toBeUndefined()
+  })
+
+  it('inverts the rate but not the volume', () => {
+    const rows = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: true })
+    expect(rows[0]!.rate).toBeCloseTo(0.1)
+    expect(rows[0]!.volume).toBe(5000)
+    expect(rows[0]!.change).toBeCloseTo(-50)
+  })
+
+  it('excludes the target line', () => {
+    const currency = exchange('Currency', [
+      { id: 'divine', primaryValue: 1 },
+      { id: 'exalted', primaryValue: 0.01 }
+    ])
+    expect(buildMarketRowsFromExchange(currency, undefined, { targetId: 'exalted', range: '24h', invert: false }).map(r => r.id)).toEqual(['divine'])
+  })
+})
+
+describe('buildMarketRowsFromOverview', () => {
+  const response = market({
+    references: {
+      Currency: { start: { divine: 1, exalted: 0.004 }, end: { divine: 1, exalted: 0.005 } },
+      Runes: { start: null, end: { divine: 1, exalted: 0.005 } }
+    },
+    items: [
+      { type: 'Currency', id: 'exalted', name: 'Exalted Orb', value: 0.005, startValue: 0.004 },
+      { type: 'Currency', id: 'divine', name: 'Divine Orb', value: 1, startValue: 1, volume: 10 },
+      { type: 'Runes', id: 'iron', name: 'Iron Rune', value: 0.1, category: '[Rune|Rune]', listingCount: 3 }
+    ]
+  })
+
+  it('converts every category with its own reference values', () => {
+    const rows = buildMarketRowsFromOverview(response, { targetId: 'exalted', invert: false })
+    expect(rows.map(r => r.key)).toEqual(['Currency:divine', 'Runes:iron'])
+    expect(rows[0]).toMatchObject({ rate: 200, volume: 2000 })
+    expect(rows[0]!.change).toBeCloseTo(-20)
+    expect(rows[1]).toMatchObject({ rate: 20, group: 'Rune', listings: 3 })
+    expect(rows[1]!.change).toBeUndefined()
+  })
+
+  it('leaves the rate empty without a reference for the target', () => {
+    const rows = buildMarketRowsFromOverview(response, { targetId: 'chaos', invert: false })
+    expect(rows.every(r => r.rate === null)).toBe(true)
+  })
+
+  it('inverts rate and change direction', () => {
+    const rows = buildMarketRowsFromOverview(response, { targetId: 'exalted', invert: true })
+    expect(rows[0]!.rate).toBeCloseTo(0.005)
+    expect(rows[0]!.change).toBeCloseTo(25)
+  })
+})
+
+describe('filterMarketRows', () => {
+  const rows = [
+    row('Currency', 'a', { volume: 1 }),
+    row('Currency', 'b', { volume: 10 }),
+    row('Currency', 'c', { volume: 100 }),
+    row('Currency', 'd', { volume: 1000 }),
+    row('UniqueWeapons', 'axe', { listings: 2, hint: 'Hatchet' }),
+    row('UniqueWeapons', 'sword', { listings: 200, group: 'Sword' })
+  ]
+
+  it('searches name, id, base type and group', () => {
+    expect(filterMarketRows(rows, { query: 'hatch', liquidOnly: false }).rows.map(r => r.id)).toEqual(['axe'])
+    expect(filterMarketRows(rows, { query: 'SWORD', liquidOnly: false }).rows.map(r => r.id)).toEqual(['sword'])
+  })
+
+  it('filters categories', () => {
+    expect(filterMarketRows(rows, { query: '', types: new Set<ExchangeType>(['UniqueWeapons']), liquidOnly: false }).rows).toHaveLength(2)
+  })
+
+  it('hides the lower liquidity quartile per category', () => {
+    const result = filterMarketRows(rows, { query: '', liquidOnly: true })
+    expect(result.rows.map(r => r.id)).toEqual(['b', 'c', 'd', 'axe', 'sword'])
+    expect(result.hiddenIlliquid).toBe(1)
+  })
+})
+
+describe('helpers', () => {
+  it('lists categories with items and counts breadth and pages', () => {
+    expect(availableMarketCategories([
+      { type: 'Currency', tracked: true, status: 'ok', latestAt: 1, startAt: null, itemCount: 3 },
+      { type: 'Runes', tracked: true, status: 'ok', latestAt: 1, startAt: null, itemCount: 0 },
+      { type: 'Essences', tracked: true, status: 'stale', latestAt: 1, startAt: null, itemCount: 0 }
+    ]).map(c => c.type)).toEqual(['Currency'])
+    expect(marketBreadth([row('Currency', 'a', { change: 5 }), row('Currency', 'b', { change: -1 }), row('Currency', 'c', { change: 0 }), row('Currency', 'd')]))
+      .toEqual({ up: 1, down: 1, flat: 1 })
+    expect(pageCount(0, 50)).toBe(1)
+    expect(pageCount(101, 50)).toBe(3)
+  })
+})

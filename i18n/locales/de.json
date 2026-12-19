@@ -11,7 +11,9 @@
     "miniTitle": "Mini-Ansicht · PoE2 Währungs-Dashboard",
     "miniDescription": "Kompakte Live-Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle.",
     "marketMapTitle": "Market Map · PoE2 Währungs-Dashboard",
-    "marketMapDescription": "Treemap einer Path-of-Exile-2-Marktkategorie: Kachelgröße nach Handelsvolumen, Farbe nach Preisänderung."
+    "marketMapDescription": "Treemap einer Path-of-Exile-2-Marktkategorie: Kachelgröße nach Handelsvolumen, Farbe nach Preisänderung.",
+    "marketTableTitle": "Markt-Tabelle · PoE2 Currency Dashboard",
+    "marketTableDescription": "Sortierbare Tabelle des gesamten Path-of-Exile-2-Markts: eine Kategorie live oder alle getrackten Kategorien aus gespeicherten Snapshots."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -38,7 +40,8 @@
     "demoData": "Demodaten",
     "watchlist": "Watchlist",
     "portfolio": "Portfolio",
-    "marketMap": "Market Map"
+    "marketMap": "Market Map",
+    "marketTable": "Markt-Tabelle"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -610,6 +613,49 @@
     "legendLabel": "Farbskala von minus {cap} Prozent bis plus {cap} Prozent",
     "legendMissing": "keine Änderungsdaten",
     "legendOthers": "kleinere Einträge"
+  },
+  "marketTable": {
+    "title": "Markt-Tabelle",
+    "subtitle": "Der ganze Markt in einer sortierbaren Tabelle: eine Kategorie live oder alle Kategorien, die der Server trackt, aus den eigenen Snapshots. Ein Klick auf eine Zeile öffnet die Detailseite.",
+    "allCategories": "Alle getrackten Kategorien ({available}/{total})",
+    "allCategoriesTitle": "Alle getrackten Kategorien",
+    "allUnavailable": "„Alle getrackten Kategorien“ braucht mindestens zwei Kategorien, von denen der Server regelmäßig Snapshots speichert.",
+    "itemCount": "{count} Items",
+    "unit": "Preis in {target} pro 1 Item",
+    "unitInverted": "Items pro 1 {target}",
+    "searchPlaceholder": "Name, Basistyp, Gruppe suchen…",
+    "liquidOnly": "Nur liquide",
+    "liquidHint": "Blendet pro Kategorie das untere Viertel nach Handelsvolumen bzw. Angebotsanzahl aus.",
+    "filterAll": "Alle",
+    "chipTooltip": "{count} Items · letzter Snapshot {time}",
+    "notIncluded": "{count} nicht enthalten",
+    "notIncludedTitle": "Kategorien ohne aktuelle Snapshot-Daten",
+    "notIncludedHint": "Wähle eine einzelne Kategorie, um sie live zu sehen. Server-Admins nehmen Kategorien über POE2_SNAPSHOT_TYPES in den Snapshot-Scheduler auf.",
+    "statusStale": "letzter Snapshot {time}, zu alt",
+    "statusEmpty": "getrackt, noch keine Snapshots",
+    "statusUntracked": "vom Server nicht getrackt",
+    "loading": "Markt wird geladen…",
+    "emptyTitle": "Keine Items gefunden",
+    "emptyDescription": "Leere die Suche oder den Kategorie-Filter oder wähle eine andere Kategorie.",
+    "range": "{from}–{to} von {total}",
+    "perPage": "{count} pro Seite",
+    "pageSize": "Zeilen pro Seite",
+    "volumeHint": "Aktuelles Handelsvolumen umgerechnet in {target}, über Kategorien vergleichbar. Als Liquiditätsindikator gedacht.",
+    "noSnapshotsDescription": "Im gewählten Zeitraum gibt es weniger als zwei Snapshots, daher kann keine Veränderung angezeigt werden. Wähle einen längeren Zeitraum oder warte auf weitere Snapshots.",
+    "sourcePricesAll": "Preise: letzter eigener Snapshot jeder Kategorie (Server-Scheduler, alle {minutes} min); keine Live-Anfrage an den Datenanbieter.",
+    "sourcePricesAllGeneric": "Preise: letzter eigener Snapshot jeder Kategorie; keine Live-Anfrage an den Datenanbieter.",
+    "sourcePricesLive": "Preise: live von {provider} über den Server-Cache ({minutes} min).",
+    "sourcePricesTracked": "Preise: GGG-Trade-Schätzungen aus den Tracked-Item-Läufen des Servers.",
+    "sourceChangeExternal": "Veränderung: 7-Tage-Trend aus der {provider}-Sparkline.",
+    "sourceChangeSnapshots": "Veränderung: eigene Snapshots von {from} bis {to}.",
+    "sourceChangeEmpty": "Veränderung: eigene Snapshots; für diesen Zeitraum noch zu wenig Daten.",
+    "sourceOldest": "Der älteste aktuelle Snapshot einer enthaltenen Kategorie ist vom {time}.",
+    "hiddenIlliquid": "{count} illiquide Items ausgeblendet.",
+    "columns": {
+      "name": "Item",
+      "category": "Kategorie",
+      "volume": "Volumen ({target})"
+    }
   },
   "dataSource": {
     "externalTitle": "Externer Verlauf ({provider})",

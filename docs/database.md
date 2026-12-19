@@ -23,7 +23,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
 - `volumes` stores each line's `volumePrimaryValue` from the provider (null for categories/providers without volume data), so historical volume accrues over time. Upstream APIs expose no volume history.
 - Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
-- Tables: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, plus scheduler diagnostics/retry tables.
+- Tables: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), plus scheduler diagnostics/retry tables.
 
 ## Reading history
 
@@ -63,7 +63,7 @@ pnpm db:import --in .data/snapshots-export.json --url postgres://poe2:secret@loc
 - Source/target: `--db <sqlite-path>` or `--url <postgres-url>`; without either, `POE2_DATABASE_URL` is used if set, else `POE2_DATABASE_PATH` or `.data/snapshots.sqlite`. Export writes `.data/snapshots-export.json` and import reads it when omitted.
 - The exporter reads snapshots (including databases from before the `volumes` column existed) and `tracked_item_quotes` (falling back to the legacy `tracked_base_quotes` table). Obsolete `TrackedBases` snapshot rows are skipped with a warning because the current app only uses `TrackedItems`.
 - The importer validates the export, initializes a new database with the current Drizzle migrations, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
-- The JSON export contains only database data (snapshots, volumes, tracked item quotes; no item icons, they reappear with the next trade run). Copy your `tracked-items.json` config separately when moving to another server.
+- The JSON export contains only database data (snapshots, volumes, tracked item quotes; no item icons and no `item_catalog`, both reappear with the next scheduler runs). Copy your `tracked-items.json` config separately when moving to another server.
 
 ## Demo history
 

@@ -1,3 +1,4 @@
+import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -29,5 +30,21 @@ export async function invalidateExchangeCache(league: string, type: string): Pro
     ])
   } catch (err) {
     serverLog.warn('[cache] failed to invalidate exchange cache', { league, type, error: err instanceof Error ? err.message : String(err) })
+  }
+}
+
+/** Cached `/api/exchange` response body for a league/type, if any (never triggers a request). Best-effort. */
+export async function readCachedExchange(league: string, type: string): Promise<ExchangeApiResponse | null> {
+  try {
+    const entry = await useStorage().getItem<{ value?: { body?: unknown } }>(storageKey(exchangeCacheKey(league, type)))
+    const raw = entry?.value?.body
+    const body = typeof raw === 'string' ? JSON.parse(raw) as unknown : raw
+    if (!body || typeof body !== 'object') return null
+    const response = body as Partial<ExchangeApiResponse>
+    if (response.league !== league || response.type !== type || !Array.isArray(response.lines)) return null
+    return response as ExchangeApiResponse
+  } catch (err) {
+    serverLog.warn('[cache] failed to read cached exchange response', { league, type, error: err instanceof Error ? err.message : String(err) })
+    return null
   }
 }
