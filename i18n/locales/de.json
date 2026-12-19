@@ -246,6 +246,7 @@
     "volumeUnitSuffix": " in {unit}",
     "volumeLoading": "Volumen-Chart wird geladen…",
     "volumeEmpty": "Für diesen Zeitraum sind noch keine Volumen-Snapshots gespeichert. Die Volumenhistorie erscheint, sobald neue Snapshots gesammelt werden.",
+    "volumeExternalHint": "Der 7-Tage-Verlauf von {provider} enthält kein Handelsvolumen. Wähle einen Zeitraum aus eigenen Snapshots (z. B. 24h oder 30d), um den Volumen-Chart zu sehen.",
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Handelsvolumen",
     "volumeAxisUnit": "Handelsvolumen ({unit})",

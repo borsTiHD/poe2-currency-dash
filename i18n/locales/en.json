@@ -246,6 +246,7 @@
     "volumeUnitSuffix": " in {unit}",
     "volumeLoading": "Loading volume chart…",
     "volumeEmpty": "No trade volume snapshots stored for this range yet. Volume history will appear as new snapshots are collected.",
+    "volumeExternalHint": "The 7-day history from {provider} has no traded volume. Pick a range from stored snapshots (e.g. 24h or 30d) to see the volume chart.",
     "volumeTooltip": " {series}: {value} {unit}",
     "volumeAxis": "Traded volume",
     "volumeAxisUnit": "Traded volume ({unit})",
