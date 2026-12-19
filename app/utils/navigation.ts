@@ -8,7 +8,7 @@ export interface NavLink {
 
 export const NAV_STYLES = ['dropdown', 'tabs'] as const
 export type NavStyle = typeof NAV_STYLES[number]
-export const DEFAULT_NAV_STYLE: NavStyle = 'dropdown'
+export const DEFAULT_NAV_STYLE: NavStyle = 'tabs'
 export const NAV_STYLE_COOKIE = 'poe2-dashboard:nav-style'
 export const MARKET_VIEW_COOKIE = 'poe2-dashboard:market-view'
 export const PREFERENCE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
