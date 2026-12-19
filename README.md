@@ -38,7 +38,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 
 ```bash
 docker run -d -p 3000:3000 -v poe2-data:/data \
-  -e NUXT_DATABASE_PATH=/data/snapshots.sqlite \
+  -e POE2_DATABASE_PATH=/data/snapshots.sqlite \
   ghcr.io/borstihd/poe2-currency-dash:latest
 ```
 

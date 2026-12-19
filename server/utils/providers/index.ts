@@ -17,7 +17,7 @@ export function resolveExchangeProviderName(value: unknown): ExchangeProviderNam
   if (isExchangeProvider(value)) return value
   if (!warned.has(String(value))) {
     warned.add(String(value))
-    serverLog.warn(`[provider] Unknown NUXT_EXCHANGE_PROVIDER "${String(value)}", falling back to ${DEFAULT_EXCHANGE_PROVIDER}.`)
+    serverLog.warn(`[provider] Unknown POE2_EXCHANGE_PROVIDER "${String(value)}", falling back to ${DEFAULT_EXCHANGE_PROVIDER}.`)
   }
   return DEFAULT_EXCHANGE_PROVIDER
 }

@@ -42,7 +42,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 ### `GET /api/leagues`
 
 - Returns `PoeLeague[]`: `{ id, name, isCurrent, url?, realm? }`.
-- Implemented as `defineCachedEventHandler`, cached 6h (`NUXT_CACHE_LEAGUES_MINUTES`) with SWR, key `leagues:${provider}`.
+- Implemented as `defineCachedEventHandler`, cached 6h (`POE2_CACHE_LEAGUES_MINUTES`) with SWR, key `leagues:${provider}`.
 - Leagues come from the configured provider. `isCurrent` is always merged from poe2scout's league endpoint (`IsCurrent`), even when the exchange provider is poe.ninja.
 - Makes no snapshot writes.
 
@@ -74,9 +74,9 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 }
 ```
 
-- Implemented as `defineCachedEventHandler`, cached 10 minutes (`NUXT_CACHE_EXCHANGE_MINUTES`) with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
+- Implemented as `defineCachedEventHandler`, cached 10 minutes (`POE2_CACHE_EXCHANGE_MINUTES`) with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
 - **On a real upstream fetch** (cache miss or SWR revalidation) the server:
-  1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, priority queue where snapshot task requests go first, user-triggered requests limited to `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` per 5 minutes and `NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` queue time (else 503), host-wide 429 cooldown, 15s timeout, empty body → `null`).
+  1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, priority queue where snapshot task requests go first, user-triggered requests limited to `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` per 5 minutes and `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` queue time (else 503), host-wide 429 cooldown, 15s timeout, empty body → `null`).
   2. Normalizes the provider payload.
   3. Best-effort records a snapshot in the database via `recordSnapshotFromOverview()`; snapshot failures are logged and never break the live response.
 - **On a cache hit** no upstream request is made and no snapshot is written.
@@ -84,7 +84,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 Provider specifics:
 
 - `poe.ninja` (default): `GET /poe2/api/economy/leagues`, `GET /poe2/api/economy/exchange/current/overview?league=&type=` for currency-market types, and `GET /poe2/api/economy/stash/current/item/overview?league=&type=` for unique item types (`UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`). Unique lines are normalized to the same `ExchangeLine` shape (stable `detailsId`/`itemId`, `baseType`, `listingCount`, `corrupted`, `levelRequired`, `variant`, icon and `sparkLine` → `sparkline`); `primaryValue` is again in Divine and can be converted with `core.rates`. Sparkline is roughly 7 days of percent-change points; `sparklineWindowHours` is reported as 168.
-- `poe2scout`: `GET /poe2/Leagues`, `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24` and `GET /poe2/Leagues/{league}/Uniques/ByCategory?Category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). Unique categories map to poe2scout categories `weapon`, `armour`, `accessory`, `flask`, `jewel`, `sanctum` and `map` (charms map to flask; tablets to map). For non-Currency categories the provider also fetches the `currency` category to expose Divine/Exalted/Chaos reference rates in `core.rates` (`1 / primaryValue`, i.e. units of currency per 1 primary). Provider selection is set by `NUXT_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
+- `poe2scout`: `GET /poe2/Leagues`, `GET /poe2/Leagues/{league}/Currencies/ByCategory?category=&perPage=250&dataPoints=8&frequencyHours=24` and `GET /poe2/Leagues/{league}/Uniques/ByCategory?Category=&perPage=250&dataPoints=8&frequencyHours=24`. Values are normalized to `primaryValue` with `exalted` as the reference; the 8 daily absolute prices are converted into a percent-change sparkline (`sparklineWindowHours` = 168). Unique categories map to poe2scout categories `weapon`, `armour`, `accessory`, `flask`, `jewel`, `sanctum` and `map` (charms map to flask; tablets to map). For non-Currency categories the provider also fetches the `currency` category to expose Divine/Exalted/Chaos reference rates in `core.rates` (`1 / primaryValue`, i.e. units of currency per 1 primary). Provider selection is set by `POE2_EXCHANGE_PROVIDER` (`poe.ninja` or `poe2scout`; an unknown value warns and falls back to `poe.ninja`).
 
 ### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=&resolution=`
 
@@ -126,7 +126,7 @@ Provider specifics:
 
 ### What is stored
 
-Table `snapshots` (`server/database/sqlite/schema.ts` / `server/database/postgres/schema.ts`, Drizzle ORM with Node `node:sqlite` or `pg`, selected by `NUXT_DATABASE_URL` in `server/utils/db.ts`):
+Table `snapshots` (`server/database/sqlite/schema.ts` / `server/database/postgres/schema.ts`, Drizzle ORM with Node `node:sqlite` or `pg`, selected by `POE2_DATABASE_URL` in `server/utils/db.ts`):
 
 | Column | Meaning |
 | --- | --- |
@@ -173,13 +173,13 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 ### When snapshots are written
 
 - From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation), for whatever `(league, type)` was requested. This means user-driven browsing contributes to shared history without extra upstream calls.
-- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `NUXT_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `NUXT_SNAPSHOT_LEAGUES` × `NUXT_SNAPSHOT_TYPES`. If `NUXT_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
+- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `POE2_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`. If `POE2_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
 - Writes are idempotent per configured interval bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
-- Changing `NUXT_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval and effective resolution, fixed-range charts use the resolution grid (falling back to the snapshot interval for raw points), and `all` uses the actual returned timestamps.
+- Changing `POE2_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval and effective resolution, fixed-range charts use the resolution grid (falling back to the snapshot interval for raw points), and `all` uses the actual returned timestamps.
 
 ### Retention & growth
 
-- Retention is time-based: rows older than `NUXT_SNAPSHOT_RETENTION_DAYS` (default **125** days; e.g. **90**) are deleted per `(league, type)` pair on the next snapshot write. This stays independent of the snapshot interval and of cadence changes.
+- Retention is time-based: rows older than `POE2_SNAPSHOT_RETENTION_DAYS` (default **125** days; e.g. **90**) are deleted per `(league, type)` pair on the next snapshot write. This stays independent of the snapshot interval and of cadence changes.
 - Max unique rows per pair per day: 24 at hourly default (48 at 30-min cadence). A single category snapshot currently stores roughly 1–3 KB of JSON for `Currency` (~53 lines).
 - Many league/type pairs can be created by user traffic across categories. The cap bounds each pair individually, but there is no global cap across pairs.
 - Read performance: `metaOnly=1` avoids reading rate rows (used for the default `7d` view, which only needs the snapshot count/bounds for the range selector); `since` limits rows to the selected snapshot range. `all` reads all stored rows for the pair.
@@ -191,19 +191,19 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `range`, `logScale`, `invertRate`, per-category `targetIdByType`/`selectedIdsByType`/`statCurrencyIdsByType`) | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
-| SQLite (`NUXT_DATABASE_PATH`, default `.data/snapshots.sqlite`) or PostgreSQL (`NUXT_DATABASE_URL`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
+| SQLite (`POE2_DATABASE_PATH`, default `.data/snapshots.sqlite`) or PostgreSQL (`POE2_DATABASE_URL`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
 
 ### Tracked items & GGG Trade integration
 
-- `server/utils/tradeConfig.ts` resolves the tracked items JSON path (`NUXT_TRADE_ITEMS_CONFIG`, default `tracked-items.json` next to `NUXT_DATABASE_PATH` so Docker's `/data` volume persists it). The default template lives at `config/tracked-items.json` (tracked in git and copied into the Docker runtime image); on first start it is copied to the runtime path if missing. Profiles support `id`, `label`, `baseType` and/or `name` (at least one), `rarity`, `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`; changes are re-read on each scheduler run/API request.
-- `server/utils/tradeApi.ts` handles the GGG Trade website API (`POST /api/trade2/search/poe2/{league}`, `GET /api/trade2/fetch/{ids}?query={id}`) using a single global queue, dynamic `X-Rate-Limit-*` header parsing, `Retry-After`/429 cooldown and a descriptive `NUXT_TRADE_USER_AGENT`. Listing prices are converted to the provider's primary currency using the latest local `Currency` snapshot rates.
-- `server/plugins/tradeScheduler.ts` ensures the config file exists and schedules `snapshot:trade-items` (`server/tasks/snapshot/trade-items.ts`) shortly after startup and every `NUXT_TRADE_ITEM_INTERVAL_MINUTES` (default 120, env kill switch `NUXT_TRADE_ENABLED=false`). The task writes latest quotes (including the item icon URL from the trade fetch response, if any) to `tracked_item_quotes` and appends `TrackedItems` snapshots with profile prices plus typical currency reference values. Rate-limited runs stop remaining profiles and keep previous quotes.
+- `server/utils/tradeConfig.ts` resolves the tracked items JSON path (`POE2_TRADE_ITEMS_CONFIG`, default `tracked-items.json` next to `POE2_DATABASE_PATH` so Docker's `/data` volume persists it). The default template lives at `config/tracked-items.json` (tracked in git and copied into the Docker runtime image); on first start it is copied to the runtime path if missing. Profiles support `id`, `label`, `baseType` and/or `name` (at least one), `rarity`, `minItemLevel`/`maxItemLevel`, `minQuality`, `corrupted`, `onlineOnly`, `enabled`; changes are re-read on each scheduler run/API request.
+- `server/utils/tradeApi.ts` handles the GGG Trade website API (`POST /api/trade2/search/poe2/{league}`, `GET /api/trade2/fetch/{ids}?query={id}`) using a single global queue, dynamic `X-Rate-Limit-*` header parsing, `Retry-After`/429 cooldown and a descriptive `POE2_TRADE_USER_AGENT`. Listing prices are converted to the provider's primary currency using the latest local `Currency` snapshot rates.
+- `server/plugins/tradeScheduler.ts` ensures the config file exists and schedules `snapshot:trade-items` (`server/tasks/snapshot/trade-items.ts`) shortly after startup and every `POE2_TRADE_ITEM_INTERVAL_MINUTES` (default 120, env kill switch `POE2_TRADE_ENABLED=false`). The task writes latest quotes (including the item icon URL from the trade fetch response, if any) to `tracked_item_quotes` and appends `TrackedItems` snapshots with profile prices plus typical currency reference values. Rate-limited runs stop remaining profiles and keep previous quotes.
 - `/api/exchange?type=TrackedItems` is handled locally (no upstream provider call) and builds lines from the quote table + config + 7-day tracked-item snapshots; after each trade run/retry the task removes that league's cached response, so new prices/icons show up without waiting for the 10-minute cache; only shown in the category selector when trade is enabled (`/api/config` reports `tradeEnabled`).
-- `GET /api/trade/search` provides on-demand free searches: server-side only, validates/normalizes params, 10-minute in-memory query cache, 10-second per-client cooldown by IP, shared GGG trade queue (`maxWaitMs` 8s), returns the estimate per `NUXT_TRADE_PRICE_METHOD`/`NUXT_TRADE_PRICE_SAMPLE_SIZE` (default interquartile mean of 20 listings, plus median/min) in Divine/Exalted/Chaos, listing/sample counts, timestamp and official `tradeUrl`. The dedicated `app/pages/item-search.vue` page (linked in `app/app.vue` header together with Market overview) shows the `TradeSearch.vue` card with the explicit shared-server-budget/estimate disclaimer and hides the form when trade/search is disabled (`NUXT_TRADE_SEARCH_ENABLED=false`). On rate-limit/busy errors the endpoint includes a pre-built official `tradeUrl` (gzip+base64url encoded query path, no extra GGG request) in the error `data`, so the UI still shows an **Open on GGG Trade** fallback link.
+- `GET /api/trade/search` provides on-demand free searches: server-side only, validates/normalizes params, 10-minute in-memory query cache, 10-second per-client cooldown by IP, shared GGG trade queue (`maxWaitMs` 8s), returns the estimate per `POE2_TRADE_PRICE_METHOD`/`POE2_TRADE_PRICE_SAMPLE_SIZE` (default interquartile mean of 20 listings, plus median/min) in Divine/Exalted/Chaos, listing/sample counts, timestamp and official `tradeUrl`. The dedicated `app/pages/item-search.vue` page (linked in `app/app.vue` header together with Market overview) shows the `TradeSearch.vue` card with the explicit shared-server-budget/estimate disclaimer and hides the form when trade/search is disabled (`POE2_TRADE_SEARCH_ENABLED=false`). On rate-limit/busy errors the endpoint includes a pre-built official `tradeUrl` (gzip+base64url encoded query path, no extra GGG request) in the error `data`, so the UI still shows an **Open on GGG Trade** fallback link.
 
 ### Demo history
 
-- Available in dev and production unless `NUXT_DEMO_ENABLED=false` (default true). `GET /api/config` reports `demoEnabled`; the dashboard/detail UI shows a **Demo history** switch only when enabled, persisted in `localStorage` (`poe2-dashboard:demo-mode`).
+- Available in dev and production unless `POE2_DEMO_ENABLED=false` (default true). `GET /api/config` reports `demoEnabled`; the dashboard/detail UI shows a **Demo history** switch only when enabled, persisted in `localStorage` (`poe2-dashboard:demo-mode`).
 - Demo history is generated entirely in the browser: with the switch on, `useHistory()` does not call `/api/history` but builds the same `HistoryApiResponse` shape via `buildDemoHistoryResponse()` (`shared/utils/demoHistory.ts`): 120 days of hourly points (`snapshotIntervalMinutes: 60`), seeded sine waves per id on a log scale, anchored so the newest point equals the current price from the already loaded `/api/exchange` response (`demoBaseFromExchange`; the provider primary currency stays constant). The seed is kept per browser session (`sessionStorage` key `poe2-dashboard:demo-seed`), so curves stay stable while switching ranges/categories; the query key contains seed + exchange `fetchedAt`.
 - The server is never involved: no demo requests, no demo database, the real DB, `/api/exchange` and the schedulers are untouched.
 
@@ -216,16 +216,16 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 Environment variables related to snapshots:
 
-- `NUXT_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
-- `NUXT_DATABASE_URL`: optional `postgres://`/`postgresql://` URL; when set, PostgreSQL is used instead of SQLite (migrations run automatically)
-- `NUXT_DATABASE_IMPORT_SQLITE`: with PostgreSQL, `true` imports the SQLite file at `NUXT_DATABASE_PATH` once on startup (recorded in `app_meta`, existing rows kept); unset logs a hint if that file has data, `false` skips the check
-- `NUXT_SNAPSHOT_RETENTION_DAYS`: how many days of snapshots are retained per league/type pair (default 125; e.g. 90)
-- `NUXT_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
-- `NUXT_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
-- `NUXT_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
-- Limits (`NUXT_UPSTREAM_*`, `NUXT_CACHE_*`, `NUXT_HISTORY_RATE_LIMIT_PER_MINUTE`, `NUXT_TRADE_REQUEST_*`, `NUXT_TRADE_SEARCH_*`, `NUXT_SCHEDULER_RETRY_*`): see the Limits table in [Configuration](configuration.md#limits) and `.env.example`; resolved in `server/utils/limits.ts`
-- `NUXT_DEMO_ENABLED`: show/hide the client-side synthetic demo history toggle (default `true`)
-- `NUXT_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
+- `POE2_DATABASE_PATH`: SQLite file path (absolute or relative to project root)
+- `POE2_DATABASE_URL`: optional `postgres://`/`postgresql://` URL; when set, PostgreSQL is used instead of SQLite (migrations run automatically)
+- `POE2_DATABASE_IMPORT_SQLITE`: with PostgreSQL, `true` imports the SQLite file at `POE2_DATABASE_PATH` once on startup (recorded in `app_meta`, existing rows kept); unset logs a hint if that file has data, `false` skips the check
+- `POE2_SNAPSHOT_RETENTION_DAYS`: how many days of snapshots are retained per league/type pair (default 125; e.g. 90)
+- `POE2_SNAPSHOT_LEAGUES`: comma-separated leagues for the scheduled task; empty = current non-hardcore league
+- `POE2_SNAPSHOT_TYPES`: comma-separated categories for the scheduled task (default `Currency`)
+- `POE2_SNAPSHOT_INTERVAL_MINUTES`: snapshot cadence and bucket size in minutes (default 60; e.g. 30 for half-hourly)
+- Limits (`POE2_UPSTREAM_*`, `POE2_CACHE_*`, `POE2_HISTORY_RATE_LIMIT_PER_MINUTE`, `POE2_TRADE_REQUEST_*`, `POE2_TRADE_SEARCH_*`, `POE2_SCHEDULER_RETRY_*`): see the Limits table in [Configuration](configuration.md#limits) and `.env.example`; resolved in `server/utils/limits.ts`
+- `POE2_DEMO_ENABLED`: show/hide the client-side synthetic demo history toggle (default `true`)
+- `POE2_SERVER_LOG_LEVEL`: server log verbosity (`silent`, `error`, `warn`, `info`, `debug`; default `warn`).
 
 Server logging uses `server/utils/serverLog.ts` and writes to stdout/stderr, so logs are visible in the `pnpm dev` terminal or via `docker logs`. `info` adds scheduler/run summaries and startup catch-up messages; `debug` adds per-request API logs, upstream provider fetches with status/duration, cache miss/revalidation hints, trade API requests and per-item scheduler details.
 

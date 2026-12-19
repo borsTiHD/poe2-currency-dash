@@ -5,7 +5,7 @@ const SOURCE_PATTERN = /^(?:\*|[a-z][a-z0-9+.-]*:(?:\/\/[a-z0-9*.-]+(?::(?:\d+|\
 const DEFAULT_FRAME_ANCESTORS = '\'self\''
 
 /**
- * Resolves the CSP `frame-ancestors` sources from `NUXT_SECURITY_FRAME_ANCESTORS`
+ * Resolves the CSP `frame-ancestors` sources from `POE2_SECURITY_FRAME_ANCESTORS`
  * (default `self`; `none`, `*` or space-separated origins). Any invalid
  * source falls back to `'self'`, so the value can never inject directives.
  * Returns null for `*` (embedding allowed everywhere, no header).
@@ -21,7 +21,7 @@ export function resolveFrameAncestors(raw: unknown = useRuntimeConfig().security
     } else if (SOURCE_PATTERN.test(token)) {
       sources.push(token)
     } else {
-      serverLog.warn(`[security] invalid NUXT_SECURITY_FRAME_ANCESTORS source ${JSON.stringify(token)}, falling back to 'self'`)
+      serverLog.warn(`[security] invalid POE2_SECURITY_FRAME_ANCESTORS source ${JSON.stringify(token)}, falling back to 'self'`)
       return DEFAULT_FRAME_ANCESTORS
     }
   }

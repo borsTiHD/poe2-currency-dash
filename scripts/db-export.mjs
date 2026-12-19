@@ -143,7 +143,7 @@ async function main() {
     console.log(`Usage: pnpm db:export [--db <sqlite-path> | --url <postgres-url>] [--out <json-path>]
 
 Exports snapshots and tracked item quotes from a SQLite or PostgreSQL database to a portable JSON file.
-Defaults: source NUXT_DATABASE_URL if set, else --db ${process.env.NUXT_DATABASE_PATH?.trim() || DEFAULT_SQLITE_PATH}; --out .data/snapshots-export.json`)
+Defaults: source POE2_DATABASE_URL if set, else --db ${process.env.NUXT_DATABASE_PATH?.trim() || DEFAULT_SQLITE_PATH}; --out .data/snapshots-export.json`)
     return
   }
   const target = resolveDatabaseTarget(args)

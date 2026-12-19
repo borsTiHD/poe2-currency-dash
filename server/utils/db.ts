@@ -42,7 +42,7 @@ export function resolveDatabaseConfig(env: NodeJS.ProcessEnv = process.env): Dat
   const url = env.NUXT_DATABASE_URL?.trim()
   if (!url) return { dialect: 'sqlite', path: resolveSqlitePath(env) }
   if (POSTGRES_URL_PATTERN.test(url)) return { dialect: 'postgres', url }
-  throw new Error('Unsupported NUXT_DATABASE_URL: only postgres:// or postgresql:// URLs are supported. Leave it empty to use the built-in SQLite database.')
+  throw new Error('Unsupported POE2_DATABASE_URL: only postgres:// or postgresql:// URLs are supported. Leave it empty to use the built-in SQLite database.')
 }
 
 async function openSqlite(path: string): Promise<DatabaseHandle> {
@@ -73,17 +73,17 @@ export async function importExistingSqlite(db: AppDatabase, tables: DatabaseTabl
       serverLog.warn(`[db] could not inspect existing SQLite database at ${sqlitePath}`, err)
       return
     }
-    throw new Error(`Importing the SQLite database at ${sqlitePath} into PostgreSQL failed; nothing was imported. Fix the file or set NUXT_DATABASE_IMPORT_SQLITE=false to skip the import.`, { cause: err })
+    throw new Error(`Importing the SQLite database at ${sqlitePath} into PostgreSQL failed; nothing was imported. Fix the file or set POE2_DATABASE_IMPORT_SQLITE=false to skip the import.`, { cause: err })
   }
   if (outcome.status === 'imported') {
     const skipped = outcome.skipped ? `, skipped ${outcome.skipped} invalid/obsolete row(s)` : ''
-    serverLog.warn(`[db] imported ${outcome.snapshots} snapshot(s) and ${outcome.quotes} tracked item quote(s) from ${sqlitePath} into PostgreSQL${skipped}; existing PostgreSQL rows were kept. The SQLite file was left unchanged; NUXT_DATABASE_IMPORT_SQLITE can be removed.`)
+    serverLog.warn(`[db] imported ${outcome.snapshots} snapshot(s) and ${outcome.quotes} tracked item quote(s) from ${sqlitePath} into PostgreSQL${skipped}; existing PostgreSQL rows were kept. The SQLite file was left unchanged; POE2_DATABASE_IMPORT_SQLITE can be removed.`)
   } else if (outcome.status === 'disabled') {
-    serverLog.warn(`[db] found an existing SQLite database at ${sqlitePath} that was not imported into PostgreSQL. Set NUXT_DATABASE_IMPORT_SQLITE=true and restart to import its history, or NUXT_DATABASE_IMPORT_SQLITE=false to silence this hint.`)
+    serverLog.warn(`[db] found an existing SQLite database at ${sqlitePath} that was not imported into PostgreSQL. Set POE2_DATABASE_IMPORT_SQLITE=true and restart to import its history, or POE2_DATABASE_IMPORT_SQLITE=false to silence this hint.`)
   } else if (enabled && outcome.status === 'already-imported') {
-    serverLog.info('[db] the SQLite database was already imported into PostgreSQL; NUXT_DATABASE_IMPORT_SQLITE can be removed.')
+    serverLog.info('[db] the SQLite database was already imported into PostgreSQL; POE2_DATABASE_IMPORT_SQLITE can be removed.')
   } else if (enabled) {
-    serverLog.warn(`[db] NUXT_DATABASE_IMPORT_SQLITE is set but no SQLite data was found at ${sqlitePath}; nothing to import.`)
+    serverLog.warn(`[db] POE2_DATABASE_IMPORT_SQLITE is set but no SQLite data was found at ${sqlitePath}; nothing to import.`)
   }
 }
 

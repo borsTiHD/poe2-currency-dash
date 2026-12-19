@@ -16,11 +16,11 @@ The frontend only talks to these local routes.
   - `resolution` aggregates points into OHLC buckets (`o`/`h`/`l` plus close `v`); `auto` uses raw points up to 3.5 days, 4h up to 45 days, daily up to 400 days, weekly beyond that.
   - Non-Currency categories can use `target=divine|exalted|chaos` for all collected history.
   - Returns `snapshotCount`, `snapshotIntervalMinutes`, the effective `resolutionMinutes` (`null` for raw) and a `volumes` map per id.
-  - Rate-limited per client (`NUXT_HISTORY_RATE_LIMIT_PER_MINUTE`, 429 + `Retry-After`).
+  - Rate-limited per client (`POE2_HISTORY_RATE_LIMIT_PER_MINUTE`, 429 + `Retry-After`).
 - `GET /api/movers?league={league}&type={type}&range=24h|3d|7d|30d|90d|all` – raw snapshot rates (`primaryValue` per id) of the first snapshot inside the range (`start`) and of the latest snapshot (`end`) for the movers overview; both are `null` when fewer than two snapshots fall into the range. Only two rows are read regardless of the category size; the client converts them into the target currency and ranks the changes. Shares the per-client `/api/history` rate limit.
 - `GET /api/tracked-items` – active tracked-item profiles from `tracked-items.json` (empty when trade is disabled).
-- `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (estimate plus median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl`). Disabled via `NUXT_TRADE_ENABLED=false` or `NUXT_TRADE_SEARCH_ENABLED=false`. See [Trade integration](trade.md).
-- `GET /api/server-info` (404 when `NUXT_SERVER_INFO_ENABLED=false`) – active provider, snapshot scheduler settings, feature flags, tracked-items config path/interval, configured profiles, latest scheduler run diagnostics, scheduler timelines and pending retry queue entries. Powers the **Server info** page (`/server-info`).
+- `GET /api/trade/search?league={league}&baseType={baseType}&name={name}&rarity={normal|magic|rare|unique|any}&minItemLevel={n}&maxItemLevel={n}&minQuality={n}&corrupted={true|false}` – cached/queued GGG Trade price estimate (estimate plus median/min in Divine/Exalted/Chaos, listing/sample counts, official `tradeUrl`; rate-limit errors still return a pre-built `tradeUrl`). Disabled via `POE2_TRADE_ENABLED=false` or `POE2_TRADE_SEARCH_ENABLED=false`. See [Trade integration](trade.md).
+- `GET /api/server-info` (404 when `POE2_SERVER_INFO_ENABLED=false`) – active provider, snapshot scheduler settings, feature flags, tracked-items config path/interval, configured profiles, latest scheduler run diagnostics, scheduler timelines and pending retry queue entries. Powers the **Server info** page (`/server-info`).
 
 ## External interfaces used by the server
 

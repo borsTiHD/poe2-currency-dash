@@ -6,13 +6,13 @@
 #   docker compose up -d
 #   docker compose logs -f dashboard
 #
-# The only difference to docker-compose.example.yml is NUXT_DATABASE_URL plus the
+# The only difference to docker-compose.example.yml is POE2_DATABASE_URL plus the
 # postgres service. All other dashboard settings from docker-compose.example.yml work
 # the same way and can be copied into the environment block below.
-# Leave NUXT_DATABASE_URL empty (or remove it) to go back to the built-in SQLite file.
+# Leave POE2_DATABASE_URL empty (or remove it) to go back to the built-in SQLite file.
 #
 # Switching from the built-in SQLite database: keep the same /data volume, add the postgres
-# service + NUXT_DATABASE_URL and set NUXT_DATABASE_IMPORT_SQLITE: "true" once. On start the
+# service + POE2_DATABASE_URL and set POE2_DATABASE_IMPORT_SQLITE: "true" once. On start the
 # dashboard copies /data/snapshots.sqlite into PostgreSQL (one time, recorded in the database;
 # existing PostgreSQL rows win) and leaves the SQLite file untouched as a backup.
 
@@ -34,27 +34,27 @@ services:
     environment:
       # [recommended] PostgreSQL connection. Tables are created/migrated automatically.
       # Append ?sslmode=require for a remote server that needs TLS.
-      NUXT_DATABASE_URL: postgres://poe2:${POSTGRES_PASSWORD:-change-me}@postgres:5432/poe2
+      POE2_DATABASE_URL: postgres://poe2:${POSTGRES_PASSWORD:-change-me}@postgres:5432/poe2
 
-      # [optional] Import an existing SQLite database (NUXT_DATABASE_PATH, default
+      # [optional] Import an existing SQLite database (POE2_DATABASE_PATH, default
       # /data/snapshots.sqlite) into PostgreSQL once on start. Unset = only log a hint when
       # such a file exists; "false" = no hint. Safe to leave on: later starts skip it.
-      # NUXT_DATABASE_IMPORT_SQLITE: "true"
+      # POE2_DATABASE_IMPORT_SQLITE: "true"
 
       # [recommended] See docker-compose.example.yml for all other options.
-      NUXT_SNAPSHOT_LEAGUES: ""
-      NUXT_SNAPSHOT_TYPES: Currency
-      # Limits (NUXT_UPSTREAM_*, NUXT_CACHE_*, NUXT_HISTORY_*, NUXT_TRADE_SEARCH_*, NUXT_SCHEDULER_RETRY_*):
+      POE2_SNAPSHOT_LEAGUES: ""
+      POE2_SNAPSHOT_TYPES: Currency
+      # Limits (POE2_UPSTREAM_*, POE2_CACHE_*, POE2_HISTORY_*, POE2_TRADE_SEARCH_*, POE2_SCHEDULER_RETRY_*):
       # see docker-compose.example.yml / .env.example, e.g.
-      # NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
-      # NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
-      NUXT_TRUST_PROXY: "false"
-      # NUXT_SECURITY_FRAME_ANCESTORS: "self"
-      NUXT_SERVER_INFO_ENABLED: "true"
-      # NUXT_ALERTS_ENABLED: "true"
-      # NUXT_METRICS_ENABLED: "true"
-      # NUXT_METRICS_TOKEN: "<long random string>"
-      # NUXT_ALERTS_CONFIG: /data/alerts.json
+      # POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
+      # POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
+      POE2_TRUST_PROXY: "false"
+      # POE2_SECURITY_FRAME_ANCESTORS: "self"
+      POE2_SERVER_INFO_ENABLED: "true"
+      # POE2_ALERTS_ENABLED: "true"
+      # POE2_METRICS_ENABLED: "true"
+      # POE2_METRICS_TOKEN: "<long random string>"
+      # POE2_ALERTS_CONFIG: /data/alerts.json
 
   postgres:
     image: postgres:17-alpine

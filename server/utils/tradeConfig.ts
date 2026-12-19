@@ -59,7 +59,7 @@ export function resolveTradePriceMethod(): TradePriceMethod {
   const raw: unknown = env || useRuntimeConfig().trade.priceMethod
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
   if ((TRADE_PRICE_METHODS as readonly string[]).includes(normalized)) return normalized as TradePriceMethod
-  if (normalized) serverLog.warn(`[trade] invalid NUXT_TRADE_PRICE_METHOD "${normalized}", using ${DEFAULT_TRADE_PRICE_METHOD}`)
+  if (normalized) serverLog.warn(`[trade] invalid POE2_TRADE_PRICE_METHOD "${normalized}", using ${DEFAULT_TRADE_PRICE_METHOD}`)
   return DEFAULT_TRADE_PRICE_METHOD
 }
 

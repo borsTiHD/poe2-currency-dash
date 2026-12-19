@@ -10,7 +10,7 @@ The server can notify you when an exchange rate crosses a threshold or moves by 
 
 Changes apply with the next stored snapshot; no restart needed. Invalid channels and rules are skipped with a warning in the server log. The file contains webhook URLs and tokens, so keep it private. `/server-info` lists rules, channel ids and types and the per-league state, but never URLs or tokens.
 
-`NUXT_ALERTS_ENABLED=false` disables the feature (no file is created, nothing is evaluated), `NUXT_ALERTS_CONFIG` changes the path. Limits: `NUXT_ALERTS_MAX_RULES` (default 100) and `NUXT_ALERTS_NOTIFY_TIMEOUT_MS` (default 10000), see [Configuration](configuration.md#limits).
+`POE2_ALERTS_ENABLED=false` disables the feature (no file is created, nothing is evaluated), `POE2_ALERTS_CONFIG` changes the path. Limits: `POE2_ALERTS_MAX_RULES` (default 100) and `POE2_ALERTS_NOTIFY_TIMEOUT_MS` (default 10000), see [Configuration](configuration.md#limits).
 
 ## File format
 
@@ -76,7 +76,7 @@ The `generic` body contains `event` (`poe2-currency-dash.alert`), `ruleId`, `lab
 
 ## When an alert fires
 
-Rules are checked every time a snapshot of their category is stored: by the snapshot scheduler, by `/api/exchange` cache refreshes and, for `TrackedItems`, by the tracked items task. So alerts only cover categories and leagues that actually get snapshots (see `NUXT_SNAPSHOT_TYPES`/`NUXT_SNAPSHOT_LEAGUES`).
+Rules are checked every time a snapshot of their category is stored: by the snapshot scheduler, by `/api/exchange` cache refreshes and, for `TrackedItems`, by the tracked items task. So alerts only cover categories and leagues that actually get snapshots (see `POE2_SNAPSHOT_TYPES`/`POE2_SNAPSHOT_LEAGUES`).
 
 - A rule fires when its condition **starts** to hold. While it keeps holding nothing is sent; it has to stop holding once before it can fire again.
 - `cooldownMinutes` additionally limits how often it fires. If the condition starts to hold during the cooldown, it fires at the first check after the cooldown if it still holds.
@@ -90,5 +90,5 @@ Independent of the server alerts, every visitor can create personal alerts in th
 - Open an item's detail page and click the bell next to its name. Pick **at or above** / **at or below** and a threshold in the selected comparison currency (rate = target units per 1 item, independent of the "invert" switch).
 - The bell in the app header lists all alerts with the current rate, shows which ones are met and lets you remove them or allow system notifications.
 - Alerts are stored in the browser (`localStorage` key `poe2-dashboard:browser-alerts:v1`, synced across tabs), at most 20 alerts across 6 league/category combinations. Nothing is sent to the server besides the normal `/api/exchange` requests.
-- They are only checked while a tab of the dashboard is open: prices are refetched every `NUXT_CACHE_EXCHANGE_MINUTES` (at least once per minute), so no extra upstream requests happen. There is no service worker or push service, so closed tabs never notify. Use the server alerts for reliable delivery.
+- They are only checked while a tab of the dashboard is open: prices are refetched every `POE2_CACHE_EXCHANGE_MINUTES` (at least once per minute), so no extra upstream requests happen. There is no service worker or push service, so closed tabs never notify. Use the server alerts for reliable delivery.
 - An alert fires when its condition starts to hold. If it already holds when you create it, it fires only after the rate left the range and came back. A fired alert shows a message in the page and, after you allowed it, a system notification; it re-arms as soon as the condition stops holding.

@@ -304,7 +304,7 @@ async function main() {
 
 Imports a portable JSON export into a fresh (or compatible current-schema) SQLite or PostgreSQL database,
 initializing the current Drizzle baseline schema first.
-Defaults: --in .data/snapshots-export.json; target NUXT_DATABASE_URL if set, else --db ${process.env.NUXT_DATABASE_PATH?.trim() || DEFAULT_SQLITE_PATH}`)
+Defaults: --in .data/snapshots-export.json; target POE2_DATABASE_URL if set, else --db ${process.env.NUXT_DATABASE_PATH?.trim() || DEFAULT_SQLITE_PATH}`)
     return
   }
   const inputPath = args.in || '.data/snapshots-export.json'

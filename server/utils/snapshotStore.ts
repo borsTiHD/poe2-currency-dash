@@ -24,7 +24,7 @@ export function resolveSnapshotIntervalMinutes(): number {
   if (raw === undefined || raw === null || String(raw).trim() === '') return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
-  serverLog.warn(`[snapshot] Invalid NUXT_SNAPSHOT_INTERVAL_MINUTES "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_INTERVAL_MINUTES}.`)
+  serverLog.warn(`[snapshot] Invalid POE2_SNAPSHOT_INTERVAL_MINUTES "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_INTERVAL_MINUTES}.`)
   return DEFAULT_SNAPSHOT_INTERVAL_MINUTES
 }
 
@@ -33,7 +33,7 @@ export function resolveSnapshotRetentionDays(): number {
   if (raw === undefined || raw === null || String(raw).trim() === '') return DEFAULT_SNAPSHOT_RETENTION_DAYS
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed >= 1) return Math.floor(parsed)
-  serverLog.warn(`[snapshot] Invalid NUXT_SNAPSHOT_RETENTION_DAYS "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_RETENTION_DAYS}.`)
+  serverLog.warn(`[snapshot] Invalid POE2_SNAPSHOT_RETENTION_DAYS "${String(raw)}", falling back to ${DEFAULT_SNAPSHOT_RETENTION_DAYS}.`)
   return DEFAULT_SNAPSHOT_RETENTION_DAYS
 }
 

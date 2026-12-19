@@ -353,7 +353,7 @@
       "median": "The median (middle value) of these listings is used.",
       "min": "The cheapest of these listings is used. This reacts strongly to single price-fixing listings."
     },
-    "estimateHelpConfig": "The server operator sets sample size and method (NUXT_TRADE_PRICE_SAMPLE_SIZE, NUXT_TRADE_PRICE_METHOD)."
+    "estimateHelpConfig": "The server operator sets sample size and method (POE2_TRADE_PRICE_SAMPLE_SIZE, POE2_TRADE_PRICE_METHOD)."
   },
   "serverInfo": {
     "title": "Server info",
@@ -448,14 +448,14 @@
     "trackedGridGaps": "Prices are queried every {tradeInterval} and stored on the {interval} snapshot grid. Grid slots between two queries stay empty and show as “no data” in the chart.",
     "trackedGridMerged": "Prices are queried every {tradeInterval} but stored on the {interval} snapshot grid; only the latest query per grid slot is kept.",
     "trackedGridAligned": "Prices are queried every {tradeInterval}; each query fills one slot of the {interval} history grid.",
-    "trackedGridEnv": "Configurable via NUXT_TRADE_ITEM_INTERVAL_MINUTES and NUXT_SNAPSHOT_INTERVAL_MINUTES.",
+    "trackedGridEnv": "Configurable via POE2_TRADE_ITEM_INTERVAL_MINUTES and POE2_SNAPSHOT_INTERVAL_MINUTES.",
     "alerts": {
       "feature": "Price alerts",
       "featureValue": "{count} rules",
       "title": "Price alerts",
       "subtitle": "Rules from the alerts config, checked whenever a snapshot is stored. Webhook URLs are never shown.",
       "channels": "Channels",
-      "disabled": "Price alerts are disabled on this server (NUXT_ALERTS_ENABLED=false).",
+      "disabled": "Price alerts are disabled on this server (POE2_ALERTS_ENABLED=false).",
       "empty": "No enabled alert rules configured. Add rules and channels to the config file; changes apply with the next snapshot.",
       "conditionChange": "Change {value} % in {hours} h",
       "condition": {
@@ -482,7 +482,7 @@
       "interactive": "User budget (cache misses)",
       "interactiveValue": "{count} per {minutes} min, max wait {wait} s",
       "interactiveOff": "Off (scheduler only)",
-      "note": "Requests to the same provider host are spaced by {spacing} (NUXT_UPSTREAM_MIN_INTERVAL_MS).",
+      "note": "Requests to the same provider host are spaced by {spacing} (POE2_UPSTREAM_MIN_INTERVAL_MS).",
       "autoLeague": "Leagues are not configured, so the current league is used.",
       "seconds": "{count} s",
       "minutes": "{count} min",
@@ -493,7 +493,7 @@
       },
       "hint": {
         "tight": "A run takes more than half of the interval; user requests may wait longer while it runs.",
-        "exceeds": "A run takes longer than the interval. Reduce leagues/categories (NUXT_SNAPSHOT_TYPES) or raise NUXT_SNAPSHOT_INTERVAL_MINUTES."
+        "exceeds": "A run takes longer than the interval. Reduce leagues/categories (POE2_SNAPSHOT_TYPES) or raise POE2_SNAPSHOT_INTERVAL_MINUTES."
       }
     }
   },

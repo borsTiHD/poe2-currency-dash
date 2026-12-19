@@ -55,5 +55,5 @@ export function createRateLimiter(options: { max: number | (() => number), windo
   }
 }
 
-/** Per-client limit for `/api/history` (synchronous SQLite reads block the event loop), NUXT_HISTORY_RATE_LIMIT_PER_MINUTE. */
+/** Per-client limit for `/api/history` (synchronous SQLite reads block the event loop), POE2_HISTORY_RATE_LIMIT_PER_MINUTE. */
 export const historyRateLimiter = createRateLimiter({ max: () => resolveHistoryRateLimit(), windowMs: 60_000 })

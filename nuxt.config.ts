@@ -1,4 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import './scripts/env-alias.mjs'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -43,30 +44,30 @@ export default defineNuxtConfig({
       repositoryUrl
     },
     // Server-only config. Override via env:
-    // NUXT_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
-    // NUXT_SNAPSHOT_LEAGUES="Conquerors of Wraeclast" (empty = current league)
-    // NUXT_SNAPSHOT_TYPES="Currency"
-    // NUXT_SNAPSHOT_INTERVAL_MINUTES=60 (default 60; e.g. 30 for half-hourly)
-    // NUXT_SNAPSHOT_RETENTION_DAYS=125 (default 125; e.g. 90)
-    // NUXT_DEMO_ENABLED=false (default true; show/hide the synthetic demo history toggle)
-    // NUXT_TRADE_ENABLED=true | false
-    // NUXT_TRADE_SEARCH_ENABLED=true | false
-    // NUXT_TRADE_ITEM_INTERVAL_MINUTES=120
-    // NUXT_TRADE_PRICE_SAMPLE_SIZE=20 (1-50 cheapest listings per price estimate; every 10 cost one fetch request)
-    // NUXT_TRADE_PRICE_METHOD=trimmed | median | min (default trimmed = mean of the middle 50%)
-    // NUXT_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
-    // NUXT_SERVER_LOG_LEVEL=silent | error | warn | info | debug (default: warn)
-    // NUXT_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
-    // NUXT_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
-    // NUXT_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
-    // NUXT_METRICS_ENABLED=true | false (default false; Prometheus text format at /metrics)
-    // NUXT_METRICS_TOKEN=<secret> (optional; requires Authorization: Bearer <secret>)
+    // POE2_EXCHANGE_PROVIDER="poe.ninja" | "poe2scout"
+    // POE2_SNAPSHOT_LEAGUES="Conquerors of Wraeclast" (empty = current league)
+    // POE2_SNAPSHOT_TYPES="Currency"
+    // POE2_SNAPSHOT_INTERVAL_MINUTES=60 (default 60; e.g. 30 for half-hourly)
+    // POE2_SNAPSHOT_RETENTION_DAYS=125 (default 125; e.g. 90)
+    // POE2_DEMO_ENABLED=false (default true; show/hide the synthetic demo history toggle)
+    // POE2_TRADE_ENABLED=true | false
+    // POE2_TRADE_SEARCH_ENABLED=true | false
+    // POE2_TRADE_ITEM_INTERVAL_MINUTES=120
+    // POE2_TRADE_PRICE_SAMPLE_SIZE=20 (1-50 cheapest listings per price estimate; every 10 cost one fetch request)
+    // POE2_TRADE_PRICE_METHOD=trimmed | median | min (default trimmed = mean of the middle 50%)
+    // POE2_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
+    // POE2_SERVER_LOG_LEVEL=silent | error | warn | info | debug (default: warn)
+    // POE2_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
+    // POE2_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
+    // POE2_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
+    // POE2_METRICS_ENABLED=true | false (default false; Prometheus text format at /metrics)
+    // POE2_METRICS_TOKEN=<secret> (optional; requires Authorization: Bearer <secret>)
     // Limits (defaults below; explanations in .env.example, resolved in server/utils/limits.ts):
-    // NUXT_UPSTREAM_* (exchange provider requests), NUXT_CACHE_* (server response caches),
-    // NUXT_HISTORY_RATE_LIMIT_PER_MINUTE, NUXT_TRADE_REQUEST_* / NUXT_TRADE_SEARCH_* (GGG Trade),
-    // NUXT_SCHEDULER_RETRY_* (scheduler retry queue), NUXT_ALERTS_MAX_RULES / NUXT_ALERTS_NOTIFY_TIMEOUT_MS
-    // NUXT_ALERTS_ENABLED=true | false (default true; price alerts from alerts.json, see docs/alerts.md)
-    // NUXT_ALERTS_CONFIG= (default: alerts.json next to NUXT_DATABASE_PATH)
+    // POE2_UPSTREAM_* (exchange provider requests), POE2_CACHE_* (server response caches),
+    // POE2_HISTORY_RATE_LIMIT_PER_MINUTE, POE2_TRADE_REQUEST_* / POE2_TRADE_SEARCH_* (GGG Trade),
+    // POE2_SCHEDULER_RETRY_* (scheduler retry queue), POE2_ALERTS_MAX_RULES / POE2_ALERTS_NOTIFY_TIMEOUT_MS
+    // POE2_ALERTS_ENABLED=true | false (default true; price alerts from alerts.json, see docs/alerts.md)
+    // POE2_ALERTS_CONFIG= (default: alerts.json next to POE2_DATABASE_PATH)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
@@ -143,7 +144,7 @@ export default defineNuxtConfig({
     // otherwise start schedulers/upstream calls while prerendering).
     ...(demoBuild ? { preset: 'github_pages', ignore: ['api/**', 'routes/**', 'plugins/**', 'tasks/**', 'middleware/**'] } : {}),
     // Enable Nitro tasks. Snapshot cadence is scheduled at runtime in
-    // server/plugins/snapshotScheduler.ts via NUXT_SNAPSHOT_INTERVAL_MINUTES.
+    // server/plugins/snapshotScheduler.ts via POE2_SNAPSHOT_INTERVAL_MINUTES.
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.
     experimental: {
       tasks: true

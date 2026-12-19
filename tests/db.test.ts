@@ -44,7 +44,7 @@ describe('database config', () => {
   })
 
   it('rejects unsupported database URLs', () => {
-    expect(() => resolveDatabaseConfig({ NUXT_DATABASE_URL: 'mysql://db/poe2' })).toThrow(/Unsupported NUXT_DATABASE_URL/)
+    expect(() => resolveDatabaseConfig({ NUXT_DATABASE_URL: 'mysql://db/poe2' })).toThrow(/Unsupported POE2_DATABASE_URL/)
   })
 })
 
