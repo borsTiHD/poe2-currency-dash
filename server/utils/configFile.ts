@@ -4,7 +4,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 
 /**
  * Path of an admin-editable JSON config file: the explicitly configured path, else the
- * file name next to `NUXT_DATABASE_PATH` (also used with Postgres), else the data dir.
+ * file name next to `POE2_DATABASE_PATH` (also used with Postgres), else the data dir.
  */
 export function resolveDataConfigPath(configured: string, fileName: string): string {
   if (configured) return resolve(process.cwd(), configured)

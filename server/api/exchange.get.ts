@@ -15,8 +15,8 @@ function isExchangeType(value: unknown): value is ExchangeType {
 
 /**
  * Proxies the exchange overview for a league+type from the configured provider
- * (NUXT_EXCHANGE_PROVIDER, default poe.ninja; see server/utils/providers).
- * - Cached per (provider,league,type) for NUXT_CACHE_EXCHANGE_MINUTES (default 10, SWR enabled).
+ * (POE2_EXCHANGE_PROVIDER, default poe.ninja; see server/utils/providers).
+ * - Cached per (provider,league,type) for POE2_CACHE_EXCHANGE_MINUTES (default 10, SWR enabled).
  * - All upstream calls go through the per-host rate limiter in upstreamFetch.ts.
  * - Clients MUST use this route (never hit upstream APIs directly) so the cache
  *   and rate limit are effective across all users/tabs.

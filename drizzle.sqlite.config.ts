@@ -1,3 +1,4 @@
+import './scripts/env-alias.mjs'
 import { defineConfig } from 'drizzle-kit'
 
 export default defineConfig({

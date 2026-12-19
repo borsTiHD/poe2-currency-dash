@@ -43,14 +43,14 @@ services:
       # Data source
       # ---------------------------------------------------------------------
       # [optional] Exchange data provider: "poe.ninja" or "poe2scout".
-      # NUXT_EXCHANGE_PROVIDER: poe.ninja
+      # POE2_EXCHANGE_PROVIDER: poe.ninja
 
       # ---------------------------------------------------------------------
       # Snapshot history (scheduler + database)
       # ---------------------------------------------------------------------
       # [recommended] Comma-separated leagues the scheduler snapshots.
       # Empty = the current non-hardcore league (detected automatically).
-      NUXT_SNAPSHOT_LEAGUES: ""
+      POE2_SNAPSHOT_LEAGUES: ""
 
       # [recommended] Comma-separated categories the scheduler snapshots.
       # Each league x category costs one upstream request per interval, so keep it small.
@@ -61,100 +61,100 @@ services:
       # Presets (combinable, e.g. "preset:market,Breach"): preset:basic, preset:market
       #   (Currency, Fragments, Runes, Essences, SoulCores), preset:all-market, preset:uniques, preset:all.
       #   /server-info shows the resulting upstream budget per run.
-      NUXT_SNAPSHOT_TYPES: Currency
+      POE2_SNAPSHOT_TYPES: Currency
 
       # [optional] Snapshot cadence in minutes (also the storage bucket size). Default 60.
-      # NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
+      # POE2_SNAPSHOT_INTERVAL_MINUTES: 60
 
       # [optional] Snapshots older than this many days are deleted. Default 125.
-      # NUXT_SNAPSHOT_RETENTION_DAYS: 125
+      # POE2_SNAPSHOT_RETENTION_DAYS: 125
 
       # ---- Limits [optional]; values shown are the defaults (details in .env.example) ----
       # Exchange provider (poe.ninja documents ~12 requests / 5 min):
       # min gap between requests per host (ms), request timeout (ms), retries after HTTP 429.
-      # NUXT_UPSTREAM_MIN_INTERVAL_MS: 5000
-      # NUXT_UPSTREAM_TIMEOUT_MS: 15000
-      # NUXT_UPSTREAM_MAX_RETRIES: 3
+      # POE2_UPSTREAM_MIN_INTERVAL_MS: 5000
+      # POE2_UPSTREAM_TIMEOUT_MS: 15000
+      # POE2_UPSTREAM_MAX_RETRIES: 3
       # Scheduler reservation: user-triggered fetches may use this many requests per host and
       # window; the scheduler always gets the next free slot. 0 = only the scheduler calls upstream.
-      # NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
-      # NUXT_UPSTREAM_INTERACTIVE_WINDOW_MINUTES: 5
+      # POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
+      # POE2_UPSTREAM_INTERACTIVE_WINDOW_MINUTES: 5
       # Max seconds a user-triggered upstream request waits for a slot before 503.
-      # NUXT_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
+      # POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30
       # Server cache freshness: exchange data per league+category, league list (minutes).
-      # NUXT_CACHE_EXCHANGE_MINUTES: 10
-      # NUXT_CACHE_LEAGUES_MINUTES: 360
+      # POE2_CACHE_EXCHANGE_MINUTES: 10
+      # POE2_CACHE_LEAGUES_MINUTES: 360
       # /api/history requests per client IP and minute.
-      # NUXT_HISTORY_RATE_LIMIT_PER_MINUTE: 120
+      # POE2_HISTORY_RATE_LIMIT_PER_MINUTE: 120
       # GGG Trade: min gap between requests (ms) and request timeout (ms).
-      # NUXT_TRADE_REQUEST_SPACING_MS: 750
-      # NUXT_TRADE_REQUEST_TIMEOUT_MS: 15000
+      # POE2_TRADE_REQUEST_SPACING_MS: 750
+      # POE2_TRADE_REQUEST_TIMEOUT_MS: 15000
       # Free item search: per-client cooldown (s, 0 = off), server-wide parallel and per-minute
       # uncached searches, result cache (min), "no listings" cache (min), max cached results.
-      # NUXT_TRADE_SEARCH_COOLDOWN_SECONDS: 10
-      # NUXT_TRADE_SEARCH_MAX_CONCURRENT: 2
-      # NUXT_TRADE_SEARCH_MAX_PER_MINUTE: 5
-      # NUXT_TRADE_SEARCH_CACHE_MINUTES: 10
-      # NUXT_TRADE_SEARCH_EMPTY_CACHE_MINUTES: 2
-      # NUXT_TRADE_SEARCH_CACHE_MAX_ENTRIES: 500
+      # POE2_TRADE_SEARCH_COOLDOWN_SECONDS: 10
+      # POE2_TRADE_SEARCH_MAX_CONCURRENT: 2
+      # POE2_TRADE_SEARCH_MAX_PER_MINUTE: 5
+      # POE2_TRADE_SEARCH_CACHE_MINUTES: 10
+      # POE2_TRADE_SEARCH_EMPTY_CACHE_MINUTES: 2
+      # POE2_TRADE_SEARCH_CACHE_MAX_ENTRIES: 500
       # Scheduler retry queue: attempts per query and interval, first delay (s, doubles),
       # min delay after 429 (s), max delay (s), check cadence (s).
-      # NUXT_SCHEDULER_RETRY_MAX_ATTEMPTS: 4
-      # NUXT_SCHEDULER_RETRY_BASE_DELAY_SECONDS: 15
-      # NUXT_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS: 60
-      # NUXT_SCHEDULER_RETRY_MAX_DELAY_SECONDS: 300
-      # NUXT_SCHEDULER_RETRY_POLL_SECONDS: 15
-      # NUXT_ALERTS_MAX_RULES: 100
-      # NUXT_ALERTS_NOTIFY_TIMEOUT_MS: 10000
+      # POE2_SCHEDULER_RETRY_MAX_ATTEMPTS: 4
+      # POE2_SCHEDULER_RETRY_BASE_DELAY_SECONDS: 15
+      # POE2_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS: 60
+      # POE2_SCHEDULER_RETRY_MAX_DELAY_SECONDS: 300
+      # POE2_SCHEDULER_RETRY_POLL_SECONDS: 15
+      # POE2_ALERTS_MAX_RULES: 100
+      # POE2_ALERTS_NOTIFY_TIMEOUT_MS: 10000
 
       # [optional] SQLite database file. Default /data/snapshots.sqlite (set in the image).
       # Keep it inside the mounted volume.
-      # NUXT_DATABASE_PATH: /data/snapshots.sqlite
+      # POE2_DATABASE_PATH: /data/snapshots.sqlite
 
       # [optional] Use an external PostgreSQL database instead of the built-in SQLite file.
       # Empty = SQLite. Tables are created/migrated automatically on start.
       # See docker-compose.postgres.example.yml for a ready-to-use setup.
-      # NUXT_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2
+      # POE2_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2
 
-      # [optional] With NUXT_DATABASE_URL: import the existing SQLite file at
-      # NUXT_DATABASE_PATH into PostgreSQL once on start ("true"); "false" silences the hint.
-      # NUXT_DATABASE_IMPORT_SQLITE: "true"
+      # [optional] With POE2_DATABASE_URL: import the existing SQLite file at
+      # POE2_DATABASE_PATH into PostgreSQL once on start ("true"); "false" silences the hint.
+      # POE2_DATABASE_IMPORT_SQLITE: "true"
 
       # ---------------------------------------------------------------------
       # GGG Trade integration (tracked crafting items + item search page)
       # ---------------------------------------------------------------------
       # [optional] Enable the whole trade integration. Default "true".
-      # NUXT_TRADE_ENABLED: "true"
+      # POE2_TRADE_ENABLED: "true"
 
       # [optional] Enable the free item search page. Default "true".
       # Every search uses the shared rate-limit budget of this server's IP.
-      # NUXT_TRADE_SEARCH_ENABLED: "true"
+      # POE2_TRADE_SEARCH_ENABLED: "true"
 
       # [optional] Refresh interval for tracked items in minutes (min 5). Default 120.
-      # NUXT_TRADE_ITEM_INTERVAL_MINUTES: 120
+      # POE2_TRADE_ITEM_INTERVAL_MINUTES: 120
 
       # [optional] Trade price estimate: number of cheapest listings sampled per search /
       # tracked item (1-50). Every 10 listings cost one extra GGG fetch request. Default 20.
-      # NUXT_TRADE_PRICE_SAMPLE_SIZE: 20
+      # POE2_TRADE_PRICE_SAMPLE_SIZE: 20
 
       # [optional] How sampled listings are combined: "trimmed" (mean of the middle 50%,
       # robust against price fixers), "median" or "min" (cheapest listing). Default "trimmed".
-      # NUXT_TRADE_PRICE_METHOD: trimmed
+      # POE2_TRADE_PRICE_METHOD: trimmed
 
       # [optional] Tracked items JSON config. Default /data/tracked-items.json
       # (next to the database; created from the bundled template on first start).
-      # NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json
+      # POE2_TRADE_ITEMS_CONFIG: /data/tracked-items.json
 
       # [optional] Price alerts via Discord / ntfy / generic webhooks (docs/alerts.md). Default "true";
       # nothing is sent until you enable a channel and a rule in the alerts config.
-      # NUXT_ALERTS_ENABLED: "true"
+      # POE2_ALERTS_ENABLED: "true"
       # [optional] Alerts JSON config (contains webhook URLs). Default /data/alerts.json
       # (next to the database; created from the bundled template on first start).
-      # NUXT_ALERTS_CONFIG: /data/alerts.json
+      # POE2_ALERTS_CONFIG: /data/alerts.json
 
       # [recommended] User-Agent for GGG trade requests; add contact info so GGG can
       # reach you instead of blocking. Default "poe2-currency-dash/<version> (self-hosted dashboard)".
-      # NUXT_TRADE_USER_AGENT: "poe2-currency-dash (self-hosted; contact: you@example.com)"
+      # POE2_TRADE_USER_AGENT: "poe2-currency-dash (self-hosted; contact: you@example.com)"
 
       # ---------------------------------------------------------------------
       # Public deployment / security
@@ -164,30 +164,30 @@ services:
       # (e.g. "2" for CDN + nginx). Without it, all users share the proxy IP's trade search
       # cooldown and history rate limit. Keep "false" when the container is exposed directly.
       # Default "false".
-      NUXT_TRUST_PROXY: "false"
+      POE2_TRUST_PROXY: "false"
 
       # [optional] CSP frame-ancestors for embedding in iframes (e.g. a homelab dashboard):
       # "self" (default), "none", "*", or space-separated origins like
       # "self https://home.example.com".
-      # NUXT_SECURITY_FRAME_ANCESTORS: "self"
+      # POE2_SECURITY_FRAME_ANCESTORS: "self"
 
       # [recommended] "false" hides /server-info and /api/server-info (config paths,
       # scheduler errors) for public deployments. Default "true".
-      NUXT_SERVER_INFO_ENABLED: "true"
+      POE2_SERVER_INFO_ENABLED: "true"
 
       # [optional] Prometheus metrics at /metrics (scheduler, upstream, trade, snapshots). Default "false".
-      # NUXT_METRICS_ENABLED: "true"
+      # POE2_METRICS_ENABLED: "true"
       # [recommended when metrics are reachable publicly] Scrapers must send "Authorization: Bearer <token>".
-      # NUXT_METRICS_TOKEN: "<long random string>"
+      # POE2_METRICS_TOKEN: "<long random string>"
 
       # ---------------------------------------------------------------------
       # Misc
       # ---------------------------------------------------------------------
       # [optional] Demo history toggle with synthetic data generated in the browser. Default "true".
-      # NUXT_DEMO_ENABLED: "true"
+      # POE2_DEMO_ENABLED: "true"
 
       # [optional] Log verbosity: silent, error, warn, info, debug. Default warn.
-      # NUXT_SERVER_LOG_LEVEL: warn
+      # POE2_SERVER_LOG_LEVEL: warn
 
       # [optional] Port inside the container. Default 3000; update "ports" accordingly.
       # PORT: 3000

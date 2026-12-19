@@ -11,7 +11,7 @@ cp docker-compose.example.yml docker-compose.yml   # adjust values; docker-compo
 docker compose up -d
 ```
 
-Minimal setup: mount a persistent volume and set `NUXT_DATABASE_PATH` to a file inside it, for example:
+Minimal setup: mount a persistent volume and set `POE2_DATABASE_PATH` to a file inside it, for example:
 
 ```yaml
 services:
@@ -20,12 +20,12 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NUXT_DATABASE_PATH: /data/snapshots.sqlite
-      NUXT_SNAPSHOT_LEAGUES: Standard
-      NUXT_SNAPSHOT_TYPES: Currency
-      NUXT_SNAPSHOT_INTERVAL_MINUTES: 60
-      NUXT_SNAPSHOT_RETENTION_DAYS: 90
-      NUXT_TRADE_ITEMS_CONFIG: /data/tracked-items.json
+      POE2_DATABASE_PATH: /data/snapshots.sqlite
+      POE2_SNAPSHOT_LEAGUES: Standard
+      POE2_SNAPSHOT_TYPES: Currency
+      POE2_SNAPSHOT_INTERVAL_MINUTES: 60
+      POE2_SNAPSHOT_RETENTION_DAYS: 90
+      POE2_TRADE_ITEMS_CONFIG: /data/tracked-items.json
     volumes:
       - snapshot-data:/data
 
@@ -39,11 +39,11 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 
 ## Public deployments
 
-- Set `NUXT_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the trade search cooldown and history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
-- Scheduled snapshots keep a reserved share of the exchange provider budget: user-triggered upstream fetches are capped by `NUXT_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` (default 8 per 5 minutes per host) and queue behind scheduler requests. Lower it (or set `0` for scheduler-only upstream access) if heavy public traffic still delays snapshots; configure the categories that matter in `NUXT_SNAPSHOT_TYPES`.
+- Set `POE2_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the trade search cooldown and history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
+- Scheduled snapshots keep a reserved share of the exchange provider budget: user-triggered upstream fetches are capped by `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` (default 8 per 5 minutes per host) and queue behind scheduler requests. Lower it (or set `0` for scheduler-only upstream access) if heavy public traffic still delays snapshots; configure the categories that matter in `POE2_SNAPSHOT_TYPES`.
 - Free trade searches are limited per client (one uncached search per 10s) and server-wide (2 in parallel, 5 per minute), so the shared GGG budget stays available for tracked items. `/api/history` allows 120 requests per minute per client. All of these limits can be tuned, see [Configuration → Limits](configuration.md#limits).
-- Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `NUXT_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
-- Set `NUXT_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.
+- Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `POE2_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
+- Set `POE2_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened.
 
 ## Mini view and app install
 
@@ -61,13 +61,13 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 
 Hovering the view shows two small buttons in the top right corner: switch between solid and transparent background (updates `bg` in the URL) and copy the current link, e.g. to paste it into OBS. They stay hidden while the mouse is elsewhere, so they never show up in an OBS capture.
 
-The view refetches prices every `NUXT_CACHE_EXCHANGE_MINUTES` (at least once per minute), so it never causes more upstream requests than the server cache allows. An OBS browser source with `watchlist=1` has its own browser storage; use `items` there. OBS loads the page directly, so `NUXT_SECURITY_FRAME_ANCESTORS` only matters when you embed the dashboard in an `<iframe>` of another site (e.g. a home dashboard).
+The view refetches prices every `POE2_CACHE_EXCHANGE_MINUTES` (at least once per minute), so it never causes more upstream requests than the server cache allows. An OBS browser source with `watchlist=1` has its own browser storage; use `items` there. OBS loads the page directly, so `POE2_SECURITY_FRAME_ANCESTORS` only matters when you embed the dashboard in an `<iframe>` of another site (e.g. a home dashboard).
 
 The app ships a web app manifest and icons, so browsers offer to install it as an app (desktop/Android; iOS via "Add to Home Screen"). There is intentionally no service worker: prices always come fresh from the server, nothing is cached offline. Manifest paths are relative, so installs also work below a base path (`NUXT_APP_BASE_URL`, e.g. the GitHub Pages demo).
 
 ## Prometheus metrics
 
-`NUXT_METRICS_ENABLED=true` serves Prometheus metrics (text format) at `/metrics`. Set `NUXT_METRICS_TOKEN` when the endpoint is reachable from outside; scrapers then have to send `Authorization: Bearer <token>` (otherwise 401). Disabled, `/metrics` returns 404.
+`POE2_METRICS_ENABLED=true` serves Prometheus metrics (text format) at `/metrics`. Set `POE2_METRICS_TOKEN` when the endpoint is reachable from outside; scrapers then have to send `Authorization: Bearer <token>` (otherwise 401). Disabled, `/metrics` returns 404.
 
 ```yaml
 scrape_configs:
@@ -75,7 +75,7 @@ scrape_configs:
     scrape_interval: 60s
     metrics_path: /metrics
     authorization:
-      credentials: <NUXT_METRICS_TOKEN>
+      credentials: <POE2_METRICS_TOKEN>
     static_configs:
       - targets: ['poe2-dash:3000']
 ```
@@ -103,7 +103,7 @@ SQLite is the default and needs no setup. To use PostgreSQL instead, set one var
 
 ```yaml
 environment:
-  NUXT_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2   # append ?sslmode=require for TLS
+  POE2_DATABASE_URL: postgres://poe2:secret@postgres:5432/poe2   # append ?sslmode=require for TLS
 ```
 
 Tables are created and migrated automatically on start; leave the variable empty to go back to SQLite. [`docker-compose.postgres.example.yml`](../docker-compose.postgres.example.yml) is a ready-to-use setup with a `postgres:17` service, healthcheck and volumes:
@@ -114,4 +114,4 @@ echo "POSTGRES_PASSWORD=<a long random password>" > .env   # URL-safe characters
 docker compose up -d
 ```
 
-**Switching an existing SQLite deployment:** keep the `/data` volume, add the postgres service and `NUXT_DATABASE_URL`, and set `NUXT_DATABASE_IMPORT_SQLITE: "true"`. On the next start the dashboard copies the SQLite history (`NUXT_DATABASE_PATH`, default `/data/snapshots.sqlite`) into PostgreSQL in one transaction, records the import in the database so later starts skip it, keeps PostgreSQL rows that already exist, and leaves the SQLite file untouched as a backup. Without the variable it only logs a hint when such a file has data (`"false"` silences it). If the import fails, the app does not start, so nothing is half-migrated. Alternatively use `pnpm db:export` / `pnpm db:import --url …` from a checkout (see [Database](database.md#export--import-server-transfer)). Keep the `/data` volume: it also stores `tracked-items.json`. Run only one dashboard instance per database, because every instance runs its own snapshot scheduler.
+**Switching an existing SQLite deployment:** keep the `/data` volume, add the postgres service and `POE2_DATABASE_URL`, and set `POE2_DATABASE_IMPORT_SQLITE: "true"`. On the next start the dashboard copies the SQLite history (`POE2_DATABASE_PATH`, default `/data/snapshots.sqlite`) into PostgreSQL in one transaction, records the import in the database so later starts skip it, keeps PostgreSQL rows that already exist, and leaves the SQLite file untouched as a backup. Without the variable it only logs a hint when such a file has data (`"false"` silences it). If the import fails, the app does not start, so nothing is half-migrated. Alternatively use `pnpm db:export` / `pnpm db:import --url …` from a checkout (see [Database](database.md#export--import-server-transfer)). Keep the `/data` volume: it also stores `tracked-items.json`. Run only one dashboard instance per database, because every instance runs its own snapshot scheduler.

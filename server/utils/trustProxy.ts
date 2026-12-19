@@ -4,7 +4,7 @@ const MAX_TRUSTED_PROXY_HOPS = 10
 
 /**
  * Number of reverse proxies in front of the app whose `X-Forwarded-For`
- * entries are trusted. `NUXT_TRUST_PROXY`: false/0 = none (default),
+ * entries are trusted. `POE2_TRUST_PROXY`: false/0 = none (default),
  * true = 1 (a single reverse proxy), or an explicit hop count.
  */
 export function resolveTrustedProxyHops(): number {
@@ -43,7 +43,7 @@ export function pickClientAddress(forwardedFor: string | undefined, remoteAddres
   return chain[Math.max(0, index)]
 }
 
-/** Client IP for per-client limits; honours `NUXT_TRUST_PROXY` without trusting spoofed left-most entries. */
+/** Client IP for per-client limits; honours `POE2_TRUST_PROXY` without trusting spoofed left-most entries. */
 export function resolveClientIp(event: H3Event): string {
   const remote = getRequestIP(event) ?? undefined
   const hops = resolveTrustedProxyHops()

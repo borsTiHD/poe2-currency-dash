@@ -5,7 +5,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 
 const PRESET_PREFIX = 'preset:'
 
-/** Named category sets for NUXT_SNAPSHOT_TYPES, usable alongside single categories (`preset:market,Breach`). */
+/** Named category sets for POE2_SNAPSHOT_TYPES, usable alongside single categories (`preset:market,Breach`). */
 export const SNAPSHOT_TYPE_PRESETS: Record<string, ExchangeType[]> = {
   'basic': ['Currency'],
   'market': ['Currency', 'Fragments', 'Runes', 'Essences', 'SoulCores'],
@@ -43,14 +43,14 @@ export function expandSnapshotTypes(values: string[]): ExchangeType[] {
       const name = value.slice(PRESET_PREFIX.length).trim().toLowerCase()
       const preset = SNAPSHOT_TYPE_PRESETS[name]
       if (preset) preset.forEach(add)
-      else warnOnce(`[snapshot] unknown NUXT_SNAPSHOT_TYPES preset "${value}" (available: ${Object.keys(SNAPSHOT_TYPE_PRESETS).map(key => PRESET_PREFIX + key).join(', ')})`)
+      else warnOnce(`[snapshot] unknown POE2_SNAPSHOT_TYPES preset "${value}" (available: ${Object.keys(SNAPSHOT_TYPE_PRESETS).map(key => PRESET_PREFIX + key).join(', ')})`)
       continue
     }
     if (allowed.has(value)) {
       add(value as ExchangeType)
       continue
     }
-    warnOnce(`[snapshot] ignoring unknown NUXT_SNAPSHOT_TYPES entry "${value}"`)
+    warnOnce(`[snapshot] ignoring unknown POE2_SNAPSHOT_TYPES entry "${value}"`)
   }
   return out.length ? out : ['Currency']
 }
@@ -61,7 +61,7 @@ export function resolveSnapshotTypes(): ExchangeType[] {
 
 /**
  * Upstream cost of one snapshot run: every league × category is one provider request,
- * spaced by NUXT_UPSTREAM_MIN_INTERVAL_MS on the same host. Without configured leagues
+ * spaced by POE2_UPSTREAM_MIN_INTERVAL_MS on the same host. Without configured leagues
  * the scheduler uses one (the current league).
  */
 export function buildSnapshotBudget(options: { leagues: string[], types: ExchangeType[], intervalMinutes: number }): SnapshotBudget {

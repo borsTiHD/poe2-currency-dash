@@ -353,7 +353,7 @@
       "median": "Verwendet wird der Median (mittlerer Wert) dieser Listings.",
       "min": "Verwendet wird das günstigste dieser Listings. Das reagiert stark auf einzelne Lockangebote."
     },
-    "estimateHelpConfig": "Stichprobengröße und Methode legt der Serverbetreiber fest (NUXT_TRADE_PRICE_SAMPLE_SIZE, NUXT_TRADE_PRICE_METHOD)."
+    "estimateHelpConfig": "Stichprobengröße und Methode legt der Serverbetreiber fest (POE2_TRADE_PRICE_SAMPLE_SIZE, POE2_TRADE_PRICE_METHOD)."
   },
   "serverInfo": {
     "title": "Server-Info",
@@ -448,14 +448,14 @@
     "trackedGridGaps": "Preise werden alle {tradeInterval} abgefragt und im Snapshot-Raster von {interval} gespeichert. Rasterplätze zwischen zwei Abfragen bleiben leer und erscheinen im Chart als „keine Daten“.",
     "trackedGridMerged": "Preise werden alle {tradeInterval} abgefragt, aber im Snapshot-Raster von {interval} gespeichert; pro Rasterplatz bleibt nur die letzte Abfrage erhalten.",
     "trackedGridAligned": "Preise werden alle {tradeInterval} abgefragt; jede Abfrage füllt einen Platz im Verlaufsraster von {interval}.",
-    "trackedGridEnv": "Einstellbar über NUXT_TRADE_ITEM_INTERVAL_MINUTES und NUXT_SNAPSHOT_INTERVAL_MINUTES.",
+    "trackedGridEnv": "Einstellbar über POE2_TRADE_ITEM_INTERVAL_MINUTES und POE2_SNAPSHOT_INTERVAL_MINUTES.",
     "alerts": {
       "feature": "Preisalarme",
       "featureValue": "{count} Regeln",
       "title": "Preisalarme",
       "subtitle": "Regeln aus der Alarm-Konfiguration, geprüft bei jedem gespeicherten Snapshot. Webhook-URLs werden nie angezeigt.",
       "channels": "Kanäle",
-      "disabled": "Preisalarme sind auf diesem Server deaktiviert (NUXT_ALERTS_ENABLED=false).",
+      "disabled": "Preisalarme sind auf diesem Server deaktiviert (POE2_ALERTS_ENABLED=false).",
       "empty": "Keine aktiven Alarmregeln konfiguriert. Regeln und Kanäle in der Konfigurationsdatei ergänzen; Änderungen greifen mit dem nächsten Snapshot.",
       "conditionChange": "Änderung {value} % in {hours} h",
       "condition": {
@@ -482,7 +482,7 @@
       "interactive": "Nutzer-Budget (Cache-Misses)",
       "interactiveValue": "{count} pro {minutes} min, max. Wartezeit {wait} s",
       "interactiveOff": "Aus (nur Scheduler)",
-      "note": "Anfragen an denselben Provider-Host haben {spacing} Abstand (NUXT_UPSTREAM_MIN_INTERVAL_MS).",
+      "note": "Anfragen an denselben Provider-Host haben {spacing} Abstand (POE2_UPSTREAM_MIN_INTERVAL_MS).",
       "autoLeague": "Keine Ligen konfiguriert, daher wird die aktuelle Liga verwendet.",
       "seconds": "{count} s",
       "minutes": "{count} min",
@@ -493,7 +493,7 @@
       },
       "hint": {
         "tight": "Ein Lauf braucht mehr als die Hälfte des Intervalls; Nutzeranfragen können währenddessen länger warten.",
-        "exceeds": "Ein Lauf dauert länger als das Intervall. Ligen/Kategorien reduzieren (NUXT_SNAPSHOT_TYPES) oder NUXT_SNAPSHOT_INTERVAL_MINUTES erhöhen."
+        "exceeds": "Ein Lauf dauert länger als das Intervall. Ligen/Kategorien reduzieren (POE2_SNAPSHOT_TYPES) oder POE2_SNAPSHOT_INTERVAL_MINUTES erhöhen."
       }
     }
   },

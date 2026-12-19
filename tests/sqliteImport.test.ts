@@ -164,7 +164,7 @@ describe.skipIf(process.env.TEST_DATABASE !== 'postgres')('SQLite to PostgreSQL 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     await expect(importExistingSqlite(db, postgresSchema, { NUXT_DATABASE_PATH: sqlitePath, NUXT_DATABASE_IMPORT_SQLITE: 'true' }))
-      .rejects.toThrow(/NUXT_DATABASE_IMPORT_SQLITE=false/)
+      .rejects.toThrow(/POE2_DATABASE_IMPORT_SQLITE=false/)
     await expect(importExistingSqlite(db, postgresSchema, { NUXT_DATABASE_PATH: sqlitePath })).resolves.toBeUndefined()
     await expect(importExistingSqlite(db, postgresSchema, { NUXT_DATABASE_PATH: sqlitePath, NUXT_DATABASE_IMPORT_SQLITE: 'off' })).resolves.toBeUndefined()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not inspect existing SQLite database'), expect.anything())
@@ -177,7 +177,7 @@ describe.skipIf(process.env.TEST_DATABASE !== 'postgres')('SQLite to PostgreSQL 
     await importExistingSqlite(db, postgresSchema, { NUXT_DATABASE_PATH: sqlitePath, NUXT_DATABASE_IMPORT_SQLITE: 'false' })
     expect(warn).not.toHaveBeenCalled()
     await importExistingSqlite(db, postgresSchema, { NUXT_DATABASE_PATH: sqlitePath })
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Set NUXT_DATABASE_IMPORT_SQLITE=true'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Set POE2_DATABASE_IMPORT_SQLITE=true'))
 
     await importExistingSqlite(db, postgresSchema, { NUXT_DATABASE_PATH: sqlitePath, NUXT_DATABASE_IMPORT_SQLITE: 'yes' })
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('imported 2 snapshot(s) and 1 tracked item quote(s)'))

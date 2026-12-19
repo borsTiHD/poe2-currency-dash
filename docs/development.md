@@ -73,7 +73,7 @@ Keep `server/database/sqlite/schema.ts` and `server/database/postgres/schema.ts`
 pnpm db:generate
 ```
 
-`pnpm db:studio` opens Drizzle Studio (Postgres if `NUXT_DATABASE_URL` is set, else SQLite). See [Database](database.md#migrations).
+`pnpm db:studio` opens Drizzle Studio (Postgres if `POE2_DATABASE_URL` is set, else SQLite). See [Database](database.md#migrations).
 
 ## Translations
 

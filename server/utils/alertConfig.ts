@@ -165,7 +165,7 @@ export function parseAlertsConfig(raw: unknown, path: string): AlertsConfig {
       return
     }
     if (rules.length >= maxRules) {
-      serverLog.warn(`[alerts] skipped rule "${rule.id}": more than ${maxRules} rules (NUXT_ALERTS_MAX_RULES)`)
+      serverLog.warn(`[alerts] skipped rule "${rule.id}": more than ${maxRules} rules (POE2_ALERTS_MAX_RULES)`)
       return
     }
     seen.add(rule.id)

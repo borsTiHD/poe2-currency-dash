@@ -40,7 +40,7 @@ export async function fetchLeaguesWithCurrentFlag(): Promise<PoeLeague[]> {
 let cachedLeagues: (() => Promise<PoeLeague[]>) | null = null
 
 /**
- * Cached league list (NUXT_CACHE_LEAGUES_MINUTES, default 6h, SWR, keyed per provider). Shared by `/api/leagues`
+ * Cached league list (POE2_CACHE_LEAGUES_MINUTES, default 6h, SWR, keyed per provider). Shared by `/api/leagues`
  * and league validation so validation never causes extra upstream calls.
  */
 export function getLeagues(): Promise<PoeLeague[]> {
