@@ -22,4 +22,10 @@ describe('currencyDetailLink', () => {
       query: { type: 'TrackedItems' }
     })
   })
+
+  it('adds the inverted direction and its target amount', () => {
+    expect(currencyDetailLink('divine', { target: 'exalted', invert: true, amount: 4 }).query).toEqual({ target: 'exalted', invert: '1', amount: '4' })
+    expect(currencyDetailLink('divine', { target: 'exalted', invert: true, amount: 1 }).query).toEqual({ target: 'exalted', invert: '1' })
+    expect(currencyDetailLink('divine', { target: 'exalted', invert: false, amount: 4 }).query).toEqual({ target: 'exalted' })
+  })
 })

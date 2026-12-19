@@ -44,6 +44,7 @@ const demoFixture = useDemoFixtureInfo()
 const league = defineModel<string>('league', { required: true })
 const type = defineModel<ExchangeType>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
+const targetAmount = defineModel<number>('targetAmount', { default: 1 })
 const range = defineModel<RangeMode>('range', { required: true })
 const invertRate = defineModel<boolean>('invertRate', { required: true })
 const demoMode = defineModel<boolean>('demoMode', { default: false })
@@ -129,23 +130,30 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
 
         <div>
           <label :class="fieldLabel">{{ t('filters.valueShownIn') }}</label>
-          <USelectMenu
-            v-model="targetId"
-            :items="targetOptions"
-            value-key="value"
-            label-key="label"
-            :loading="exchangeLoading"
-            :placeholder="t('filters.selectTarget')"
-            searchable
-            class="w-full"
-          />
+          <UFieldGroup class="flex w-full">
+            <USelectMenu
+              v-model="targetId"
+              :items="targetOptions"
+              value-key="value"
+              label-key="label"
+              :loading="exchangeLoading"
+              :placeholder="t('filters.selectTarget')"
+              searchable
+              class="min-w-0 flex-1"
+            />
+            <DashboardTargetAmountInput
+              v-if="invertRate"
+              v-model="targetAmount"
+              class="w-20 shrink-0"
+            />
+          </UFieldGroup>
           <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none">
             <USwitch
               v-model="invertRate"
               size="xs"
               :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
             />
-            <span>{{ invertRate ? t('filters.invertOn') : t('filters.invertOff') }}</span>
+            <span>{{ invertRate ? t('filters.invertOnAmount') : t('filters.invertOff') }}</span>
           </label>
         </div>
 

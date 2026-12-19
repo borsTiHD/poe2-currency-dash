@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
-import type { TradeRecommendation } from '~/utils/tradeRecommendation'
-import { formatChange, formatRateDisplay } from '~/utils/rates'
+import type { RecommendationCurrency, TradeRecommendation } from '~/utils/tradeRecommendation'
+import { formatChange, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
@@ -19,6 +19,10 @@ const changeClass = computed(() => {
   if (!Number.isFinite(props.recommendation.change) || props.recommendation.change === 0) return 'text-muted'
   return props.recommendation.change > 0 ? 'text-success' : 'text-error'
 })
+function amountOf(currency: RecommendationCurrency): number {
+  return currency.amount ?? 1
+}
+
 const summary = computed(() => props.recommendation.change >= 0
   ? t('recommendation.summaryPositive', {
       coin: props.recommendation.coinName,
@@ -71,7 +75,7 @@ const summary = computed(() => props.recommendation.change >= 0
       </div>
 
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span class="text-sm text-dimmed">1</span>
+        <span class="text-sm text-dimmed">{{ formatTargetAmount(amountOf(recommendation.from)) }}</span>
         <UTooltip :text="recommendation.from.name">
           <span class="inline-flex min-w-0 items-center gap-1.5">
             <img

@@ -4,17 +4,20 @@ import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_SOURCE_NAME, TRACKED_I
 import {
   buildSeriesWithTargetSparkline,
   buildTargetOptionGroups,
+  formatTargetAmount,
   invertCurrencySeries,
+  normalizeTargetAmount,
   rangeToMs,
   resolveLines,
   resolveTypicalCurrencyLines,
+  scaleCurrencySeries,
   seriesForRange,
   toTarget,
   usesExternalSparkline,
   type ResolvedLine
 } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
-import { loadTargetPreference, resolvePreferredTargetId, saveTargetSelection, type RangeMode } from '~/composables/useDashboardSettings'
+import { loadTargetAmount, loadTargetPreference, resolvePreferredTargetId, saveTargetAmount, saveTargetSelection, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
@@ -64,13 +67,27 @@ export function useCurrencyDetail() {
     }
   })
 
+  const queryAmount = normalizeTargetAmount(asQueryString(route.query.amount))
+  const currentTargetAmount = ref(queryAmount ?? 1)
+  const targetAmount = computed<number>({
+    get: () => currentTargetAmount.value,
+    set: (value) => {
+      const normalized = normalizeTargetAmount(value) ?? 1
+      currentTargetAmount.value = normalized
+      saveTargetAmount(normalized)
+    }
+  })
+
   onMounted(() => {
     const preference = loadTargetPreference()
     preferredTypicalTargetId.value = preference.typicalTargetId
     if (!queryTarget) currentTargetId.value = resolvePreferredTargetId(preference, type.value)
+    if (queryAmount === null) currentTargetAmount.value = loadTargetAmount()
   })
   const range = ref<RangeMode>(isRangeMode(queryRange) ? queryRange : '7d')
-  const invert = ref(false)
+  const invert = ref(route.query.invert === '1')
+  const rateAmount = computed(() => invert.value ? targetAmount.value : 1)
+  const rateAmountLabel = computed(() => formatTargetAmount(rateAmount.value))
   const interval = ref<ChartIntervalSetting>(isChartIntervalSetting(queryInterval) ? queryInterval : 'auto')
   const indicators = ref<ChartIndicator[]>(parseIndicators(route.query.indicators))
 
@@ -82,13 +99,15 @@ export function useCurrencyDetail() {
         type: type.value,
         target: targetId.value,
         range: range.value,
+        ...(invert.value ? { invert: '1' } : {}),
+        ...(invert.value && targetAmount.value !== 1 ? { amount: String(targetAmount.value) } : {}),
         ...(interval.value === 'auto' ? {} : { interval: interval.value }),
         ...(indicators.value.length ? { indicators: serializeIndicators(indicators.value) } : {})
       }
     })
   }
 
-  watch([league, type, targetId, range, interval, indicators], syncQuery)
+  watch([league, type, targetId, targetAmount, invert, range, interval, indicators], syncQuery)
 
   const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
   const { exchangeProvider } = useAppFeatures()
@@ -216,7 +235,8 @@ export function useCurrencyDetail() {
   const series = computed<CurrencySeries[]>(() => {
     const built = baseSeries.value
     if (!built) return []
-    return [invert.value ? invertCurrencySeries(built) : built]
+    const scaled = scaleCurrencySeries(built, 1 / rateAmount.value)
+    return [invert.value ? invertCurrencySeries(scaled) : scaled]
   })
 
   const detailSeries = computed(() => series.value[0] ?? null)
@@ -233,7 +253,7 @@ export function useCurrencyDetail() {
 
   const inverseRate = computed<number | null>(() => {
     const rate = rateInTarget.value
-    return rate !== null && rate > 0 ? 1 / rate : null
+    return rate !== null && rate > 0 ? rateAmount.value / rate : null
   })
 
   const targetName = computed(() => targetLine.value?.name || targetId.value || t('common.target'))
@@ -255,6 +275,9 @@ export function useCurrencyDetail() {
     league,
     type,
     targetId,
+    targetAmount,
+    rateAmount,
+    rateAmountLabel,
     range,
     invert,
     interval,

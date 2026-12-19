@@ -2,6 +2,7 @@ import type { ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, isRangeMode, type RangeMode } from '~~/shared/types/constants'
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
+import { normalizeTargetAmount } from '~/utils/rates'
 
 export type { RangeMode }
 
@@ -18,6 +19,7 @@ export interface DashboardSettings {
   invertRate: boolean
   chartInterval: ChartIntervalSetting
   typicalTargetId: TypicalCurrencyId
+  targetAmount: number
   targetIdByType: ExchangeTypeMap<string>
   selectedIdsByType: ExchangeTypeMap<string[]>
   statCurrencyIdsByType: ExchangeTypeMap<string[]>
@@ -99,6 +101,8 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
     if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
     if (isChartIntervalSetting(s.chartInterval)) out.chartInterval = s.chartInterval
     if (isTypicalCurrencyId(s.typicalTargetId)) out.typicalTargetId = s.typicalTargetId
+    const targetAmount = normalizeTargetAmount(s.targetAmount)
+    if (targetAmount !== null) out.targetAmount = targetAmount
 
     const targetMap = parseTargetMap(s.targetIdByType)
     if (targetMap) out.targetIdByType = targetMap
@@ -132,7 +136,11 @@ export function loadTargetPreference(): TargetPreference {
   }
 }
 
-export function saveTargetSelection(type: ExchangeType, id: string) {
+export function loadTargetAmount(): number {
+  return loadSettings().targetAmount ?? 1
+}
+
+function mergeStoredSettings(patch: Record<string, unknown>) {
   if (!import.meta.client) return
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
@@ -143,11 +151,21 @@ export function saveTargetSelection(type: ExchangeType, id: string) {
     } catch {
       stored = {}
     }
-    const next = applyTargetSelection(loadTargetPreference(), type, id)
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, ...next }))
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, ...patch }))
   } catch {
     // ignore storage errors (private mode/quota)
   }
+}
+
+export function saveTargetSelection(type: ExchangeType, id: string) {
+  if (!import.meta.client) return
+  mergeStoredSettings({ ...applyTargetSelection(loadTargetPreference(), type, id) })
+}
+
+export function saveTargetAmount(amount: number) {
+  const normalized = normalizeTargetAmount(amount)
+  if (normalized === null) return
+  mergeStoredSettings({ targetAmount: normalized })
 }
 
 export function useDashboardSettings(options?: { leagueOverride?: string }) {
@@ -158,6 +176,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
   const invertRate = ref(false)
   const chartInterval = ref<ChartIntervalSetting>('auto')
   const typicalTargetId = ref<TypicalCurrencyId>(DEFAULT_TYPICAL_TARGET_ID)
+  const targetAmount = ref(1)
   const targetIdByType = ref<ExchangeTypeMap<string>>({})
   const selectedIdsByType = ref<ExchangeTypeMap<string[]>>({ Currency: [...DEFAULT_CURRENCY_IDS] })
   const statCurrencyIdsByType = ref<ExchangeTypeMap<string[]>>({ Currency: [...DEFAULT_STAT_CURRENCY_IDS] })
@@ -213,6 +232,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
         invertRate: invertRate.value,
         chartInterval: chartInterval.value,
         typicalTargetId: typicalTargetId.value,
+        targetAmount: normalizeTargetAmount(targetAmount.value) ?? 1,
         targetIdByType: targetIdByType.value,
         selectedIdsByType: selectedIdsByType.value,
         statCurrencyIdsByType: statCurrencyIdsByType.value
@@ -233,6 +253,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     if (saved.invertRate !== undefined) invertRate.value = saved.invertRate
     if (saved.chartInterval !== undefined) chartInterval.value = saved.chartInterval
     if (saved.typicalTargetId !== undefined) typicalTargetId.value = saved.typicalTargetId
+    if (saved.targetAmount !== undefined) targetAmount.value = saved.targetAmount
     if (saved.targetIdByType !== undefined) targetIdByType.value = { ...saved.targetIdByType }
     if (saved.selectedIdsByType !== undefined) {
       selectedIdsByType.value = { ...DEFAULT_SELECTED_IDS, ...saved.selectedIdsByType }
@@ -244,7 +265,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     saveSettings()
   })
 
-  watch([league, type, range, logScale, invertRate, chartInterval, typicalTargetId, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
+  watch([league, type, range, logScale, invertRate, chartInterval, typicalTargetId, targetAmount, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
     if (!settingsLoaded.value) return
     saveSettings()
   }, { deep: true })
@@ -261,6 +282,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     statCurrencyIds,
     settingsLoaded,
     typicalTargetId,
+    targetAmount,
     targetIdByType,
     setCategoryTargetFallback,
     clearCategoryTarget,

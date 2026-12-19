@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { formatChange, formatCompact, formatRate, formatRateDisplay } from '~/utils/rates'
+import { formatChange, formatCompact, formatRate, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { LayoutPage } from '~/utils/layoutSections'
@@ -10,6 +10,7 @@ const props = defineProps<{
   series: CurrencySeries[]
   layoutPage?: LayoutPage
   targetName: string
+  targetAmount?: number
   range: RangeMode
   target?: { id: string, name: string, image?: string }
   volumeUnit?: string | null
@@ -44,9 +45,12 @@ function changeClass(value: number | undefined): string {
   return value > 0 ? 'text-success' : 'text-error'
 }
 
+const amount = computed(() => props.targetAmount ?? 1)
+const amountLabel = computed(() => formatTargetAmount(amount.value))
+
 function conversionPair(row: CurrencyTableRow) {
-  const coin = { name: row.name, image: row.image }
-  const target = { name: props.target?.name ?? props.targetName, image: props.target?.image }
+  const coin = { name: row.name, image: row.image, amount: 1 }
+  const target = { name: props.targetName, image: props.target?.image, amount: amount.value }
   return invertRate.value ? { from: target, to: coin } : { from: coin, to: target }
 }
 </script>
@@ -59,7 +63,7 @@ function conversionPair(row: CurrencyTableRow) {
           {{ t('table.title') }}
         </h2>
         <p class="layout-hint text-xs text-muted">
-          <span v-if="invertRate">{{ t('table.invertNote', { target: targetName }) }}</span>
+          <span v-if="invertRate">{{ t('table.invertNote', { amount: amountLabel, target: targetName }) }}</span>
           <span v-else>{{ t('table.pricesIn', { target: targetName }) }}</span>
           {{ ' ' }}
           <span v-if="showListings">{{ t('table.listingsNote') }}</span>
@@ -249,13 +253,13 @@ function conversionPair(row: CurrencyTableRow) {
                   v-if="formatRateDisplay(row.original.price) === '<0.1'"
                   class="block text-[11px] text-muted"
                 >{{ invertRate
-                  ? t('stats.inverseHint', { from: row.original.name, value: formatRate(1 / row.original.price), to: targetName })
+                  ? t('stats.inverseHint', { from: row.original.name, value: formatRate(amount / row.original.price), to: targetName })
                   : t('stats.inverseHint', { from: targetName, value: formatRate(1 / row.original.price), to: row.original.name }) }}</span>
               </template>
 
               <template v-else-if="cell.column.id === 'comparison'">
                 <div class="pointer-events-none relative z-10 flex items-center gap-1.5">
-                  <span class="text-xs text-dimmed">1</span>
+                  <span class="text-xs text-dimmed">{{ formatTargetAmount(conversionPair(row.original).from.amount) }}</span>
                   <UTooltip :text="conversionPair(row.original).from.name">
                     <span class="pointer-events-auto inline-flex size-6 shrink-0 items-center justify-center">
                       <img

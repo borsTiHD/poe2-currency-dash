@@ -9,6 +9,8 @@ const {
   league,
   type,
   targetId,
+  targetAmount,
+  rateAmount,
   selectedIds,
   range,
   logScale,
@@ -61,7 +63,9 @@ function currencyLink(id: string) {
     league: league.value,
     type: type.value,
     target: targetId.value,
-    range: range.value
+    range: range.value,
+    invert: invertRate.value,
+    amount: targetAmount.value
   })
 }
 
@@ -83,6 +87,7 @@ const miniLink = computed(() => ({
       v-model:league="league"
       v-model:type="type"
       v-model:target-id="targetId"
+      v-model:target-amount="targetAmount"
       v-model:range="range"
       v-model:invert-rate="invertRate"
       v-model:demo-mode="demoMode"
@@ -167,6 +172,7 @@ const miniLink = computed(() => ({
         :type="type"
         :invert-rate="invertRate"
         :target-name="targetName"
+        :target-amount="rateAmount"
         :provider="provider"
         :window="moversWindow"
         :loading="moversLoading"
@@ -180,6 +186,7 @@ const miniLink = computed(() => ({
           :series="displaySeries"
           :range="range"
           :target-name="targetName"
+          :target-amount="rateAmount"
           :provider="provider"
           :tracked="isTrackedType"
           :sparkline-window-hours="sparklineWindowHours"
@@ -220,6 +227,7 @@ const miniLink = computed(() => ({
         layout-page="dashboard"
         :series="displaySeries"
         :target-name="targetName"
+        :target-amount="rateAmount"
         :range="range"
         :target="targetLine"
         :volume-unit="primaryCurrencyName"

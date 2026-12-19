@@ -6,6 +6,7 @@ export interface RecommendationCurrency {
   id: string
   name: string
   image?: string
+  amount?: number
 }
 
 export interface TradeRecommendation {

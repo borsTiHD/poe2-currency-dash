@@ -1,6 +1,6 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
-import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, invertCurrencySeries, rangeToMs, resolveLines, resolveTypicalCurrencyLines, seriesForRange, toTarget, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
+import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
@@ -26,6 +26,7 @@ export function useCurrencyDashboard() {
     statCurrencyIds,
     settingsLoaded,
     typicalTargetId,
+    targetAmount: storedTargetAmount,
     targetIdByType,
     setCategoryTargetFallback,
     clearCategoryTarget,
@@ -291,6 +292,14 @@ export function useCurrencyDashboard() {
     ]
   })
 
+  const targetAmount = computed<number>({
+    get: () => normalizeTargetAmount(storedTargetAmount.value) ?? 1,
+    set: (value) => {
+      storedTargetAmount.value = normalizeTargetAmount(value) ?? 1
+    }
+  })
+  const rateAmount = computed(() => invertRate.value ? targetAmount.value : 1)
+
   function convertRate(value: number | null | undefined): number | null {
     if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return null
     return invertRate.value ? 1 / value : value
@@ -298,7 +307,8 @@ export function useCurrencyDashboard() {
 
   function applyRateMode(series: ReturnType<typeof buildSeriesWithTargetSparkline>) {
     if (!series) return null
-    return invertRate.value ? invertCurrencySeries(series) : series
+    const scaled = scaleCurrencySeries(series, 1 / rateAmount.value)
+    return invertRate.value ? invertCurrencySeries(scaled) : scaled
   }
 
   function buildDisplaySeriesFor(line: ResolvedLine): CurrencySeries | null {
@@ -327,13 +337,15 @@ export function useCurrencyDashboard() {
   })
 
   const targetName = computed(() => targetLine.value?.name || targetId.value || t('common.target'))
+  const rateAmountLabel = computed(() => formatTargetAmount(rateAmount.value))
   const tradeRecommendation = computed(() => buildTradeRecommendation(displaySeries.value, {
     range: range.value,
     invertRate: invertRate.value,
     target: {
       id: targetId.value,
       name: targetName.value,
-      image: targetLine.value?.image
+      image: targetLine.value?.image,
+      amount: rateAmount.value
     }
   }))
   const { isHidden } = useLayoutPreferences()
@@ -363,7 +375,7 @@ export function useCurrencyDashboard() {
     const data = moversQuery.currentData.value
     if (!external && !data) return null
     const candidates = lines.value.map((line) => {
-      const rate = convertRate(toTarget(line.primaryValue, target.primaryValue))
+      const rate = convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
       if (!external) return { line, rate, change: snapshotChange(data, line.id, target.id, invertRate.value) }
       const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], []))
       return { line, rate, change: series ? seriesForRange(series, range.value).change : undefined }
@@ -380,20 +392,20 @@ export function useCurrencyDashboard() {
   const displayRate = (line: ResolvedLine) => {
     const target = targetLine.value
     if (!target) return null
-    return convertRate(toTarget(line.primaryValue, target.primaryValue))
+    return convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
   }
   const formatValue = (line: ResolvedLine) => {
     const v = displayRate(line)
     if (v === null) return '—'
     return invertRate.value
-      ? `${formatRateDisplay(v)} ${t('common.perOneTarget', { target: targetName.value })}`
+      ? `${formatRateDisplay(v)} ${t('common.perOneTarget', { amount: rateAmountLabel.value, target: targetName.value })}`
       : `${formatRateDisplay(v)} ${targetName.value}`
   }
   const inverseHintFor = (line: ResolvedLine) => {
     const v = displayRate(line)
     if (v === null || formatRateDisplay(v) !== '<0.1') return undefined
     return invertRate.value
-      ? t('stats.inverseHint', { from: line.name, value: formatRate(1 / v), to: targetName.value })
+      ? t('stats.inverseHint', { from: line.name, value: formatRate(rateAmount.value / v), to: targetName.value })
       : t('stats.inverseHint', { from: targetName.value, value: formatRate(1 / v), to: line.name })
   }
 
@@ -489,6 +501,8 @@ export function useCurrencyDashboard() {
     league,
     type,
     targetId,
+    targetAmount,
+    rateAmount,
     selectedIds,
     range,
     logScale,

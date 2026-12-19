@@ -3,7 +3,7 @@ import type { CurrencySeries } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
-import { formatCompact, rangeToMs } from '~/utils/rates'
+import { formatCompact, formatTargetAmount, rangeToMs } from '~/utils/rates'
 import { buildCandles, flatCandleShare } from '~/utils/candles'
 import { CHART_INDICATORS, OVERLAY_INDICATORS, PANEL_INDICATORS, indicatorMinCandles, type ChartIndicator } from '~/utils/indicators'
 import { isExternalRange } from '~/utils/historySource'
@@ -31,6 +31,7 @@ const props = defineProps<{
   series: CurrencySeries[]
   range: RangeMode
   targetName: string
+  targetAmount?: number
   displayUnit: string
   invertRate: boolean
   provider: string
@@ -370,6 +371,7 @@ function resetZoom() {
         :mode="isHistory ? 'history' : '7d'"
         :range="range"
         :target-name="targetName"
+        :target-amount="targetAmount"
         :display-unit="displayUnit"
         :invert-rate="invertRate"
         :log-scale="logScale"
@@ -499,7 +501,7 @@ function resetZoom() {
 
     <footer class="layout-hint flex flex-col gap-1 border-t border-default px-4 py-2.5 text-[11px] text-dimmed sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <p>
-        <span v-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), target: targetName }) }}</span>
+        <span v-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), amount: formatTargetAmount(targetAmount ?? 1), target: targetName }) }}</span>
         <span v-else>{{ t('chart.valuesShownIn', { target: targetName }) }}</span>
       </p>
       <p class="font-mono text-[11px]">

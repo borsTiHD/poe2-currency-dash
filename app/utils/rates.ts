@@ -403,3 +403,49 @@ export function filterHistory(points: CurrencyPoint[], range: RangeMode, type?: 
   const cutoff = Date.now() - ms
   return points.filter(p => p.t >= cutoff)
 }
+
+export const MIN_TARGET_AMOUNT = 0.01
+export const MAX_TARGET_AMOUNT = 100000
+
+export function normalizeTargetAmount(value: unknown): number | null {
+  const parsed = typeof value === 'string' && value.trim() ? Number(value) : value
+  if (!isFinitePositive(parsed)) return null
+  const rounded = Math.round(parsed * 100) / 100
+  if (rounded < MIN_TARGET_AMOUNT || rounded > MAX_TARGET_AMOUNT) return null
+  return rounded
+}
+
+export function formatTargetAmount(amount: number): string {
+  return amount.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+function scaleValue(value: number | undefined, factor: number): number | undefined {
+  return value === undefined ? undefined : value * factor
+}
+
+function scaleHistoryPoint(p: CurrencyPoint, factor: number): CurrencyPoint {
+  const point: CurrencyPoint = { t: p.t, v: p.v * factor }
+  const open = scaleValue(p.o, factor)
+  if (open !== undefined) point.o = open
+  const high = scaleValue(p.h, factor)
+  if (high !== undefined) point.h = high
+  const low = scaleValue(p.l, factor)
+  if (low !== undefined) point.l = low
+  if (p.n !== undefined) point.n = p.n
+  return point
+}
+
+export function scaleCurrencySeries(series: CurrencySeries, factor: number): CurrencySeries {
+  if (!isFinitePositive(factor) || factor === 1) return series
+  return {
+    ...series,
+    primaryValue: series.primaryValue * factor,
+    sparkline: series.sparkline.map(v => (typeof v === 'number' ? v * factor : v)),
+    history: series.history.map(p => scaleHistoryPoint(p, factor))
+  }
+}
+
+export function toTargetAmount(value: number, targetPrimaryValue: number, amount: number): number | null {
+  if (!isFinitePositive(amount)) return null
+  return toTarget(value, targetPrimaryValue * amount)
+}

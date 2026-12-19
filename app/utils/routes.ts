@@ -3,6 +3,8 @@ export interface CurrencyDetailLinkQuery {
   type?: string
   target?: string
   range?: string
+  invert?: boolean
+  amount?: number
 }
 
 export function currencyDetailLink(
@@ -14,6 +16,10 @@ export function currencyDetailLink(
   if (query.type) params.type = query.type
   if (query.target) params.target = query.target
   if (query.range) params.range = query.range
+  if (query.invert) {
+    params.invert = '1'
+    if (query.amount !== undefined && query.amount !== 1 && Number.isFinite(query.amount) && query.amount > 0) params.amount = String(query.amount)
+  }
   return {
     path: `/currency/${encodeURIComponent(id)}`,
     query: params
