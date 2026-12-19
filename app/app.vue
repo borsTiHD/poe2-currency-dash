@@ -111,6 +111,15 @@ useSeoMeta({
           <HeaderNav class="hidden lg:flex" />
 
           <div class="ml-auto flex items-center gap-1 sm:gap-1.5">
+            <ClientOnly>
+              <BrowserAlertsMenu />
+              <template #fallback>
+                <span
+                  class="inline-block size-8"
+                  aria-hidden="true"
+                />
+              </template>
+            </ClientOnly>
             <UTooltip :text="serverButtonLabel">
               <UButton
                 v-if="serverInfoEnabled"
@@ -142,6 +151,10 @@ useSeoMeta({
                 />
               </span>
             </UTooltip>
+            <span
+              class="mx-1 h-5 w-px bg-(--ui-border-accented)"
+              aria-hidden="true"
+            />
             <UDropdownMenu
               :items="localeItems"
               :content="{ align: 'end' }"
@@ -155,22 +168,12 @@ useSeoMeta({
                 :aria-label="t('header.language')"
               />
             </UDropdownMenu>
-            <ClientOnly>
-              <BrowserAlertsMenu />
-            </ClientOnly>
             <UColorModeButton />
-            <UButton
-              v-if="repositoryUrl"
-              :to="repositoryUrl"
-              target="_blank"
-              rel="noopener"
-              icon="i-simple-icons-github"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              :aria-label="t('header.repository')"
-            />
-            <div class="lg:hidden">
+            <div class="flex items-center gap-1 sm:gap-1.5 lg:hidden">
+              <span
+                class="mx-1 h-5 w-px bg-(--ui-border-accented)"
+                aria-hidden="true"
+              />
               <HeaderMobileMenu />
             </div>
           </div>
@@ -221,6 +224,22 @@ useSeoMeta({
           </p>
           <p class="text-dimmed">
             {{ demoBuild ? t('footer.demoBuild') : t('footer.proxied') }} · <span class="font-mono">v{{ appVersion }}</span>
+            <template v-if="repositoryUrl">
+              ·
+              <NuxtLink
+                :to="repositoryUrl"
+                target="_blank"
+                rel="noopener"
+                :class="footerLinkClass"
+                class="inline-flex items-center gap-1"
+              >
+                <UIcon
+                  name="i-simple-icons-github"
+                  class="size-3.5"
+                />
+                GitHub
+              </NuxtLink>
+            </template>
           </p>
         </UContainer>
       </footer>
