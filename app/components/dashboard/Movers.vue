@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { MoverEntry, MoversResult } from '~/utils/movers'
-import { formatChange, formatRateDisplay, usesExternalSparkline } from '~/utils/rates'
+import { formatChange, formatRateDisplay, formatTargetAmount, usesExternalSparkline } from '~/utils/rates'
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { LayoutPage } from '~/utils/layoutSections'
 
@@ -11,6 +11,7 @@ const props = defineProps<{
   type: ExchangeType
   invertRate: boolean
   targetName: string
+  targetAmount?: number
   provider: string
   window: { from: number, to: number } | null
   loading: boolean
@@ -25,7 +26,7 @@ const { t, locale } = useI18n()
 const rangeLabel = computed(() => t(`recommendation.ranges.${props.range}`))
 const external = computed(() => usesExternalSparkline(props.range, props.type))
 const unitLabel = computed(() => props.invertRate
-  ? t('movers.unitInverted', { target: props.targetName })
+  ? t('movers.unitInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
   : t('movers.unit', { target: props.targetName }))
 
 function formatTime(ts: number): string {

@@ -18,7 +18,7 @@ import {
 import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
-import { formatChartNumber, relativeLabel, sparklineLabels } from '~/utils/rates'
+import { formatChartNumber, formatTargetAmount, relativeLabel, sparklineLabels } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
 import { buildCandles, type Candle } from '~/utils/candles'
@@ -51,6 +51,7 @@ const props = defineProps<{
   mode: '7d' | 'history'
   range: RangeMode
   targetName: string
+  targetAmount?: number
   displayUnit: string
   invertRate: boolean
   logScale: boolean
@@ -649,7 +650,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             if (item.datasetIndex >= seriesCount) return ` ${item.dataset.label}: ${val}`
             const unit = props.invertRate ? item.dataset.label : props.targetName
             const main = props.invertRate
-              ? t('chart.tooltipSeriesInverted', { series: item.dataset.label, value: val, unit, target: props.targetName })
+              ? t('chart.tooltipSeriesInverted', { series: item.dataset.label, value: val, unit, amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
               : t('chart.tooltipSeriesTarget', { series: item.dataset.label, value: val, target: props.targetName })
             if (props.mode !== 'history') return main
             const coverage = coverageLine(item.datasetIndex, item.dataIndex)
@@ -718,7 +719,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         title: {
           display: true,
           text: props.invertRate
-            ? t('chart.axisValueInverted', { target: props.targetName })
+            ? t('chart.axisValueInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
             : t('chart.axisValueIn', { target: props.targetName }),
           color: tick,
           font: { size: 11 }

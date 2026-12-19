@@ -10,6 +10,9 @@ const {
   league,
   type,
   targetId,
+  targetAmount,
+  rateAmount,
+  rateAmountLabel,
   range,
   invert,
   interval,
@@ -163,16 +166,23 @@ function changeClass(value: number | undefined): string {
           >
             <div class="w-full sm:w-64">
               <label :class="fieldLabel">{{ t('detail.compareWith') }}</label>
-              <USelectMenu
-                v-model="targetId"
-                :items="targetOptions"
-                value-key="value"
-                label-key="label"
-                :loading="exchangeQuery.isLoading.value"
-                :placeholder="t('detail.selectComparison')"
-                searchable
-                class="w-full"
-              />
+              <UFieldGroup class="flex w-full">
+                <USelectMenu
+                  v-model="targetId"
+                  :items="targetOptions"
+                  value-key="value"
+                  label-key="label"
+                  :loading="exchangeQuery.isLoading.value"
+                  :placeholder="t('detail.selectComparison')"
+                  searchable
+                  class="min-w-0 flex-1"
+                />
+                <DashboardTargetAmountInput
+                  v-if="invert"
+                  v-model="targetAmount"
+                  class="w-20 shrink-0"
+                />
+              </UFieldGroup>
             </div>
             <div>
               <span :class="fieldLabel">{{ t('detail.timeRange') }}</span>
@@ -199,14 +209,12 @@ function changeClass(value: number | undefined): string {
           v-if="!exchangeQuery.isError.value && !notFound"
           class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-default pt-3 text-xs text-muted"
         >
-          <label class="inline-flex cursor-pointer items-center gap-2 select-none">
-            <USwitch
-              v-model="invert"
-              size="xs"
-              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
-            />
-            <span>{{ t('detail.invertDirection') }}</span>
-          </label>
+          <DashboardRateDirectionSwitch
+            v-model="invert"
+            :amount="targetAmount"
+            :target-name="targetName"
+            :target-image="targetLine?.image"
+          />
           <label
             v-if="demoAvailable"
             class="inline-flex cursor-pointer items-center gap-2 select-none"
@@ -225,10 +233,9 @@ function changeClass(value: number | undefined): string {
               {{ demoMode && historyQuery.isLoading.value ? t('detail.preparingDemo') : t('detail.demoHistory') }}
             </span>
           </label>
-          <p class="text-dimmed sm:ml-auto">
-            {{ invert ? t('detail.showingCoinPerTarget', { coin: coinName, target: targetName }) : t('detail.showingTargetPerCoin', { target: targetName, coin: coinName }) }}
-          </p>
-          <LayoutCustomizer page="detail" />
+          <div class="sm:ml-auto">
+            <LayoutCustomizer page="detail" />
+          </div>
         </div>
       </UContainer>
     </section>
@@ -286,7 +293,7 @@ function changeClass(value: number | undefined): string {
 
           <div class="space-y-2 border-t border-default p-4 sm:border-t-0 sm:p-5 xl:border-r">
             <p :class="metricLabel">
-              {{ t('detail.oneTarget', { target: targetName }) }}
+              {{ t('detail.oneTarget', { amount: rateAmountLabel, target: targetName }) }}
             </p>
             <p class="flex items-baseline gap-1.5">
               <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ inverseRate !== null ? formatRateDisplay(inverseRate) : '—' }}</span>
@@ -346,6 +353,7 @@ function changeClass(value: number | undefined): string {
           :series="series"
           :range="range"
           :target-name="targetName"
+          :target-amount="rateAmount"
           :display-unit="invert ? t('common.selectedCurrency') : targetName"
           :invert-rate="invert"
           :provider="provider"

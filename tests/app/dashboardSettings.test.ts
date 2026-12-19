@@ -44,6 +44,15 @@ describe('dashboard settings parsing', () => {
     expect(parsed.statCurrencyIdsByType).toEqual({ Currency: ['divine'], Abyss: [] })
   })
 
+  it('keeps a valid target amount and drops invalid ones', () => {
+    expect(parseDashboardSettings(JSON.stringify({ targetAmount: 4 }))).toEqual({ targetAmount: 4 })
+    expect(parseDashboardSettings(JSON.stringify({ targetAmount: 2.345 }))).toEqual({ targetAmount: 2.35 })
+    expect(parseDashboardSettings(JSON.stringify({ targetAmount: 0 }))).toEqual({})
+    expect(parseDashboardSettings(JSON.stringify({ targetAmount: -3 }))).toEqual({})
+    expect(parseDashboardSettings(JSON.stringify({ targetAmount: 'abc' }))).toEqual({})
+    expect(parseDashboardSettings(JSON.stringify({ targetAmount: 1e9 }))).toEqual({})
+  })
+
   it('ignores invalid fields and malformed JSON', () => {
     expect(parseDashboardSettings(null)).toEqual({})
     expect(parseDashboardSettings('not json')).toEqual({})
