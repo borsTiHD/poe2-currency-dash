@@ -13,6 +13,19 @@
       "instantBuyout": true,
       "onlineOnly": true,
       "enabled": true
+    },
+    {
+      "id": "heavy-belt-normal",
+      "label": "Heavy Belt (Normal, ilvl all)",
+      "baseType": "Heavy Belt",
+      "rarity": "normal",
+      "minItemLevel": 0,
+      "maxItemLevel": null,
+      "minQuality": 0,
+      "corrupted": false,
+      "instantBuyout": true,
+      "onlineOnly": true,
+      "enabled": true
     }
   ]
 }
