@@ -11,6 +11,8 @@ import {
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { seriesForRange } from '~/utils/rates'
+import { visibleSorting } from '~/utils/layoutSections'
+import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 
 export interface CurrencyTableRow {
   id: string
@@ -38,7 +40,15 @@ export function useCurrencyTable(
 ) {
   const { t } = useI18n()
   const q = ref('')
+  const { isColumnHidden } = useLayoutPreferences()
+  const isVisible = (id: string) => id === 'name' || !isColumnHidden('currency', id)
   const sorting = ref<SortingState>([{ id: 'price', desc: true }])
+  const activeSorting = computed<SortingState>(() => visibleSorting(
+    sorting.value,
+    [{ id: 'price', desc: true }, { id: 'comparison', desc: true }],
+    isVisible,
+    { id: 'name', desc: false }
+  ))
   const changeHeader = computed(() => range.value === 'all' ? t('table.columns.allTimeChange') : t('table.columns.rangeChange', { range: range.value }))
   const showListings = computed(() => series.value.some(s => typeof s.listingCount === 'number'))
   const volumeHeader = computed(() => {
@@ -71,36 +81,38 @@ export function useCurrencyTable(
   })
 
   const columnHelper = createColumnHelper<typeof features, CurrencyTableRow>()
-  const columns = columnHelper.columns([
+  const allColumns = columnHelper.columns([
     columnHelper.accessor('name', { header: () => t('table.columns.name'), enableSorting: true, sortFn: 'alphanumeric' }),
     columnHelper.accessor('price', { header: () => t('table.columns.price'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
     columnHelper.accessor(row => row.price, { id: 'comparison', header: () => t('table.columns.conversion'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
     columnHelper.accessor('change', { header: () => changeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
     columnHelper.accessor('volume', { header: () => volumeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' })
   ])
+  const columnIds = ['name', 'price', 'comparison', 'change', 'volume']
+  const columns = computed(() => allColumns.filter((_, index) => isVisible(columnIds[index]!)))
 
   const table = useTable({
     features,
     data: filteredRows,
     columns,
-    state: computed(() => ({ sorting: sorting.value })),
+    state: computed(() => ({ sorting: activeSorting.value })),
     onSortingChange: (updater) => {
-      sorting.value = typeof updater === 'function' ? updater(sorting.value) : updater
+      sorting.value = typeof updater === 'function' ? updater(activeSorting.value) : updater
     },
     getRowId: (row: CurrencyTableRow) => row.id
   })
 
   function sortIcon(id: string): string {
-    const sorted = sorting.value.find(s => s.id === id)
+    const sorted = activeSorting.value.find(s => s.id === id)
     if (!sorted) return 'i-lucide-chevrons-up-down'
     return sorted.desc ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'
   }
 
   function ariaSort(id: string): 'ascending' | 'descending' | 'none' {
-    const sorted = sorting.value.find(s => s.id === id)
+    const sorted = activeSorting.value.find(s => s.id === id)
     if (!sorted) return 'none'
     return sorted.desc ? 'descending' : 'ascending'
   }
 
-  return { q, sorting, table, sortIcon, ariaSort, showListings }
+  return { q, sorting: activeSorting, table, sortIcon, ariaSort, showListings }
 }

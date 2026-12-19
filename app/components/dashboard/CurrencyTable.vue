@@ -24,6 +24,12 @@ const seriesRef = toRef(props, 'series')
 const rangeRef = toRef(props, 'range')
 const volumeUnitRef = computed(() => props.volumeUnit ?? null)
 const { q, sorting, table, sortIcon, ariaSort, showListings } = useCurrencyTable(seriesRef, rangeRef, volumeUnitRef)
+const columnLabels = computed(() => ({
+  price: t('layout.columnNames.price'),
+  comparison: t('layout.columnNames.comparison'),
+  change: t('layout.columnNames.change'),
+  volume: showListings.value ? t('layout.columnNames.listings') : t('layout.columnNames.volume')
+}))
 
 const volumeHint = computed(() => {
   const unit = props.volumeUnit
@@ -52,7 +58,7 @@ function conversionPair(row: CurrencyTableRow) {
         <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
           {{ t('table.title') }}
         </h2>
-        <p class="text-xs text-muted">
+        <p class="layout-hint text-xs text-muted">
           <span v-if="invertRate">{{ t('table.invertNote', { target: targetName }) }}</span>
           <span v-else>{{ t('table.pricesIn', { target: targetName }) }}</span>
           {{ ' ' }}
@@ -74,6 +80,10 @@ function conversionPair(row: CurrencyTableRow) {
           :placeholder="t('table.filterPlaceholder')"
           size="sm"
           class="w-full sm:w-64"
+        />
+        <LayoutColumnMenu
+          table="currency"
+          :labels="columnLabels"
         />
         <LayoutHideButton
           v-if="layoutPage"

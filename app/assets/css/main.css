@@ -191,3 +191,9 @@ html.mini-transparent,
 html.mini-transparent body {
   background: transparent;
 }
+
+@utility layout-hint {
+  :where(.hide-hints) & {
+    display: none !important;
+  }
+}

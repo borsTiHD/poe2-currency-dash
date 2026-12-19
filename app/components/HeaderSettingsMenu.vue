@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { NavStyle } from '~/utils/navigation'
+import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, type NavStyle } from '~/utils/navigation'
+import { isNavPathHideable } from '~/utils/layoutSections'
 
 const { t, locale, setLocale } = useI18n()
 const colorMode = useColorMode()
 const { navStyle } = useNavPreferences()
+const { showHints, hiddenNav, setNavHidden } = useLayoutPreferences()
+
+const hideableLinks = [...MARKET_NAV_LINKS, ...PRIMARY_NAV_LINKS].filter(link => isNavPathHideable(link.to))
 
 type ColorPreference = 'system' | 'light' | 'dark'
 
@@ -60,6 +64,38 @@ const items = computed<DropdownMenuItem[][]>(() => [
         navStyle.value = option.value
       }
     }))
+  ],
+  [
+    { type: 'label', label: t('header.display') },
+    {
+      label: t('layout.showHints'),
+      icon: 'i-lucide-message-square-text',
+      type: 'checkbox' as const,
+      checked: showHints.value,
+      onSelect: (event: Event) => {
+        event.preventDefault()
+        showHints.value = !showHints.value
+      }
+    },
+    {
+      label: t('layout.menuItems'),
+      icon: 'i-lucide-list-checks',
+      children: [
+        [
+          { type: 'label', label: t('layout.menuItemsHint') },
+          ...hideableLinks.map(link => ({
+            label: t(link.labelKey),
+            icon: link.icon,
+            type: 'checkbox' as const,
+            checked: !hiddenNav.value.includes(link.to),
+            onSelect: (event: Event) => {
+              event.preventDefault()
+              setNavHidden(link.to, !hiddenNav.value.includes(link.to))
+            }
+          }))
+        ]
+      ]
+    }
   ]
 ])
 </script>

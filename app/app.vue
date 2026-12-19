@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
-import { activeMarketLink } from '~/utils/navigation'
+import { MARKET_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
+import { HIDE_HINTS_CLASS, visibleNavLinks } from '~/utils/layoutSections'
 
 const { t, locale } = useI18n()
 const runtimeConfig = useRuntimeConfig()
@@ -9,6 +10,8 @@ const appVersion = runtimeConfig.public.appVersion
 const demoBuild = useDemoBuild()
 const repositoryUrl = runtimeConfig.public.repositoryUrl
 const demoFixture = useDemoFixtureInfo()
+
+const { showHints, hiddenNav } = useLayoutPreferences()
 
 useHead(() => ({
   meta: [
@@ -22,7 +25,8 @@ useHead(() => ({
     { rel: 'manifest', href: `${runtimeConfig.app.baseURL}manifest.webmanifest` }
   ],
   htmlAttrs: {
-    lang: locale.value
+    lang: locale.value,
+    class: showHints.value ? '' : HIDE_HINTS_CLASS
   }
 }))
 
@@ -38,11 +42,13 @@ const serverButtonLabel = computed(() => serverInfoEnabled.value
   : serverStatusLabel.value)
 
 const { navStyle, rememberMarketView } = useNavPreferences()
-const showMarketTabs = computed(() => navStyle.value === 'tabs' && Boolean(activeMarketLink(route.path)))
+const showMarketTabs = computed(() => navStyle.value === 'tabs'
+  && Boolean(activeMarketLink(route.path))
+  && visibleNavLinks(MARKET_NAV_LINKS, hiddenNav.value, link => isNavLinkActive(link, route.path)).length > 1)
 
 watch(() => route.path, (path) => {
   const view = activeMarketLink(path)
-  if (view && import.meta.client) rememberMarketView(view.to)
+  if (view) rememberMarketView(view.to)
 }, { immediate: true })
 
 useSeoMeta({

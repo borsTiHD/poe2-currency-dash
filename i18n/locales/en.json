@@ -60,7 +60,8 @@
     "appearanceDark": "Dark",
     "marketNavigation": "Market navigation",
     "navStyleDropdown": "Dropdown in the header",
-    "navStyleTabs": "Tabs below the header"
+    "navStyleTabs": "Tabs below the header",
+    "display": "Display"
   },
   "footer": {
     "dataFrom": "Data from",
@@ -858,6 +859,22 @@
       "ratesDescription": "Exchange rate, inverse rate, change and volume",
       "change": "Change per interval",
       "changeDescription": "Bar chart of the change per interval"
+    },
+    "showHints": "Show explanations",
+    "showHintsDescription": "Help texts, source notes and units under titles, on every page",
+    "menuItems": "Menu items",
+    "menuItemsHint": "Shown in the navigation",
+    "columns": "Columns",
+    "columnsCount": "Columns ({count} hidden)",
+    "columnsHint": "Visible columns",
+    "showAllColumns": "Show all columns",
+    "columnNames": {
+      "category": "Category",
+      "price": "Price",
+      "comparison": "Conversion",
+      "change": "Change",
+      "volume": "Volume",
+      "listings": "Listings"
     }
   }
 }

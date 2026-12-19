@@ -60,7 +60,8 @@
     "appearanceDark": "Dunkel",
     "marketNavigation": "Marktnavigation",
     "navStyleDropdown": "Dropdown im Header",
-    "navStyleTabs": "Reiter unter dem Header"
+    "navStyleTabs": "Reiter unter dem Header",
+    "display": "Anzeige"
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -858,6 +859,22 @@
       "ratesDescription": "Kurs, Gegenkurs, Veränderung und Volumen",
       "change": "Veränderung pro Intervall",
       "changeDescription": "Balkendiagramm der Veränderung je Intervall"
+    },
+    "showHints": "Erklärtexte anzeigen",
+    "showHintsDescription": "Hilfetexte, Quellenhinweise und Einheiten unter Titeln, auf allen Seiten",
+    "menuItems": "Menüpunkte",
+    "menuItemsHint": "In der Navigation anzeigen",
+    "columns": "Spalten",
+    "columnsCount": "Spalten ({count} ausgeblendet)",
+    "columnsHint": "Sichtbare Spalten",
+    "showAllColumns": "Alle Spalten einblenden",
+    "columnNames": {
+      "category": "Kategorie",
+      "price": "Preis",
+      "comparison": "Umrechnung",
+      "change": "Veränderung",
+      "volume": "Volumen",
+      "listings": "Listings"
     }
   }
 }

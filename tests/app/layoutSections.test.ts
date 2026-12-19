@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   LAYOUT_SECTIONS,
+  hiddenColumnsOf,
   hiddenSectionsOf,
+  isNavPathHideable,
+  parseHiddenColumns,
+  parseHiddenNav,
+  setColumnHidden,
+  visibleNavLinks,
+  visibleSorting,
   parseHiddenSections,
   serializeHiddenSections,
   setSectionHidden,
@@ -48,5 +55,31 @@ describe('layout sections', () => {
       const ids = sections.map(section => section.id)
       expect(new Set(ids).size).toBe(ids.length)
     }
+  })
+
+  it('only hides optional navigation entries', () => {
+    expect(parseHiddenNav('/portfolio,/,/server-info,/market-map')).toEqual(['/portfolio', '/market-map'])
+    expect(isNavPathHideable('/')).toBe(false)
+    expect(isNavPathHideable('/watchlist')).toBe(true)
+  })
+
+  it('keeps a hidden navigation entry while its page is open', () => {
+    const links = [{ to: '/' }, { to: '/market' }, { to: '/market-map' }]
+    expect(visibleNavLinks(links, ['/market', '/market-map'], link => link.to === '/market').map(link => link.to)).toEqual(['/', '/market'])
+  })
+
+  it('tracks hidden table columns per table', () => {
+    const keys = setColumnHidden(parseHiddenColumns('currency.volume,currency.name,market.foo'), 'market', 'listings', true)
+    expect(keys).toEqual(['currency.volume', 'market.listings'])
+    expect(hiddenColumnsOf(keys, 'currency')).toEqual(['volume'])
+    expect(setColumnHidden(keys, 'currency', 'name', true)).toBe(keys)
+  })
+
+  it('falls back to a visible sort column when the sorted column is hidden', () => {
+    const name = { id: 'name', desc: false }
+    const visible = (id: string) => id !== 'price'
+    expect(visibleSorting([{ id: 'change', desc: true }], [], visible, name)).toEqual([{ id: 'change', desc: true }])
+    expect(visibleSorting([{ id: 'price', desc: true }], [{ id: 'price', desc: true }, { id: 'volume', desc: true }], visible, name)).toEqual([{ id: 'volume', desc: true }])
+    expect(visibleSorting([{ id: 'price', desc: true }], [{ id: 'price', desc: true }], visible, name)).toEqual([name])
   })
 })

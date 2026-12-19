@@ -6,7 +6,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { isHidden, setHidden, showAll, hiddenSections } = useLayoutPreferences()
+const { isHidden, setHidden, showAll, hiddenSections, showHints } = useLayoutPreferences()
 
 const sections = computed(() => LAYOUT_SECTIONS[props.page])
 const hidden = hiddenSections(props.page)
@@ -60,6 +60,26 @@ const hidden = hiddenSections(props.page)
             </label>
           </li>
         </ul>
+        <label class="flex cursor-pointer items-start gap-3 border-t border-default px-4 py-2.5 hover:bg-elevated">
+          <UIcon
+            name="i-lucide-message-square-text"
+            class="mt-0.5 size-4 shrink-0"
+            :class="showHints ? 'text-primary' : 'text-dimmed'"
+          />
+          <span class="min-w-0 flex-1">
+            <span
+              class="block text-sm font-medium"
+              :class="showHints ? 'text-highlighted' : 'text-muted'"
+            >{{ t('layout.showHints') }}</span>
+            <span class="block text-xs text-dimmed">{{ t('layout.showHintsDescription') }}</span>
+          </span>
+          <USwitch
+            v-model="showHints"
+            size="sm"
+            class="mt-0.5"
+            :aria-label="t('layout.showHints')"
+          />
+        </label>
         <div class="flex items-center justify-between gap-3 border-t border-default px-4 py-2.5">
           <span class="text-xs text-dimmed">{{ t('layout.savedHint') }}</span>
           <UButton

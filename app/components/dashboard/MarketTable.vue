@@ -27,7 +27,7 @@ function categoryLabel(row: MarketRow): string {
 const rowsRef = toRef(props, 'rows')
 const changeHeader = computed(() => props.changeHeader)
 const volumeHeader = computed(() => t('marketTable.columns.volume', { target: props.targetName }))
-const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume } = useMarketTable(rowsRef, {
+const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, availableColumns } = useMarketTable(rowsRef, {
   categoryLabel,
   changeHeader,
   volumeHeader,
@@ -36,6 +36,8 @@ const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume } 
 })
 
 const RIGHT_ALIGNED = new Set(['price', 'change', 'volume', 'listings'])
+
+defineExpose({ availableColumns })
 const total = computed(() => sortedRows.value.length)
 const pages = computed(() => pageCount(total.value, pageSize.value))
 const firstIndex = computed(() => total.value ? (page.value - 1) * pageSize.value + 1 : 0)

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { MARKET_NAV_LINKS, isNavLinkActive } from '~/utils/navigation'
+import { visibleNavLinks } from '~/utils/layoutSections'
 
 const { t } = useI18n()
 const route = useRoute()
 
-const tabs = computed(() => MARKET_NAV_LINKS.map(link => ({
+const { hiddenNav } = useLayoutPreferences()
+
+const tabs = computed(() => visibleNavLinks(MARKET_NAV_LINKS, hiddenNav.value, link => isNavLinkActive(link, route.path)).map(link => ({
   ...link,
   label: t(link.shortLabelKey ?? link.labelKey),
   title: t(link.labelKey),

@@ -1,20 +1,28 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
+import { visibleNavLinks } from '~/utils/layoutSections'
 
 const { t } = useI18n()
 const route = useRoute()
 const { navStyle, marketTarget } = useNavPreferences()
+const { hiddenNav } = useLayoutPreferences()
+
+function visible<T extends { to: string }>(links: T[]): T[] {
+  return visibleNavLinks(links, hiddenNav.value, link => isNavLinkActive(link, route.path))
+}
+
+const marketLink = computed(() => hiddenNav.value.includes(marketTarget.value) ? '/' : marketTarget.value)
 
 const marketActive = computed(() => Boolean(activeMarketLink(route.path)))
-const marketItems = computed<DropdownMenuItem[]>(() => MARKET_NAV_LINKS.map(link => ({
+const marketItems = computed<DropdownMenuItem[]>(() => visible(MARKET_NAV_LINKS).map(link => ({
   label: t(link.labelKey),
   description: link.descriptionKey ? t(link.descriptionKey) : undefined,
   icon: link.icon,
   to: link.to,
   active: isNavLinkActive(link, route.path)
 })))
-const primaryLinks = computed(() => PRIMARY_NAV_LINKS.map(link => ({
+const primaryLinks = computed(() => visible(PRIMARY_NAV_LINKS).map(link => ({
   ...link,
   label: t(link.labelKey),
   active: isNavLinkActive(link, route.path)
@@ -58,7 +66,7 @@ const linkClass = 'relative inline-flex items-center gap-2 px-2.5 text-sm transi
     </UDropdownMenu>
     <NuxtLink
       v-else
-      :to="marketTarget"
+      :to="marketLink"
       :aria-current="marketActive ? 'page' : undefined"
       :class="[linkClass, marketActive ? 'text-highlighted' : 'text-muted hover:text-highlighted']"
     >

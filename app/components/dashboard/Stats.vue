@@ -73,7 +73,7 @@ const cards = computed(() => props.items.map((stat) => {
             section="stats"
           />
         </div>
-        <p class="text-xs text-muted">
+        <p class="layout-hint text-xs text-muted">
           {{ t('stats.subtitle') }}
         </p>
       </div>
