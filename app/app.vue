@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
+import { activeMarketLink } from '~/utils/navigation'
 
-const { t, locale, setLocale } = useI18n()
+const { t, locale } = useI18n()
 const runtimeConfig = useRuntimeConfig()
 const appVersion = runtimeConfig.public.appVersion
 const demoBuild = useDemoBuild()
@@ -31,58 +32,18 @@ const bare = computed(() => route.path === '/mini')
 const { serverInfoEnabled, exchangeProvider, tradeEnabled } = useAppFeatures()
 const footerLinkClass = 'text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary'
 
-const navItems = computed(() => [
-  {
-    to: '/',
-    label: t('header.marketOverview'),
-    icon: 'i-lucide-layout-grid',
-    active: route.path === '/' || route.path.startsWith('/currency/')
-  },
-  {
-    to: '/market-map',
-    label: t('header.marketMap'),
-    icon: 'i-lucide-layout-panel-left',
-    active: route.path === '/market-map'
-  },
-  {
-    to: '/watchlist',
-    label: t('header.watchlist'),
-    icon: 'i-lucide-star',
-    active: route.path === '/watchlist'
-  },
-  {
-    to: '/portfolio',
-    label: t('header.portfolio'),
-    icon: 'i-lucide-wallet',
-    active: route.path === '/portfolio'
-  },
-  {
-    to: '/item-search',
-    label: t('header.itemSearch'),
-    icon: 'i-lucide-search',
-    active: route.path === '/item-search'
-  },
-  ...(serverInfoEnabled.value
-    ? [{
-        to: '/server-info',
-        label: t('header.serverInfo'),
-        icon: 'i-lucide-server',
-        active: route.path === '/server-info'
-      }]
-    : [])
-])
+const serverStatusLabel = computed(() => demoBuild ? t('header.demoData') : t('header.serverCached'))
+const serverButtonLabel = computed(() => serverInfoEnabled.value
+  ? t('header.serverStatusLink', { status: serverStatusLabel.value })
+  : serverStatusLabel.value)
 
-const localeOptions = computed(() => [
-  { label: t('languages.en'), value: 'en', icon: 'i-circle-flags-gb' },
-  { label: t('languages.de'), value: 'de', icon: 'i-circle-flags-de' }
-])
-const selectedLocaleIcon = computed(() => localeOptions.value.find(option => option.value === locale.value)?.icon)
-const selectedLocale = computed({
-  get: () => locale.value,
-  set: (value: string) => {
-    void setLocale(value as 'en' | 'de')
-  }
-})
+const { navStyle, rememberMarketView } = useNavPreferences()
+const showMarketTabs = computed(() => navStyle.value === 'tabs' && Boolean(activeMarketLink(route.path)))
+
+watch(() => route.path, (path) => {
+  const view = activeMarketLink(path)
+  if (view && import.meta.client) rememberMarketView(view.to)
+}, { immediate: true })
 
 useSeoMeta({
   title: () => t('meta.title'),
@@ -136,74 +97,69 @@ useSeoMeta({
                 r="1.75"
               />
             </svg>
-            <span class="hidden truncate font-condensed text-[15px] font-semibold tracking-[0.08em] text-highlighted uppercase sm:inline">
+            <span class="hidden truncate font-condensed text-[15px] font-semibold tracking-[0.08em] text-highlighted uppercase sm:inline lg:hidden xl:inline">
               {{ t('header.title') }}
             </span>
           </NuxtLink>
 
-          <nav
-            class="flex h-full items-stretch gap-1"
-            :aria-label="t('header.mainNavigation')"
-          >
-            <NuxtLink
-              v-for="item in navItems"
-              :key="item.to"
-              :to="item.to"
-              :aria-label="item.label"
-              :aria-current="item.active ? 'page' : undefined"
-              class="relative inline-flex items-center gap-2 px-2.5 text-sm transition-colors"
-              :class="item.active ? 'text-highlighted' : 'text-muted hover:text-highlighted'"
-            >
-              <UIcon
-                :name="item.icon"
-                class="size-4"
-                :class="item.active ? 'text-primary' : ''"
-              />
-              <span class="hidden md:inline">{{ item.label }}</span>
-              <span
-                v-if="item.active"
-                class="absolute inset-x-2.5 -bottom-px h-0.5 bg-primary"
-                aria-hidden="true"
-              />
-            </NuxtLink>
-          </nav>
+          <HeaderNav class="hidden lg:flex" />
 
-          <div class="ml-auto flex items-center gap-2 sm:gap-3">
-            <span class="hidden items-center gap-1.5 font-condensed text-xs tracking-wide text-muted uppercase lg:inline-flex">
-              <span
-                class="size-1.5 rounded-full"
-                :class="demoBuild ? 'bg-warning' : 'bg-success'"
-              />
-              {{ demoBuild ? t('header.demoData') : t('header.serverCached') }}
-            </span>
-            <USelect
-              v-model="selectedLocale"
-              :items="localeOptions"
-              :icon="selectedLocaleIcon"
-              value-key="value"
-              label-key="label"
-              size="sm"
-              variant="ghost"
-              class="w-32"
-              :aria-label="t('header.language')"
-            />
+          <div class="ml-auto flex items-center gap-1 sm:gap-1.5">
             <ClientOnly>
               <BrowserAlertsMenu />
+              <template #fallback>
+                <span
+                  class="inline-block size-8"
+                  aria-hidden="true"
+                />
+              </template>
             </ClientOnly>
-            <UColorModeButton />
-            <UButton
-              v-if="repositoryUrl"
-              :to="repositoryUrl"
-              target="_blank"
-              rel="noopener"
-              icon="i-simple-icons-github"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              :aria-label="t('header.repository')"
+            <UTooltip :text="serverButtonLabel">
+              <UButton
+                v-if="serverInfoEnabled"
+                to="/server-info"
+                icon="i-lucide-server"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :aria-label="serverButtonLabel"
+                :aria-current="route.path === '/server-info' ? 'page' : undefined"
+                class="relative"
+                :class="route.path === '/server-info' ? 'text-highlighted' : ''"
+              >
+                <span
+                  class="absolute top-1 right-1 size-1.5 rounded-full"
+                  :class="demoBuild ? 'bg-warning' : 'bg-success'"
+                  aria-hidden="true"
+                />
+              </UButton>
+              <span
+                v-else
+                role="img"
+                class="inline-flex size-8 items-center justify-center"
+                :aria-label="serverButtonLabel"
+              >
+                <span
+                  class="size-1.5 rounded-full"
+                  :class="demoBuild ? 'bg-warning' : 'bg-success'"
+                />
+              </span>
+            </UTooltip>
+            <span
+              class="mx-1 h-5 w-px bg-(--ui-border-accented)"
+              aria-hidden="true"
             />
+            <HeaderSettingsMenu />
+            <div class="flex items-center gap-1 sm:gap-1.5 lg:hidden">
+              <span
+                class="mx-1 h-5 w-px bg-(--ui-border-accented)"
+                aria-hidden="true"
+              />
+              <HeaderMobileMenu />
+            </div>
           </div>
         </UContainer>
+        <MarketTabs v-if="showMarketTabs" />
       </header>
 
       <div
@@ -250,6 +206,22 @@ useSeoMeta({
           </p>
           <p class="text-dimmed">
             {{ demoBuild ? t('footer.demoBuild') : t('footer.proxied') }} · <span class="font-mono">v{{ appVersion }}</span>
+            <template v-if="repositoryUrl">
+              ·
+              <NuxtLink
+                :to="repositoryUrl"
+                target="_blank"
+                rel="noopener"
+                :class="footerLinkClass"
+                class="inline-flex items-center gap-1"
+              >
+                <UIcon
+                  name="i-simple-icons-github"
+                  class="size-3.5"
+                />
+                GitHub
+              </NuxtLink>
+            </template>
           </p>
         </UContainer>
       </footer>

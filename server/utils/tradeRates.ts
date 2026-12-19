@@ -24,7 +24,7 @@ export async function readTradeCurrencyContext(
     try {
       const provider = getExchangeProvider()
       const data = await provider.fetchExchange(league, 'Currency')
-      await recordSnapshotFromOverview(league, 'Currency', data.lines, data.core.primary, data.core.rates)
+      await recordSnapshotFromOverview(league, 'Currency', data.lines, data.core.primary, data.core.rates, data.items)
       latest = await readLatestSnapshot(league, 'Currency')
     } catch (err) {
       serverLog.warn('[trade] could not load reference currency snapshot', err)

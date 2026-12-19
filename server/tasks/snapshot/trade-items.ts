@@ -2,7 +2,9 @@ import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
-import { appendSnapshot } from '~~/server/utils/snapshotStore'
+import { appendSnapshot, recordItemCatalog } from '~~/server/utils/snapshotStore'
+import type { CatalogLine } from '~~/server/utils/itemCatalog'
+import { TRACKED_ITEM_CATEGORY, trackedItemDisplayName } from '~~/server/utils/tradeItemsOverview'
 import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
 import {
   loadTrackedItemsConfig,
@@ -127,6 +129,7 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
   const quotes = await readTrackedItemQuotes(league)
   const rates: Record<string, number> = { ...currencyContext.typicalPrimaryValues }
   const listings: Record<string, number> = {}
+  const catalog: CatalogLine[] = []
   let quoteCount = 0
   for (const profile of items) {
     const quote = quotes.get(profile.id)
@@ -134,6 +137,14 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
     rates[profile.id] = quote.price
     const listingCount = quote.listingCount ?? quote.totalMatches
     if (typeof listingCount === 'number' && Number.isFinite(listingCount) && listingCount > 0) listings[profile.id] = listingCount
+    catalog.push({
+      id: profile.id,
+      name: trackedItemDisplayName(profile),
+      image: quote.icon ?? undefined,
+      category: TRACKED_ITEM_CATEGORY,
+      baseType: profile.baseType,
+      listingCount: listingCount ?? undefined
+    })
     quoteCount++
   }
   if (quoteCount > 0) {
@@ -144,6 +155,7 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
       rates,
       ...(Object.keys(listings).length ? { volumes: listings } : {})
     })
+    await recordItemCatalog(league, TRACKED_ITEMS_TYPE as ExchangeType, catalog)
     serverLog.debug(`[trade] stored tracked items snapshot for ${league}`, { quotes: quoteCount })
   }
   await invalidateExchangeCache(league, TRACKED_ITEMS_TYPE)

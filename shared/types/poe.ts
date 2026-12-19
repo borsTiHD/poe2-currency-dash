@@ -393,6 +393,47 @@ export interface MoversApiResponse {
   end: MoversSnapshot | null
 }
 
+/** `ok` = tracked with a fresh snapshot, `stale` = tracked but the latest snapshot is too old. */
+export type MarketCategoryStatus = 'ok' | 'stale' | 'empty' | 'untracked'
+
+export interface MarketCategoryInfo {
+  type: ExchangeType
+  tracked: boolean
+  status: MarketCategoryStatus
+  latestAt: number | null
+  startAt: number | null
+  itemCount: number
+}
+
+/** Typical currency primary values (divine/exalted/chaos) of a category's start/end snapshot. */
+export interface MarketReference {
+  start: Record<string, number> | null
+  end: Record<string, number>
+}
+
+export interface MarketApiItem {
+  type: ExchangeType
+  id: string
+  name: string
+  image?: string
+  category?: string
+  baseType?: string
+  value: number
+  startValue?: number
+  volume?: number
+  listingCount?: number
+}
+
+export interface MarketApiResponse {
+  league: string
+  range: RangeMode
+  generatedAt: number
+  intervalMinutes: number
+  categories: MarketCategoryInfo[]
+  references: Partial<Record<ExchangeType, MarketReference>>
+  items: MarketApiItem[]
+}
+
 export interface SnapshotRecord {
   t: number
   league: string

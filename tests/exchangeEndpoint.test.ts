@@ -60,7 +60,7 @@ describe('GET /api/exchange', () => {
     const response = await handler({})
     expect(assertKnownLeague).toHaveBeenCalledWith('Rise')
     expect(fetchExchange).toHaveBeenCalledWith('Rise', 'Currency')
-    expect(recordSnapshotFromOverview).toHaveBeenCalledWith('Rise', 'Currency', OVERVIEW.lines, 'divine', { exalted: 400 })
+    expect(recordSnapshotFromOverview).toHaveBeenCalledWith('Rise', 'Currency', OVERVIEW.lines, 'divine', { exalted: 400 }, OVERVIEW.items)
     expect(response).toMatchObject({
       league: 'Rise',
       type: 'Currency',

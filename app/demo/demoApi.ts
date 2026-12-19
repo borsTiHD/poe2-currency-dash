@@ -1,12 +1,25 @@
-import type { AppConfigResponse, ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type {
+  AppConfigResponse,
+  ExchangeApiResponse,
+  ExchangeType,
+  HistoryApiResponse,
+  MarketApiItem,
+  MarketApiResponse,
+  MarketCategoryInfo,
+  MarketReference,
+  MoversApiResponse,
+  PoeLeague
+} from '~~/shared/types/poe'
 import {
   DEFAULT_EXCHANGE_CACHE_MINUTES,
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
   DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
+  EXCHANGE_TYPES,
   TRACKED_ITEMS_TYPE,
   isRangeMode
 } from '~~/shared/types/constants'
+import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import {
   buildDemoHistoryResponse,
   buildDemoMoversResponse,
@@ -95,6 +108,76 @@ export async function demoMovers(query: URLSearchParams, seed: number): Promise<
   return buildDemoMoversResponse({ league, type, range, base: demoBaseFromExchange(exchange), seed })
 }
 
+const DEMO_INTERVAL_MINUTES = 60
+
+function demoTypicalValues(rates: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const id of TYPICAL_CURRENCY_IDS) {
+    const value = rates[id]
+    if (typeof value === 'number' && value > 0) out[id] = value
+  }
+  return out
+}
+
+/**
+ * Static counterpart of /api/market: every fixture category (plus the demo tracked
+ * items) counts as tracked; start values come from the same demo model as movers.
+ */
+export async function demoMarket(query: URLSearchParams, seed: number, now = Date.now()): Promise<MarketApiResponse> {
+  const league = query.get('league') ?? ''
+  const range = query.get('range') ?? '24h'
+  if (!isRangeMode(range)) throw new DemoApiError(400, 'Invalid range')
+  if (league !== demoFixtureIndex.league.id) throw new DemoApiError(404, 'Unknown league')
+  const demoTypes = new Set<string>([...demoFixtureIndex.types, TRACKED_ITEMS_TYPE])
+  const categories: MarketCategoryInfo[] = []
+  const references: Partial<Record<ExchangeType, MarketReference>> = {}
+  const items: MarketApiItem[] = []
+  for (const type of EXCHANGE_TYPES) {
+    if (!demoTypes.has(type)) {
+      categories.push({ type, tracked: false, status: 'untracked', latestAt: null, startAt: null, itemCount: 0 })
+      continue
+    }
+    const exchange = await demoExchange(league, type, seed, now)
+    const movers = buildDemoMoversResponse({ league, type, range, base: demoBaseFromExchange(exchange), seed, now })
+    const names = new Map(exchange.items.map(item => [item.id, item]))
+    const endRates = movers.end?.rates ?? demoBaseFromExchange(exchange).rates
+    let count = 0
+    for (const line of exchange.lines) {
+      const value = endRates[line.id] ?? line.primaryValue
+      if (!(value > 0)) continue
+      const meta = names.get(line.id)
+      const startValue = movers.start?.rates[line.id]
+      const volume = line.volumePrimaryValue
+      items.push({
+        type,
+        id: line.id,
+        name: line.name ?? meta?.name ?? line.id,
+        value,
+        ...(line.image ?? meta?.image ? { image: line.image ?? meta?.image } : {}),
+        ...(line.category ?? meta?.category ? { category: line.category ?? meta?.category } : {}),
+        ...(line.baseType ? { baseType: line.baseType } : {}),
+        ...(startValue && startValue > 0 ? { startValue } : {}),
+        ...(volume && volume > 0 ? { volume } : {}),
+        ...(line.listingCount && line.listingCount > 0 ? { listingCount: line.listingCount } : {})
+      })
+      count++
+    }
+    references[type] = {
+      start: movers.start ? demoTypicalValues(movers.start.rates) : null,
+      end: demoTypicalValues(endRates)
+    }
+    categories.push({
+      type,
+      tracked: true,
+      status: 'ok',
+      latestAt: movers.end?.t ?? exchange.fetchedAt,
+      startAt: movers.start?.t ?? null,
+      itemCount: count
+    })
+  }
+  return { league, range, generatedAt: now, intervalMinutes: DEMO_INTERVAL_MINUTES, categories, references, items }
+}
+
 export interface DemoApiContext {
   seed: number
   appVersion: string
@@ -113,6 +196,8 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoHistory(query, seed)
     case 'movers':
       return await demoMovers(query, seed)
+    case 'market':
+      return await demoMarket(query, seed)
     case 'tracked-items':
       return await demoTrackedItems()
     case 'trade/search':

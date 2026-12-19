@@ -1,9 +1,10 @@
 import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
-import type { CurrencyPoint, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
+import type { CurrencyPoint, ExchangeItem, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { readJsonKeys, selectJsonKeys, useDb } from '~~/server/utils/db'
 import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
 import { serverLog } from '~~/server/utils/serverLog'
+import { upsertItemCatalog, type CatalogLine } from '~~/server/utils/itemCatalog'
 
 type SnapshotRow = {
   league: string
@@ -190,9 +191,10 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
 export async function recordSnapshotFromOverview(
   league: string,
   type: ExchangeType,
-  lines: Array<{ id: string, primaryValue?: number, volumePrimaryValue?: number }>,
+  lines: Array<CatalogLine & { primaryValue?: number, volumePrimaryValue?: number }>,
   primary?: string,
-  coreRates?: Record<string, number>
+  coreRates?: Record<string, number>,
+  items?: ExchangeItem[]
 ): Promise<void> {
   const rates: Record<string, number> = {}
   const volumes: Record<string, number> = {}
@@ -217,6 +219,16 @@ export async function recordSnapshotFromOverview(
     rates,
     ...(Object.keys(volumes).length ? { volumes } : {})
   })
+  await recordItemCatalog(league, type, lines, items)
+}
+
+/** Best-effort: catalog metadata must never break snapshot ingestion. */
+export async function recordItemCatalog(league: string, type: ExchangeType, lines: CatalogLine[], items?: ExchangeItem[]): Promise<void> {
+  try {
+    await upsertItemCatalog(league, type, lines, items, resolveSnapshotRetentionDays())
+  } catch (err) {
+    serverLog.warn('[snapshot] failed to update item catalog', err)
+  }
 }
 
 export function extractVolumePoints(

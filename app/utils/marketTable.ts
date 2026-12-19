@@ -1,0 +1,187 @@
+import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
+import type { RangeMode } from '~~/shared/types/constants'
+import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
+import { lineRangeChange, liquidityThreshold, liquidityValue, snapshotChange } from '~/utils/movers'
+import { findTarget } from '~/utils/watchlist'
+import { marketMapGroupLabel } from '~/utils/marketMap'
+
+export const MARKET_ALL_TYPES = 'all'
+export const MARKET_PAGE_SIZES = [50, 100, 250] as const
+export const MARKET_DEFAULT_PAGE_SIZE = 100
+/** "All categories" needs at least this many categories with fresh snapshots. */
+export const MARKET_MIN_ALL_CATEGORIES = 2
+
+export interface MarketRow {
+  key: string
+  type: ExchangeType
+  id: string
+  name: string
+  image?: string
+  hint?: string
+  group: string
+  rate: number | null
+  change?: number
+  /** Traded volume converted into the target currency (never inverted). */
+  volume?: number
+  listings?: number
+  sparkline: Array<number | null>
+  tradeUrl?: string
+}
+
+export interface MarketRowOptions {
+  targetId: string
+  range: RangeMode
+  invert: boolean
+}
+
+export function marketRowKey(type: ExchangeType, id: string): string {
+  return `${type}:${id}`
+}
+
+/** Every line of one category (live `/api/exchange`) in the target, target excluded. */
+export function buildMarketRowsFromExchange(
+  exchange: ExchangeApiResponse | undefined,
+  movers: Pick<MoversApiResponse, 'start' | 'end'> | undefined,
+  options: MarketRowOptions
+): MarketRow[] {
+  if (!exchange) return []
+  const lines = resolveLines(exchange)
+  const target = findTarget(lines, resolveTypicalCurrencyLines(exchange), options.targetId)
+  const rows: MarketRow[] = []
+  for (const line of lines) {
+    if (target && line.id === target.id) continue
+    const row: MarketRow = {
+      key: marketRowKey(exchange.type, line.id),
+      type: exchange.type,
+      id: line.id,
+      name: line.name,
+      image: line.image,
+      hint: line.baseType,
+      group: marketMapGroupLabel(line.category ?? ''),
+      rate: null,
+      listings: isFinitePositive(line.listingCount) ? line.listingCount : undefined,
+      sparkline: [],
+      tradeUrl: line.tradeUrl
+    }
+    if (target) {
+      const rate = toTarget(line.primaryValue, target.primaryValue)
+      row.rate = options.invert ? invertRateValue(rate) : rate
+      if (isFinitePositive(line.volumePrimaryValue)) row.volume = line.volumePrimaryValue / target.primaryValue
+      const range = lineRangeChange(line, target, { type: exchange.type, range: options.range, invert: options.invert, movers })
+      row.change = range.change
+      row.sparkline = range.sparkline
+    }
+    rows.push(row)
+  }
+  return rows
+}
+
+/** Items of all tracked categories (`/api/market`) in the target, target excluded. */
+export function buildMarketRowsFromOverview(
+  market: MarketApiResponse | undefined,
+  options: Omit<MarketRowOptions, 'range'>
+): MarketRow[] {
+  if (!market) return []
+  const rows: MarketRow[] = []
+  for (const item of market.items) {
+    if (item.type === 'Currency' && item.id === options.targetId) continue
+    const reference = market.references[item.type]
+    const targetEnd = reference?.end[options.targetId]
+    const targetStart = reference?.start?.[options.targetId]
+    const row: MarketRow = {
+      key: marketRowKey(item.type, item.id),
+      type: item.type,
+      id: item.id,
+      name: item.name,
+      image: item.image,
+      hint: item.baseType,
+      group: marketMapGroupLabel(item.category ?? ''),
+      rate: null,
+      listings: isFinitePositive(item.listingCount) ? item.listingCount : undefined,
+      sparkline: []
+    }
+    if (isFinitePositive(targetEnd)) {
+      const rate = toTarget(item.value, targetEnd)
+      row.rate = options.invert ? invertRateValue(rate) : rate
+      if (isFinitePositive(item.volume)) row.volume = item.volume / targetEnd
+      if (isFinitePositive(item.startValue) && isFinitePositive(targetStart)) {
+        row.change = snapshotChange({
+          start: { t: 0, rates: { [item.id]: item.startValue, [options.targetId]: targetStart } },
+          end: { t: 1, rates: { [item.id]: item.value, [options.targetId]: targetEnd } }
+        }, item.id, options.targetId, options.invert)
+      }
+    }
+    rows.push(row)
+  }
+  return rows
+}
+
+export interface MarketFilterOptions {
+  query: string
+  types?: ReadonlySet<ExchangeType>
+  liquidOnly: boolean
+}
+
+function liquidityOf(row: MarketRow): number | undefined {
+  return liquidityValue({ volumePrimaryValue: row.volume, listingCount: row.listings })
+}
+
+/**
+ * Text search (name, id, base type, group), optional category filter and "liquid only":
+ * hides the lower liquidity quartile per category (volume and listing counts are not
+ * comparable across categories), skipped for categories with too little liquidity data.
+ */
+export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions): { rows: MarketRow[], hiddenIlliquid: number } {
+  const term = options.query.trim().toLowerCase()
+  const thresholds = new Map<ExchangeType, number | null>()
+  if (options.liquidOnly) {
+    const byType = new Map<ExchangeType, MarketRow[]>()
+    for (const row of rows) {
+      const list = byType.get(row.type) ?? []
+      list.push(row)
+      byType.set(row.type, list)
+    }
+    for (const [type, list] of byType) {
+      thresholds.set(type, liquidityThreshold(list.map(row => ({ volumePrimaryValue: row.volume, listingCount: row.listings }))))
+    }
+  }
+  let hiddenIlliquid = 0
+  const out: MarketRow[] = []
+  for (const row of rows) {
+    if (options.types && !options.types.has(row.type)) continue
+    if (term
+      && !row.name.toLowerCase().includes(term)
+      && !row.id.toLowerCase().includes(term)
+      && !row.hint?.toLowerCase().includes(term)
+      && !row.group.toLowerCase().includes(term)) continue
+    const threshold = thresholds.get(row.type)
+    if (threshold !== undefined && threshold !== null) {
+      const liquidity = liquidityOf(row)
+      if (liquidity === undefined || liquidity < threshold) {
+        hiddenIlliquid++
+        continue
+      }
+    }
+    out.push(row)
+  }
+  return { rows: out, hiddenIlliquid }
+}
+
+export function availableMarketCategories(categories: MarketCategoryInfo[] | undefined): MarketCategoryInfo[] {
+  return (categories ?? []).filter(category => category.status === 'ok' && category.itemCount > 0)
+}
+
+export function marketBreadth(rows: MarketRow[]): { up: number, down: number, flat: number } {
+  const out = { up: 0, down: 0, flat: 0 }
+  for (const row of rows) {
+    if (row.change === undefined || !Number.isFinite(row.change)) continue
+    if (row.change > 0.05) out.up++
+    else if (row.change < -0.05) out.down++
+    else out.flat++
+  }
+  return out
+}
+
+export function pageCount(total: number, pageSize: number): number {
+  return Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
+}

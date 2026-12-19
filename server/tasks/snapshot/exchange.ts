@@ -44,7 +44,7 @@ async function executeExchangeItem(
       lines: data.lines.length,
       durationMs: Date.now() - itemStartedAt
     })
-    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
+    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates, data.items)
     const meta = await readSnapshotMeta(league, type)
     const durationMs = Date.now() - itemStartedAt
     serverLog.debug(`[snapshot] stored ${league}/${type}`, { snapshotCount: meta.count, durationMs })

@@ -69,7 +69,7 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   const data = await provider.fetchExchange(league, type)
   // best-effort: snapshot ingestion must never break the live response
   try {
-    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates)
+    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates, data.items)
   } catch (err) {
     serverLog.error('[snapshot] failed to record exchange snapshot', err)
   }

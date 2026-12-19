@@ -1,0 +1,48 @@
+export interface NavLink {
+  to: string
+  labelKey: string
+  shortLabelKey?: string
+  descriptionKey?: string
+  icon: string
+}
+
+export const NAV_STYLES = ['dropdown', 'tabs'] as const
+export type NavStyle = typeof NAV_STYLES[number]
+export const DEFAULT_NAV_STYLE: NavStyle = 'tabs'
+export const NAV_STYLE_COOKIE = 'poe2-dashboard:nav-style'
+export const MARKET_VIEW_COOKIE = 'poe2-dashboard:market-view'
+export const PREFERENCE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
+
+/** Views of the same market data, grouped under one "Market" entry in the header. */
+export const MARKET_NAV_LINKS: NavLink[] = [
+  { to: '/', labelKey: 'header.marketOverview', shortLabelKey: 'header.marketOverviewShort', descriptionKey: 'header.marketOverviewDescription', icon: 'i-lucide-layout-grid' },
+  { to: '/market', labelKey: 'header.marketTable', shortLabelKey: 'header.marketTableShort', descriptionKey: 'header.marketTableDescription', icon: 'i-lucide-table-2' },
+  { to: '/market-map', labelKey: 'header.marketMap', shortLabelKey: 'header.marketMapShort', descriptionKey: 'header.marketMapDescription', icon: 'i-lucide-layout-panel-left' }
+]
+
+export const PRIMARY_NAV_LINKS: NavLink[] = [
+  { to: '/watchlist', labelKey: 'header.watchlist', icon: 'i-lucide-star' },
+  { to: '/portfolio', labelKey: 'header.portfolio', icon: 'i-lucide-wallet' },
+  { to: '/item-search', labelKey: 'header.itemSearch', icon: 'i-lucide-search' }
+]
+
+export const SERVER_INFO_NAV_LINK: NavLink = { to: '/server-info', labelKey: 'header.serverInfo', icon: 'i-lucide-server' }
+
+/** Detail pages belong to the market overview. */
+export function isNavLinkActive(link: Pick<NavLink, 'to'>, path: string): boolean {
+  if (link.to === '/') return path === '/' || path.startsWith('/currency/')
+  return path === link.to || path.startsWith(`${link.to}/`)
+}
+
+export function activeMarketLink(path: string): NavLink | undefined {
+  return MARKET_NAV_LINKS.find(link => isNavLinkActive(link, path))
+}
+
+export function isNavStyle(value: unknown): value is NavStyle {
+  return typeof value === 'string' && (NAV_STYLES as readonly string[]).includes(value)
+}
+
+/** Target of the plain "Market" link in tabs mode: the last used market view, else the overview. */
+export function marketLinkTarget(lastView: unknown): string {
+  return MARKET_NAV_LINKS.find(link => link.to === lastView)?.to ?? '/'
+}

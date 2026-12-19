@@ -1,5 +1,5 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
@@ -31,13 +31,29 @@ function fetchMovers(league: string, type: ExchangeType, range: RangeMode) {
   return $fetch<MoversApiResponse>('/api/movers', { query: { league, type, range } })
 }
 
-export function useExchange(league: Ref<string>, type: Ref<ExchangeType>) {
+export function useExchange(league: Ref<string>, type: Ref<ExchangeType>, enabled?: Ref<boolean>) {
   return useQuery({
     queryKey: computed(() => ['exchange', league.value, type.value]),
     queryFn: () => fetchExchange(league.value, type.value),
-    enabled: computed(() => Boolean(league.value) && Boolean(type.value)),
+    enabled: computed(() => Boolean(league.value) && Boolean(type.value) && (enabled?.value ?? true)),
     staleTime: EXCHANGE_STALE_MS
   })
+}
+
+/** Whole-market snapshot view of a league (`/api/market`, snapshots only, never upstream). */
+export function useMarket(league: Ref<string>, range: Ref<RangeMode>, enabled?: Ref<boolean>) {
+  const query = useQuery({
+    queryKey: computed(() => ['market', league.value, range.value]),
+    queryFn: () => $fetch<MarketApiResponse>('/api/market', { query: { league: league.value, range: range.value } }),
+    enabled: computed(() => Boolean(league.value) && (enabled?.value ?? true)),
+    staleTime: EXCHANGE_STALE_MS,
+    placeholderData: previous => previous
+  })
+  const currentData = computed(() => {
+    const data = query.data.value
+    return data && data.league === league.value && data.range === range.value ? data : undefined
+  })
+  return { ...query, currentData }
 }
 
 /** One exchange query per category (same cache keys as `useExchange`). */

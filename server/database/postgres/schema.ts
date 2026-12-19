@@ -82,3 +82,17 @@ export const alertState = pgTable('alert_state', {
 }, table => [
   primaryKey({ columns: [table.league, table.ruleId] })
 ])
+
+export const itemCatalog = pgTable('item_catalog', {
+  league: text('league').notNull(),
+  type: text('type').notNull(),
+  id: text('id').notNull(),
+  name: text('name').notNull(),
+  image: text('image'),
+  category: text('category'),
+  baseType: text('base_type'),
+  listingCount: integer('listing_count'),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull()
+}, table => [
+  primaryKey({ columns: [table.league, table.type, table.id] })
+])
