@@ -16,7 +16,7 @@ const tabs = computed(() => MARKET_NAV_LINKS.map(link => ({
   <div class="border-t border-default">
     <UContainer>
       <nav
-        class="-mx-2.5 flex h-10 items-stretch gap-1 overflow-x-auto"
+        class="-mx-2.5 flex h-10 items-stretch gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
         :aria-label="t('header.marketViews')"
       >
         <NuxtLink
@@ -36,7 +36,7 @@ const tabs = computed(() => MARKET_NAV_LINKS.map(link => ({
           <span>{{ tab.label }}</span>
           <span
             v-if="tab.active"
-            class="absolute inset-x-2.5 -bottom-px h-0.5 bg-primary"
+            class="absolute inset-x-2.5 bottom-0 h-0.5 bg-primary"
             aria-hidden="true"
           />
         </NuxtLink>
