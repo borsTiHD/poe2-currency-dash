@@ -1,5 +1,5 @@
 import { GGG_EXCHANGE_TASK, resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
-import { gggExchangeDelayAfter, type GggExchangeTaskResult } from '~~/server/utils/gggExchangeTask'
+import { gggExchangeDelayAfter, setGggNextRunAt, type GggExchangeTaskResult } from '~~/server/utils/gggExchangeTask'
 import { resolveGggExchangeLimits } from '~~/server/utils/limits'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -21,8 +21,10 @@ export default defineNitroPlugin((nitroApp) => {
 
   function schedule(delayMs: number) {
     if (stopped) return
+    setGggNextRunAt(Date.now() + delayMs)
     timer = setTimeout(async () => {
       if (stopped) return
+      setGggNextRunAt(null)
       const result = await run()
       schedule(gggExchangeDelayAfter(result, Date.now(), resolveGggExchangeLimits().availabilityDelayMs))
     }, delayMs)
@@ -30,6 +32,7 @@ export default defineNitroPlugin((nitroApp) => {
 
   nitroApp.hooks.hook('close', () => {
     stopped = true
+    setGggNextRunAt(null)
     if (timer) clearTimeout(timer)
     timer = null
   })

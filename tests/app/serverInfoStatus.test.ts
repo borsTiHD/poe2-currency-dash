@@ -6,6 +6,7 @@ import {
   parseServerInfoTab,
   rateLimitHealth,
   scheduleState,
+  schedulerHealth,
   schedulerRunHealth,
   summarizeAlerts,
   visibleServerInfoTabs,
@@ -87,6 +88,17 @@ describe('server info status', () => {
     expect(databaseHealth(null, size)).toBe('idle')
     expect(databaseHealth('sqlite', size)).toBe('ok')
     expect(databaseHealth('sqlite', { ...size, totalBytes: 50 * 1024 ** 4 })).toBe('error')
+  })
+
+  it('includes the GGG exchange run in the scheduler health', () => {
+    const info = {
+      tradeEnabled: false,
+      diagnostics: { exchange: run(), trade: null, retryQueue: { exchange: [], trade: [] }, timeline: { exchange: [], trade: [] } },
+      gggExchange: { enabled: true, lastRun: run({ status: 'error' }) }
+    } as unknown as ServerInfoResponse
+    expect(schedulerHealth(info)).toBe('error')
+    expect(schedulerHealth({ ...info, gggExchange: { ...info.gggExchange!, enabled: false } })).toBe('ok')
+    expect(schedulerHealth({ ...info, gggExchange: null })).toBe('ok')
   })
 
   it('only counts failed alert deliveries as a problem', () => {

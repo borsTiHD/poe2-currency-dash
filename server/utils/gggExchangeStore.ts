@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, lt, max, min } from 'drizzle-orm'
+import { and, count, desc, eq, gt, inArray, lt, max, min, sum } from 'drizzle-orm'
 import { useDb } from '~~/server/utils/db'
 import type { GggPairRow } from '~~/server/utils/gggExchange'
 import type { GggExchangeLeagueStatus, SchedulerRunDiagnostic } from '~~/shared/types/poe'
@@ -8,6 +8,7 @@ export interface GggLeagueHourSummary {
   hours: number
   firstHour: number | null
   lastHour: number | null
+  bytes: number
 }
 
 /** Newest stored exchange hour of a league (epoch ms), null before the first run. */
@@ -50,12 +51,13 @@ export function toStoredGggRows(rows: GggPairRow[], index: Map<string, number>):
 /** Stores one exchange hour of a league (also with zero pairs, so the cursor moves on). */
 export async function storeGggExchangeHour(league: string, hourMs: number, pairs: number[][]): Promise<void> {
   const { db, tables: { gggExchangeHours } } = await useDb()
+  const pairBytes = Buffer.byteLength(JSON.stringify(pairs))
   await db
     .insert(gggExchangeHours)
-    .values({ league, hour: hourMs, pairCount: pairs.length, pairs })
+    .values({ league, hour: hourMs, pairCount: pairs.length, pairBytes, pairs })
     .onConflictDoUpdate({
       target: [gggExchangeHours.league, gggExchangeHours.hour],
-      set: { pairCount: pairs.length, pairs }
+      set: { pairCount: pairs.length, pairBytes, pairs }
     })
 }
 
@@ -66,7 +68,8 @@ export async function readGggLeagueSummaries(): Promise<GggLeagueHourSummary[]> 
       league: gggExchangeHours.league,
       hours: count(),
       firstHour: min(gggExchangeHours.hour),
-      lastHour: max(gggExchangeHours.hour)
+      lastHour: max(gggExchangeHours.hour),
+      bytes: sum(gggExchangeHours.pairBytes)
     })
     .from(gggExchangeHours)
     .groupBy(gggExchangeHours.league)
@@ -74,11 +77,23 @@ export async function readGggLeagueSummaries(): Promise<GggLeagueHourSummary[]> 
     league: row.league,
     hours: Number(row.hours),
     firstHour: row.firstHour === null ? null : Number(row.firstHour),
-    lastHour: row.lastHour === null ? null : Number(row.lastHour)
+    lastHour: row.lastHour === null ? null : Number(row.lastHour),
+    bytes: Number(row.bytes ?? 0)
   }))
 }
 
-export async function readGggLeagueStatuses(latestPublishedHourMs: number): Promise<GggExchangeLeagueStatus[]> {
+export interface GggLeagueStatusOptions {
+  latestPublishedHourMs: number
+  retentionDays: number
+  /** Average time per loaded hour (request spacing + download), for the remaining time estimate. */
+  msPerHour: number | null
+  maxHoursPerRun: number
+  pauseBetweenRunsMs: number
+}
+
+const HOUR_MS = 3_600_000
+
+export async function readGggLeagueStatuses(options: GggLeagueStatusOptions): Promise<GggExchangeLeagueStatus[]> {
   const { db, tables: { gggExchangeHours } } = await useDb()
   const summaries = await readGggLeagueSummaries()
   const statuses: GggExchangeLeagueStatus[] = []
@@ -91,10 +106,25 @@ export async function readGggLeagueStatuses(latestPublishedHourMs: number): Prom
           .where(and(eq(gggExchangeHours.league, summary.league), eq(gggExchangeHours.hour, summary.lastHour)))
           .orderBy(desc(gggExchangeHours.hour))
           .limit(1)
+    const [sized] = await db
+      .select({ hours: count(), bytes: sum(gggExchangeHours.pairBytes) })
+      .from(gggExchangeHours)
+      .where(and(eq(gggExchangeHours.league, summary.league), gt(gggExchangeHours.pairBytes, 0)))
+    const sizedHours = Number(sized?.hours ?? 0)
+    const behindHours = summary.lastHour === null ? null : Math.max(0, Math.round((options.latestPublishedHourMs - summary.lastHour) / HOUR_MS))
+    const expectedHours = summary.firstHour === null ? null : Math.max(summary.hours, Math.round((options.latestPublishedHourMs - summary.firstHour) / HOUR_MS) + 1)
+    const missingHours = expectedHours === null ? 0 : Math.max(0, expectedHours - summary.hours)
+    const state = summary.hours === 0 ? 'missing' : (behindHours ?? 0) > 1 ? 'loading' : 'complete'
     statuses.push({
       ...summary,
+      state,
+      expectedHours,
+      estimatedRemainingMs: state === 'loading' && options.msPerHour !== null
+        ? Math.round(missingHours * options.msPerHour + Math.floor(missingHours / options.maxHoursPerRun) * options.pauseBetweenRunsMs)
+        : null,
+      projectedBytes: sizedHours > 0 ? Math.round(Number(sized?.bytes ?? 0) / sizedHours * options.retentionDays * 24) : null,
       lastPairCount: latest ? Number(latest.pairCount) : null,
-      behindHours: summary.lastHour === null ? null : Math.max(0, Math.round((latestPublishedHourMs - summary.lastHour) / 3_600_000))
+      behindHours
     })
   }
   return statuses.sort((a, b) => a.league.localeCompare(b.league))

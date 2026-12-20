@@ -670,20 +670,24 @@
       "backfillOff": "Aus, Aufzeichnung ab jetzt",
       "latestHour": "Neueste veröffentlichte Stunde",
       "items": "Bekannte Exchange-Items",
-      "lastRun": "Letzter Lauf",
-      "runStatus": {
-        "success": "OK",
-        "partial": "Teilweise",
-        "error": "Fehler",
-        "skipped": "Übersprungen"
-      },
-      "leagues": "Ligen",
-      "leagueHours": "{count} Stunden · {range}",
       "leaguePairs": "{count} Paare in der neuesten Stunde",
-      "upToDate": "Aktuell",
-      "behind": "{count} h im Rückstand",
-      "noData": "Keine Daten",
-      "empty": "Noch keine Exchange-Stunden gespeichert. Der erste Lauf startet kurz nach dem Serverstart."
+      "empty": "Noch keine Exchange-Stunden gespeichert. Der erste Lauf startet kurz nach dem Serverstart.",
+      "schedulerSubtitle": "Lädt jede veröffentlichte Stunde 5 Minuten nach der vollen Stunde, beim ersten Lauf je Liga auch die Historie ab Ligastart.",
+      "lastRunHours": "{count} Stunden gespeichert",
+      "runningSearch": "Läuft: Ligastart wird gesucht…",
+      "runningLoad": "Läuft: lädt {hour} ({done} von {total} Stunden in diesem Lauf)",
+      "state": {
+        "missing": "Noch keine Daten",
+        "loading": "Wird geladen",
+        "complete": "Vollständig"
+      },
+      "progress": "{done} von {total} Stunden ({percent} %)",
+      "remaining": "noch ca. {duration}",
+      "size": "Paar-Daten {size}",
+      "projected": "ca. {size} nach {days} Tagen",
+      "dataSize": "Größe der Paar-Daten",
+      "sizeNote": "Größe der gespeicherten Paar-Daten ohne Datenbank-Overhead; sie ist in der Datenbankgröße oben enthalten.",
+      "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false."
     }
   },
   "recommendation": {

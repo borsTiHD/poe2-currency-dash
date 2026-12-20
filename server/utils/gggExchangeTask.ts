@@ -1,4 +1,4 @@
-import type { SchedulerRunResult } from '~~/shared/types/poe'
+import type { GggExchangeRunProgress, SchedulerRunResult } from '~~/shared/types/poe'
 import { SNAPSHOT_DAY_MS } from '~~/shared/types/constants'
 import {
   GGG_EXCHANGE_FIRST_HOUR,
@@ -26,7 +26,7 @@ import { UNRECORDED_SNAPSHOT_GRACE_MS, resolveSnapshotRetentionDays } from '~~/s
 import { serverLog } from '~~/server/utils/serverLog'
 
 const HOUR_SECONDS = 3600
-const BACKFILL_DELAY_MS = 10_000
+export const GGG_BACKFILL_DELAY_MS = 10_000
 const ERROR_DELAY_MS = 5 * 60_000
 const HOUR_MS = HOUR_SECONDS * 1000
 
@@ -38,8 +38,24 @@ export function nextGggExchangeRunAt(now: number, availabilityDelayMs: number): 
 
 export function gggExchangeDelayAfter(result: GggExchangeTaskResult | null, now: number, availabilityDelayMs: number): number {
   if (result?.status === 'error') return ERROR_DELAY_MS
-  if (result?.behind) return BACKFILL_DELAY_MS
+  if (result?.behind) return GGG_BACKFILL_DELAY_MS
   return Math.max(1000, nextGggExchangeRunAt(now, availabilityDelayMs) - now)
+}
+
+let runProgress: GggExchangeRunProgress | null = null
+let nextRunAt: number | null = null
+
+/** Progress of the run in this process, for the server info page. */
+export function readGggRunProgress(): GggExchangeRunProgress | null {
+  return runProgress ? { ...runProgress } : null
+}
+
+export function readGggNextRunAt(): number | null {
+  return nextRunAt
+}
+
+export function setGggNextRunAt(at: number | null): void {
+  nextRunAt = at
 }
 
 export interface GggExchangeTaskResult {
@@ -84,6 +100,14 @@ async function resolveStartHour(league: string, latest: number, now: number): Pr
 export async function runGggExchangeTask(now = Date.now()): Promise<GggExchangeTaskResult> {
   if (!resolveGggExchangeEnabled()) return { status: 'disabled', behind: false, fetchedHours: 0 }
   const startedAt = Date.now()
+  try {
+    return await runGggExchange(now, startedAt)
+  } finally {
+    runProgress = null
+  }
+}
+
+async function runGggExchange(now: number, startedAt: number): Promise<GggExchangeTaskResult> {
   const leagues = await resolveRecordedLeagues()
   if (!leagues?.length) {
     await recordSchedulerRunSafely({ task: GGG_EXCHANGE_TASK, startedAt, status: 'skipped', details: { skipped: 'noLeague', results: [] } })
@@ -105,15 +129,19 @@ export async function runGggExchangeTask(now = Date.now()): Promise<GggExchangeT
       graceMs: UNRECORDED_SNAPSHOT_GRACE_MS,
       recordedLeagues: leagues
     })
+    runProgress = { startedAt, phase: 'searching', currentHour: null, fetchedHours: 0, plannedHours: 0 }
     const startHours = new Map<string, number>()
     for (const league of leagues) startHours.set(league, await resolveStartHour(league, latest, now))
     const from = Math.min(...startHours.values())
+    runProgress = { ...runProgress, phase: 'loading', plannedHours: Math.max(0, Math.min(maxHoursPerRun, (latest - from) / HOUR_SECONDS + 1)) }
     let hour = from
     for (; hour <= latest && fetchedHours < maxHoursPerRun; hour += HOUR_SECONDS) {
       const due = leagues.filter(league => (startHours.get(league) ?? latest) <= hour)
       if (!due.length) continue
+      runProgress = { ...runProgress, currentHour: hour * 1000 }
       const { markets } = await fetchGggExchangeHour(hour)
       fetchedHours++
+      runProgress = { ...runProgress, fetchedHours }
       const byLeague = extractGggLeaguePairs(markets, due, mode)
       const index = await ensureGggItemIndexes([...byLeague.values()].flatMap(rows => rows.flatMap(row => [row.a, row.b])))
       for (const league of due) {

@@ -1,0 +1,1 @@
+ALTER TABLE `ggg_exchange_hours` ADD `pair_bytes` integer DEFAULT 0 NOT NULL;

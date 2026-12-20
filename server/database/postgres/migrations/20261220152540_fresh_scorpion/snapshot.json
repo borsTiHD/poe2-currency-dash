@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d1e6711-fd4f-4dcd-96ed-bf595a46e3da",
+  "prevIds": [
+    "2faf373f-e21a-418f-b86d-6dddb1c1822d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ggg_exchange_hours",
+        "pair_bytes"
+      ],
+      "writes": [
+        "s|col|public.ggg_exchange_hours.pair_bytes",
+        "n|col|public.ggg_exchange_hours.pair_bytes",
+        "e|col|public.ggg_exchange_hours.pair_bytes"
+      ],
+      "reads": [
+        "n|tbl|public.ggg_exchange_hours",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ggg_exchange_hours",
+        "name": "pair_bytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

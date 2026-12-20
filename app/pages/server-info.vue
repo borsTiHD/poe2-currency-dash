@@ -46,7 +46,7 @@ function syncClock() {
 function scheduledTargets(): number[] {
   if (!info.value) return []
   const retries = [...info.value.diagnostics.retryQueue.exchange, ...info.value.diagnostics.retryQueue.trade]
-  return [info.value.nextRuns.exchange, info.value.nextRuns.trade, ...retries.map(item => item.nextRetryAt)]
+  return [info.value.nextRuns.exchange, info.value.nextRuns.trade, info.value.gggExchange?.nextRunAt ?? null, ...retries.map(item => item.nextRetryAt)]
     .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
 }
 
@@ -59,9 +59,23 @@ function autoRefreshAfterRuns() {
   void refresh()
 }
 
+const GGG_PROGRESS_REFRESH_MS = 10_000
+let lastGggRefreshAt = Date.now()
+
+/** Keeps the GGG exchange progress live while a run or a backfill is going on. */
+function refreshGggProgress() {
+  const ggg = info.value?.gggExchange
+  if (!ggg || pending.value || document.visibilityState !== 'visible') return
+  const active = ggg.running !== null || ggg.leagues.some(league => league.state === 'loading')
+  if (!active || Date.now() - lastGggRefreshAt < GGG_PROGRESS_REFRESH_MS) return
+  lastGggRefreshAt = Date.now()
+  void refresh()
+}
+
 function tick() {
   nowMs.value = Date.now() + clockOffsetMs.value
   autoRefreshAfterRuns()
+  refreshGggProgress()
 }
 
 watch(() => info.value?.serverTime, syncClock)

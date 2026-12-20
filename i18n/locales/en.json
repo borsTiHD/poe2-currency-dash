@@ -670,20 +670,24 @@
       "backfillOff": "Off, recording from now on",
       "latestHour": "Newest published hour",
       "items": "Known exchange items",
-      "lastRun": "Last run",
-      "runStatus": {
-        "success": "OK",
-        "partial": "Partial",
-        "error": "Error",
-        "skipped": "Skipped"
-      },
-      "leagues": "Leagues",
-      "leagueHours": "{count} hours · {range}",
       "leaguePairs": "{count} pairs in the newest hour",
-      "upToDate": "Up to date",
-      "behind": "{count} h behind",
-      "noData": "No data",
-      "empty": "No exchange hours stored yet. The first run starts shortly after the server starts."
+      "empty": "No exchange hours stored yet. The first run starts shortly after the server starts.",
+      "schedulerSubtitle": "Loads every published hour 5 minutes after the full hour; on the first run per league also the history since the league start.",
+      "lastRunHours": "{count} hours stored",
+      "runningSearch": "Running: looking for the league start…",
+      "runningLoad": "Running: loading {hour} ({done} of {total} hours in this run)",
+      "state": {
+        "missing": "No data yet",
+        "loading": "Loading",
+        "complete": "Complete"
+      },
+      "progress": "{done} of {total} hours ({percent} %)",
+      "remaining": "about {duration} left",
+      "size": "Pair data {size}",
+      "projected": "about {size} after {days} days",
+      "dataSize": "Pair data size",
+      "sizeNote": "Size of the stored pair data without database overhead; it is part of the database size above.",
+      "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false."
     }
   },
   "recommendation": {

@@ -278,8 +278,20 @@ export interface DatabaseSizeInfo {
 
 export type GggExchangePairsMode = 'reference' | 'traded' | 'all'
 
+export type GggExchangeLeagueState = 'missing' | 'loading' | 'complete'
+
 export interface GggExchangeLeagueStatus {
   league: string
+  /** `missing` = nothing stored yet, `loading` = published hours are still missing (backfill or catch-up), `complete` = up to date. */
+  state: GggExchangeLeagueState
+  /** Hours from the first stored hour up to the newest published hour (target of the backfill). */
+  expectedHours: number | null
+  /** Rough time until the league is up to date, from the last run's speed. */
+  estimatedRemainingMs: number | null
+  /** Size of the stored pair data (JSON payload, without database overhead). */
+  bytes: number
+  /** `bytes` extrapolated to the retention window (average per stored hour). */
+  projectedBytes: number | null
   /** Stored exchange hours (epoch ms of the hour start). */
   hours: number
   firstHour: number | null
@@ -290,8 +302,25 @@ export interface GggExchangeLeagueStatus {
   behindHours: number | null
 }
 
+export interface GggExchangeRunProgress {
+  startedAt: number
+  /** `searching` = locating the league start (binary search), `loading` = storing hours. */
+  phase: 'searching' | 'loading'
+  /** Hour being loaded (epoch ms). */
+  currentHour: number | null
+  fetchedHours: number
+  plannedHours: number
+}
+
 export interface GggExchangeStatus {
   enabled: boolean
+  /** Progress of the run in this server process right now, null when idle. */
+  running: GggExchangeRunProgress | null
+  /** Next planned run in this server process (epoch ms), null when unknown. */
+  nextRunAt: number | null
+  retentionDays: number
+  /** Sum of `bytes` over all leagues. */
+  totalBytes: number
   pairsMode: GggExchangePairsMode
   backfill: boolean
   /** Newest published (completed) exchange hour, epoch ms. */
