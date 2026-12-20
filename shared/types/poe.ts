@@ -1,4 +1,4 @@
-import type { RangeMode, TradePriceMethod } from './constants'
+import type { ChangeRangeMode, TradePriceMethod } from './constants'
 
 export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
 
@@ -409,7 +409,7 @@ export interface MoversSnapshot {
 export interface MoversApiResponse {
   league: string
   type: ExchangeType
-  range: RangeMode
+  range: ChangeRangeMode
   start: MoversSnapshot | null
   end: MoversSnapshot | null
 }
@@ -447,7 +447,7 @@ export interface MarketApiItem {
 
 export interface MarketApiResponse {
   league: string
-  range: RangeMode
+  range: ChangeRangeMode
   generatedAt: number
   intervalMinutes: number
   categories: MarketCategoryInfo[]

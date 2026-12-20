@@ -1,6 +1,7 @@
 import type { MoversApiResponse, MoversSnapshot, SnapshotRecord } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, isRangeMode, rangeModeToMs } from '~~/shared/types/constants'
-import { readFirstSnapshot, readLatestSnapshot } from '~~/server/utils/snapshotStore'
+import { EXCHANGE_TYPES, isChangeRangeMode, rangeModeToMs } from '~~/shared/types/constants'
+import { readLatestSnapshot } from '~~/server/utils/snapshotStore'
+import { readRangeStartSnapshot } from '~~/server/utils/rangeStart'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
 import { serverLog } from '~~/server/utils/serverLog'
@@ -8,13 +9,14 @@ import { serverLog } from '~~/server/utils/serverLog'
 const MAX_PARAM_LENGTH = 200
 
 /**
- * Returns the first snapshot inside the requested range and the latest snapshot
- * of a league+type (raw primaryValue rates of all ids). The client converts both
+ * Returns the first snapshot inside the requested range (for short ranges with
+ * no older snapshot inside, the one just before; see `readRangeStartSnapshot`)
+ * and the latest snapshot of a league+type (raw primaryValue rates of all ids). The client converts both
  * into the selected target currency and ranks the strongest movers, so only two
  * rows are read regardless of the category size. Shares the per-client budget
  * of /api/history.
  *
- * Query: league (required), type (default Currency), range (24h|3d|7d|30d|90d|all, default 24h)
+ * Query: league (required), type (default Currency), range (1h|6h|24h|3d|7d|30d|90d|all, default 24h)
  */
 export default defineEventHandler(async (event): Promise<MoversApiResponse> => {
   const limit = historyRateLimiter.hit(resolveClientIp(event))
@@ -29,15 +31,13 @@ export default defineEventHandler(async (event): Promise<MoversApiResponse> => {
 
   if (!league || league.length > MAX_PARAM_LENGTH) throw createError({ statusCode: 400, statusMessage: 'Missing or invalid league' })
   if (!(EXCHANGE_TYPES as string[]).includes(type)) throw createError({ statusCode: 400, statusMessage: 'Invalid type' })
-  if (!isRangeMode(range)) throw createError({ statusCode: 400, statusMessage: 'Invalid range' })
+  if (!isChangeRangeMode(range)) throw createError({ statusCode: 400, statusMessage: 'Invalid range' })
   const exchangeType = type as MoversApiResponse['type']
 
   const rangeMs = rangeModeToMs(range)
   const since = rangeMs === null ? undefined : Date.now() - rangeMs
-  const [first, latest] = await Promise.all([
-    readFirstSnapshot(league, exchangeType, since),
-    readLatestSnapshot(league, exchangeType)
-  ])
+  const latest = await readLatestSnapshot(league, exchangeType)
+  const first = await readRangeStartSnapshot(league, exchangeType, since, latest)
   const hasRange = Boolean(first && latest && latest.t > first.t)
 
   serverLog.debug('[api] movers', { league, type, range, start: first?.t, end: latest?.t })

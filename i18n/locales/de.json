@@ -666,6 +666,8 @@
     "changeLabel": "Trend {range}",
     "openCoin": "{coin} öffnen",
     "ranges": {
+      "1h": "1h",
+      "6h": "6h",
       "24h": "24h",
       "3d": "3d",
       "7d": "7d-Trend",
@@ -720,7 +722,8 @@
     "remove": "{name} von der Watchlist entfernen",
     "limitTitle": "Watchlist ist voll",
     "limitEntries": "Die Watchlist fasst bis zu {max} Einträge. Entferne zuerst einen.",
-    "limitCategories": "Die Watchlist umfasst höchstens {max} Kategorien, damit die Serveranfragen gering bleiben. Entferne zuerst einen Eintrag aus einer anderen Kategorie."
+    "limitCategories": "Die Watchlist umfasst höchstens {max} Kategorien, damit die Serveranfragen gering bleiben. Entferne zuerst einen Eintrag aus einer anderen Kategorie.",
+    "rangeShortSnapshots": "{range} · neuester vs. früherer eigener Snapshot (mindestens der vorherige)"
   },
   "marketMap": {
     "title": "Market Map",
@@ -902,6 +905,8 @@
     "importDone": "{count} Positionen in {league} importiert (bisherige ersetzt).",
     "historyMissingMore": "Keine Historie in diesem Zeitraum: {names} und {more} weitere",
     "ranges": {
+      "1h": "1 h",
+      "6h": "6 h",
       "24h": "24 h",
       "3d": "3 Tage",
       "7d": "7 Tage",
@@ -924,7 +929,8 @@
     "bgSolid": "Normaler Hintergrund",
     "copyLink": "Link kopieren (z. B. für eine OBS-Browserquelle)",
     "linkCopied": "Link kopiert",
-    "copyFailed": "Kopieren nicht möglich"
+    "copyFailed": "Kopieren nicht möglich",
+    "range": "Zeitraum"
   },
   "browserAlerts": {
     "buttonLabel": "Preisalarm für {name}",

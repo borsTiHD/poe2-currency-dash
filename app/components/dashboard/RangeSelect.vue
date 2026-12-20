@@ -1,15 +1,15 @@
-<script setup lang="ts">
-import type { RangeMode } from '~/composables/useDashboardSettings'
+<script setup lang="ts" generic="T extends ChangeRangeMode">
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 
 defineProps<{
-  options: Array<{ label: string, value: RangeMode, disabled?: boolean, external?: boolean }>
+  options: Array<{ label: string, value: T, disabled?: boolean, external?: boolean }>
   label: string
 }>()
 
 const { t } = useI18n()
-const range = defineModel<RangeMode>({ required: true })
+const range = defineModel<T>({ required: true })
 
-function shortLabel(value: RangeMode): string {
+function shortLabel(value: T): string {
   return value === 'all' ? t('filters.rangeAll') : value
 }
 </script>

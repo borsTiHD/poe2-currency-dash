@@ -1,5 +1,5 @@
 import type { ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
-import type { RangeMode } from '~~/shared/types/constants'
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
   invertCurrencySeries,
@@ -69,7 +69,7 @@ export function snapshotChange(
 export function lineRangeChange(
   line: ResolvedLine,
   target: ResolvedLine,
-  options: { type: ExchangeType, range: RangeMode, invert: boolean, movers?: Pick<MoversApiResponse, 'start' | 'end'> }
+  options: { type: ExchangeType, range: ChangeRangeMode, invert: boolean, movers?: Pick<MoversApiResponse, 'start' | 'end'> }
 ): { change?: number, sparkline: Array<number | null> } {
   if (usesExternalSparkline(options.range, options.type)) {
     const series = buildSeriesWithTargetSparkline(line, target, [], [])

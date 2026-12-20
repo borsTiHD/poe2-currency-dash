@@ -1,5 +1,5 @@
 import type { ExchangeType } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, RANGE_MODES, TRACKED_ITEMS_TYPE, isRangeMode, type RangeMode } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { useExchange, useLeagues, useMovers } from '~/composables/usePoeApi'
@@ -55,7 +55,7 @@ export function useMarketMap() {
     if (queryLeague) league.value = queryLeague
     if (isExchangeType(queryType)) type.value = queryType
     if (TYPICAL_CURRENCY_ID_SET.has(queryTarget)) typicalTargetId.value = queryTarget as TypicalCurrencyId
-    if (isRangeMode(queryRange)) range.value = queryRange
+    if (isChangeRangeMode(queryRange)) range.value = queryRange
     if (isMarketMapSizeMode(querySize)) sizeMode.value = querySize
     if (query.invert !== undefined) invertRate.value = queryString(query.invert) === '1'
     queryApplied.value = true
@@ -170,7 +170,7 @@ export function useMarketMap() {
     if (!usesExternalSparkline(range.value, type.value)) range.value = '7d'
   })
 
-  const rangeOptions = computed(() => RANGE_MODES.map((value: RangeMode) => {
+  const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => {
     const external = usesExternalSparkline(value, type.value)
     const disabled = !external && notRecorded.value
     return {
@@ -178,7 +178,7 @@ export function useMarketMap() {
         ? t('watchlist.range7d', { provider: exchangeProvider.value })
         : disabled
           ? t('watchlist.rangeNotRecorded', { range: t(`recommendation.ranges.${value}`) })
-          : t('watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
+          : t(isShortRangeMode(value) ? 'watchlist.rangeShortSnapshots' : 'watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
       value,
       external,
       disabled

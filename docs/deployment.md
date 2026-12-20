@@ -55,11 +55,11 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 | `watchlist` | `1` | Show the watchlist stored in this browser instead of `items` |
 | `league` | `Standard` | League; default: the dashboard league of this browser or the current league |
 | `target` | `chaos` | Target currency; `divine`, `exalted`, `chaos` work for every category, other ids only within their category |
-| `range` | `24h` | Change range (`24h`, `3d`, `7d`, `30d`, `90d`, `all`; default `7d`) |
+| `range` | `1h` | Change range (`1h`, `6h`, `24h`, `3d`, `7d`, `30d`, `90d`, `all`; default `7d`). `1h`/`6h` compare the latest snapshot with the one at the range start, at least with the previous snapshot |
 | `invert` | `1` | Show items per 1 target instead of the target rate |
 | `bg` | `transparent` | Transparent background with text shadow (OBS overlay) |
 
-Hovering the view shows two small buttons in the top right corner: switch between solid and transparent background (updates `bg` in the URL) and copy the current link, e.g. to paste it into OBS. They stay hidden while the mouse is elsewhere, so they never show up in an OBS capture.
+Hovering the view shows small buttons in the top right corner: pick the change range (updates `range` in the URL), switch between solid and transparent background (updates `bg` in the URL) and copy the current link, e.g. to paste it into OBS. They stay hidden while the mouse is elsewhere, so they never show up in an OBS capture.
 
 The view refetches prices every `POE2_CACHE_EXCHANGE_MINUTES` (at least once per minute), so it never causes more upstream requests than the server cache allows. An OBS browser source with `watchlist=1` has its own browser storage; use `items` there. OBS loads the page directly, so `POE2_SECURITY_FRAME_ANCESTORS` only matters when you embed the dashboard in an `<iframe>` of another site (e.g. a home dashboard).
 

@@ -131,6 +131,26 @@ describe('GET /api/market', () => {
     expect((await readItemCatalog(league, 'Currency')).get('exalted')?.name).toBe('Exalted Orb')
   })
 
+  it('compares short ranges with the previous snapshot, at most one interval before the range start', async () => {
+    const league = 'Backfill-League'
+    await appendSnapshot({ t: NOW - HOUR_MS, league, type: 'Currency', rates: { divine: 1, exalted: 0.004 } })
+    await appendSnapshot({ t: NOW, league, type: 'Currency', rates: { divine: 1, exalted: 0.005 } })
+    vi.setSystemTime(NOW + 30 * 60 * 1000)
+    try {
+      query = { league, range: '1h' }
+      const response = await handler({})
+      expect(response.range).toBe('1h')
+      expect(response.categories.find(category => category.type === 'Currency')?.startAt).toBe(NOW - HOUR_MS)
+      expect(response.items.find(item => item.id === 'exalted')).toMatchObject({ value: 0.005, startValue: 0.004 })
+
+      query = { league: LEAGUE, range: '1h' }
+      const other = await handler({})
+      expect(other.categories.find(category => category.type === 'Currency')?.startAt).toBeNull()
+    } finally {
+      vi.setSystemTime(NOW)
+    }
+  })
+
   it('validates league and range', async () => {
     query = { range: '24h' }
     await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })

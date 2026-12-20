@@ -3,7 +3,7 @@ import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
-import { useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
+import { chartRangeOf, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
@@ -19,7 +19,7 @@ export function useCurrencyDashboard() {
     type,
     targetId,
     selectedIds,
-    range,
+    range: storedRange,
     logScale,
     invertRate,
     chartInterval,
@@ -33,6 +33,10 @@ export function useCurrencyDashboard() {
     selectedIdsByType,
     statCurrencyIdsByType
   } = useDashboardSettings()
+  const range = computed<RangeMode>({
+    get: () => chartRangeOf(storedRange.value),
+    set: (value) => { storedRange.value = value }
+  })
 
   const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
   const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null

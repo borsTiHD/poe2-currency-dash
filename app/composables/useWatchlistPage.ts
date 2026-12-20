@@ -1,4 +1,4 @@
-import { RANGE_MODES, type RangeMode } from '~~/shared/types/constants'
+import { CHANGE_RANGE_MODES, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { useLeagues } from '~/composables/usePoeApi'
 import { useWatchlistRows } from '~/composables/useWatchlistRows'
@@ -61,10 +61,10 @@ export function useWatchlistPage() {
       .sort((a, b) => compareText(a.value, b.value))
   )
 
-  const rangeOptions = computed(() => RANGE_MODES.map((value: RangeMode) => ({
+  const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => ({
     label: value === '7d'
       ? t('watchlist.range7d', { provider: exchangeProvider.value })
-      : t('watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
+      : t(isShortRangeMode(value) ? 'watchlist.rangeShortSnapshots' : 'watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
     value,
     external: value === '7d'
   })))

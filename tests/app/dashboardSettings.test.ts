@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyTargetSelection,
+  chartRangeOf,
   clearTargetOverride,
   parseDashboardSettings,
   resolvePreferredTargetId,
@@ -8,6 +9,14 @@ import {
 } from '~/composables/useDashboardSettings'
 
 describe('dashboard settings parsing', () => {
+  it('keeps short change ranges and shows them as 24h on chart pages', () => {
+    expect(parseDashboardSettings(JSON.stringify({ range: '1h' })).range).toBe('1h')
+    expect(parseDashboardSettings(JSON.stringify({ range: '2h' })).range).toBeUndefined()
+    expect(chartRangeOf('1h')).toBe('24h')
+    expect(chartRangeOf('6h')).toBe('24h')
+    expect(chartRangeOf('30d')).toBe('30d')
+  })
+
   it('ignores legacy flat selection fields while keeping scalar settings', () => {
     const parsed = parseDashboardSettings(JSON.stringify({
       league: 'Standard',

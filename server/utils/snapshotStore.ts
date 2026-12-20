@@ -116,6 +116,24 @@ export async function readFirstSnapshot(
   return row ? toRecord(row as SnapshotRow) : undefined
 }
 
+/** Newest snapshot with `from <= t < before` (range start fallback for short ranges). */
+export async function readSnapshotBefore(
+  league: string,
+  type: ExchangeType,
+  before: number,
+  from: number
+): Promise<SnapshotRecord | undefined> {
+  const handle = await useDb()
+  const { db, tables: { snapshots } } = handle
+  const [row] = await db
+    .select(fullSnapshotColumns(handle))
+    .from(snapshots)
+    .where(and(eq(snapshots.league, league), eq(snapshots.type, type), lt(snapshots.t, before), gte(snapshots.t, from)))
+    .orderBy(desc(snapshots.t))
+    .limit(1)
+  return row ? toRecord(row as SnapshotRow) : undefined
+}
+
 export interface ReadSnapshotsOptions {
   until?: number
   limit?: number
