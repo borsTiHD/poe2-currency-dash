@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import type { GggArbitrageCurrency } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
+import { sumGoldFees } from '~~/shared/utils/goldFees'
+import { knownTradeGoldFee } from '~~/shared/utils/goldFeeTable'
 import { useGggArbitrage, useLeagues } from '~/composables/usePoeApi'
 import {
   ARBITRAGE_CURRENCIES,
   ARBITRAGE_DEFAULTS,
   ARBITRAGE_PAGE_SIZE,
   ARBITRAGE_WINDOWS,
+  GOLD_PROFIT_UNIT,
+  addArbitrageGold,
   arbitrageLoopSteps,
   arbitrageMinVolume,
   arbitrageQuery,
   tradesFromSteps,
   enrichArbitrageRows,
+  filterArbitrageGold,
   filterArbitrageRows,
   mainRate,
   parseArbitrageQuery,
@@ -44,6 +49,7 @@ watch(settingsLoaded, (loaded) => {
     || settings.minPrice !== ARBITRAGE_DEFAULTS.minPrice
     || settings.maxSpan !== ARBITRAGE_DEFAULTS.maxSpan
     || settings.streakMin !== ARBITRAGE_DEFAULTS.streakMin
+    || settings.maxGold !== ARBITRAGE_DEFAULTS.maxGold
   queryApplied.value = true
 }, { immediate: true })
 
@@ -90,9 +96,10 @@ watch(() => settings.base, (next, previous) => {
 
 const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], settings))
 const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, settings.streakMin))
-const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(enrichedRows.value, settings.query), settings.sort))
+const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, settings.amount), settings.maxGold))
+const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(goldRows.value, settings.query), settings.sort))
 const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
-const notableCount = computed(() => enrichedRows.value.filter(row => row.streak >= 3).length)
+const notableCount = computed(() => goldRows.value.filter(row => row.streak >= 3).length)
 
 const baseLabel = computed(() => t(`arbitrage.currency.${settings.base}`))
 const leagueOptions = computed(() => (leaguesQuery.data.value ?? [])
@@ -111,7 +118,9 @@ const sortOptions = computed(() => [
   { label: t('arbitrage.sort.excess'), value: 'excess' },
   { label: t('arbitrage.sort.streak'), value: 'streak' },
   { label: t('arbitrage.sort.profit'), value: 'profit' },
-  { label: t('arbitrage.sort.volume'), value: 'volume' }
+  { label: t('arbitrage.sort.volume'), value: 'volume' },
+  { label: t('arbitrage.sort.profitPerGold'), value: 'profitPerGold' },
+  { label: t('arbitrage.sort.gold'), value: 'gold' }
 ])
 const viewOptions = computed(() => [
   { label: t('arbitrage.view.simple'), value: 'simple' },
@@ -191,6 +200,11 @@ function loopTrades(row: ArbitrageRow) {
   const steps = loopSteps(row)
   if (!steps) return []
   return tradesFromSteps(steps.map(step => ({ name: step.kind === 'item' ? row.name : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })))
+}
+
+function loopGold(row: ArbitrageRow): number | null {
+  const trades = loopTrades(row)
+  return trades.length ? sumGoldFees(trades.map(knownTradeGoldFee)).byReceived : null
 }
 
 function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
@@ -372,7 +386,7 @@ useSeoMeta({
             class="grid gap-x-6 gap-y-4 border-t border-default px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4"
           >
             <div
-              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'streakMin'] as const)"
+              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'streakMin', 'maxGold'] as const)"
               :key="field"
             >
               <label :class="fieldLabel">{{ t(`arbitrage.filters.${field}`, { base: baseLabel }) }}</label>
@@ -452,7 +466,7 @@ useSeoMeta({
           >
             <table
               class="w-full text-sm"
-              :class="settings.view === 'detail' ? 'min-w-[64rem]' : 'min-w-[48rem]'"
+              :class="settings.view === 'detail' ? 'min-w-[70rem]' : 'min-w-[54rem]'"
             >
               <thead class="border-b border-default text-left font-condensed text-[11px] tracking-[0.12em] text-muted uppercase">
                 <tr>
@@ -465,6 +479,11 @@ useSeoMeta({
                   <th class="px-3 py-2 text-right font-semibold">
                     <UTooltip :text="t('arbitrage.columns.resultHint')">
                       <span class="cursor-help">{{ t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
+                    </UTooltip>
+                  </th>
+                  <th class="px-3 py-2 text-right font-semibold">
+                    <UTooltip :text="t('arbitrage.columns.goldHint', { unit: amount(GOLD_PROFIT_UNIT), base: baseLabel })">
+                      <span class="cursor-help">{{ t('arbitrage.columns.gold') }}</span>
                     </UTooltip>
                   </th>
                   <th class="px-3 py-2 text-right font-semibold">
@@ -573,11 +592,21 @@ useSeoMeta({
                   <td class="px-3 py-2 text-right tabular-nums">
                     <span class="text-highlighted">{{ amount(settings.amount * row.cycleFactor) }}</span>
                     <span class="ml-1 text-xs text-dimmed">{{ percent((row.cycleFactor - 1) * 100) }}</span>
+                  </td>
+                  <td class="px-3 py-2 text-right tabular-nums">
                     <GoldFee
+                      v-if="row.gold !== null"
                       :trades="loopTrades(row)"
                       show-total
-                      class="ml-1.5"
                     />
+                    <span
+                      v-else
+                      class="text-dimmed"
+                    >–</span>
+                    <span
+                      v-if="row.profitPerGold !== null"
+                      class="block text-[11px] text-dimmed"
+                    >{{ t('arbitrage.profitPerGold', { value: amount(row.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
                   </td>
                   <td
                     class="px-3 py-2 text-right font-medium tabular-nums"

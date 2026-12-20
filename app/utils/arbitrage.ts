@@ -2,7 +2,7 @@ import type { GggArbitrageCurrency, GggArbitrageReferenceRates, GggArbitrageRow,
 
 export const ARBITRAGE_CURRENCIES: GggArbitrageCurrency[] = ['exalted', 'divine', 'chaos']
 export const ARBITRAGE_WINDOWS: GggArbitrageWindow[] = [1, 3, 6, 12, 24]
-export const ARBITRAGE_SORTS = ['excess', 'profit', 'volume', 'streak'] as const
+export const ARBITRAGE_SORTS = ['excess', 'profit', 'volume', 'streak', 'gold', 'profitPerGold'] as const
 export type ArbitrageSort = typeof ARBITRAGE_SORTS[number]
 export const ARBITRAGE_VIEWS = ['simple', 'detail'] as const
 export type ArbitrageView = typeof ARBITRAGE_VIEWS[number]
@@ -23,6 +23,8 @@ export interface ArbitrageSettings {
   streakMin: number
   /** Amount of the base currency used for the example cycles. */
   amount: number
+  /** Maximum estimated gold fee of one example cycle (0 = off; rows without a known fee never pass an active limit). */
+  maxGold: number
   sort: ArbitrageSort
   view: ArbitrageView
   query: string
@@ -37,6 +39,7 @@ export const ARBITRAGE_DEFAULTS: ArbitrageSettings = {
   maxSpan: 0,
   streakMin: 5,
   amount: 100,
+  maxGold: 0,
   sort: 'excess',
   view: 'simple',
   query: ''
@@ -73,6 +76,7 @@ export function parseArbitrageQuery(query: Record<string, QueryValue>): Arbitrag
     maxSpan: finiteIn(query.maxSpan, 0, 1000) ?? ARBITRAGE_DEFAULTS.maxSpan,
     streakMin: finiteIn(query.streak, 0, 100) ?? ARBITRAGE_DEFAULTS.streakMin,
     amount: finiteIn(query.amount, 0.01, 1e9) ?? ARBITRAGE_DEFAULTS.amount,
+    maxGold: finiteIn(query.maxGold, 0, 1e12) ?? ARBITRAGE_DEFAULTS.maxGold,
     sort: oneOf(query.sort, ARBITRAGE_SORTS) ?? ARBITRAGE_DEFAULTS.sort,
     view: oneOf(query.view, ARBITRAGE_VIEWS) ?? ARBITRAGE_DEFAULTS.view,
     query: single(query.q) ?? ''
@@ -88,6 +92,7 @@ const QUERY_KEYS: Record<Exclude<keyof ArbitrageSettings, 'query'>, string> = {
   maxSpan: 'maxSpan',
   streakMin: 'streak',
   amount: 'amount',
+  maxGold: 'maxGold',
   sort: 'sort',
   view: 'view'
 }
@@ -183,17 +188,50 @@ export function searchArbitrageRows<T extends GggArbitrageRow>(rows: T[], query:
   return rows.filter(row => row.name.toLowerCase().includes(needle) || (row.id ?? '').toLowerCase().includes(needle))
 }
 
-const SORT_VALUE: Record<ArbitrageSort, (row: ArbitrageRow) => number> = {
+/** Gold the profit per cycle is related to: profit per `GOLD_PROFIT_UNIT` gold. */
+export const GOLD_PROFIT_UNIT = 10000
+
+export interface ArbitrageGold {
+  /** Estimated gold fee of one example cycle, null when an item of the loop has no known fee. */
+  gold: number | null
+  /** Paper profit of the example cycle in the base currency per `GOLD_PROFIT_UNIT` gold, null without gold. */
+  profitPerGold: number | null
+}
+
+export type ArbitrageGoldRow = ArbitrageRow & ArbitrageGold
+
+/** Adds the gold fee of the example cycle (both profit and fee scale with the amount, so the ratio does not depend on it). */
+export function addArbitrageGold(rows: ArbitrageRow[], goldOf: (row: ArbitrageRow) => number | null, amount: number): ArbitrageGoldRow[] {
+  return rows.map((row) => {
+    const gold = goldOf(row)
+    const profit = amount * (row.cycleFactor - 1)
+    return { ...row, gold, profitPerGold: gold !== null && gold > 0 ? profit / gold * GOLD_PROFIT_UNIT : null }
+  })
+}
+
+export function filterArbitrageGold<T extends ArbitrageGold>(rows: T[], maxGold: number): T[] {
+  if (!(maxGold > 0)) return rows
+  return rows.filter(row => row.gold !== null && row.gold <= maxGold)
+}
+
+const SORT_VALUE: Record<ArbitrageSort, (row: ArbitrageRow & Partial<ArbitrageGold>) => number> = {
   excess: row => Math.abs(row.excess),
   profit: row => row.cycleFactor,
   volume: arbitrageMinVolume,
-  streak: row => row.streak * 1000 + Math.abs(row.excess)
+  streak: row => row.streak * 1000 + Math.abs(row.excess),
+  gold: row => row.gold == null ? Number.NEGATIVE_INFINITY : -row.gold,
+  profitPerGold: row => row.profitPerGold ?? Number.NEGATIVE_INFINITY
 }
 
-/** Largest first; ties by name. */
-export function sortArbitrageRows(rows: ArbitrageRow[], sort: ArbitrageSort): ArbitrageRow[] {
+/** Largest value first (for `gold`: cheapest first), rows without a value last; ties by name. */
+export function sortArbitrageRows<T extends ArbitrageRow & Partial<ArbitrageGold>>(rows: T[], sort: ArbitrageSort): T[] {
   const value = SORT_VALUE[sort]
-  return [...rows].sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name))
+  return [...rows].sort((a, b) => {
+    const va = value(a)
+    const vb = value(b)
+    const diff = va === vb ? 0 : vb - va
+    return diff || a.name.localeCompare(b.name)
+  })
 }
 
 export interface ArbitrageCycleStep {
