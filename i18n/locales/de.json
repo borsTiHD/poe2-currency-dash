@@ -1120,7 +1120,7 @@
     },
     "howTo": {
       "title": "So liest du die Tabelle",
-      "step1": "Für jedes Item gibt es zwei Wege zu {base}: direkt tauschen oder erst gegen eine andere Hauptwährung und die dann gegen {base}. „Kreislauf“ zeigt, was auf dem Papier aus deinem Betrag würde.",
+      "step1": "Für jedes Item gibt es zwei Wege zu {base}: direkt tauschen oder über eine andere Hauptwährung. Die Spalte „Kreislauf“ zeigt jeden Schritt mit Menge, beginnend und endend in {base}. Fahr mit der Maus darüber für die Schritte in Worten.",
       "step2": "Fast alle Items weichen in dieselbe Richtung ab, das ist der Messeffekt aus dem Kreislauf oben. Wichtig ist nur die „Auffälligkeit“: wie stark ein Item davon abweicht, was gerade typisch ist.",
       "step3": "Die Kästchen zeigen die letzten Zeitfenster. Bleibt ein Item mehrmals in Folge auffällig (grün oder rot), lohnt ein Blick in die echten Angebote der Börse im Spiel."
     },
@@ -1158,8 +1158,8 @@
       "volume": "Meistgehandelt zuerst"
     },
     "searchPlaceholder": "Item suchen…",
-    "cycleViaDetour": "über {via} kaufen, gegen {base} verkaufen",
-    "cycleDirect": "mit {base} kaufen, gegen {via} verkaufen",
+    "cycleViaDetour": "{base} → {via} → Item → {base}",
+    "cycleDirect": "{base} → Item → {via} → {base}",
     "historyLabel": "{streak} von {windows} Fenstern in Folge auffällig",
     "columns": {
       "item": "Item",
@@ -1186,6 +1186,11 @@
     "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
     "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
     "methodTitle": "Wie wird gerechnet?",
-    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Kreislauf = Betrag × größeres von Direkt ÷ Umweg und Umweg ÷ Direkt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters."
+    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Kreislauf = Betrag × größeres von Direkt ÷ Umweg und Umweg ÷ Direkt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters.",
+    "loop": {
+      "exchange": "{index}. Umtauschen: {from} → {to}",
+      "buy": "{index}. Kaufen: {from} → {to}",
+      "sell": "{index}. Verkaufen: {from} → {to}"
+    }
   }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GggArbitrageRow } from '~~/shared/types/poe'
 import {
   ARBITRAGE_DEFAULTS,
+  arbitrageLoopSteps,
   arbitrageQuery,
   enrichArbitrageRows,
   filterArbitrageRows,
@@ -113,5 +114,26 @@ describe('main currency loop', () => {
     expect(formatArbitragePercent(8.25, 'en')).toBe('+8.3 %')
     expect(formatArbitragePercent(-1, 'en', ' pp')).toBe('-1.0 pp')
     expect(formatArbitragePercent(null, 'en')).toBe('–')
+  })
+})
+
+describe('arbitrage loop steps', () => {
+  const rates = { exaltedPerDivine: 300, chaosPerDivine: 20, exaltedPerChaos: 16 }
+  const [overDetour, direct] = enrichArbitrageRows([
+    row('Omen', { direct: 8, indirect: 6, deviation: 33 }),
+    row('Rune', { direct: 6, indirect: 8, deviation: -25 })
+  ], 5)
+
+  it('walks base -> detour -> item -> base when the detour is cheaper', () => {
+    const steps = arbitrageLoopSteps(overDetour!, 'exalted', rates, 300)!
+    expect(steps.map(step => step.kind === 'item' ? 'item' : step.currency)).toEqual(['exalted', 'divine', 'item', 'exalted'])
+    expect(steps.map(step => step.amount)).toEqual([300, 1, 50, 400])
+  })
+
+  it('walks base -> item -> detour -> base when the direct way is cheaper', () => {
+    const steps = arbitrageLoopSteps(direct!, 'exalted', rates, 300)!
+    expect(steps.map(step => step.kind === 'item' ? 'item' : step.currency)).toEqual(['exalted', 'item', 'divine', 'exalted'])
+    expect(steps.map(step => step.amount)).toEqual([300, 50, expect.closeTo(4 / 3), 400])
+    expect(arbitrageLoopSteps(direct!, 'exalted', null, 300)).toBeNull()
   })
 })

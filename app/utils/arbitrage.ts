@@ -236,3 +236,33 @@ export function mainCurrencyCycle(rates: GggArbitrageReferenceRates, path: reado
   }
   return { steps, change: (steps.at(-1)!.amount / amount - 1) * 100 }
 }
+
+export type ArbitrageLoopStep
+  = | { kind: 'currency', currency: GggArbitrageCurrency, amount: number }
+    | { kind: 'item', amount: number }
+
+/**
+ * The full loop of a row for `amount` of the base currency, in the row's favourable direction:
+ * base -> detour -> item -> base (buy over the detour) or base -> item -> detour -> base (buy directly).
+ * Uses the window's main currency rate for base <-> detour; null without it.
+ */
+export function arbitrageLoopSteps(row: ArbitrageRow, base: GggArbitrageCurrency, rates: GggArbitrageReferenceRates | null, amount: number): ArbitrageLoopStep[] | null {
+  const detourPerBase = rates ? mainRate(rates, base, row.via) : null
+  if (!detourPerBase || !(row.direct > 0) || !(row.indirect > 0)) return null
+  if (row.buyViaDetour) {
+    const items = amount / row.indirect
+    return [
+      { kind: 'currency', currency: base, amount },
+      { kind: 'currency', currency: row.via, amount: amount * detourPerBase },
+      { kind: 'item', amount: items },
+      { kind: 'currency', currency: base, amount: items * row.direct }
+    ]
+  }
+  const items = amount / row.direct
+  return [
+    { kind: 'currency', currency: base, amount },
+    { kind: 'item', amount: items },
+    { kind: 'currency', currency: row.via, amount: items * row.indirect * detourPerBase },
+    { kind: 'currency', currency: base, amount: items * row.indirect }
+  ]
+}

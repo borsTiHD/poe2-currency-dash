@@ -7,6 +7,7 @@ import {
   ARBITRAGE_DEFAULTS,
   ARBITRAGE_PAGE_SIZE,
   ARBITRAGE_WINDOWS,
+  arbitrageLoopSteps,
   arbitrageMinVolume,
   arbitrageQuery,
   enrichArbitrageRows,
@@ -16,7 +17,7 @@ import {
   searchArbitrageRows,
   sortArbitrageRows
 } from '~/utils/arbitrage'
-import type { ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import type { ArbitrageLoopStep, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
 import { compareText } from '~/utils/sort'
@@ -171,6 +172,30 @@ function cycleText(row: ArbitrageRow): string {
   return row.buyViaDetour
     ? t('arbitrage.cycleViaDetour', { via: currencyName(row.via), base: baseLabel.value })
     : t('arbitrage.cycleDirect', { via: currencyName(row.via), base: baseLabel.value })
+}
+
+function loopSteps(row: ArbitrageRow): ArbitrageLoopStep[] | null {
+  return arbitrageLoopSteps(row, settings.base, data.value?.reference ?? null, settings.amount)
+}
+
+function stepImage(step: ArbitrageLoopStep, row: ArbitrageRow): string | undefined {
+  return step.kind === 'item' ? row.image : TYPICAL_CURRENCY_META[step.currency].image
+}
+
+function stepName(step: ArbitrageLoopStep, row: ArbitrageRow): string {
+  return step.kind === 'item' ? row.name : currencyName(step.currency)
+}
+
+function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
+  return steps.slice(1).map((step, index) => {
+    const previous = steps[index]!
+    const verb = previous.kind === 'item' ? 'sell' : step.kind === 'item' ? 'buy' : 'exchange'
+    return t(`arbitrage.loop.${verb}`, {
+      index: index + 1,
+      from: `${amount(previous.amount)} ${stepName(previous, row)}`,
+      to: `${amount(step.amount)} ${stepName(step, row)}`
+    })
+  }).join('\n')
 }
 
 function linkFor(row: ArbitrageRow) {
@@ -499,14 +524,44 @@ useSeoMeta({
                     </div>
                   </td>
                   <td class="px-3 py-2 text-xs text-muted">
-                    <span class="inline-flex items-center gap-1.5">
-                      <img
-                        :src="TYPICAL_CURRENCY_META[row.via].image"
-                        :alt="TYPICAL_CURRENCY_META[row.via].name"
-                        class="size-4 object-contain"
-                      >
-                      {{ cycleText(row) }}
-                    </span>
+                    <UTooltip
+                      v-if="loopSteps(row)"
+                      :text="loopTooltip(row, loopSteps(row)!)"
+                      :ui="{ content: 'h-auto whitespace-pre-line', text: 'whitespace-pre-line' }"
+                    >
+                      <div class="flex cursor-help flex-col gap-0.5">
+                        <div class="flex items-center gap-1">
+                          <template
+                            v-for="(step, index) in loopSteps(row)!"
+                            :key="index"
+                          >
+                            <UIcon
+                              v-if="index > 0"
+                              name="i-lucide-arrow-right"
+                              class="size-3 shrink-0 text-dimmed"
+                            />
+                            <span
+                              class="inline-flex items-center gap-0.5 tabular-nums"
+                              :class="step.kind === 'item' ? 'text-default' : 'text-muted'"
+                            >
+                              <img
+                                v-if="stepImage(step, row)"
+                                :src="stepImage(step, row)"
+                                :alt="stepName(step, row)"
+                                class="size-4 object-contain"
+                              >
+                              <span
+                                v-else
+                                class="max-w-16 truncate"
+                              >{{ stepName(step, row) }}</span>
+                              {{ amount(step.amount) }}
+                            </span>
+                          </template>
+                        </div>
+                        <span class="text-[11px] text-dimmed">{{ cycleText(row) }}</span>
+                      </div>
+                    </UTooltip>
+                    <span v-else>{{ cycleText(row) }}</span>
                   </td>
                   <td class="px-3 py-2 text-right tabular-nums">
                     <span class="text-highlighted">{{ amount(settings.amount * row.cycleFactor) }}</span>

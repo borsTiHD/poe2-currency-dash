@@ -1120,7 +1120,7 @@
     },
     "howTo": {
       "title": "How to read the table",
-      "step1": "Every item has two ways to {base}: trade it directly, or first for another main currency and that for {base}. \"Loop\" shows what your amount would turn into on paper.",
+      "step1": "Every item has two ways to {base}: trade it directly or over another main currency. The \"Loop\" column shows every step with its amount, starting and ending in {base}. Hover it for the steps in words.",
       "step2": "Almost all items deviate in the same direction; that is the measuring effect from the loop above. What matters is the \"Notability\": how much an item deviates from what is typical right now.",
       "step3": "The boxes show the last time windows. If an item stays notable several times in a row (green or red), check the real offers on the in-game exchange."
     },
@@ -1158,8 +1158,8 @@
       "volume": "Most traded first"
     },
     "searchPlaceholder": "Search item…",
-    "cycleViaDetour": "buy with {via}, sell for {base}",
-    "cycleDirect": "buy with {base}, sell for {via}",
+    "cycleViaDetour": "{base} → {via} → item → {base}",
+    "cycleDirect": "{base} → item → {via} → {base}",
     "historyLabel": "notable for {streak} of {windows} windows in a row",
     "columns": {
       "item": "Item",
@@ -1186,6 +1186,11 @@
     "statusNotRecorded": "This league is not recorded.",
     "statusEmpty": "No recorded exchange hours with comparisons yet.",
     "methodTitle": "How is this calculated?",
-    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. Loop = amount × the larger of direct ÷ detour and detour ÷ direct. The history shows the notability of the last 6 windows, each against the median of the current window."
+    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. Loop = amount × the larger of direct ÷ detour and detour ÷ direct. The history shows the notability of the last 6 windows, each against the median of the current window.",
+    "loop": {
+      "exchange": "{index}. Exchange: {from} → {to}",
+      "buy": "{index}. Buy: {from} → {to}",
+      "sell": "{index}. Sell: {from} → {to}"
+    }
   }
 }
