@@ -21,6 +21,7 @@
     "currentLeague": "{name} (current)",
     "points": "{count} pts",
     "noSnapshotsYet": "no snapshots yet",
+    "notRecorded": "not recorded on this server",
     "perOneTarget": "per {amount} {target}",
     "selectedCurrency": "selected currency",
     "target": "target",
@@ -302,7 +303,8 @@
     "30d": "30 days · own snapshots ({summary})",
     "90d": "90 days · own snapshots ({summary})",
     "all": "All own snapshots ({count} pts)",
-    "7dSnapshots": "7 days · own snapshots ({summary})"
+    "7dSnapshots": "7 days · own snapshots ({summary})",
+    "allNotRecorded": "All own snapshots (not recorded on this server)"
   },
   "detail": {
     "openTrade": "Open on GGG Trade",
@@ -607,6 +609,8 @@
     "unitInverted": "Items per 1 {target}",
     "range7d": "7 days · external history from {provider} (own snapshots for tracked items)",
     "rangeSnapshots": "{range} · own snapshots",
+    "rangeNotRecorded": "{range} · not recorded on this server",
+    "notRecorded": "Not recorded on this server for {league}: {categories}. Snapshot ranges show no change for them; 7 days uses the provider trend.",
     "sortLabel": "Sort watchlist",
     "sortCustom": "Own order",
     "sortChange": "Strongest change",
@@ -711,10 +715,12 @@
     "externalTitle": "External history ({provider})",
     "externalDetail": "7-day trend from the provider API, not stored on this server.",
     "externalNoSnapshots": "7-day trend from the provider API. Other ranges unlock once this server has collected its own snapshots.",
+    "externalNotRecorded": "7-day trend from the provider API. “{category}” in {league} is not recorded on this server, so longer ranges are not available.",
     "snapshotsTitle": "Own snapshots",
     "snapshotsDetail": "collected by this server since {date}.",
     "snapshotsDetailNoDate": "collected by this server.",
     "snapshotsPartial": "collected by this server since {date}. The selected range is only partly covered, earlier sections stay empty.",
+    "snapshotsNotRecorded": "“{category}” in {league} is not recorded on this server, so there is no own history.",
     "demoTitle": "Demo data",
     "demoDetail": "synthetic history generated in your browser, not real market data.",
     "helpTitle": "Where does this data come from?",
@@ -726,6 +732,8 @@
     "helpSnapshotsLabelTracked": "All ranges:",
     "helpSnapshots": "snapshots stored by this server itself, every {interval} and on live requests. History only starts with the first snapshot; gaps are shown as “no data” in the chart. Trade volume history is only available here.",
     "helpScope": "The time range determines the chart, the trend sparklines and the change % in cards, table and recommendation.",
+    "helpRecordedLabel": "Recorded on this server:",
+    "helpRecorded": "{types} in {leagues}. Only these combinations get own history (all ranges except the provider's 7 days); other leagues and categories show live prices and the 7-day trend. The server admin chooses them (POE2_SNAPSHOT_LEAGUES / POE2_SNAPSHOT_TYPES).",
     "trackedTitle": "Own trade snapshots",
     "helpLiveTracked": "estimates from GGG Trade listings (cheapest instant buyout listings), queried regularly by the server scheduler, independent of the time range.",
     "helpSnapshotsTracked": "trade snapshots stored by this server itself on a {interval} grid; the trade scheduler queries prices every {tradeInterval}. History only starts with the first snapshot; slots between queries are shown as “no data” in the chart.",
@@ -906,5 +914,11 @@
       "volume": "Volume",
       "listings": "Listings"
     }
+  },
+  "recording": {
+    "leagueUnknown": "current league",
+    "autoLeague": "{league} (current league, chosen automatically)",
+    "recordedLeague": "History is recorded for this league",
+    "recordedCategory": "History is recorded for this category"
   }
 }

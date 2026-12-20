@@ -17,7 +17,7 @@ For monitoring, `/metrics` exposes `poe2_dash_database_size_bytes` (see [Deploym
 
 ## What drives the size
 
-One snapshot is stored per league, category and interval (`POE2_SNAPSHOT_INTERVAL_MINUTES`, default 60), holding the price and volume of every item in the category as JSON. Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` (default 125) are deleted.
+Only the configured league × category pairs are recorded (`POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`, plus `TrackedItems` with trade enabled); browsing other leagues or categories does not add data. One snapshot is stored per league, category and interval (`POE2_SNAPSHOT_INTERVAL_MINUTES`, default 60), holding the price and volume of every item in the category as JSON. Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` (default 125) are deleted.
 
 ```text
 size ≈ leagues × Σ(snapshot size per category) × retention days × 24 × 60 / interval minutes
@@ -96,7 +96,7 @@ Switching is described in [Deployment](deployment.md#postgresql-instead-of-sqlit
 - Remove categories from `POE2_SNAPSHOT_TYPES` you do not need; unique categories (`UniqueArmours`, `UniqueWeapons`) are the largest.
 - Lower `POE2_SNAPSHOT_RETENTION_DAYS`. Old rows are deleted with the next snapshot of each league/category.
 - Keep `POE2_SNAPSHOT_INTERVAL_MINUTES` at 60 unless you need finer charts: halving the interval doubles the size.
-- Limit `POE2_SNAPSHOT_LEAGUES` to the leagues you follow.
+- Limit `POE2_SNAPSHOT_LEAGUES` to the leagues you follow. Removed leagues/categories are deleted automatically 7 days after their last snapshot.
 
 ## Maintenance
 

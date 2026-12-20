@@ -11,8 +11,9 @@ import {
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { resolveCacheLimits } from '~~/server/utils/limits'
+import { resolveRecordingInfo } from '~~/server/utils/recording'
 
-export default defineEventHandler((): AppConfigResponse => {
+export default defineEventHandler(async (): Promise<AppConfigResponse> => {
   return {
     exchangeProvider: resolveExchangeProviderName(useRuntimeConfig().exchangeProvider),
     demoEnabled: resolveDemoEnabled(),
@@ -23,6 +24,7 @@ export default defineEventHandler((): AppConfigResponse => {
     tradePriceSampleSize: resolveTradePriceSampleSize(),
     tradeMinListingAgeSeconds: resolveTradeMinListingAgeSeconds(),
     serverInfoEnabled: resolveServerInfoEnabled(),
-    exchangeCacheMinutes: resolveCacheLimits().exchangeSeconds / 60
+    exchangeCacheMinutes: resolveCacheLimits().exchangeSeconds / 60,
+    recording: await resolveRecordingInfo()
   }
 })

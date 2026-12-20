@@ -200,6 +200,8 @@ function changeClass(value: number | undefined): string {
                 :interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
                 :demo="demoMode"
                 :pending="historyQuery.isPending.value"
+                :league="league"
+                :type="type"
               />
             </div>
           </div>

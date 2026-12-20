@@ -4,6 +4,8 @@ import type { DatabaseSizeInfo } from '~~/shared/types/poe'
 import { resolveSqlitePath, useDb, type DatabaseHandle } from '~~/server/utils/db'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
 import { projectSnapshotBytes, type SnapshotGroupStats } from '~~/shared/utils/databaseSizeRating'
+import { resolveRecordedLeagues } from '~~/server/utils/leagues'
+import { resolveRecordedTypes } from '~~/server/utils/recording'
 
 type StorageSize = Pick<DatabaseSizeInfo, 'totalBytes' | 'walBytes' | 'freeBytes' | 'tables'>
 
@@ -61,13 +63,21 @@ async function readPostgresSize(handle: DatabaseHandle): Promise<StorageSize> {
 
 async function readSnapshotGroups(handle: DatabaseHandle): Promise<SnapshotGroupStats[]> {
   const { db, tables: { snapshots } } = handle
-  const rows = await db
-    .select({ count: count(), oldest: min(snapshots.t) })
-    .from(snapshots)
-    .groupBy(snapshots.league, snapshots.type)
+  const [rows, leagues] = await Promise.all([
+    db
+      .select({ league: snapshots.league, type: snapshots.type, count: count(), oldest: min(snapshots.t) })
+      .from(snapshots)
+      .groupBy(snapshots.league, snapshots.type),
+    resolveRecordedLeagues()
+  ])
+  const types = new Set<string>(resolveRecordedTypes())
   return rows
     .filter(row => row.oldest !== null)
-    .map(row => ({ count: Number(row.count), oldest: Number(row.oldest) }))
+    .map(row => ({
+      count: Number(row.count),
+      oldest: Number(row.oldest),
+      recorded: Boolean(leagues?.includes(row.league) && types.has(row.type))
+    }))
 }
 
 /** Current database size: SQLite = main file + WAL (free pages reclaimable via VACUUM), PostgreSQL = whole database plus per-table sizes (incl. indexes/TOAST) of the app schema. Also projects the size once every league/category fills the retention window. */

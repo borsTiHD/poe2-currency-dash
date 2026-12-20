@@ -204,10 +204,15 @@ export function useCurrencyDetail() {
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
+  const recording = useRecording()
+  const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, type.value))
+
   const rangeOptions = computed(() => {
     const snapCount = historyQuery.data.value?.snapshotCount ?? 0
-    const hasHistory = snapCount >= 2
-    const summary = hasHistory ? t('common.points', { count: snapCount }) : t('common.noSnapshotsYet')
+    const hasHistory = snapCount >= 2 && !notRecorded.value
+    const summary = notRecorded.value
+      ? t('common.notRecorded')
+      : hasHistory ? t('common.points', { count: snapCount }) : t('common.noSnapshotsYet')
     return [
       { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
@@ -218,8 +223,12 @@ export function useCurrencyDetail() {
           : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
-      { label: t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
+      { label: notRecorded.value ? t('ranges.allNotRecorded') : t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
     ]
+  })
+
+  watchEffect(() => {
+    if (notRecorded.value && range.value !== '7d' && !isTrackedType.value) range.value = '7d'
   })
 
   const baseSeries = computed<CurrencySeries | null>(() => {

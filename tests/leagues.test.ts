@@ -8,8 +8,10 @@ let runtime: { snapshot: { leagues: string } } = { snapshot: { leagues: '' } }
 vi.mock('~~/server/utils/providers', () => ({
   getExchangeProvider: () => ({ name: 'poe2scout', fetchLeagues })
 }))
+const fetchCurrentLeagueNames = vi.fn<() => Promise<string[]>>(async () => [])
 vi.mock('~~/server/utils/providers/poe2scout', () => ({
-  fetchCurrentLeagueNames: vi.fn(async () => [])
+  fetchCurrentLeagueNames: () => fetchCurrentLeagueNames(),
+  pickPrimaryCurrentLeague: (names: string[]) => names.find(name => !name.startsWith('Hardcore')) ?? names[0]
 }))
 vi.mock('~~/server/utils/snapshotStore', () => ({
   hasSnapshotsForLeague: (league: string) => hasSnapshotsForLeague(league)
@@ -20,11 +22,13 @@ globals.useRuntimeConfig = () => runtime
 globals.defineCachedFunction = (fn: unknown) => fn
 globals.createError = (input: Record<string, unknown>) => Object.assign(new Error(String(input.statusMessage ?? 'error')), input)
 
-const { assertKnownLeague, resolveConfiguredSnapshotLeagues } = await import('~~/server/utils/leagues')
+const { assertKnownLeague, rememberAutoSnapshotLeague, resolveConfiguredSnapshotLeagues, resolveRecordedLeagues, resolveScheduledLeagues } = await import('~~/server/utils/leagues')
 
 beforeEach(() => {
   runtime = { snapshot: { leagues: '' } }
   fetchLeagues.mockReset()
+  fetchCurrentLeagueNames.mockReset().mockResolvedValue([])
+  rememberAutoSnapshotLeague(null)
   hasSnapshotsForLeague.mockReset()
   hasSnapshotsForLeague.mockResolvedValue(false)
 })
@@ -55,5 +59,37 @@ describe('assertKnownLeague', () => {
     hasSnapshotsForLeague.mockImplementation(async league => league === 'Known Local')
     await expect(assertKnownLeague('Known Local')).resolves.toBeUndefined()
     await expect(assertKnownLeague('Unknown')).rejects.toMatchObject({ statusCode: 503 })
+  })
+})
+
+describe('recorded and scheduled leagues', () => {
+  it('uses the configured leagues for both', async () => {
+    runtime = { snapshot: { leagues: 'Rise, Standard' } }
+    expect(await resolveRecordedLeagues()).toEqual(['Rise', 'Standard'])
+    expect(await resolveScheduledLeagues('[test]')).toEqual({ leagues: ['Rise', 'Standard'], resolved: true })
+    expect(fetchLeagues).not.toHaveBeenCalled()
+    expect(fetchCurrentLeagueNames).not.toHaveBeenCalled()
+  })
+
+  it('records the league the scheduler picked automatically', async () => {
+    fetchCurrentLeagueNames.mockResolvedValue(['Hardcore Rise', 'Rise'])
+    expect(await resolveScheduledLeagues('[test]')).toEqual({ leagues: ['Rise'], resolved: true })
+    expect(await resolveRecordedLeagues()).toEqual(['Rise'])
+    expect(fetchLeagues).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the cached league list, and to unknown without one', async () => {
+    fetchLeagues.mockResolvedValue([{ id: 's', name: 'Standard' }, { id: 'h', name: 'Hardcore Rise', isCurrent: true }, { id: 'r', name: 'Rise', isCurrent: true }])
+    expect(await resolveRecordedLeagues()).toEqual(['Rise'])
+    rememberAutoSnapshotLeague(null)
+    fetchLeagues.mockRejectedValue(new Error('down'))
+    expect(await resolveRecordedLeagues()).toBeNull()
+  })
+
+  it('marks a failed automatic lookup as unresolved', async () => {
+    fetchCurrentLeagueNames.mockRejectedValue(new Error('down'))
+    expect(await resolveScheduledLeagues('[test]')).toEqual({ leagues: ['Standard'], resolved: false })
+    fetchLeagues.mockRejectedValue(new Error('down'))
+    expect(await resolveRecordedLeagues()).toBeNull()
   })
 })

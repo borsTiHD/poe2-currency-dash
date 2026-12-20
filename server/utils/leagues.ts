@@ -1,5 +1,5 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
-import { fetchCurrentLeagueNames } from '~~/server/utils/providers/poe2scout'
+import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { hasSnapshotsForLeague } from '~~/server/utils/snapshotStore'
 import { resolveCacheLimits } from '~~/server/utils/limits'
 import type { PoeLeague } from '~~/shared/types/poe'
@@ -58,6 +58,52 @@ export function resolveConfiguredSnapshotLeagues(): string[] {
   if (Array.isArray(raw)) return raw.map(String).map(s => s.trim()).filter(Boolean)
   if (typeof raw === 'string') return raw.split(',').map(s => s.trim()).filter(Boolean)
   return []
+}
+
+let autoLeague: string | null = null
+
+/** Remembers the current league the schedulers picked automatically (empty POE2_SNAPSHOT_LEAGUES). */
+export function rememberAutoSnapshotLeague(league: string | null): void {
+  autoLeague = league
+}
+
+/**
+ * Leagues for a scheduler run: the configured leagues, else the current non-hardcore league
+ * (fresh from poe2scout). `resolved` is false when that lookup failed and `Standard` is used instead.
+ */
+export async function resolveScheduledLeagues(logPrefix: string): Promise<{ leagues: string[], resolved: boolean }> {
+  const configured = resolveConfiguredSnapshotLeagues()
+  if (configured.length) return { leagues: configured, resolved: true }
+  try {
+    const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
+    if (current) {
+      rememberAutoSnapshotLeague(current)
+      return { leagues: [current], resolved: true }
+    }
+  } catch (err) {
+    serverLog.error(`${logPrefix} failed to resolve current league, falling back to Standard`, err)
+  }
+  return { leagues: ['Standard'], resolved: false }
+}
+
+/**
+ * Leagues whose snapshots this server records: the configured leagues, else the league the
+ * scheduler picked last, else the current league from the cached league list; null when unknown.
+ */
+export async function resolveRecordedLeagues(): Promise<string[] | null> {
+  const configured = resolveConfiguredSnapshotLeagues()
+  if (configured.length) return configured
+  if (autoLeague) return [autoLeague]
+  try {
+    const current = pickPrimaryCurrentLeague((await getLeagues()).filter(league => league.isCurrent).map(league => league.name))
+    if (current) {
+      rememberAutoSnapshotLeague(current)
+      return [current]
+    }
+  } catch (err) {
+    serverLog.warn('[leagues] could not resolve the recorded league', err)
+  }
+  return null
 }
 
 /**

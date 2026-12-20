@@ -53,6 +53,20 @@ describe('projectSnapshotBytes', () => {
     expect(projected).toBeCloseTo(100 * (3000 + 3000) / 3240)
   })
 
+  it('keeps pairs that are not recorded at their current size', () => {
+    const projected = projectSnapshotBytes({
+      snapshotBytes: 100,
+      groups: [
+        { count: 1, oldest: now, recorded: false },
+        { count: 240, oldest: now - 10 * DAY + HOUR }
+      ],
+      now,
+      retentionMs: 125 * DAY,
+      intervalMs: HOUR
+    })
+    expect(projected).toBeCloseTo(100 * (1 + 3000) / 241)
+  })
+
   it('returns null without snapshots or bytes', () => {
     expect(projectSnapshotBytes({ snapshotBytes: 100, groups: [], now, retentionMs: DAY, intervalMs: HOUR })).toBeNull()
     expect(projectSnapshotBytes({ snapshotBytes: 0, groups: [{ count: 1, oldest: now }], now, retentionMs: DAY, intervalMs: HOUR })).toBeNull()

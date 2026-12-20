@@ -16,7 +16,7 @@ const runtime = {
 installNitroGlobals(runtime)
 
 const serverInfo = (await import('~~/server/api/server-info.get')).default as unknown as () => Promise<ServerInfoResponse>
-const appConfig = (await import('~~/server/api/config.get')).default as unknown as () => AppConfigResponse
+const appConfig = (await import('~~/server/api/config.get')).default as unknown as () => Promise<AppConfigResponse>
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -31,11 +31,23 @@ afterAll(() => {
 })
 
 describe('GET /api/config', () => {
-  it('reports feature flags, with trade search depending on trade', () => {
-    expect(appConfig()).toEqual({ exchangeProvider: 'poe2scout', demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: false, tradeIntervalMinutes: 120, tradePriceMethod: 'trimmed', tradePriceSampleSize: 20, tradeMinListingAgeSeconds: 30, serverInfoEnabled: true, exchangeCacheMinutes: 10 })
+  it('reports feature flags, with trade search depending on trade', async () => {
+    expect(await appConfig()).toEqual({
+      exchangeProvider: 'poe2scout',
+      demoEnabled: true,
+      tradeEnabled: true,
+      tradeSearchEnabled: false,
+      tradeIntervalMinutes: 120,
+      tradePriceMethod: 'trimmed',
+      tradePriceSampleSize: 20,
+      tradeMinListingAgeSeconds: 30,
+      serverInfoEnabled: true,
+      exchangeCacheMinutes: 10,
+      recording: { leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes', 'TrackedItems'], autoLeague: false, intervalMinutes: 30 }
+    })
     runtime.trade.enabled = 'false'
     runtime.serverInfo.enabled = 'off'
-    expect(appConfig()).toMatchObject({ tradeEnabled: false, tradeSearchEnabled: false, serverInfoEnabled: false })
+    expect(await appConfig()).toMatchObject({ tradeEnabled: false, tradeSearchEnabled: false, serverInfoEnabled: false, recording: { types: ['Currency', 'Runes'] } })
   })
 })
 

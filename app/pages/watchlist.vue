@@ -14,6 +14,7 @@ const {
   typicalTargetId,
   sort,
   rows,
+  notRecordedNote,
   types,
   targetName,
   targetImage,
@@ -116,6 +117,16 @@ useSeoMeta({
               :options="rangeOptions"
               :label="t('filters.timeRange')"
             />
+            <p
+              v-if="notRecordedNote"
+              class="mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
+            >
+              <UIcon
+                name="i-lucide-database"
+                class="mt-0.5 size-3.5 shrink-0 text-warning"
+              />
+              {{ notRecordedNote }}
+            </p>
           </div>
           <DashboardRateDirectionSwitch
             v-model="invertRate"

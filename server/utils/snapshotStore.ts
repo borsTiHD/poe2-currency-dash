@@ -316,3 +316,46 @@ function pickPositiveNumbers(values: Record<string, unknown>): Record<string, nu
 function isFinitePositive(n: unknown): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n > 0
 }
+
+/** Untracked league/category pairs are deleted once their newest snapshot is older than this (guards against config typos and league switches). */
+export const UNRECORDED_SNAPSHOT_GRACE_MS = 7 * SNAPSHOT_DAY_MS
+
+export interface SnapshotPruneResult {
+  expiredBefore: number
+  removedPairs: Array<{ league: string, type: string }>
+}
+
+/**
+ * Global cleanup run by the snapshot scheduler: drops snapshots and catalog entries older than the
+ * retention for every league/category (also ones nobody writes to anymore), and pairs that are no longer
+ * recorded once their newest snapshot passed the grace period. Without `recorded` only the retention applies.
+ */
+export async function pruneSnapshotStorage(options: {
+  recorded?: { leagues: string[], types: string[] }
+  now?: number
+} = {}): Promise<SnapshotPruneResult> {
+  const now = options.now ?? Date.now()
+  const { db, tables: { snapshots, itemCatalog } } = await useDb()
+  const expiredBefore = now - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS
+  await db.delete(snapshots).where(lt(snapshots.t, expiredBefore))
+  await db.delete(itemCatalog).where(lt(itemCatalog.updatedAt, expiredBefore))
+
+  const removedPairs: SnapshotPruneResult['removedPairs'] = []
+  if (options.recorded) {
+    const leagues = new Set(options.recorded.leagues)
+    const types = new Set(options.recorded.types)
+    const pairs = await db
+      .select({ league: snapshots.league, type: snapshots.type, latest: max(snapshots.t) })
+      .from(snapshots)
+      .groupBy(snapshots.league, snapshots.type)
+    for (const pair of pairs) {
+      if (leagues.has(pair.league) && types.has(pair.type)) continue
+      if (pair.latest !== null && Number(pair.latest) >= now - UNRECORDED_SNAPSHOT_GRACE_MS) continue
+      await db.delete(snapshots).where(and(eq(snapshots.league, pair.league), eq(snapshots.type, pair.type)))
+      await db.delete(itemCatalog).where(and(eq(itemCatalog.league, pair.league), eq(itemCatalog.type, pair.type)))
+      bumpHistoryVersion(pair.league, pair.type)
+      removedPairs.push({ league: pair.league, type: pair.type })
+    }
+  }
+  return { expiredBefore, removedPairs }
+}

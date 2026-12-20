@@ -2,6 +2,7 @@
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { describeHistorySource } from '~/utils/historySource'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import type { ExchangeType } from '~~/shared/types/poe'
 
 const props = defineProps<{
   range: RangeMode
@@ -12,12 +13,17 @@ const props = defineProps<{
   demo?: boolean
   tracked?: boolean
   pending?: boolean
+  league?: string
+  type?: ExchangeType
 }>()
 
 const { t, locale } = useI18n()
 const { tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize, tradeMinListingAgeSeconds } = useAppFeatures()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
+const recording = useRecording()
+const notRecorded = computed(() => !demoBuild && Boolean(props.league && props.type) && recording.isNotRecorded(props.league!, props.type!))
+const pairLabel = computed(() => props.type ? { category: recording.categoryName(props.type), league: props.league ?? '' } : { category: '', league: '' })
 
 const info = computed(() => describeHistorySource({
   range: props.range,
@@ -61,9 +67,11 @@ const detail = computed(() => {
   const { kind, hasSnapshots, partialCoverage } = info.value
   if (demoBuild) return kind === 'external' ? t('demoBuild.sourceDetail7d') : t('dataSource.demoDetail')
   if (kind === 'external') {
+    if (notRecorded.value) return t('dataSource.externalNotRecorded', pairLabel.value)
     return hasSnapshots || props.pending ? t('dataSource.externalDetail') : t('dataSource.externalNoSnapshots')
   }
   if (kind === 'demo') return t('dataSource.demoDetail')
+  if (notRecorded.value) return t('dataSource.snapshotsNotRecorded', pairLabel.value)
   if (!coverageDate.value) return t('dataSource.snapshotsDetailNoDate')
   return partialCoverage
     ? t('dataSource.snapshotsPartial', { date: coverageDate.value })
@@ -72,11 +80,14 @@ const detail = computed(() => {
 </script>
 
 <template>
-  <div class="layout-hint mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted">
+  <div
+    class="mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
+    :class="notRecorded ? '' : 'layout-hint'"
+  >
     <UIcon
       :name="icon"
       class="mt-0.5 size-3.5 shrink-0"
-      :class="info.kind === 'external' ? 'text-info' : 'text-primary'"
+      :class="notRecorded ? 'text-warning' : info.kind === 'external' ? 'text-info' : 'text-primary'"
     />
     <p class="min-w-0">
       <span class="font-medium text-toned">{{ title }}</span>
@@ -124,6 +135,14 @@ const detail = computed(() => {
               : tracked
                 ? t('dataSource.helpSnapshotsTracked', { interval: intervalLabel, tradeInterval: tradeIntervalLabel })
                 : t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
+          </p>
+          <p
+            v-if="!demoBuild"
+            class="text-muted"
+            :class="notRecorded ? 'border-l-2 border-warning pl-2' : ''"
+          >
+            <span class="font-medium text-toned">{{ t('dataSource.helpRecordedLabel') }}</span>
+            {{ t('dataSource.helpRecorded', { leagues: recording.summary.value.leagues, types: recording.summary.value.types }) }}
           </p>
           <p
             v-if="tracked"

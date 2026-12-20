@@ -162,14 +162,26 @@ export function useMarketMap() {
     ]
   })
 
+  const recording = useRecording()
+  const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, type.value))
+
+  watchEffect(() => {
+    if (!queryApplied.value || !notRecorded.value || type.value === TRACKED_ITEMS_TYPE) return
+    if (!usesExternalSparkline(range.value, type.value)) range.value = '7d'
+  })
+
   const rangeOptions = computed(() => RANGE_MODES.map((value: RangeMode) => {
     const external = usesExternalSparkline(value, type.value)
+    const disabled = !external && notRecorded.value
     return {
       label: external
         ? t('watchlist.range7d', { provider: exchangeProvider.value })
-        : t('watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
+        : disabled
+          ? t('watchlist.rangeNotRecorded', { range: t(`recommendation.ranges.${value}`) })
+          : t('watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
       value,
-      external
+      external,
+      disabled
     }
   }))
 

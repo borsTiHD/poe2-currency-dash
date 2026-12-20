@@ -242,14 +242,26 @@ export function useMarketTablePage() {
     ]
   })
 
+  const recording = useRecording()
+  const notRecorded = computed(() => !demoBuild && !allMode.value && Boolean(league.value) && recording.isNotRecorded(league.value, singleType.value))
+
+  watchEffect(() => {
+    if (!queryApplied.value || !notRecorded.value || singleType.value === TRACKED_ITEMS_TYPE) return
+    if (!usesExternalSparkline(range.value, singleType.value)) range.value = '7d'
+  })
+
   const rangeOptions = computed(() => RANGE_MODES.map((value: RangeMode) => {
     const external = !allMode.value && usesExternalSparkline(value, singleType.value)
+    const disabled = !external && notRecorded.value
     return {
       label: external
         ? t('watchlist.range7d', { provider: exchangeProvider.value })
-        : t('watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
+        : disabled
+          ? t('watchlist.rangeNotRecorded', { range: t(`recommendation.ranges.${value}`) })
+          : t('watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
       value,
-      external
+      external,
+      disabled
     }
   }))
 

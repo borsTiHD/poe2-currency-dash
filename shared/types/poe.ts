@@ -242,6 +242,13 @@ export interface SchedulerDiagnosticsResponse {
 
 export type DatabaseDialectName = 'sqlite' | 'postgres'
 
+export interface SnapshotRecordingInfo {
+  leagues: string[] | null
+  types: ExchangeType[]
+  autoLeague: boolean
+  intervalMinutes: number
+}
+
 export interface SnapshotBudget {
   leagueCount: number
   leaguesAutomatic: boolean
@@ -348,6 +355,7 @@ export interface AppConfigResponse {
   tradeMinListingAgeSeconds: number
   serverInfoEnabled: boolean
   exchangeCacheMinutes: number
+  recording: SnapshotRecordingInfo
 }
 
 export interface TradeSearchQuote {

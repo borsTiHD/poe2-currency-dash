@@ -6,6 +6,7 @@ import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { compareText } from '~/utils/sort'
 import { sortWatchlistRows, type WatchlistSort } from '~/utils/watchlist'
+import { usesExternalSparkline } from '~/utils/rates'
 
 export function useWatchlistPage() {
   const { t } = useI18n()
@@ -33,6 +34,15 @@ export function useWatchlistPage() {
     invert: invertRate
   })
   const rows = computed(() => sortWatchlistRows(rawRows.value, sort.value))
+
+  const demoBuild = useDemoBuild()
+  const recording = useRecording()
+  const notRecordedTypes = computed(() => demoBuild || !league.value
+    ? []
+    : types.value.filter(type => !usesExternalSparkline(range.value, type) && recording.isNotRecorded(league.value, type)))
+  const notRecordedNote = computed(() => notRecordedTypes.value.length
+    ? t('watchlist.notRecorded', { categories: notRecordedTypes.value.map(recording.categoryName).join(', '), league: league.value })
+    : '')
 
   const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
   const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)
@@ -73,6 +83,7 @@ export function useWatchlistPage() {
     sort,
     rows,
     types,
+    notRecordedNote,
     targetName,
     targetImage,
     targetOptions,
