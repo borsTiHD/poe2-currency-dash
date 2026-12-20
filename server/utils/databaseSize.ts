@@ -1,7 +1,11 @@
 import { stat } from 'node:fs/promises'
-import { sql, type SQL } from 'drizzle-orm'
+import { count, min, sql, type SQL } from 'drizzle-orm'
 import type { DatabaseSizeInfo } from '~~/shared/types/poe'
 import { resolveSqlitePath, useDb, type DatabaseHandle } from '~~/server/utils/db'
+import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
+import { projectSnapshotBytes, type SnapshotGroupStats } from '~~/shared/utils/databaseSizeRating'
+
+type StorageSize = Pick<DatabaseSizeInfo, 'totalBytes' | 'walBytes' | 'freeBytes' | 'tables'>
 
 async function fileSize(path: string): Promise<number> {
   return stat(path).then(info => info.size, () => 0)
@@ -20,7 +24,7 @@ async function sqliteFirstValue(handle: DatabaseHandle, query: SQL): Promise<num
   return toNumber(Object.values(row)[0])
 }
 
-async function readSqliteSize(handle: DatabaseHandle): Promise<DatabaseSizeInfo> {
+async function readSqliteSize(handle: DatabaseHandle): Promise<StorageSize> {
   const path = resolveSqlitePath()
   const [mainBytes, walBytes, freePages, pageSize] = await Promise.all([
     fileSize(path),
@@ -36,7 +40,7 @@ async function readSqliteSize(handle: DatabaseHandle): Promise<DatabaseSizeInfo>
   }
 }
 
-async function readPostgresSize(handle: DatabaseHandle): Promise<DatabaseSizeInfo> {
+async function readPostgresSize(handle: DatabaseHandle): Promise<StorageSize> {
   const total = await handle.db.execute(sql`select pg_database_size(current_database()) as bytes`)
   const tables = await handle.db.execute(sql`
     select c.relname as name, pg_total_relation_size(c.oid) as bytes
@@ -55,8 +59,37 @@ async function readPostgresSize(handle: DatabaseHandle): Promise<DatabaseSizeInf
   }
 }
 
-/** Current database size: SQLite = main file + WAL (free pages reclaimable via VACUUM), PostgreSQL = whole database plus per-table sizes (incl. indexes/TOAST) of the app schema. */
-export async function readDatabaseSize(): Promise<DatabaseSizeInfo> {
+async function readSnapshotGroups(handle: DatabaseHandle): Promise<SnapshotGroupStats[]> {
+  const { db, tables: { snapshots } } = handle
+  const rows = await db
+    .select({ count: count(), oldest: min(snapshots.t) })
+    .from(snapshots)
+    .groupBy(snapshots.league, snapshots.type)
+  return rows
+    .filter(row => row.oldest !== null)
+    .map(row => ({ count: Number(row.count), oldest: Number(row.oldest) }))
+}
+
+/** Current database size: SQLite = main file + WAL (free pages reclaimable via VACUUM), PostgreSQL = whole database plus per-table sizes (incl. indexes/TOAST) of the app schema. Also projects the size once every league/category fills the retention window. */
+export async function readDatabaseSize(now = Date.now()): Promise<DatabaseSizeInfo> {
   const handle = await useDb()
-  return handle.dialect === 'postgres' ? readPostgresSize(handle) : readSqliteSize(handle)
+  const [storage, groups] = await Promise.all([
+    handle.dialect === 'postgres' ? readPostgresSize(handle) : readSqliteSize(handle),
+    readSnapshotGroups(handle)
+  ])
+  const retentionDays = resolveSnapshotRetentionDays()
+  const snapshotBytes = storage.tables.find(table => table.name === 'snapshots')?.bytes ?? storage.totalBytes
+  const projectedSnapshotBytes = projectSnapshotBytes({
+    snapshotBytes,
+    groups,
+    now,
+    retentionMs: retentionDays * 86_400_000,
+    intervalMs: resolveSnapshotIntervalMinutes() * 60_000
+  })
+  return {
+    ...storage,
+    snapshotCount: groups.reduce((sum, group) => sum + group.count, 0),
+    projectedBytes: projectedSnapshotBytes === null ? null : Math.round(storage.totalBytes - snapshotBytes + projectedSnapshotBytes),
+    retentionDays
+  }
 }

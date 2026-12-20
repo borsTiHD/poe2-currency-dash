@@ -14,6 +14,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
   - `POE2_SNAPSHOT_INTERVAL_MINUTES=60` (e.g. `30` for half-hourly)
   - `POE2_SNAPSHOT_RETENTION_DAYS=125` (per league+type; e.g. `90`)
   - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
+  - Expected database size per configuration and when to switch to PostgreSQL: [Database size & performance](database-size.md).
 - Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown on the **Server info** page.
 - Changing `POE2_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots).

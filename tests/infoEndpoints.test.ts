@@ -76,6 +76,7 @@ describe('GET /api/server-info database size', () => {
   it('reports the size of the active database', async () => {
     const { databaseSize } = await serverInfo()
     expect(databaseSize).not.toBeNull()
+    expect(databaseSize).toMatchObject({ snapshotCount: 0, projectedBytes: null, retentionDays: 90 })
     expect(databaseSize!.totalBytes).toBeGreaterThan(0)
     if (process.env.TEST_DATABASE === 'postgres') {
       expect(databaseSize).toMatchObject({ walBytes: null, freeBytes: null })

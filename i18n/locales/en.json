@@ -405,6 +405,30 @@
     "databaseSizeWal": "incl. {size} WAL",
     "databaseSizeFree": "{size} free (reclaimable via VACUUM)",
     "databaseSizeAppTables": "app tables {size}",
+    "databaseSizeSnapshots": "{count} snapshots",
+    "databaseSizeProjection": "Estimate once the {days}-day retention is full: ~{size}",
+    "databaseSizeDocs": "How to assess the size",
+    "databaseSizeLevels": {
+      "good": "Good",
+      "moderate": "Watch",
+      "high": "High"
+    },
+    "databaseSizeAssessment": {
+      "sqlite": {
+        "good": "No action needed: SQLite handles this size easily, even long histories of large categories load quickly.",
+        "moderate": "Still fine, but long histories of large categories (e.g. uniques over 90 days) take noticeably longer, and the built-in SQLite briefly blocks other requests meanwhile.",
+        "high": "Long history queries now block the server noticeably. Reduce retention or tracked categories, or switch to PostgreSQL if several people use the instance."
+      },
+      "postgres": {
+        "good": "No action needed: PostgreSQL handles this size easily. The value covers the whole database, including other applications' data.",
+        "moderate": "Still fine for PostgreSQL. Keep an eye on disk space and backup duration; the value covers the whole database.",
+        "high": "Large database: check disk space, backups and whether the retention or tracked categories are still needed. The value covers the whole database."
+      }
+    },
+    "databaseSizeHints": {
+      "wal": "The WAL file is unusually large. Usually a long-running reader (e.g. an export or another process on the same file) prevents checkpoints; it shrinks after a restart.",
+      "vacuum": "A large share of the file is free space (e.g. after reducing retention). Running VACUUM while the server is stopped returns it to the disk."
+    },
     "interval": "Snapshot interval",
     "retention": "Retention",
     "retentionValue": "{count} days",

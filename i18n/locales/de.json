@@ -405,6 +405,30 @@
     "databaseSizeWal": "inkl. {size} WAL",
     "databaseSizeFree": "{size} frei (per VACUUM freigebbar)",
     "databaseSizeAppTables": "App-Tabellen {size}",
+    "databaseSizeSnapshots": "{count} Snapshots",
+    "databaseSizeProjection": "Schätzung bei voller Aufbewahrung ({days} Tage): ~{size}",
+    "databaseSizeDocs": "Größe einschätzen",
+    "databaseSizeLevels": {
+      "good": "Gut",
+      "moderate": "Beobachten",
+      "high": "Hoch"
+    },
+    "databaseSizeAssessment": {
+      "sqlite": {
+        "good": "Kein Handlungsbedarf: SQLite kommt mit dieser Größe problemlos zurecht, auch lange Verläufe großer Kategorien laden schnell.",
+        "moderate": "Noch unproblematisch, aber lange Verläufe großer Kategorien (z. B. Uniques über 90 Tage) brauchen spürbar länger, und das integrierte SQLite hält währenddessen kurz andere Anfragen auf.",
+        "high": "Lange Verlaufsabfragen bremsen den Server jetzt spürbar. Aufbewahrung oder Kategorien reduzieren oder auf PostgreSQL wechseln, wenn mehrere Personen die Instanz nutzen."
+      },
+      "postgres": {
+        "good": "Kein Handlungsbedarf: PostgreSQL kommt mit dieser Größe problemlos zurecht. Der Wert umfasst die ganze Datenbank, auch Daten anderer Anwendungen.",
+        "moderate": "Für PostgreSQL noch unproblematisch. Speicherplatz und Backup-Dauer im Blick behalten; der Wert umfasst die ganze Datenbank.",
+        "high": "Große Datenbank: Speicherplatz, Backups und den Bedarf an Aufbewahrung und Kategorien prüfen. Der Wert umfasst die ganze Datenbank."
+      }
+    },
+    "databaseSizeHints": {
+      "wal": "Die WAL-Datei ist ungewöhnlich groß. Meist verhindert ein lange laufender Leser (z. B. ein Export oder ein anderer Prozess auf derselben Datei) die Checkpoints; nach einem Neustart schrumpft sie wieder.",
+      "vacuum": "Ein großer Teil der Datei ist freier Platz (z. B. nach verkürzter Aufbewahrung). VACUUM bei gestopptem Server gibt ihn an die Festplatte zurück."
+    },
     "interval": "Snapshot-Intervall",
     "retention": "Aufbewahrung",
     "retentionValue": "{count} Tage",

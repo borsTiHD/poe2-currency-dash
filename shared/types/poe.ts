@@ -264,6 +264,9 @@ export interface DatabaseSizeInfo {
   walBytes: number | null
   freeBytes: number | null
   tables: Array<{ name: string, bytes: number }>
+  snapshotCount: number
+  projectedBytes: number | null
+  retentionDays: number
 }
 
 export interface ServerInfoResponse {

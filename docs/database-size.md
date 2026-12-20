@@ -1,0 +1,103 @@
+# Database size & performance
+
+How big the snapshot database gets, from which size it becomes a problem, and how to check your own instance.
+
+**Short version:** file size alone is rarely the problem for SQLite; it handles tens of gigabytes. What slows this app down first is how much data one history request has to read, and the fact that the built-in SQLite driver (`node:sqlite`) is synchronous: while a query runs, the whole server waits. With the default configuration the database stays in the single-digit megabytes, and even with every category tracked it stays below 1 GB.
+
+## Checking your instance
+
+The **Server info** page (`/server-info`) shows the database size next to the database type:
+
+- **Current size** with a rating (**Good** / **Watch** / **High**, thresholds below).
+- **Snapshot count**, plus for SQLite the share of the WAL file and free space, for PostgreSQL the app's tables and the five largest ones (including indexes).
+- **Estimate once the retention window is full**: every league/category is extrapolated with its own snapshot rate to `POE2_SNAPSHOT_RETENTION_DAYS`. Right after a fresh install or after adding categories the database is still growing, so this estimate is the more useful number. It assumes snapshots keep their current size.
+- Hints for an unusually large WAL file or a large amount of free space (see [Maintenance](#maintenance)).
+
+For monitoring, `/metrics` exposes `poe2_dash_database_size_bytes` (see [Deployment](deployment.md#prometheus-metrics)).
+
+## What drives the size
+
+One snapshot is stored per league, category and interval (`POE2_SNAPSHOT_INTERVAL_MINUTES`, default 60), holding the price and volume of every item in the category as JSON. Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` (default 125) are deleted.
+
+```text
+size ≈ leagues × Σ(snapshot size per category) × retention days × 24 × 60 / interval minutes
+```
+
+Measured snapshot sizes (prices + volumes, one league, roughly; they grow with the number of items in a category):
+
+| Category | per snapshot |
+|---|---|
+| `TrackedItems` | ~0.2 KB |
+| Small categories (`Abyss`, `Expedition`, `UniqueFlasks`, …) | 0.3–0.8 KB |
+| `Currency` | ~2 KB |
+| `Essences`, `LineageSupportGems`, `UniqueAccessories` | 4–6 KB |
+| `UniqueWeapons`, `Runes` | 7.5–9 KB |
+| `UniqueArmours` (largest) | ~19 KB |
+| all 24 categories together | ~73 KB per hour and league |
+
+Resulting sizes at the default hourly interval and 125-day retention (about 3000 snapshots per league and category):
+
+| Configuration | Approx. size |
+|---|---|
+| `Currency` only (default), 1 league | ~6 MB |
+| `preset:all`, 1 league | ~250–300 MB |
+| `preset:all`, 2 leagues | ~0.5–0.6 GB |
+| `preset:all`, 2 leagues, 30-min interval, 365 days | ~3.5 GB |
+
+Indexes and SQLite page overhead are included in these estimates.
+
+## Where it becomes slow
+
+Benchmark of the app's queries on a synthetic SQLite database with all categories, 2 leagues and 125 days of hourly snapshots (570 MB, warm file cache):
+
+| Query | Duration |
+|---|---|
+| History of `UniqueArmours`, range `all` (3000 snapshots) | ~58 ms |
+| History of `UniqueArmours`, range `30d` | ~14 ms |
+| History of `Currency`, range `all` | ~12 ms |
+| Snapshot count/bounds per category | < 1 ms |
+| Market overview (latest + first snapshot of all 24 categories) | < 1 ms |
+
+The cost of a history request grows with **snapshots per league and category × size of one snapshot**, because the whole JSON of every snapshot in the range has to be read, even if only three items are requested. More leagues make the file bigger, but do not make a single request slower.
+
+Things that matter more than the file size:
+
+1. **Long ranges of large categories.** A shorter interval or longer retention multiplies the snapshots per category. At a 30-minute interval and 365 days, the `UniqueArmours` example above reads ~17,500 snapshots, which takes around 0.3 s.
+2. **Concurrent users with SQLite.** `node:sqlite` blocks the server during a query. One person barely notices; several people loading long histories at the same time wait for each other.
+3. **Storage location.** SQLite on a network share (NFS/SMB) or on a Windows path mounted into WSL/Docker is slow and can have file-locking problems at any size. Use a local disk or Docker volume.
+4. **Maintenance.** `VACUUM` temporarily needs about twice the file size in free disk space, and backups/copies take longer. Only noticeable from several GB on.
+
+## Rating thresholds
+
+| Rating | SQLite | PostgreSQL | Meaning |
+|---|---|---|---|
+| **Good** | < 1 GB | < 10 GB | No action needed. |
+| **Watch** | 1–5 GB | 10–50 GB | Works, but long histories of large categories become noticeable (SQLite) or disk space/backups need attention (PostgreSQL). |
+| **High** | ≥ 5 GB | ≥ 50 GB | Reduce retention or categories, or (SQLite) switch to PostgreSQL if several people use the instance. |
+
+For PostgreSQL the value is `pg_database_size` of the whole database, including data of other applications sharing it.
+
+## Self-assessment
+
+| Your situation | Recommendation |
+|---|---|
+| Personal use, default categories | SQLite, nothing to do. |
+| Personal use or a few friends, `preset:all`, default retention | SQLite is fine (< 1 GB). |
+| Shorter interval and/or retention > 180 days with large categories | SQLite still works; expect noticeable load times for `all` ranges of unique categories. Consider dropping categories you do not look at. |
+| Public instance or many concurrent users | PostgreSQL: queries run asynchronously, so one slow request does not hold up the others. |
+| Several app instances on the same data | PostgreSQL. Never share one SQLite file between processes or containers. |
+
+Switching is described in [Deployment](deployment.md#postgresql-instead-of-sqlite); existing SQLite history can be imported.
+
+## Reducing the size
+
+- Remove categories from `POE2_SNAPSHOT_TYPES` you do not need; unique categories (`UniqueArmours`, `UniqueWeapons`) are the largest.
+- Lower `POE2_SNAPSHOT_RETENTION_DAYS`. Old rows are deleted with the next snapshot of each league/category.
+- Keep `POE2_SNAPSHOT_INTERVAL_MINUTES` at 60 unless you need finer charts: halving the interval doubles the size.
+- Limit `POE2_SNAPSHOT_LEAGUES` to the leagues you follow.
+
+## Maintenance
+
+- **Free space (SQLite):** deleted rows leave free pages in the file, which new snapshots reuse. The file only shrinks with `VACUUM`. It is worth it after a large cut (e.g. lower retention or removed categories); the Server info page shows a hint when a large share of the file is free. Stop the server, then run `sqlite3 snapshots.sqlite 'VACUUM;'` on the database file (needs about the file size again as free disk space).
+- **WAL file (SQLite):** `snapshots.sqlite-wal` normally stays at a few MB. If it grows very large, something keeps a read transaction open for a long time (e.g. a long export or another process using the same file). It is cleared on the next checkpoint once that reader is gone, at the latest after a restart.
+- **PostgreSQL:** autovacuum handles free space; no manual steps are needed.
