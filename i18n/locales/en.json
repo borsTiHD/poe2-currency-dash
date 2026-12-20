@@ -1186,7 +1186,8 @@
       "history": "History",
       "historyHint": "One box per time window, newest on the right. Green/red = more than {limit} pp notable, grey = not notable, dashed = no trades. The number counts the windows in a row up to now.",
       "gold": "Gold",
-      "goldHint": "Estimated gold fee of the cycle for the example amount (fee per unit of each bought item, from poe2db) and below it the paper profit in {base} per {unit} gold. Profit per gold does not depend on the example amount."
+      "goldHint": "Estimated gold fee of the cycle for the example amount (fee per unit of each bought item, from poe2db) and below it the paper profit in {base} per {unit} gold. Profit per gold does not depend on the example amount.",
+      "resultAuto": "Start → result ({base})"
     },
     "loadError": "The arbitrage check could not be loaded.",
     "noRows": "No items match the filters.",
@@ -1201,7 +1202,9 @@
       "buy": "{index}. Buy: {from} → {to}",
       "sell": "{index}. Sell: {from} → {to}"
     },
-    "profitPerGold": "{value} {base} per {unit} gold"
+    "profitPerGold": "{value} {base} per {unit} gold",
+    "autoAmountHint": "Finds per item the smallest whole start amount for which the most valuable step of the loop (the item or the detour currency) comes out in whole units (at most ±{tolerance} off). Gold cost, gold filter and profit then follow each row's amount.",
+    "autoAmountActive": "calculated per item"
   },
   "goldFee": {
     "label": "Gold fee about {gold}",

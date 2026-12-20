@@ -32,7 +32,7 @@ watch(start, (next, previous) => {
   if (!rates || auto.value) return
   const cycle = mainCurrencyCycle(rates, [previous, next, ARBITRAGE_CURRENCIES.find(c => c !== previous && c !== next)!], amount.value)
   const converted = cycle?.steps[1]?.amount
-  if (converted) amount.value = Number(converted.toPrecision(2))
+  if (converted) amount.value = Math.max(1, Math.round(Number(converted.toPrecision(2))))
 })
 
 const others = computed(() => ARBITRAGE_CURRENCIES.filter(currency => currency !== start.value) as [GggArbitrageCurrency, GggArbitrageCurrency])

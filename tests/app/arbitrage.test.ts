@@ -6,6 +6,7 @@ import {
   filterArbitrageGold,
   arbitrageLoopSteps,
   autoCycleAmount,
+  autoLoopAmount,
   arbitrageQuery,
   enrichArbitrageRows,
   filterArbitrageRows,
@@ -204,5 +205,34 @@ describe('gold per cycle', () => {
   it('keeps maxGold in the URL query', () => {
     expect(parseArbitrageQuery({ maxGold: '5000', sort: 'profitPerGold' })).toMatchObject({ maxGold: 5000, sort: 'profitPerGold' })
     expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, maxGold: 5000 })).toEqual({ maxGold: '5000' })
+  })
+})
+
+describe('auto loop amount', () => {
+  const rates = { exaltedPerDivine: 300, chaosPerDivine: 20, exaltedPerChaos: 15 }
+
+  it('makes the more valuable step whole: the detour currency', () => {
+    const [cheapItem] = enrichArbitrageRows([row('Cheap', { via: 'divine', direct: 2, indirect: 1.9 })], 5)
+    const auto = autoLoopAmount(cheapItem!, 'exalted', rates)!
+    expect(auto).toMatchObject({ amount: 300, step: 1 })
+    expect(auto.units).toBeCloseTo(1)
+  })
+
+  it('makes the more valuable step whole: the item', () => {
+    const [priceyItem] = enrichArbitrageRows([row('Pricey', { via: 'chaos', direct: 450, indirect: 430 })], 5)
+    const auto = autoLoopAmount(priceyItem!, 'exalted', rates)!
+    expect(auto.step).toBe(2)
+    expect(auto.amount).toBe(430)
+    expect(auto.units).toBeCloseTo(1)
+  })
+
+  it('needs the main currency rates', () => {
+    const [item] = enrichArbitrageRows([row('X', { via: 'divine', direct: 2, indirect: 1.9 })], 5)
+    expect(autoLoopAmount(item!, 'exalted', null)).toBeNull()
+  })
+
+  it('keeps the auto switch in the URL query', () => {
+    expect(parseArbitrageQuery({ auto: '1' }).autoAmount).toBe(true)
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, autoAmount: true })).toEqual({ auto: '1' })
   })
 })
