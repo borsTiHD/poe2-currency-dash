@@ -1116,7 +1116,10 @@
       "start": "Startwährung",
       "rate": "× {rate}",
       "unavailable": "Für dieses Zeitfenster fehlen Kurse zwischen den Hauptwährungen.",
-      "explain": "Wäre dieser Kreislauf wirklich so handelbar, würden ihn alle nutzen, und der Unterschied wäre sofort weg. Er bleibt aber tagelang bestehen. Die Prozentzahl zeigt also, wie weit Durchschnittskurse von echten Kauf- und Verkaufspreisen entfernt sind. Abweichungen in dieser Größe sind bei den Items unten normal und kein Gewinn."
+      "explain": "Wäre dieser Kreislauf wirklich so handelbar, würden ihn alle nutzen, und der Unterschied wäre sofort weg. Er bleibt aber tagelang bestehen. Die Prozentzahl zeigt also, wie weit Durchschnittskurse von echten Kauf- und Verkaufspreisen entfernt sind. Abweichungen in dieser Größe sind bei den Items unten normal und kein Gewinn.",
+      "auto": "Auto",
+      "autoHint": "Sucht den kleinsten ganzen Startbetrag, bei dem die wertvollste Zwischenwährung in beiden Richtungen in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Wird mit neuen Kursen und bei anderer Startwährung neu berechnet; Tippen eines Betrags schaltet Auto aus.",
+      "autoResult": "Auto: {amount} {start} ergeben {first} bzw. {second} {target}, also fast ganze {target} in beiden Richtungen."
     },
     "howTo": {
       "title": "So liest du die Tabelle",

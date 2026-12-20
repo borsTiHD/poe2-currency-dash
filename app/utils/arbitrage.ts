@@ -266,3 +266,48 @@ export function arbitrageLoopSteps(row: ArbitrageRow, base: GggArbitrageCurrency
     { kind: 'currency', currency: base, amount: items * row.indirect }
   ]
 }
+
+/** Largest distance from a whole number the target currency may have in both loop directions. */
+export const AUTO_AMOUNT_TOLERANCE = 0.05
+/** Upper bound of whole target units the search looks at. */
+const AUTO_AMOUNT_MAX_TARGET_UNITS = 200
+
+export interface AutoCycleAmount {
+  /** Whole start amount. */
+  amount: number
+  /** Most valuable of the two currencies the loops pass through. */
+  target: GggArbitrageCurrency
+  /** Target amount in both loop directions (start -> target first, start -> other -> target). */
+  targetAmounts: [number, number]
+  /** Largest distance of the target amounts from a whole number. */
+  error: number
+}
+
+/**
+ * Smallest whole start amount for which the most valuable intermediate currency comes out as whole units
+ * (at least 1, within `AUTO_AMOUNT_TOLERANCE`) in both loop directions. Falls back to the best amount found.
+ */
+export function autoCycleAmount(rates: GggArbitrageReferenceRates, start: GggArbitrageCurrency): AutoCycleAmount | null {
+  const [first, second] = ARBITRAGE_CURRENCIES.filter(currency => currency !== start) as [GggArbitrageCurrency, GggArbitrageCurrency]
+  const valueFirst = mainRate(rates, first, 'exalted')
+  const valueSecond = mainRate(rates, second, 'exalted')
+  if (!valueFirst || !valueSecond) return null
+  const target = valueFirst >= valueSecond ? first : second
+  const other = target === first ? second : first
+  const direct = mainRate(rates, start, target)
+  const toOther = mainRate(rates, start, other)
+  const otherToTarget = mainRate(rates, other, target)
+  if (!direct || !toOther || !otherToTarget) return null
+  const viaOther = toOther * otherToTarget
+  const maxAmount = Math.ceil(AUTO_AMOUNT_MAX_TARGET_UNITS / Math.min(direct, viaOther))
+  let best: AutoCycleAmount | null = null
+  for (let amount = Math.max(1, Math.floor(1 / Math.max(direct, viaOther))); amount <= maxAmount; amount++) {
+    const a = amount * direct
+    const b = amount * viaOther
+    if (a < 1 - AUTO_AMOUNT_TOLERANCE || b < 1 - AUTO_AMOUNT_TOLERANCE) continue
+    const error = Math.max(Math.abs(a - Math.round(a)), Math.abs(b - Math.round(b)))
+    if (!best || error < best.error) best = { amount, target, targetAmounts: [a, b], error }
+    if (error <= AUTO_AMOUNT_TOLERANCE) return best
+  }
+  return best
+}

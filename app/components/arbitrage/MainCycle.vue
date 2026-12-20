@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GggArbitrageCurrency, GggArbitrageReferenceRates } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
-import { ARBITRAGE_CURRENCIES, mainCurrencyCycle } from '~/utils/arbitrage'
+import { ARBITRAGE_CURRENCIES, AUTO_AMOUNT_TOLERANCE, autoCycleAmount, mainCurrencyCycle } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
 const props = defineProps<{
@@ -12,10 +12,23 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 const start = ref<GggArbitrageCurrency>('exalted')
 const amount = ref(1000)
+const auto = ref(false)
+
+const autoResult = computed(() => props.rates ? autoCycleAmount(props.rates, start.value) : null)
+
+watch([auto, autoResult], () => {
+  if (auto.value && autoResult.value) amount.value = autoResult.value.amount
+}, { immediate: true })
+
+function onAmountInput(value: number | null | undefined) {
+  if (typeof value !== 'number' || value === amount.value) return
+  auto.value = false
+  amount.value = value
+}
 
 watch(start, (next, previous) => {
   const rates = props.rates
-  if (!rates) return
+  if (!rates || auto.value) return
   const cycle = mainCurrencyCycle(rates, [previous, next, ARBITRAGE_CURRENCIES.find(c => c !== previous && c !== next)!], amount.value)
   const converted = cycle?.steps[1]?.amount
   if (converted) amount.value = Number(converted.toPrecision(2))
@@ -59,8 +72,21 @@ function changeText(value: number): string {
         </p>
       </div>
       <div class="flex items-center gap-2">
+        <UTooltip :text="t('arbitrage.cycle.autoHint', { tolerance: AUTO_AMOUNT_TOLERANCE.toLocaleString(locale) })">
+          <UButton
+            :color="auto ? 'primary' : 'neutral'"
+            :variant="auto ? 'soft' : 'outline'"
+            size="sm"
+            icon="i-lucide-wand-sparkles"
+            :disabled="!autoResult"
+            :aria-pressed="auto"
+            @click="auto = !auto"
+          >
+            {{ t('arbitrage.cycle.auto') }}
+          </UButton>
+        </UTooltip>
         <UInputNumber
-          v-model="amount"
+          :model-value="amount"
           :min="0.01"
           :max="1000000000"
           :step-snapping="false"
@@ -71,6 +97,7 @@ function changeText(value: number): string {
           size="sm"
           class="w-28"
           :ui="{ base: 'text-right' }"
+          @update:model-value="onAmountInput"
         />
         <USelect
           v-model="start"
@@ -132,6 +159,18 @@ function changeText(value: number): string {
       </div>
     </div>
 
+    <p
+      v-if="auto && autoResult"
+      class="border-t border-default px-4 py-2 text-xs text-muted sm:px-5"
+    >
+      {{ t('arbitrage.cycle.autoResult', {
+        amount: format(autoResult.amount),
+        start: t(`arbitrage.currency.${start}`),
+        first: format(autoResult.targetAmounts[0]),
+        second: format(autoResult.targetAmounts[1]),
+        target: t(`arbitrage.currency.${autoResult.target}`)
+      }) }}
+    </p>
     <p class="layout-hint border-t border-default px-4 py-3 text-xs leading-5 text-muted sm:px-5">
       {{ t('arbitrage.cycle.explain') }}
     </p>

@@ -3,6 +3,7 @@ import type { GggArbitrageRow } from '~~/shared/types/poe'
 import {
   ARBITRAGE_DEFAULTS,
   arbitrageLoopSteps,
+  autoCycleAmount,
   arbitrageQuery,
   enrichArbitrageRows,
   filterArbitrageRows,
@@ -135,5 +136,27 @@ describe('arbitrage loop steps', () => {
     expect(steps.map(step => step.kind === 'item' ? 'item' : step.currency)).toEqual(['exalted', 'item', 'divine', 'exalted'])
     expect(steps.map(step => step.amount)).toEqual([300, 50, expect.closeTo(4 / 3), 400])
     expect(arbitrageLoopSteps(direct!, 'exalted', null, 300)).toBeNull()
+  })
+})
+
+describe('auto loop amount', () => {
+  it('finds the smallest whole start amount with whole units of the most valuable currency in both directions', () => {
+    const rates = { exaltedPerDivine: 300, chaosPerDivine: 20, exaltedPerChaos: 16 }
+    const result = autoCycleAmount(rates, 'exalted')!
+    expect(result.target).toBe('divine')
+    expect(result.error).toBeLessThanOrEqual(0.05)
+    expect(result.amount).toBe(304)
+    expect(result.targetAmounts.map(Math.round)).toEqual([1, 1])
+    expect(autoCycleAmount(rates, 'exalted')).toEqual(result)
+  })
+
+  it('uses the next valuable currency when the start is the most valuable one', () => {
+    const result = autoCycleAmount({ exaltedPerDivine: 300, chaosPerDivine: 25, exaltedPerChaos: 12 }, 'divine')!
+    expect(result).toMatchObject({ target: 'chaos', amount: 1 })
+    expect(result.targetAmounts).toEqual([25, 25])
+  })
+
+  it('needs all main currency rates', () => {
+    expect(autoCycleAmount({ exaltedPerDivine: 300, chaosPerDivine: null, exaltedPerChaos: 12 }, 'exalted')).toBeNull()
   })
 })

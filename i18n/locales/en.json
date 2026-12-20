@@ -1116,7 +1116,10 @@
       "start": "Start currency",
       "rate": "× {rate}",
       "unavailable": "Rates between the main currencies are missing for this window.",
-      "explain": "If this loop really worked at these rates, everyone would use it and the difference would be gone at once. It stays for days, though. So the percentage shows how far average rates are from real buy and sell prices. Deviations of this size are normal for the items below and no profit."
+      "explain": "If this loop really worked at these rates, everyone would use it and the difference would be gone at once. It stays for days, though. So the percentage shows how far average rates are from real buy and sell prices. Deviations of this size are normal for the items below and no profit.",
+      "auto": "Auto",
+      "autoHint": "Finds the smallest whole start amount for which the most valuable intermediate currency comes out in whole units in both directions (at most ±{tolerance} off). Recalculated with new rates and another start currency; typing an amount turns auto off.",
+      "autoResult": "Auto: {amount} {start} give {first} or {second} {target}, so almost whole {target} in both directions."
     },
     "howTo": {
       "title": "How to read the table",
