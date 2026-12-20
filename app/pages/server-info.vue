@@ -16,7 +16,8 @@ import {
 } from '~/utils/serverInfoStatus'
 
 definePageMeta({
-  middleware: async () => {
+  middleware: async (to, from) => {
+    if (from && to.path === from.path && from.matched.length) return
     const config = await useRequestFetch()<AppConfigResponse>('/api/config').catch(() => null)
     if (config && !config.serverInfoEnabled) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
@@ -113,13 +114,20 @@ const tabs = computed<ServerInfoTabItem[]>(() => visibleServerInfoTabs(info.valu
   health: tabHealth(id)
 })))
 
+const selectedTab = ref<ServerInfoTab>(parseServerInfoTab(route.query.tab))
+watch(() => route.query.tab, (tab) => {
+  selectedTab.value = parseServerInfoTab(tab)
+})
+
+/** Switches immediately and updates `?tab=` afterwards, so the tab never waits for the router. */
 const activeTab = computed<ServerInfoTab>({
   get() {
-    const requested = parseServerInfoTab(route.query.tab)
+    const requested = selectedTab.value
     return !info.value || tabs.value.some(tab => tab.id === requested) ? requested : 'overview'
   },
   set(tab) {
-    if (tab === activeTab.value) return
+    if (tab === selectedTab.value) return
+    selectedTab.value = tab
     void router.push({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } })
   }
 })

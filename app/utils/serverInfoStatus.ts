@@ -1,4 +1,4 @@
-import type { DatabaseDialectName, RateLimitStatusResponse, SchedulerRunDiagnostic, ServerInfoResponse } from '~~/shared/types/poe'
+import type { DatabaseDialectName, RateLimitStatusResponse, SchedulerRunDiagnostic, SchedulerTimelineBucket, ServerInfoResponse } from '~~/shared/types/poe'
 import { rateDatabaseSize } from '~~/shared/utils/databaseSizeRating'
 
 export const SERVER_INFO_TABS = ['overview', 'scheduler', 'rate-limits', 'data', 'tracked', 'alerts'] as const
@@ -101,4 +101,27 @@ export const HEALTH_ICONS: Record<ServerHealth, string> = {
   warning: 'i-lucide-triangle-alert',
   error: 'i-lucide-octagon-x',
   idle: 'i-lucide-circle-dashed'
+}
+
+/** One scheduler timeline row, prepared once per data change (labels, sort order, copy header). */
+export interface TimelineRowView {
+  key: string
+  label: string
+  league: string
+  lastSuccessAt?: number
+  lastSuccessLabel: string
+  uptime: string
+  buckets: SchedulerTimelineBucket[]
+  copyHeader: string[]
+}
+
+/** `850 ms`, `4.2 s`, `2 min 5 s`; `—` for missing or invalid values. */
+export function formatRunDuration(ms?: number): string {
+  if (ms === undefined || !Number.isFinite(ms) || ms < 0) return '—'
+  if (ms < 1000) return `${Math.round(ms)} ms`
+  const seconds = ms / 1000
+  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} s`
+  const minutes = Math.floor(seconds / 60)
+  const remaining = Math.round(seconds % 60)
+  return `${minutes} min ${remaining} s`
 }
