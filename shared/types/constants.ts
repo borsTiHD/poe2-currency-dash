@@ -50,6 +50,8 @@ export const DEFAULT_EXCHANGE_CACHE_MINUTES = 10
 export const TRACKED_ITEMS_SOURCE_URL = 'https://www.pathofexile.com/trade2'
 export const GGG_EXCHANGE_SOURCE_NAME = 'GGG Currency Exchange'
 export const GGG_EXCHANGE_SOURCE_URL = 'https://www.pathofexile.com/developer/docs/reference#currencyexchange'
+export const GOLD_FEE_SOURCE_NAME = 'poe2db'
+export const GOLD_FEE_SOURCE_PAGE_URL = 'https://poe2db.tw/Currency_Exchange'
 
 export const TRADE_TOTAL_MATCHES_CAP = 10000
 

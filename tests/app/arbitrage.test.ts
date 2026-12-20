@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { GggArbitrageRow } from '~~/shared/types/poe'
 import {
   ARBITRAGE_DEFAULTS,
+  addArbitrageGold,
+  filterArbitrageGold,
   arbitrageLoopSteps,
   autoCycleAmount,
   arbitrageQuery,
@@ -13,7 +15,8 @@ import {
   parseArbitrageQuery,
   searchArbitrageRows,
   sortArbitrageRows,
-  streakOf
+  streakOf,
+  tradesFromSteps
 } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
@@ -158,5 +161,48 @@ describe('auto loop amount', () => {
 
   it('needs all main currency rates', () => {
     expect(autoCycleAmount({ exaltedPerDivine: 300, chaosPerDivine: null, exaltedPerChaos: 12 }, 'exalted')).toBeNull()
+  })
+})
+
+describe('trades from steps', () => {
+  it('pairs consecutive steps as give/get trades', () => {
+    expect(tradesFromSteps([{ name: 'A', amount: 1 }, { name: 'B', amount: 2 }, { name: 'C', amount: 3 }])).toEqual([
+      { give: { name: 'A', amount: 1 }, get: { name: 'B', amount: 2 } },
+      { give: { name: 'B', amount: 2 }, get: { name: 'C', amount: 3 } }
+    ])
+  })
+})
+
+describe('gold per cycle', () => {
+  const enriched = enrichArbitrageRows([
+    row('Cheap', { direct: 110, indirect: 100 }),
+    row('Pricey', { direct: 120, indirect: 100 }),
+    row('Unknown', { direct: 105, indirect: 100 })
+  ], 5)
+  const gold: Record<string, number | null> = { Cheap: 1000, Pricey: 4000, Unknown: null }
+  const withGold = addArbitrageGold(enriched, r => gold[r.name]!, 100)
+
+  it('relates the paper profit to the gold fee', () => {
+    expect(withGold.map(r => [r.name, r.gold, r.profitPerGold])).toEqual([
+      ['Cheap', 1000, expect.closeTo(100)],
+      ['Pricey', 4000, expect.closeTo(50)],
+      ['Unknown', null, null]
+    ])
+  })
+
+  it('sorts by gold cost and profit per gold, unknown last', () => {
+    expect(sortArbitrageRows(withGold, 'gold').map(r => r.name)).toEqual(['Cheap', 'Pricey', 'Unknown'])
+    expect(sortArbitrageRows(withGold, 'profitPerGold').map(r => r.name)).toEqual(['Cheap', 'Pricey', 'Unknown'])
+    expect(sortArbitrageRows(withGold, 'profit').map(r => r.name)).toEqual(['Pricey', 'Cheap', 'Unknown'])
+  })
+
+  it('filters by the maximum gold fee', () => {
+    expect(filterArbitrageGold(withGold, 0)).toHaveLength(3)
+    expect(filterArbitrageGold(withGold, 2000).map(r => r.name)).toEqual(['Cheap'])
+  })
+
+  it('keeps maxGold in the URL query', () => {
+    expect(parseArbitrageQuery({ maxGold: '5000', sort: 'profitPerGold' })).toMatchObject({ maxGold: 5000, sort: 'profitPerGold' })
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, maxGold: 5000 })).toEqual({ maxGold: '5000' })
   })
 })

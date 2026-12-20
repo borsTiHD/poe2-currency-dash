@@ -249,6 +249,12 @@ function conversionPair(row: CurrencyTableRow) {
               <template v-else-if="cell.column.id === 'price'">
                 <span class="font-semibold text-highlighted">{{ formatRateDisplay(row.original.price) }}</span>
                 <span class="ml-1.5 text-xs text-dimmed">{{ invertRate ? row.original.name : targetName }}</span>
+                <GoldFee
+                  :trades="[invertRate
+                    ? { give: { name: row.original.name, amount: row.original.price }, get: { name: targetName, amount } }
+                    : { give: { name: targetName, amount: row.original.price }, get: { name: row.original.name, amount: 1 } }]"
+                  class="ml-1.5 align-middle"
+                />
                 <span
                   v-if="formatRateDisplay(row.original.price) === '<0.1'"
                   class="block text-[11px] text-muted"

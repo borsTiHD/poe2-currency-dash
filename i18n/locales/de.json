@@ -1143,7 +1143,9 @@
       "maxSpan": "Max. Ratio-Spanne",
       "maxSpanHint": "Höchstes ÷ niedrigstes Tauschverhältnis im Fenster. Kleine Werte = wenig Ausreißer-Orders. 0 = aus, 1,5 ist streng.",
       "streakMin": "Auffällig ab (Pp.)",
-      "streakMinHint": "Ab dieser Auffälligkeit zählt ein Zeitfenster als grünes oder rotes Kästchen."
+      "streakMinHint": "Ab dieser Auffälligkeit zählt ein Zeitfenster als grünes oder rotes Kästchen.",
+      "maxGold": "Max. Gold je Kreislauf",
+      "maxGoldHint": "Geschätzte Gold-Gebühr für den Beispielbetrag; 0 = aus. Items ohne bekannte Gebühr fallen dann raus."
     },
     "tableTitle": "Items",
     "rowCount": "{count} von {total}",
@@ -1158,7 +1160,9 @@
       "excess": "Auffälligste zuerst",
       "streak": "Längste Serie zuerst",
       "profit": "Höchster Kreislauf zuerst",
-      "volume": "Meistgehandelt zuerst"
+      "volume": "Meistgehandelt zuerst",
+      "profitPerGold": "Höchster Gewinn je Gold zuerst",
+      "gold": "Geringste Gold-Kosten zuerst"
     },
     "searchPlaceholder": "Item suchen…",
     "cycleViaDetour": "{base} → {via} → Item → {base}",
@@ -1180,7 +1184,9 @@
       "span": "Ratio-Spanne",
       "spanHint": "Höchstes ÷ niedrigstes Tauschverhältnis im Fenster: direkter Weg / Umweg. Große Werte deuten auf Ausreißer-Orders.",
       "history": "Verlauf",
-      "historyHint": "Ein Kästchen pro Zeitfenster, das neueste rechts. Grün/rot = mehr als {limit} Pp. auffällig, grau = unauffällig, gestrichelt = kein Handel. Die Zahl zählt die Fenster in Folge bis jetzt."
+      "historyHint": "Ein Kästchen pro Zeitfenster, das neueste rechts. Grün/rot = mehr als {limit} Pp. auffällig, grau = unauffällig, gestrichelt = kein Handel. Die Zahl zählt die Fenster in Folge bis jetzt.",
+      "gold": "Gold",
+      "goldHint": "Geschätzte Gold-Gebühr des Kreislaufs mit dem Beispielbetrag (Gebühr pro Stück des jeweils gekauften Items laut poe2db) und darunter der Papier-Gewinn in {base} je {unit} Gold. Der Gewinn je Gold hängt nicht vom Beispielbetrag ab."
     },
     "loadError": "Die Arbitrage-Prüfung konnte nicht geladen werden.",
     "noRows": "Keine Items passen zu den Filtern.",
@@ -1194,6 +1200,15 @@
       "exchange": "{index}. Umtauschen: {from} → {to}",
       "buy": "{index}. Kaufen: {from} → {to}",
       "sell": "{index}. Verkaufen: {from} → {to}"
-    }
+    },
+    "profitPerGold": "{value} {base} je {unit} Gold"
+  },
+  "goldFee": {
+    "label": "Gold-Gebühr etwa {gold}",
+    "title": "Geschätzte Gold-Gebühr",
+    "trade": "{give} → {get}",
+    "total": "Summe",
+    "rule": "Gebühr pro Stück des gekauften Items laut poe2db. Ob das Spiel stattdessen nach dem abgegebenen Item rechnet, ist nicht belegt; dann wären es etwa {alternative} Gold.",
+    "source": "Gebührentabelle:"
   }
 }
