@@ -94,6 +94,8 @@ scrape_configs:
 | `poe2_dash_trade_searches_total{result}` | Free item searches: `ok`, `empty`, `cached`, `rejected_cooldown`, `rejected_busy`, `rate_limited`, `error`. |
 | `poe2_dash_alert_deliveries_total{channel_type,result}`, `poe2_dash_alerts_active` | Alert notifications and rules whose condition currently holds. |
 | `poe2_dash_history_cache_total{result}` | `/api/history` requests served from the in-memory cache (`hit`) or the database (`miss`). |
+| `poe2_dash_exchange_requests_total` | `/api/exchange` requests (without tracked items), cached or not. |
+| `poe2_dash_exchange_upstream_fetches_total` | `/api/exchange` responses fetched from the provider (cache miss or revalidation); hit rate = 1 − fetches / requests. |
 | `poe2_dash_process_uptime_seconds`, `poe2_dash_process_resident_memory_bytes`, `poe2_dash_metrics_collect_errors` | Process stats; failed metric sources in this scrape. |
 
 Counters reset on restart. Labels never contain URLs or error texts, and every metric is capped at 200 label combinations.

@@ -915,6 +915,8 @@ useSeoMeta({
           </div>
         </section>
 
+        <DashboardServerRateLimits />
+
         <section class="border border-default bg-elevated">
           <header class="border-b border-default px-4 py-3 sm:px-5">
             <div class="space-y-1">

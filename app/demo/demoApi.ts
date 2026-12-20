@@ -31,7 +31,7 @@ import {
   demoHistoryWindow
 } from '~~/shared/utils/demoHistory'
 import { DemoApiError } from './errors'
-import { demoServerInfo } from './demoServerInfo'
+import { demoRateLimits, demoServerInfo } from './demoServerInfo'
 import { demoTrackedItems, demoTrackedItemsExchange, demoTradeSearch } from './demoTrade'
 import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
@@ -213,6 +213,8 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoTradeSearch(query)
     case 'server-info':
       return await demoServerInfo(context.appVersion)
+    case 'server-info/rate-limits':
+      return demoRateLimits(seed)
     default:
       throw new DemoApiError(404, 'Not available in the demo build')
   }

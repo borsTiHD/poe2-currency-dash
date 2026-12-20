@@ -8,6 +8,7 @@ import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
 import { isRecordedPair } from '~~/server/utils/recording'
+import { incCounter } from '~~/server/utils/metrics'
 import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeCache'
 
 function isExchangeType(value: unknown): value is ExchangeType {
@@ -68,6 +69,7 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
     }
   }
   const data = await provider.fetchExchange(league, type)
+  incCounter('poe2_dash_exchange_upstream_fetches_total')
   // best-effort: snapshot ingestion must never break the live response; only recorded league/category pairs get history
   try {
     if (await isRecordedPair(league, type)) {

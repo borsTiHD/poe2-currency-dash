@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import type { AppConfigResponse, ExchangeApiResponse, HistoryApiResponse, MarketApiResponse, PoeLeague, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
+import type { AppConfigResponse, ExchangeApiResponse, HistoryApiResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
 import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 import { DemoApiError, handleDemoApiRequest } from '~/demo/demoApi'
 import { demoFixtureIndex, loadDemoFixtureCategory } from '~/demo/fixture'
@@ -99,6 +99,13 @@ describe('demo build api', () => {
     const response = await handleDemoApiRequest('trade/search', new URLSearchParams({ league: demoFixtureIndex.league.id, name: unique.name!, rarity: 'unique' }), CTX) as TradeSearchResponse
     expect(response.quote?.estimate).toBe(unique.primaryValue)
     expect(response.quote?.icon).toBe(unique.image)
+  })
+
+  it('reports a made-up rate limit status with an hour of activity', async () => {
+    const status = await handleDemoApiRequest('server-info/rate-limits', new URLSearchParams(), CTX) as RateLimitStatusResponse
+    expect(status.activity.buckets).toHaveLength(60)
+    expect(status.upstream.hosts.map(host => host.status)).toEqual(['free', 'busy'])
+    expect(status.trade.cooldownUntil).toBeGreaterThan(status.generatedAt)
   })
 
   it('reports plausible server info with diagnostics, retry queue and timelines', async () => {

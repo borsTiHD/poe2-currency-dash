@@ -558,6 +558,66 @@
         "tight": "A run takes more than half of the interval; user requests may wait longer while it runs.",
         "exceeds": "A run takes longer than the interval. Reduce leagues/categories (POE2_SNAPSHOT_TYPES) or raise POE2_SNAPSHOT_INTERVAL_MINUTES."
       }
+    },
+    "rateLimits": {
+      "title": "Rate limits",
+      "subtitle": "Current load of the shared request budgets of this server, refreshed every 10 seconds.",
+      "updated": "Updated {count} s ago",
+      "refresh": "Refresh now",
+      "loadError": "Rate limit status could not be loaded.",
+      "never": "never",
+      "secondsAgo": "{count} s ago",
+      "minutesAgo": "{count} min ago",
+      "now": "now",
+      "providersTitle": "Exchange providers",
+      "providersHelp": "Scheduled snapshots always get the next free slot. Visitors (cache misses) may cause at most {limit} requests per provider within {window}; further requests wait or get a “busy” error.",
+      "providersHelpSchedulerOnly": "Only the scheduler may call the providers (POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT=0); visitors are served from the cache only.",
+      "noProviderRequests": "No provider requests since the server started.",
+      "status": {
+        "free": "Free",
+        "busy": "Budget used up",
+        "blocked": "Rate limited"
+      },
+      "userBudget": "Visitor budget ({window})",
+      "userBudgetOff": "Visitor requests are disabled.",
+      "nextSlot": "Next visitor slot in {time}",
+      "slotsFree": "{count} visitor requests available",
+      "queue": "Waiting",
+      "queueValue": "{scheduler} scheduler · {users} visitors",
+      "spacing": "Min. spacing",
+      "lastRequest": "Last request",
+      "lastRateLimited": "Last 429 from provider",
+      "totals": "Since start",
+      "totalsValue": "{requests} req. · {limited} × 429 · {rejected} rejected",
+      "averageWait": "Avg. queue wait",
+      "tradeTitle": "GGG Trade API",
+      "tradeHelp": "Limits announced by GGG in the response headers; tracked items and the item search share them.",
+      "tradeKind": {
+        "search": "Search",
+        "fetch": "Fetch"
+      },
+      "tradeDefaultRule": "default until the first response",
+      "tradeTotalsValue": "{requests} req. · {limited} × 429",
+      "searchTitle": "Item search",
+      "searchRunning": "Running searches",
+      "searchPerMinute": "Searches in the last minute",
+      "searchHelp": "Uncached searches only; each visitor additionally waits {seconds} s between two searches.",
+      "exchangeCache": "Exchange cache hit rate",
+      "exchangeCacheDetail": "{requests} requests, {fetches} fetched from the provider",
+      "historyCache": "History cache hit rate",
+      "historyCacheDetail": "{hits} of {total} requests, {entries} cached entries",
+      "activityTitle": "Last 60 minutes",
+      "activityHelp": "Outgoing requests per minute. Symbols below the bars mark minutes with rejected visitor requests or a 429 from GGG or a provider.",
+      "activityHover": "Hover a bar or use the arrow keys for details.",
+      "activityAria": "Requests in the last 60 minutes: {scheduler} scheduler, {users} visitors, {trade} GGG Trade, {rejected} rejected, {limited} rate limited.",
+      "activity": {
+        "scheduler": "Scheduler",
+        "interactive": "Visitors",
+        "trade": "GGG Trade",
+        "rejected": "Rejected",
+        "rateLimited": "429"
+      },
+      "processNote": "Values are kept in memory of this server process since {started} and reset on restart. Several instances each show their own values."
     }
   },
   "recommendation": {
