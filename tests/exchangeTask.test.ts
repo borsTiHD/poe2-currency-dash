@@ -14,12 +14,12 @@ vi.mock('~~/server/utils/providers/poe2scout', async (importOriginal) => {
 })
 
 const db = useTempDatabase('exchange-task')
-const runtime = { snapshot: { leagues: 'Rise', types: 'Currency,Runes,TrackedItems,Bogus', intervalMinutes: 60, retentionDays: 125 } }
+const runtime = { snapshot: { leagues: 'Rise', types: 'Currency,Runes,TrackedItems,Bogus', intervalMinutes: 60, retentionDays: 125 }, trade: { enabled: false } }
 installNitroGlobals(runtime)
 
 interface TaskResult { result: { skipped?: string, leagues?: string[], retried?: number, results: SchedulerRunResult[] } }
 const task = (await import('~~/server/tasks/snapshot/exchange')).default as unknown as { run: (event: { payload?: Record<string, unknown> }) => Promise<TaskResult> }
-const { readSnapshotMeta } = await import('~~/server/utils/snapshotStore')
+const { appendSnapshot, readSnapshotMeta, UNRECORDED_SNAPSHOT_GRACE_MS } = await import('~~/server/utils/snapshotStore')
 const { currentUpstreamPriority } = await import('~~/server/utils/upstreamFetch')
 const { listSchedulerRetries } = await import('~~/server/utils/schedulerRetryQueue')
 const { readSchedulerDiagnostics, EXCHANGE_SNAPSHOT_TASK } = await import('~~/server/utils/schedulerDiagnostics')
@@ -62,6 +62,20 @@ describe('snapshot:exchange task', () => {
 
     expect(priorities).toEqual(['scheduler'])
     expect(currentUpstreamPriority()).toBe('interactive')
+  })
+
+  it('removes stale pairs that are no longer recorded, but only with resolved leagues', async () => {
+    fetchExchange.mockResolvedValue(overview(0.0025))
+    runtime.snapshot.types = 'Currency'
+    await appendSnapshot({ t: BASE_TIME - UNRECORDED_SNAPSHOT_GRACE_MS - 3_600_000, league: 'Gone', type: 'Currency', rates: { divine: 1 } })
+    runtime.snapshot.leagues = ''
+    fetchCurrentLeagueNames.mockRejectedValue(new Error('down'))
+    await task.run({ payload: { scheduledTime: BASE_TIME } })
+    expect((await readSnapshotMeta('Gone', 'Currency')).count).toBe(1)
+
+    runtime.snapshot.leagues = 'Rise'
+    await task.run({ payload: { scheduledTime: BASE_TIME } })
+    expect((await readSnapshotMeta('Gone', 'Currency')).count).toBe(0)
   })
 
   it('snapshots configured leagues x valid types, queues failures and records diagnostics', async () => {

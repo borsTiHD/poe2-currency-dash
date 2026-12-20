@@ -7,7 +7,8 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 ## How snapshots are collected
 
 - Snapshots are stored via Drizzle ORM (`server/utils/db.ts`) in the built-in SQLite database at `POE2_DATABASE_PATH` or `.data/snapshots.sqlite`, or in PostgreSQL when `POE2_DATABASE_URL=postgres://…` is set (see [Deployment](deployment.md#postgresql-instead-of-sqlite)).
-- Real `/api/exchange` upstream fetches (cache miss / SWR revalidation) record interval-bucketed snapshots without extra upstream calls, so active leagues gain history automatically.
+- Only **recorded pairs** get history: `POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES` (plus `TrackedItems` with trade enabled). Real `/api/exchange` upstream fetches (cache miss / SWR revalidation) of those pairs also record interval-bucketed snapshots without extra upstream calls; other leagues and categories are live-only. The UI marks recorded leagues/categories with a database icon in the selectors, disables own-snapshot ranges for the rest and explains why in the data source hint.
+- The scheduler deletes snapshots older than the retention for every pair and removes pairs that are no longer recorded 7 days after their last snapshot (see [Data flow](data-flow.md#retention--growth)).
 - The Nitro task `snapshot:exchange` is a backstop for configured pairs and runs every `POE2_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, see `server/plugins/snapshotScheduler.ts`):
   - `POE2_SNAPSHOT_LEAGUES="Standard,Hardcore"` (empty = current non-hardcore league)
   - `POE2_SNAPSHOT_TYPES="Currency,Fragments"`

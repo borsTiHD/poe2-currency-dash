@@ -80,7 +80,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 - **On a real upstream fetch** (cache miss or SWR revalidation) the server:
   1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, priority queue where snapshot task requests go first, user-triggered requests limited to `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` per 5 minutes and `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` queue time (else 503), host-wide 429 cooldown, 15s timeout, empty body → `null`).
   2. Normalizes the provider payload.
-  3. Best-effort records a snapshot in the database via `recordSnapshotFromOverview()`; snapshot failures are logged and never break the live response.
+  3. Best-effort records a snapshot in the database via `recordSnapshotFromOverview()`, but only for recorded pairs (`POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`, see below); snapshot failures are logged and never break the live response.
 - **On a cache hit** no upstream request is made and no snapshot is written.
 
 Provider specifics:
@@ -174,16 +174,18 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 ### When snapshots are written
 
-- From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation), for whatever `(league, type)` was requested. This means user-driven browsing contributes to shared history without extra upstream calls.
+- Only for **recorded pairs**: `POE2_SNAPSHOT_LEAGUES` (or the automatically chosen current league) × `POE2_SNAPSHOT_TYPES`, plus `TrackedItems` when the trade integration is on (`server/utils/recording.ts`). Other leagues and categories are live-only: they show current prices and the provider's 7-day trend, but no own history, so users never see history that only exists because someone happened to open a page.
+- From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation) for a recorded pair, in addition to the scheduler (no extra upstream calls).
 - From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `POE2_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`. If `POE2_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
 - Writes are idempotent per configured interval bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
 - Changing `POE2_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval and effective resolution, fixed-range charts use the resolution grid (falling back to the snapshot interval for raw points), and `all` uses the actual returned timestamps.
 
 ### Retention & growth
 
-- Retention is time-based: rows older than `POE2_SNAPSHOT_RETENTION_DAYS` (default **125** days; e.g. **90**) are deleted per `(league, type)` pair on the next snapshot write. This stays independent of the snapshot interval and of cadence changes.
+- Retention is time-based: rows older than `POE2_SNAPSHOT_RETENTION_DAYS` (default **125** days; e.g. **90**) are deleted per `(league, type)` pair on the next snapshot write and globally (all pairs, also ones nobody writes to anymore) at the start of every `snapshot:exchange` run. This stays independent of the snapshot interval and of cadence changes.
+- Pairs that are no longer recorded (removed from the config, an earlier automatic league, data from older versions that also stored unrecorded pairs) are deleted by that run once their newest snapshot is older than 7 days (`UNRECORDED_SNAPSHOT_GRACE_MS`). The grace period protects against config typos and short league lookup failures; the cleanup is skipped while the automatic league cannot be resolved.
 - Max unique rows per pair per day: 24 at hourly default (48 at 30-min cadence). A single category snapshot currently stores roughly 1–3 KB of JSON for `Currency` (~53 lines).
-- Many league/type pairs can be created by user traffic across categories. The cap bounds each pair individually, but there is no global cap across pairs.
+- The number of pairs is bounded by the configuration (`leagues × types`); user traffic does not add pairs.
 - Read performance: `metaOnly=1` avoids reading rate rows (used for the default `7d` view, which only needs the snapshot count/bounds for the range selector); `since` limits rows to the selected snapshot range. `all` reads all stored rows for the pair.
 
 ## Where data is stored

@@ -2,8 +2,9 @@ import type { ExchangeType, MarketApiItem, MarketApiResponse, MarketCategoryInfo
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { readFirstSnapshot, readLatestSnapshot, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
-import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
-import { resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
+import { resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
+import { resolveRecordedLeagues } from '~~/server/utils/leagues'
+import { resolveRecordedTypes } from '~~/server/utils/recording'
 import { readItemCatalog, upsertItemCatalog } from '~~/server/utils/itemCatalog'
 import { readCachedExchange } from '~~/server/utils/exchangeCache'
 import { serverLog } from '~~/server/utils/serverLog'
@@ -26,10 +27,10 @@ function typicalValues(rates: Record<string, number>): Record<string, number> {
   return out
 }
 
-function trackedTypes(): Set<ExchangeType> {
-  const types = new Set<ExchangeType>(resolveSnapshotTypes())
-  if (resolveTradeEnabled()) types.add(TRACKED_ITEMS_TYPE)
-  return types
+async function trackedTypes(league: string): Promise<Set<ExchangeType>> {
+  const leagues = await resolveRecordedLeagues()
+  if (!leagues?.includes(league)) return new Set()
+  return new Set<ExchangeType>(resolveRecordedTypes())
 }
 
 function intervalMinutesFor(type: ExchangeType, snapshotIntervalMinutes: number): number {
@@ -100,7 +101,7 @@ async function buildCategoryItems(
  */
 export async function buildMarketOverview(league: string, range: RangeMode, now = Date.now()): Promise<MarketApiResponse> {
   const snapshotIntervalMinutes = resolveSnapshotIntervalMinutes()
-  const tracked = trackedTypes()
+  const tracked = await trackedTypes(league)
   const rangeMs = rangeModeToMs(range)
   const since = rangeMs === null ? undefined : now - rangeMs
 

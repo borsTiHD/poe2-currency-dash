@@ -1,6 +1,6 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
-import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
-import { readLatestSnapshot, readSnapshotMeta, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
+import { pruneSnapshotStorage, readLatestSnapshot, readSnapshotMeta, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
+import { resolveRecordedTypes } from '~~/server/utils/recording'
 import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import type { ExchangeType, SchedulerRunResult } from '~~/shared/types/poe'
@@ -19,7 +19,7 @@ import {
 import { serverLog } from '~~/server/utils/serverLog'
 import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
 import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
-import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
+import { resolveScheduledLeagues } from '~~/server/utils/leagues'
 
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 
@@ -72,7 +72,7 @@ async function clearQueuedRetry(league: string, type: string): Promise<void> {
 }
 
 async function runRegular(startedAt: number, options: { startup?: boolean } = {}) {
-  const leagues = await resolveLeagues(resolveConfiguredSnapshotLeagues())
+  const { leagues, resolved: leaguesResolved } = await resolveScheduledLeagues('[snapshot]')
   const types = resolveSnapshotTypes()
   const provider = getExchangeProvider()
   const intervalMinutes = resolveSnapshotIntervalMinutes()
@@ -82,6 +82,17 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     await pruneExpiredSchedulerRetries(EXCHANGE_SNAPSHOT_TASK, startedAt)
   } catch (err) {
     serverLog.warn('[snapshot] failed to prune expired retry queue entries', err)
+  }
+  try {
+    const pruned = await pruneSnapshotStorage({
+      recorded: leaguesResolved ? { leagues, types: resolveRecordedTypes() } : undefined,
+      now: startedAt
+    })
+    if (pruned.removedPairs.length) {
+      serverLog.info('[snapshot] removed snapshots of league/category pairs that are no longer recorded', { pairs: pruned.removedPairs })
+    }
+  } catch (err) {
+    serverLog.warn('[snapshot] failed to prune snapshot storage', err)
   }
 
   const targets: Array<{ league: string, type: ExchangeType }> = []
@@ -314,15 +325,4 @@ async function runExchangeTask(payload: Record<string, unknown> | undefined): Pr
     })
     throw err
   }
-}
-
-async function resolveLeagues(configured: string[]): Promise<string[]> {
-  if (configured.length) return configured
-  try {
-    const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
-    if (current) return [current]
-  } catch (err) {
-    serverLog.error('[snapshot] failed to resolve current league, falling back to Standard', err)
-  }
-  return ['Standard']
 }

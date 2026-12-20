@@ -21,6 +21,7 @@
     "currentLeague": "{name} (aktuell)",
     "points": "{count} Pkt.",
     "noSnapshotsYet": "noch keine Snapshots",
+    "notRecorded": "auf diesem Server nicht aufgezeichnet",
     "perOneTarget": "pro {amount} {target}",
     "selectedCurrency": "ausgewählte Währung",
     "target": "Ziel",
@@ -302,7 +303,8 @@
     "30d": "30 Tage · eigene Snapshots ({summary})",
     "90d": "90 Tage · eigene Snapshots ({summary})",
     "all": "Alle eigenen Snapshots ({count} Pkt.)",
-    "7dSnapshots": "7 Tage · eigene Snapshots ({summary})"
+    "7dSnapshots": "7 Tage · eigene Snapshots ({summary})",
+    "allNotRecorded": "Alle eigenen Snapshots (auf diesem Server nicht aufgezeichnet)"
   },
   "detail": {
     "openTrade": "Auf GGG Trade öffnen",
@@ -607,6 +609,8 @@
     "unitInverted": "Einträge pro 1 {target}",
     "range7d": "7 Tage · externer Verlauf von {provider} (eigene Snapshots für verfolgte Items)",
     "rangeSnapshots": "{range} · eigene Snapshots",
+    "rangeNotRecorded": "{range} · auf diesem Server nicht aufgezeichnet",
+    "notRecorded": "Auf diesem Server für {league} nicht aufgezeichnet: {categories}. Bei Snapshot-Zeiträumen gibt es dafür keine Änderung; 7 Tage nutzt den Trend des Anbieters.",
     "sortLabel": "Watchlist sortieren",
     "sortCustom": "Eigene Reihenfolge",
     "sortChange": "Stärkste Veränderung",
@@ -711,10 +715,12 @@
     "externalTitle": "Externer Verlauf ({provider})",
     "externalDetail": "7-Tage-Trend der Anbieter-API, nicht auf diesem Server gespeichert.",
     "externalNoSnapshots": "7-Tage-Trend der Anbieter-API. Weitere Zeiträume werden verfügbar, sobald dieser Server eigene Snapshots gesammelt hat.",
+    "externalNotRecorded": "7-Tage-Trend der Anbieter-API. „{category}“ in {league} wird auf diesem Server nicht aufgezeichnet, daher gibt es keine längeren Zeiträume.",
     "snapshotsTitle": "Eigene Snapshots",
     "snapshotsDetail": "von diesem Server gesammelt seit {date}.",
     "snapshotsDetailNoDate": "von diesem Server gesammelt.",
     "snapshotsPartial": "von diesem Server gesammelt seit {date}. Der gewählte Zeitraum ist nur teilweise abgedeckt, frühere Abschnitte bleiben leer.",
+    "snapshotsNotRecorded": "„{category}“ in {league} wird auf diesem Server nicht aufgezeichnet, daher gibt es keinen eigenen Verlauf.",
     "demoTitle": "Demo-Daten",
     "demoDetail": "synthetischer Verlauf, in deinem Browser erzeugt, keine echten Marktdaten.",
     "helpTitle": "Woher kommen die Daten?",
@@ -726,6 +732,8 @@
     "helpSnapshotsLabelTracked": "Alle Zeiträume:",
     "helpSnapshots": "eigene Snapshots dieses Servers, gespeichert alle {interval} und bei Live-Abrufen. Der Verlauf beginnt erst mit dem ersten Snapshot; Lücken erscheinen im Chart als „keine Daten“. Nur hier gibt es einen Handelsvolumen-Verlauf.",
     "helpScope": "Der Zeitraum bestimmt Chart, Trend-Sparklines und Änderung % in Karten, Tabelle und Empfehlung.",
+    "helpRecordedLabel": "Auf diesem Server aufgezeichnet:",
+    "helpRecorded": "{types} in {leagues}. Nur diese Kombinationen haben einen eigenen Verlauf (alle Zeiträume außer den 7 Tagen des Anbieters); andere Ligen und Kategorien zeigen Live-Preise und den 7-Tage-Trend. Festgelegt vom Server-Admin (POE2_SNAPSHOT_LEAGUES / POE2_SNAPSHOT_TYPES).",
     "trackedTitle": "Eigene Trade-Snapshots",
     "helpLiveTracked": "Schätzungen aus GGG-Trade-Listings (günstigste Sofortkauf-Listings), regelmäßig vom Server-Scheduler abgefragt, unabhängig vom Zeitraum.",
     "helpSnapshotsTracked": "eigene Trade-Snapshots dieses Servers, gespeichert im Raster von {interval}; der Trade-Scheduler fragt die Preise alle {tradeInterval} ab. Der Verlauf beginnt erst mit dem ersten Snapshot; Rasterplätze zwischen den Abfragen erscheinen im Chart als „keine Daten“.",
@@ -906,5 +914,11 @@
       "volume": "Volumen",
       "listings": "Listings"
     }
+  },
+  "recording": {
+    "leagueUnknown": "aktuelle Liga",
+    "autoLeague": "{league} (aktuelle Liga, automatisch gewählt)",
+    "recordedLeague": "Für diese Liga wird ein Verlauf aufgezeichnet",
+    "recordedCategory": "Für diese Kategorie wird ein Verlauf aufgezeichnet"
   }
 }

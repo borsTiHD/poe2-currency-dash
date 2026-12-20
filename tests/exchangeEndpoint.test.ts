@@ -16,6 +16,10 @@ vi.mock('~~/server/utils/leagues', () => ({
 vi.mock('~~/server/utils/snapshotStore', () => ({
   recordSnapshotFromOverview: (...args: unknown[]) => recordSnapshotFromOverview(...args)
 }))
+const isRecordedPair = vi.fn<(league: string, type: string) => Promise<boolean>>()
+vi.mock('~~/server/utils/recording', () => ({
+  isRecordedPair: (league: string, type: string) => isRecordedPair(league, type)
+}))
 vi.mock('~~/server/utils/tradeItemsOverview', () => ({
   buildTrackedItemsOverview: (league: string) => buildTrackedItemsOverview(league)
 }))
@@ -39,6 +43,7 @@ beforeEach(() => {
   fetchExchange.mockReset().mockResolvedValue(OVERVIEW)
   assertKnownLeague.mockReset().mockResolvedValue(undefined)
   recordSnapshotFromOverview.mockReset().mockResolvedValue(undefined)
+  isRecordedPair.mockReset().mockResolvedValue(true)
   buildTrackedItemsOverview.mockReset()
 })
 
@@ -69,6 +74,15 @@ describe('GET /api/exchange', () => {
       sparklineWindowHours: 168,
       lines: OVERVIEW.lines
     })
+  })
+
+  it('serves pairs that are not recorded live without storing a snapshot', async () => {
+    query = { league: 'Hardcore Rise', type: 'UniqueArmours' }
+    isRecordedPair.mockResolvedValueOnce(false)
+    await expect(handler({})).resolves.toMatchObject({ source: 'live', league: 'Hardcore Rise' })
+    expect(isRecordedPair).toHaveBeenCalledWith('Hardcore Rise', 'UniqueArmours')
+    expect(fetchExchange).toHaveBeenCalledOnce()
+    expect(recordSnapshotFromOverview).not.toHaveBeenCalled()
   })
 
   it('defaults the type to Currency and survives snapshot write failures', async () => {

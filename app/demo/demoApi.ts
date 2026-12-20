@@ -12,6 +12,7 @@ import type {
 } from '~~/shared/types/poe'
 import {
   DEFAULT_EXCHANGE_CACHE_MINUTES,
+  DEFAULT_SNAPSHOT_INTERVAL_MINUTES,
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
   DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
@@ -49,7 +50,13 @@ export function demoAppConfig(): AppConfigResponse {
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
     tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
     serverInfoEnabled: true,
-    exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
+    exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
+    recording: {
+      leagues: [demoFixtureIndex.league.name],
+      types: [...demoFixtureIndex.types, TRACKED_ITEMS_TYPE].filter((type, index, all) => all.indexOf(type) === index),
+      autoLeague: false,
+      intervalMinutes: DEFAULT_SNAPSHOT_INTERVAL_MINUTES
+    }
   }
 }
 

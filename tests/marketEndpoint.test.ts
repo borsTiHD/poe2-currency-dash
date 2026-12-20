@@ -11,7 +11,7 @@ const LEAGUE = 'Market-League'
 const db = useTempDatabase('market-endpoint')
 let query: Record<string, string> = {}
 const runtime = {
-  snapshot: { intervalMinutes: 60, retentionDays: 125, types: 'Currency,Runes,Essences,UniqueWeapons' },
+  snapshot: { intervalMinutes: 60, retentionDays: 125, types: 'Currency,Runes,Essences,UniqueWeapons', leagues: `${LEAGUE},Empty-League,Backfill-League` },
   trade: { enabled: true, itemIntervalMinutes: 60 }
 }
 installNitroGlobals(runtime, () => query)
@@ -105,10 +105,18 @@ describe('GET /api/market', () => {
   })
 
   it('treats tracked categories without snapshots as empty', async () => {
-    query = { league: 'Other-League', range: 'all' }
+    query = { league: 'Empty-League', range: 'all' }
     const response = await handler({})
     expect(response.items).toEqual([])
     expect(response.categories.find(category => category.type === 'Currency')?.status).toBe('empty')
+  })
+
+  it('treats every category of a league that is not recorded as untracked', async () => {
+    await appendSnapshot({ t: NOW, league: 'Other-League', type: 'Currency', rates: { divine: 1, exalted: 0.005 } })
+    query = { league: 'Other-League', range: 'all' }
+    const response = await handler({})
+    expect(response.items).toEqual([])
+    expect(new Set(response.categories.map(category => category.status))).toEqual(new Set(['untracked']))
   })
 
   it('labels items from a cached exchange response while the catalog is still empty', async () => {

@@ -47,9 +47,10 @@ export function rateDatabaseSize(dialect: DatabaseDialectName, size: DatabaseSiz
 export interface SnapshotGroupStats {
   count: number
   oldest: number
+  recorded?: boolean
 }
 
-/** Extrapolates each league/category's own snapshot rate to the full retention window and scales the snapshot storage by the expected row growth. */
+/** Extrapolates each recorded league/category's own snapshot rate to the full retention window and scales the snapshot storage by the expected row growth; pairs that are not recorded keep their current size. */
 export function projectSnapshotBytes(options: {
   snapshotBytes: number
   groups: SnapshotGroupStats[]
@@ -64,7 +65,7 @@ export function projectSnapshotBytes(options: {
     if (group.count <= 0) continue
     const coveredMs = Math.max(0, now - group.oldest) + intervalMs
     current += group.count
-    expected += coveredMs >= retentionMs ? group.count : group.count * (retentionMs / coveredMs)
+    expected += group.recorded === false || coveredMs >= retentionMs ? group.count : group.count * (retentionMs / coveredMs)
   }
   if (current === 0 || snapshotBytes <= 0) return null
   return snapshotBytes * (expected / current)

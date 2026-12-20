@@ -39,6 +39,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { serverInfoEnabled } = useAppFeatures()
+const recording = useRecording()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
 const league = defineModel<string>('league', { required: true })
@@ -88,7 +89,16 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :placeholder="t('filters.selectLeague')"
             searchable
             class="w-full"
-          />
+          >
+            <template #item-trailing="{ item }">
+              <UIcon
+                v-if="!demoBuild && recording.isRecordedLeague(item.value)"
+                name="i-lucide-database"
+                class="size-3.5 text-primary"
+                :aria-label="t('recording.recordedLeague')"
+              />
+            </template>
+          </USelectMenu>
         </div>
 
         <div class="min-w-0">
@@ -115,6 +125,12 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
                 @click="type = option.value"
               >
                 {{ option.label }}
+                <UIcon
+                  v-if="!demoBuild && recording.isRecordedType(option.value)"
+                  name="i-lucide-database"
+                  class="ml-1 size-3 align-[-1px]"
+                  :aria-label="t('recording.recordedCategory')"
+                />
               </button>
             </div>
             <USelectMenu
@@ -126,7 +142,16 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
               searchable
               class="min-w-44 flex-1 sm:max-w-64"
               :ui="{ base: otherActive ? 'ring-primary text-highlighted' : '' }"
-            />
+            >
+              <template #item-trailing="{ item }">
+                <UIcon
+                  v-if="!demoBuild && recording.isRecordedType(item.value)"
+                  name="i-lucide-database"
+                  class="size-3.5 text-primary"
+                  :aria-label="t('recording.recordedCategory')"
+                />
+              </template>
+            </USelectMenu>
           </div>
         </div>
 
@@ -174,6 +199,8 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :demo="demoMode"
             :tracked="tracked"
             :pending="historyPending"
+            :league="league"
+            :type="type"
           />
         </div>
       </div>

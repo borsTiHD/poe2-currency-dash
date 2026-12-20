@@ -7,6 +7,7 @@ import { buildTrackedItemsOverview } from '~~/server/utils/tradeItemsOverview'
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
+import { isRecordedPair } from '~~/server/utils/recording'
 import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeCache'
 
 function isExchangeType(value: unknown): value is ExchangeType {
@@ -67,9 +68,11 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
     }
   }
   const data = await provider.fetchExchange(league, type)
-  // best-effort: snapshot ingestion must never break the live response
+  // best-effort: snapshot ingestion must never break the live response; only recorded league/category pairs get history
   try {
-    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates, data.items)
+    if (await isRecordedPair(league, type)) {
+      await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates, data.items)
+    }
   } catch (err) {
     serverLog.error('[snapshot] failed to record exchange snapshot', err)
   }

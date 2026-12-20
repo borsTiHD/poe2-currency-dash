@@ -6,7 +6,8 @@ const runtime = {
   public: { appVersion: '1.2.3' },
   exchangeProvider: 'poe.ninja',
   metrics: { enabled: true as unknown, token: '' },
-  snapshot: { intervalMinutes: 60, retentionDays: 125 }
+  snapshot: { intervalMinutes: 60, retentionDays: 125, leagues: 'Rise' },
+  trade: { enabled: false }
 }
 installNitroGlobals(runtime)
 installRequestGlobals()

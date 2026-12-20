@@ -5,26 +5,12 @@ import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_PRICE_METHOD,
   DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
-  DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS
+  DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
+  DEFAULT_SNAPSHOT_INTERVAL_MINUTES
 } from '~~/shared/types/constants'
 
-export function useAppFeatures() {
-  const { data, pending } = useFetch<AppConfigResponse>('/api/config', {
-    key: 'app-config',
-    default: () => ({
-      exchangeProvider: DEFAULT_EXCHANGE_PROVIDER,
-      demoEnabled: true,
-      tradeEnabled: true,
-      tradeSearchEnabled: true,
-      tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
-      tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
-      tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
-      tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
-      serverInfoEnabled: true,
-      exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
-    })
-  })
-  const config = computed<AppConfigResponse>(() => data.value ?? {
+function defaultConfig(): AppConfigResponse {
+  return {
     exchangeProvider: DEFAULT_EXCHANGE_PROVIDER,
     demoEnabled: true,
     tradeEnabled: true,
@@ -34,8 +20,17 @@ export function useAppFeatures() {
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
     tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
     serverInfoEnabled: true,
-    exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES
+    exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
+    recording: { leagues: null, types: [], autoLeague: true, intervalMinutes: DEFAULT_SNAPSHOT_INTERVAL_MINUTES }
+  }
+}
+
+export function useAppFeatures() {
+  const { data, pending } = useFetch<AppConfigResponse>('/api/config', {
+    key: 'app-config',
+    default: defaultConfig
   })
+  const config = computed<AppConfigResponse>(() => data.value ?? defaultConfig())
   return {
     config,
     loaded: computed(() => !pending.value),

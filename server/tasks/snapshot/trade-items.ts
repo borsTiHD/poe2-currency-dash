@@ -1,7 +1,6 @@
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
-import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
+import { resolveScheduledLeagues } from '~~/server/utils/leagues'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
-import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { appendSnapshot, recordItemCatalog } from '~~/server/utils/snapshotStore'
 import type { CatalogLine } from '~~/server/utils/itemCatalog'
 import { TRACKED_ITEM_CATEGORY, trackedItemDisplayName } from '~~/server/utils/tradeItemsOverview'
@@ -193,7 +192,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     })
     return { result: { ranAt: new Date().toISOString(), configPath, skipped, results: [] } }
   }
-  const leagues = await resolveLeagues(resolveConfiguredSnapshotLeagues())
+  const leagues = (await resolveScheduledLeagues('[trade]')).leagues
   const intervalMinutes = resolveTradeItemIntervalMinutes()
   const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
   const results: SchedulerRunResult[] = []
@@ -432,17 +431,6 @@ async function runRetryQueue(startedAt: number) {
     }))
   })
   return { result: { ranAt: new Date(finishedAt).toISOString(), configPath, retried: results.length, results } }
-}
-
-async function resolveLeagues(configured: string[]): Promise<string[]> {
-  if (configured.length) return configured
-  try {
-    const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
-    if (current) return [current]
-  } catch (err) {
-    serverLog.error('[trade] failed to resolve current league, falling back to Standard', err)
-  }
-  return ['Standard']
 }
 
 interface TradeTaskResult {
