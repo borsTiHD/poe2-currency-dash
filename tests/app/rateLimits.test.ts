@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCountdown, formatPeriod, hitRate, hostStatusColor, remainingMs, summarizeActivity, usageColor } from '~/utils/rateLimits'
+import { formatPeriod, hitRate, hostStatusColor, remainingMs, summarizeActivity, usageColor } from '~/utils/rateLimits'
 
 describe('rate limit display helpers', () => {
   it('counts down from the server time, corrected for the time since the response', () => {
@@ -8,10 +8,7 @@ describe('rate limit display helpers', () => {
     expect(remainingMs(null, 4_000, 100_000, 100_000)).toBe(0)
   })
 
-  it('formats countdowns and periods', () => {
-    expect(formatCountdown(0)).toBe('0:00')
-    expect(formatCountdown(61_200)).toBe('1:02')
-    expect(formatCountdown(3_725_000)).toBe('1:02:05')
+  it('formats periods', () => {
     expect(formatPeriod(10_000)).toBe('10 s')
     expect(formatPeriod(300_000)).toBe('5 min')
     expect(formatPeriod(7_200_000)).toBe('2 h')

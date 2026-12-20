@@ -4,7 +4,6 @@ import type { ServerRateLimitsState } from '~/composables/useServerRateLimits'
 import {
   ACTIVITY_COLORS,
   ACTIVITY_REQUEST_KINDS,
-  formatCountdown,
   formatPeriod,
   hitRate,
   hostStatusColor,
@@ -12,6 +11,7 @@ import {
   usageColor,
   usageShare
 } from '~/utils/rateLimits'
+import { formatCountdown } from '~/utils/countdown'
 
 const props = defineProps<{
   state: ServerRateLimitsState

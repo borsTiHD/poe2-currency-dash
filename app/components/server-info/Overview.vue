@@ -2,7 +2,7 @@
 import type { ServerInfoResponse } from '~~/shared/types/poe'
 import type { ServerRateLimitsState } from '~/composables/useServerRateLimits'
 import { formatBytes } from '~/utils/bytes'
-import { formatCountdown } from '~/utils/rateLimits'
+import { formatCountdown } from '~/utils/countdown'
 import { rateDatabaseSize } from '~~/shared/utils/databaseSizeRating'
 import {
   HEALTH_COLORS,

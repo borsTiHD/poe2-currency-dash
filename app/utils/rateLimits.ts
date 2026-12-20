@@ -17,15 +17,6 @@ export function remainingMs(until: number | null, generatedAt: number, receivedA
   return Math.max(0, until - generatedAt - (now - receivedAt))
 }
 
-/** `m:ss` (or `h:mm:ss`) countdown, `0:00` when expired. */
-export function formatCountdown(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const seconds = String(total % 60).padStart(2, '0')
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`
-}
-
 /** Compact period label for limiter windows: `10 s`, `5 min`, `1 h`. */
 export function formatPeriod(ms: number): string {
   if (ms < 60_000) return `${Math.round(ms / 1000)} s`
