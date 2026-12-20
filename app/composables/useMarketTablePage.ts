@@ -2,7 +2,7 @@ import type { ExchangeType, MarketCategoryInfo } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import demoFixtureIndex from '~/demo/fixture/index.json'
-import { useExchange, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
+import { useExchange, useGggVolumes, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -43,7 +43,7 @@ export function useMarketTablePage() {
   const route = useRoute()
   const router = useRouter()
   const { league, type, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
-  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, exchangeCacheMinutes } = useAppFeatures()
+  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, exchangeCacheMinutes, gggExchangeEnabled } = useAppFeatures()
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
   const leaguesQuery = useLeagues()
 
@@ -147,16 +147,20 @@ export function useMarketTablePage() {
   })
   const movers = computed(() => externalSparkline.value ? undefined : moversQuery.currentData.value)
 
+  const gggVolumesQuery = useGggVolumes(league, computed(() => gggExchangeEnabled.value && !demoBuild && queryApplied.value))
+  const gggUnits = computed(() => gggVolumesQuery.currentData.value?.units)
+
   const allowedTypes = computed(() => new Set(availableCategories.value.map(category => category.type)))
   const rows = computed(() => {
     if (allMode.value) {
-      return buildMarketRowsFromOverview(marketQuery.currentData.value, { targetId: typicalTargetId.value, invert: invertRate.value })
+      return buildMarketRowsFromOverview(marketQuery.currentData.value, { targetId: typicalTargetId.value, invert: invertRate.value, gggUnits: gggUnits.value })
         .filter(row => allowedTypes.value.has(row.type))
     }
     return buildMarketRowsFromExchange(exchange.value, movers.value, {
       targetId: typicalTargetId.value,
       range: range.value,
-      invert: invertRate.value
+      invert: invertRate.value,
+      gggUnits: gggUnits.value
     })
   })
 

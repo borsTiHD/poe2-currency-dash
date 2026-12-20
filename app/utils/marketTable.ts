@@ -23,6 +23,8 @@ export interface MarketRow {
   change?: number
   /** Traded volume converted into the target currency (never inverted). */
   volume?: number
+  /** GGG Currency Exchange volume of the last 24 h converted into the target currency (never inverted). */
+  gggVolume?: number
   listings?: number
   sparkline: Array<number | null>
   tradeUrl?: string
@@ -32,6 +34,13 @@ export interface MarketRowOptions {
   targetId: string
   range: ChangeRangeMode
   invert: boolean
+  /** GGG exchange units per line (`type:id`, `/api/ggg-exchange/volumes`). */
+  gggUnits?: Record<string, number>
+}
+
+function gggVolumeOf(options: Pick<MarketRowOptions, 'gggUnits'>, key: string, rate: number | null): number | undefined {
+  const units = options.gggUnits?.[key]
+  return isFinitePositive(units) && isFinitePositive(rate) ? units * rate : undefined
 }
 
 export function marketRowKey(type: ExchangeType, id: string): string {
@@ -67,6 +76,7 @@ export function buildMarketRowsFromExchange(
       const rate = toTarget(line.primaryValue, target.primaryValue)
       row.rate = options.invert ? invertRateValue(rate) : rate
       if (isFinitePositive(line.volumePrimaryValue)) row.volume = line.volumePrimaryValue / target.primaryValue
+      row.gggVolume = gggVolumeOf(options, row.key, rate)
       const range = lineRangeChange(line, target, { type: exchange.type, range: options.range, invert: options.invert, movers })
       row.change = range.change
       row.sparkline = range.sparkline
@@ -104,6 +114,7 @@ export function buildMarketRowsFromOverview(
       const rate = toTarget(item.value, targetEnd)
       row.rate = options.invert ? invertRateValue(rate) : rate
       if (isFinitePositive(item.volume)) row.volume = item.volume / targetEnd
+      row.gggVolume = gggVolumeOf(options, row.key, rate)
       if (isFinitePositive(item.startValue) && isFinitePositive(targetStart)) {
         row.change = snapshotChange({
           start: { t: 0, rates: { [item.id]: item.startValue, [options.targetId]: targetStart } },

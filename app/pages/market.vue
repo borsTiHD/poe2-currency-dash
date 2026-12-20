@@ -13,6 +13,7 @@ const columnLabels = computed(() => ({
   price: t('layout.columnNames.price'),
   change: t('layout.columnNames.change'),
   volume: t('layout.columnNames.volume'),
+  gggVolume: t('layout.columnNames.gggVolume'),
   listings: t('layout.columnNames.listings')
 }))
 

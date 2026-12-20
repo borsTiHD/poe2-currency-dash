@@ -194,6 +194,15 @@ describe('buildMarketMapData', () => {
     expect(data.groups).toEqual(['Currency', 'Mirror of Kalandra'])
   })
 
+  it('sizes tiles by the GGG exchange volume in primary units when chosen and available', () => {
+    const gggUnits = { 'Currency:exalted': 5000, 'Currency:mirror': 2 }
+    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, sizeSource: 'ggg', gggUnits })
+    expect(data.metric).toBe('ggg')
+    expect(data.items.map(entry => entry.size)).toEqual([50, 0, 800])
+    expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, sizeSource: 'ggg', gggUnits: {} }).metric).toBe('volume')
+    expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, gggUnits }).metric).toBe('volume')
+  })
+
   it('follows the inverted display direction', () => {
     const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: true })
     const exalted = data.items.find(entry => entry.id === 'exalted')!

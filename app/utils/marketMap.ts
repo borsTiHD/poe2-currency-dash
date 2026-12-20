@@ -7,7 +7,13 @@ import { squarify, type TreemapRect } from '~/utils/treemap'
 
 export const MARKET_MAP_SIZE_MODES = ['sqrt', 'linear', 'equal'] as const
 export type MarketMapSizeMode = typeof MARKET_MAP_SIZE_MODES[number]
-export type MarketMapSizeMetric = 'volume' | 'listings' | 'none'
+export type MarketMapSizeMetric = 'volume' | 'ggg' | 'listings' | 'none'
+export const MARKET_MAP_SIZE_SOURCES = ['provider', 'ggg'] as const
+export type MarketMapSizeSource = typeof MARKET_MAP_SIZE_SOURCES[number]
+
+export function isMarketMapSizeSource(value: unknown): value is MarketMapSizeSource {
+  return typeof value === 'string' && (MARKET_MAP_SIZE_SOURCES as readonly string[]).includes(value)
+}
 
 export const MARKET_MAP_MAX_TILES = 150
 export const MARKET_MAP_MIN_TILE_AREA = 1100
@@ -92,7 +98,11 @@ export function sizeMetricFor(lines: Array<Pick<ResolvedLine, 'volumePrimaryValu
   return 'none'
 }
 
-function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric): number {
+function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric, gggUnits?: Record<string, number>): number {
+  if (metric === 'ggg') {
+    const units = gggUnits?.[`${line.type}:${line.id}`]
+    return isFinitePositive(units) && isFinitePositive(line.primaryValue) ? units * line.primaryValue : 0
+  }
   const value = metric === 'volume' ? line.volumePrimaryValue : metric === 'listings' ? line.listingCount : 1
   return isFinitePositive(value) ? value : 0
 }
@@ -101,12 +111,14 @@ function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric): number {
 export function buildMarketMapData(
   exchange: ExchangeApiResponse | undefined,
   movers: Pick<MoversApiResponse, 'start' | 'end'> | undefined,
-  options: { targetId: string, range: ChangeRangeMode, invert: boolean }
+  options: { targetId: string, range: ChangeRangeMode, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number> }
 ): MarketMapData {
   if (!exchange) return { items: [], metric: 'none', groups: [] }
   const lines = resolveLines(exchange)
   const target = findTarget(lines, resolveTypicalCurrencyLines(exchange), options.targetId)
-  const metric = sizeMetricFor(lines)
+  const gggUnits = options.gggUnits
+  const useGgg = options.sizeSource === 'ggg' && lines.some(line => isFinitePositive(gggUnits?.[`${line.type}:${line.id}`]))
+  const metric = useGgg ? 'ggg' : sizeMetricFor(lines)
   const groups = new Set<string>()
   const items: MarketMapItem[] = []
   for (const line of lines) {
@@ -119,7 +131,7 @@ export function buildMarketMapData(
       image: line.image,
       hint: line.baseType,
       group,
-      size: sizeOf(line, metric),
+      size: sizeOf(line, metric, gggUnits),
       rate: null
     }
     if (target) {

@@ -802,7 +802,11 @@
     "sizeListingsValue": "{value}",
     "legendLabel": "Farbskala von minus {cap} Prozent bis plus {cap} Prozent",
     "legendMissing": "keine Änderungsdaten",
-    "legendOthers": "kleinere Einträge"
+    "legendOthers": "kleinere Einträge",
+    "sourceLabel": "Größenquelle",
+    "sourceGgg": "GGG-Börse 24 h",
+    "sourceSizeGgg": "Kachelgröße: in den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange), zum aktuellen Preis bewertet.",
+    "cardGggVolume": "GGG-Volumen 24 h"
   },
   "marketTable": {
     "title": "Markt-Tabelle",
@@ -844,8 +848,10 @@
     "columns": {
       "name": "Item",
       "category": "Kategorie",
-      "volume": "Volumen ({target})"
-    }
+      "volume": "Volumen ({target})",
+      "gggVolume": "GGG 24 h ({target})"
+    },
+    "gggVolumeHint": "In den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange, mindestens eine Stunde alt), zum aktuellen Preis in {target} umgerechnet."
   },
   "dataSource": {
     "externalTitle": "Externer Verlauf ({provider})",
@@ -1053,7 +1059,8 @@
       "comparison": "Umrechnung",
       "change": "Veränderung",
       "volume": "Volumen",
-      "listings": "Listings"
+      "listings": "Listings",
+      "gggVolume": "GGG-Volumen 24 h"
     }
   },
   "recording": {

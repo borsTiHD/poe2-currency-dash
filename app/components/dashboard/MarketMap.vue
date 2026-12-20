@@ -109,7 +109,7 @@ function linkFor(item: MarketMapItem) {
 
 function sizeLabel(item: MarketMapItem): string | null {
   if (!(item.size > 0)) return null
-  if (props.metric === 'volume') return t('marketMap.sizeVolumeValue', { value: compact.value.format(item.size), currency: props.primaryName })
+  if (props.metric === 'volume' || props.metric === 'ggg') return t('marketMap.sizeVolumeValue', { value: compact.value.format(item.size), currency: props.primaryName })
   if (props.metric === 'listings') return t('marketMap.sizeListingsValue', { value: compact.value.format(item.size) })
   return null
 }
@@ -292,7 +292,7 @@ const legendSteps = computed(() => {
               </dd>
               <template v-if="sizeLabel(hovered.item)">
                 <dt class="text-muted">
-                  {{ metric === 'volume' ? t('marketMap.cardVolume') : t('marketMap.cardListings') }}
+                  {{ metric === 'volume' ? t('marketMap.cardVolume') : metric === 'ggg' ? t('marketMap.cardGggVolume') : t('marketMap.cardListings') }}
                 </dt>
                 <dd class="text-right text-toned tabular-nums">
                   {{ sizeLabel(hovered.item) }}

@@ -802,7 +802,11 @@
     "sizeListingsValue": "{value}",
     "legendLabel": "Color scale from minus {cap} percent to plus {cap} percent",
     "legendMissing": "no change data",
-    "legendOthers": "smaller items"
+    "legendOthers": "smaller items",
+    "sourceLabel": "Size source",
+    "sourceGgg": "GGG exchange 24 h",
+    "sourceSizeGgg": "Tile size: volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange), valued at the current price.",
+    "cardGggVolume": "GGG volume 24 h"
   },
   "marketTable": {
     "title": "Market table",
@@ -844,8 +848,10 @@
     "columns": {
       "name": "Item",
       "category": "Category",
-      "volume": "Volume ({target})"
-    }
+      "volume": "Volume ({target})",
+      "gggVolume": "GGG 24 h ({target})"
+    },
+    "gggVolumeHint": "Volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange, at least one hour old), converted into {target} at the current price."
   },
   "dataSource": {
     "externalTitle": "External history ({provider})",
@@ -1053,7 +1059,8 @@
       "comparison": "Conversion",
       "change": "Change",
       "volume": "Volume",
-      "listings": "Listings"
+      "listings": "Listings",
+      "gggVolume": "GGG volume 24 h"
     }
   },
   "recording": {

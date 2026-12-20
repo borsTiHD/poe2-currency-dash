@@ -66,6 +66,14 @@ describe('buildMarketRowsFromExchange', () => {
     expect(rows[0]!.change).toBeCloseTo(-50)
   })
 
+  it('converts GGG exchange units into the target, also when the rate is inverted', () => {
+    const gggUnits = { 'Runes:iron': 300 }
+    expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: false, gggUnits })[0]!.gggVolume).toBe(3000)
+    const inverted = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: true, gggUnits })
+    expect(inverted[0]!.gggVolume).toBe(3000)
+    expect(inverted[1]!.gggVolume).toBeUndefined()
+  })
+
   it('excludes the target line', () => {
     const currency = exchange('Currency', [
       { id: 'divine', primaryValue: 1 },
@@ -95,6 +103,11 @@ describe('buildMarketRowsFromOverview', () => {
     expect(rows[0]!.change).toBeCloseTo(-20)
     expect(rows[1]).toMatchObject({ rate: 20, group: 'Rune', listings: 3 })
     expect(rows[1]!.change).toBeUndefined()
+  })
+
+  it('adds the GGG exchange volume in the target', () => {
+    const rows = buildMarketRowsFromOverview(response, { targetId: 'exalted', invert: false, gggUnits: { 'Currency:divine': 2, 'Runes:iron': 50 } })
+    expect(rows.map(r => r.gggVolume)).toEqual([400, 1000])
   })
 
   it('leaves the rate empty without a reference for the target', () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EXCHANGE_PROVIDER_URLS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
+import { EXCHANGE_PROVIDER_URLS, GGG_EXCHANGE_SOURCE_NAME, GGG_EXCHANGE_SOURCE_URL, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
 import { MARKET_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
 import { HIDE_HINTS_CLASS, visibleNavLinks } from '~/utils/layoutSections'
@@ -33,7 +33,17 @@ useHead(() => ({
 const darkScope = 'dark'
 const route = useRoute()
 const bare = computed(() => route.path === '/mini')
-const { serverInfoEnabled, exchangeProvider, tradeEnabled } = useAppFeatures()
+const { serverInfoEnabled, exchangeProvider, tradeEnabled, gggExchangeEnabled } = useAppFeatures()
+const footerSources = computed(() => [
+  { name: exchangeProvider.value, url: EXCHANGE_PROVIDER_URLS[exchangeProvider.value] },
+  ...(tradeEnabled.value ? [{ name: TRACKED_ITEMS_SOURCE_NAME, url: TRACKED_ITEMS_SOURCE_URL }] : []),
+  ...(gggExchangeEnabled.value && !demoBuild ? [{ name: GGG_EXCHANGE_SOURCE_NAME, url: GGG_EXCHANGE_SOURCE_URL }] : [])
+])
+
+function footerSeparator(index: number): string {
+  if (index === 0) return ''
+  return index === footerSources.value.length - 1 ? ` ${t('footer.and')} ` : ', '
+}
 const footerLinkClass = 'text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary'
 
 const serverStatusLabel = computed(() => demoBuild ? t('header.demoData') : t('header.serverCached'))
@@ -195,18 +205,15 @@ useSeoMeta({
         <UContainer class="flex flex-col gap-1 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             {{ t('footer.dataFrom') }}
-            <NuxtLink
-              :to="EXCHANGE_PROVIDER_URLS[exchangeProvider]"
-              target="_blank"
-              :class="footerLinkClass"
-            >{{ exchangeProvider }}</NuxtLink>
-            <template v-if="tradeEnabled">
-              {{ ` ${t('footer.and')} ` }}
-              <NuxtLink
-                :to="TRACKED_ITEMS_SOURCE_URL"
+            <template
+              v-for="(source, index) in footerSources"
+              :key="source.name"
+            >
+              {{ footerSeparator(index) }}<NuxtLink
+                :to="source.url"
                 target="_blank"
                 :class="footerLinkClass"
-              >{{ TRACKED_ITEMS_SOURCE_NAME }}</NuxtLink>
+              >{{ source.name }}</NuxtLink>
             </template>
             · {{ t('footer.notAffiliated') }}
           </p>

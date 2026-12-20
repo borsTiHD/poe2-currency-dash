@@ -440,6 +440,18 @@ export interface GggItemExchangePartner {
   recentRate: number | null
 }
 
+/** GGG exchange volume of every matched line of a league over the last stored hours. */
+export interface GggVolumesResponse {
+  league: string
+  status: 'ok' | 'disabled' | 'notRecorded' | 'empty'
+  /** Newest stored exchange hour (epoch ms). */
+  latestHour: number | null
+  /** Window of `units` in hours (ending with `latestHour`). */
+  hours: number
+  /** Traded units per line, keyed `type:id`. */
+  units: Record<string, number>
+}
+
 export interface GggItemExchangeResponse {
   league: string
   type: ExchangeType
