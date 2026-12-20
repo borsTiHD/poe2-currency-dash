@@ -9,6 +9,8 @@ import {
   ARBITRAGE_DEFAULTS,
   ARBITRAGE_PAGE_SIZE,
   ARBITRAGE_WINDOWS,
+  AUTO_AMOUNT_TOLERANCE,
+  autoLoopAmount,
   GOLD_PROFIT_UNIT,
   addArbitrageGold,
   arbitrageLoopSteps,
@@ -96,7 +98,22 @@ watch(() => settings.base, (next, previous) => {
 
 const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], settings))
 const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, settings.streakMin))
-const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, settings.amount), settings.maxGold))
+const autoAmounts = computed(() => {
+  const out = new Map<ArbitrageRow, number>()
+  if (!settings.autoAmount) return out
+  const rates = data.value?.reference ?? null
+  for (const row of enrichedRows.value) {
+    const auto = autoLoopAmount(row, settings.base, rates)
+    if (auto) out.set(row, auto.amount)
+  }
+  return out
+})
+
+function rowAmount(row: ArbitrageRow): number {
+  return autoAmounts.value.get(row) ?? settings.amount
+}
+
+const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, rowAmount), settings.maxGold))
 const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(goldRows.value, settings.query), settings.sort))
 const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
 const notableCount = computed(() => goldRows.value.filter(row => row.streak >= 3).length)
@@ -185,7 +202,7 @@ function cycleText(row: ArbitrageRow): string {
 }
 
 function loopSteps(row: ArbitrageRow): ArbitrageLoopStep[] | null {
-  return arbitrageLoopSteps(row, settings.base, data.value?.reference ?? null, settings.amount)
+  return arbitrageLoopSteps(row, settings.base, data.value?.reference ?? null, rowAmount(row))
 }
 
 function stepImage(step: ArbitrageLoopStep, row: ArbitrageRow): string | undefined {
@@ -348,16 +365,34 @@ useSeoMeta({
             </div>
             <div>
               <label :class="fieldLabel">{{ t('arbitrage.amount', { base: baseLabel }) }}</label>
-              <UInputNumber
-                v-model="settings.amount"
-                :min="0.01"
-                :max="1000000000"
-                :step-snapping="false"
-                :format-options="{ maximumFractionDigits: 2 }"
-                :increment="false"
-                :decrement="false"
-                class="w-full"
-              />
+              <UFieldGroup class="w-full">
+                <UTooltip :text="t('arbitrage.autoAmountHint', { tolerance: AUTO_AMOUNT_TOLERANCE.toLocaleString(locale) })">
+                  <UButton
+                    :color="settings.autoAmount ? 'primary' : 'neutral'"
+                    :variant="settings.autoAmount ? 'soft' : 'outline'"
+                    icon="i-lucide-wand-sparkles"
+                    :aria-pressed="settings.autoAmount"
+                    @click="settings.autoAmount = !settings.autoAmount"
+                  >
+                    {{ t('arbitrage.cycle.auto') }}
+                  </UButton>
+                </UTooltip>
+                <UInputNumber
+                  v-if="!settings.autoAmount"
+                  v-model="settings.amount"
+                  :min="0.01"
+                  :max="1000000000"
+                  :step-snapping="false"
+                  :format-options="{ maximumFractionDigits: 2 }"
+                  :increment="false"
+                  :decrement="false"
+                  class="w-full"
+                />
+                <span
+                  v-else
+                  class="flex w-full items-center rounded-r-md border border-default px-2.5 text-xs text-muted"
+                >{{ t('arbitrage.autoAmountActive') }}</span>
+              </UFieldGroup>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-3 border-t border-default px-4 py-2 sm:px-5">
@@ -478,7 +513,7 @@ useSeoMeta({
                   </th>
                   <th class="px-3 py-2 text-right font-semibold">
                     <UTooltip :text="t('arbitrage.columns.resultHint')">
-                      <span class="cursor-help">{{ t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
+                      <span class="cursor-help">{{ settings.autoAmount ? t('arbitrage.columns.resultAuto', { base: baseLabel }) : t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
                     </UTooltip>
                   </th>
                   <th class="px-3 py-2 text-right font-semibold">
@@ -590,7 +625,11 @@ useSeoMeta({
                     <span v-else>{{ cycleText(row) }}</span>
                   </td>
                   <td class="px-3 py-2 text-right tabular-nums">
-                    <span class="text-highlighted">{{ amount(settings.amount * row.cycleFactor) }}</span>
+                    <span
+                      v-if="settings.autoAmount"
+                      class="mr-1 text-xs text-muted"
+                    >{{ amount(rowAmount(row)) }} →</span>
+                    <span class="text-highlighted">{{ amount(rowAmount(row) * row.cycleFactor) }}</span>
                     <span class="ml-1 text-xs text-dimmed">{{ percent((row.cycleFactor - 1) * 100) }}</span>
                   </td>
                   <td class="px-3 py-2 text-right tabular-nums">

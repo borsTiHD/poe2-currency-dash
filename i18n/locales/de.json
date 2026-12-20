@@ -1186,7 +1186,8 @@
       "history": "Verlauf",
       "historyHint": "Ein Kästchen pro Zeitfenster, das neueste rechts. Grün/rot = mehr als {limit} Pp. auffällig, grau = unauffällig, gestrichelt = kein Handel. Die Zahl zählt die Fenster in Folge bis jetzt.",
       "gold": "Gold",
-      "goldHint": "Geschätzte Gold-Gebühr des Kreislaufs mit dem Beispielbetrag (Gebühr pro Stück des jeweils gekauften Items laut poe2db) und darunter der Papier-Gewinn in {base} je {unit} Gold. Der Gewinn je Gold hängt nicht vom Beispielbetrag ab."
+      "goldHint": "Geschätzte Gold-Gebühr des Kreislaufs mit dem Beispielbetrag (Gebühr pro Stück des jeweils gekauften Items laut poe2db) und darunter der Papier-Gewinn in {base} je {unit} Gold. Der Gewinn je Gold hängt nicht vom Beispielbetrag ab.",
+      "resultAuto": "Start → Ergebnis ({base})"
     },
     "loadError": "Die Arbitrage-Prüfung konnte nicht geladen werden.",
     "noRows": "Keine Items passen zu den Filtern.",
@@ -1201,7 +1202,9 @@
       "buy": "{index}. Kaufen: {from} → {to}",
       "sell": "{index}. Verkaufen: {from} → {to}"
     },
-    "profitPerGold": "{value} {base} je {unit} Gold"
+    "profitPerGold": "{value} {base} je {unit} Gold",
+    "autoAmountHint": "Berechnet pro Item den kleinsten ganzen Startbetrag, bei dem der wertvollste Schritt im Kreislauf (das Item oder die Umweg-Währung) in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Gold-Kosten, Gold-Filter und Gewinn folgen dann dem Betrag der jeweiligen Zeile.",
+    "autoAmountActive": "pro Item berechnet"
   },
   "goldFee": {
     "label": "Gold-Gebühr etwa {gold}",
