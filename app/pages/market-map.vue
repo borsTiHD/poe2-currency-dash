@@ -10,6 +10,9 @@ const {
   invertRate,
   typicalTargetId,
   sizeMode,
+  sizeSource: sizeSourceModel,
+  sizeSourceOptions,
+  gggAvailable,
   data,
   changeCap,
   breadth,
@@ -38,6 +41,7 @@ const typeLabel = computed(() => t(`categories.${type.value}`))
 
 const sizeSource = computed(() => {
   if (sizeMode.value === 'equal' || data.value.metric === 'none') return t('marketMap.sourceSizeEqual')
+  if (data.value.metric === 'ggg') return t('marketMap.sourceSizeGgg')
   return data.value.metric === 'volume'
     ? t('marketMap.sourceSizeVolume', { provider: exchangeProvider.value })
     : t('marketMap.sourceSizeListings')
@@ -154,8 +158,16 @@ useSeoMeta({
             </span>
           </div>
           <span class="min-w-0 truncate text-xs text-muted">{{ unitLabel }}</span>
-          <div class="flex items-center gap-2 sm:ml-auto">
+          <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
             <span class="text-xs text-muted">{{ t('marketMap.sizeLabel') }}</span>
+            <USelect
+              v-if="gggAvailable && sizeMode !== 'equal'"
+              v-model="sizeSourceModel"
+              :items="sizeSourceOptions"
+              size="sm"
+              class="w-44"
+              :aria-label="t('marketMap.sourceLabel')"
+            />
             <USelect
               v-model="sizeMode"
               :items="sizeOptions"

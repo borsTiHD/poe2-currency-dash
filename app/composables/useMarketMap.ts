@@ -2,7 +2,7 @@ import type { ExchangeType } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import demoFixtureIndex from '~/demo/fixture/index.json'
-import { useExchange, useLeagues, useMovers } from '~/composables/usePoeApi'
+import { useExchange, useGggVolumes, useLeagues, useMovers } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -12,8 +12,10 @@ import {
   MARKET_MAP_CHANGE_CAP,
   buildMarketMapData,
   isMarketMapSizeMode,
+  isMarketMapSizeSource,
   marketMapBreadth,
-  type MarketMapSizeMode
+  type MarketMapSizeMode,
+  type MarketMapSizeSource
 } from '~/utils/marketMap'
 
 function queryString(value: unknown): string {
@@ -30,11 +32,12 @@ export function useMarketMap() {
   const route = useRoute()
   const router = useRouter()
   const { league, type, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
-  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider } = useAppFeatures()
+  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, gggExchangeEnabled } = useAppFeatures()
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
   const leaguesQuery = useLeagues()
 
   const sizeMode = ref<MarketMapSizeMode>('sqrt')
+  const sizeSource = ref<MarketMapSizeSource>('provider')
   const queryApplied = ref(false)
 
   const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
@@ -57,6 +60,8 @@ export function useMarketMap() {
     if (TYPICAL_CURRENCY_ID_SET.has(queryTarget)) typicalTargetId.value = queryTarget as TypicalCurrencyId
     if (isChangeRangeMode(queryRange)) range.value = queryRange
     if (isMarketMapSizeMode(querySize)) sizeMode.value = querySize
+    const querySource = queryString(query.source)
+    if (isMarketMapSizeSource(querySource)) sizeSource.value = querySource
     if (query.invert !== undefined) invertRate.value = queryString(query.invert) === '1'
     queryApplied.value = true
   })
@@ -76,7 +81,7 @@ export function useMarketMap() {
     if (!isAvailableType(type.value)) type.value = 'Currency'
   })
 
-  watch([queryApplied, league, type, typicalTargetId, range, sizeMode, invertRate], () => {
+  watch([queryApplied, league, type, typicalTargetId, range, sizeMode, sizeSource, invertRate], () => {
     if (!import.meta.client || !queryApplied.value) return
     router.replace({
       query: {
@@ -85,6 +90,7 @@ export function useMarketMap() {
         target: typicalTargetId.value,
         range: range.value,
         ...(sizeMode.value === 'sqrt' ? {} : { size: sizeMode.value }),
+        ...(sizeSource.value === 'provider' ? {} : { source: sizeSource.value }),
         ...(invertRate.value ? { invert: '1' } : {})
       }
     })
@@ -119,10 +125,18 @@ export function useMarketMap() {
     && Boolean(movers.value)
     && !snapshotWindow.value)
 
+  const gggVolumesQuery = useGggVolumes(league, computed(() => gggExchangeEnabled.value && !demoBuild && queryApplied.value))
+  const gggUnits = computed(() => gggVolumesQuery.currentData.value?.units)
+  const gggAvailable = computed(() => {
+    const units = gggUnits.value
+    return Boolean(units && exchange.value?.lines.some(line => (units[`${type.value}:${line.id}`] ?? 0) > 0))
+  })
   const data = computed(() => buildMarketMapData(exchange.value, movers.value, {
     targetId: typicalTargetId.value,
     range: range.value,
-    invert: invertRate.value
+    invert: invertRate.value,
+    sizeSource: sizeSource.value,
+    gggUnits: gggUnits.value
   }))
   const changeCap = computed(() => MARKET_MAP_CHANGE_CAP[range.value])
   const breadth = computed(() => marketMapBreadth(data.value.items, changeCap.value))
@@ -185,6 +199,11 @@ export function useMarketMap() {
     }
   }))
 
+  const sizeSourceOptions = computed(() => [
+    { label: exchangeProvider.value, value: 'provider' as MarketMapSizeSource },
+    { label: t('marketMap.sourceGgg'), value: 'ggg' as MarketMapSizeSource }
+  ])
+
   const sizeOptions = computed(() => [
     { label: t('marketMap.sizeSqrt'), value: 'sqrt' as MarketMapSizeMode },
     { label: t('marketMap.sizeLinear'), value: 'linear' as MarketMapSizeMode },
@@ -210,6 +229,9 @@ export function useMarketMap() {
     invertRate,
     typicalTargetId,
     sizeMode,
+    sizeSource,
+    sizeSourceOptions,
+    gggAvailable,
     data,
     changeCap,
     breadth,

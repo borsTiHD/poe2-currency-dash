@@ -1,5 +1,5 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, GggVolumesResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
@@ -294,6 +294,21 @@ export function useGggItemExchange(options: {
     if (!data) return undefined
     if (data.league !== options.league.value || data.type !== options.type.value || data.id !== options.id.value || data.range !== options.range.value) return undefined
     return data
+  })
+  return { ...query, currentData }
+}
+
+/** GGG exchange volume of the last 24 hours for every matched line of a league (`/api/ggg-exchange/volumes`). */
+export function useGggVolumes(league: Ref<string>, enabled: Ref<boolean>) {
+  const query = useQuery({
+    queryKey: computed(() => ['ggg-exchange-volumes', league.value]),
+    queryFn: () => $fetch<GggVolumesResponse>('/api/ggg-exchange/volumes', { query: { league: league.value } }),
+    enabled: computed(() => enabled.value && Boolean(league.value)),
+    staleTime: EXCHANGE_STALE_MS
+  })
+  const currentData = computed(() => {
+    const data = query.data.value
+    return data && data.league === league.value && data.status === 'ok' ? data : undefined
   })
   return { ...query, currentData }
 }

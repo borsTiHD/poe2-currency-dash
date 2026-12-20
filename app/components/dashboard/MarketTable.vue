@@ -27,15 +27,17 @@ function categoryLabel(row: MarketRow): string {
 const rowsRef = toRef(props, 'rows')
 const changeHeader = computed(() => props.changeHeader)
 const volumeHeader = computed(() => t('marketTable.columns.volume', { target: props.targetName }))
-const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, availableColumns } = useMarketTable(rowsRef, {
+const gggVolumeHeader = computed(() => t('marketTable.columns.gggVolume', { target: props.targetName }))
+const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, showGggVolume, availableColumns } = useMarketTable(rowsRef, {
   categoryLabel,
   changeHeader,
   volumeHeader,
+  gggVolumeHeader,
   page,
   pageSize
 })
 
-const RIGHT_ALIGNED = new Set(['price', 'change', 'volume', 'listings'])
+const RIGHT_ALIGNED = new Set(['price', 'change', 'volume', 'gggVolume', 'listings'])
 
 defineExpose({ availableColumns })
 const total = computed(() => sortedRows.value.length)
@@ -89,6 +91,16 @@ function unitFor(row: MarketRow): string {
                   :class="isSorted(header.column.id) ? 'text-primary' : 'text-dimmed'"
                 />
               </button>
+              <UTooltip
+                v-if="header.column.id === 'gggVolume' && showGggVolume"
+                :text="t('marketTable.gggVolumeHint', { target: targetName })"
+                :delay-duration="250"
+              >
+                <UIcon
+                  name="i-lucide-info"
+                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
+                />
+              </UTooltip>
               <UTooltip
                 v-if="header.column.id === 'volume' && showVolume"
                 :text="t('marketTable.volumeHint', { target: targetName })"
@@ -244,6 +256,10 @@ function unitFor(row: MarketRow): string {
 
               <template v-else-if="cell.column.id === 'volume'">
                 <span class="text-toned tabular-nums">{{ row.original.volume === undefined ? '–' : formatCompact(row.original.volume) }}</span>
+              </template>
+
+              <template v-else-if="cell.column.id === 'gggVolume'">
+                <span class="text-toned tabular-nums">{{ row.original.gggVolume === undefined ? '–' : formatCompact(row.original.gggVolume) }}</span>
               </template>
 
               <template v-else-if="cell.column.id === 'listings'">

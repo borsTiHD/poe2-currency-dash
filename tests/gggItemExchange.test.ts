@@ -16,6 +16,7 @@ const { rollupGggDays, readGggDayCursor, readGggDayBytes, pruneGggItemDays } = a
 const { readGggItemExchange, resetGggItemExchangeCacheForTests } = await import('~~/server/utils/gggItemExchange')
 const { resetGggItemLookupForTests, gggMetadataIdForLine } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
+const { readGggLeagueVolumes, resetGggVolumesCacheForTests, sumGggItemVolumes } = await import('~~/server/utils/gggVolumes')
 const { useDb } = await import('~~/server/utils/db')
 const { GGG_REFERENCE_ITEM_IDS } = await import('~~/shared/utils/gggItems')
 
@@ -49,6 +50,7 @@ async function seed() {
 
 beforeEach(async () => {
   resetGggItemExchangeCacheForTests()
+  resetGggVolumesCacheForTests()
   resetGggItemLookupForTests()
   runtime.gggExchange.enabled = true
   const { db, tables } = await useDb()
@@ -145,5 +147,23 @@ describe('GGG item exchange', () => {
     expect(await readGggDayCursor('Rise')).toBe(DAY + DAY_MS)
     await pruneGggItemDays({ before: 0, leagues: ['Rise'] })
     expect(await readGggDayCursor('Rise')).toBeNull()
+  })
+})
+
+describe('GGG league volumes', () => {
+  it('sums both sides of every traded pair', () => {
+    expect([...sumGggItemVolumes([[[1, 2, 10, 20], [1, 3, 5, 0]], [[2, 3, 4, 6]]])]).toEqual([[1, 10], [2, 24], [3, 6]])
+  })
+
+  it('reports the last 24 hours for every cataloged line with an exchange item', async () => {
+    await seed()
+    await upsertItemCatalog('Rise', 'Currency', [{ id: 'divine', name: 'Divine Orb' }, { id: 'chaos', name: 'Chaos Orb' }])
+    await upsertItemCatalog('Rise', 'UniqueWeapons', [{ id: 'unique', name: 'Orb of Annulment' }])
+    const result = await readGggLeagueVolumes('Rise', NOW)
+    expect(result).toMatchObject({ status: 'ok', latestHour: LAST_HOUR, hours: 24 })
+    expect(result.units).toEqual({ 'Currency:annul': 24 * 14, 'Currency:divine': 24 * 3 + 24, 'Currency:chaos': 24 * 45 })
+    expect((await readGggLeagueVolumes('Other', NOW)).status).toBe('notRecorded')
+    runtime.gggExchange.enabled = false
+    expect((await readGggLeagueVolumes('Rise', NOW)).status).toBe('disabled')
   })
 })

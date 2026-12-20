@@ -1,4 +1,5 @@
 import type { ExchangeType } from '~~/shared/types/poe'
+import { TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
 import gggItemData from '~~/shared/data/gggItems.json'
 import { GGG_REFERENCE_ITEM_IDS, normalizeGggItemName, type GggItemMap } from '~~/shared/utils/gggItems'
 import { TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
@@ -63,6 +64,17 @@ async function leagueCatalog(league: string, now: number): Promise<CatalogCacheE
   catalogCache.set(league, fresh)
   while (catalogCache.size > MAX_CATALOG_LEAGUES) catalogCache.delete(catalogCache.keys().next().value as string)
   return fresh
+}
+
+/** Every cataloged provider line of a league that has a GGG exchange item (uniques and tracked items excluded). */
+export async function readGggCatalogMatches(league: string, now = Date.now()): Promise<Array<{ type: ExchangeType, id: string, metadataId: string }>> {
+  const out: Array<{ type: ExchangeType, id: string, metadataId: string }> = []
+  for (const entry of (await leagueCatalog(league, now)).byKey.values()) {
+    if (entry.type === TRACKED_ITEMS_TYPE || isUniqueItemType(entry.type)) continue
+    const metadataId = gggMetadataIdForLine(entry.type === 'Currency' ? entry : { id: '', name: entry.name })
+    if (metadataId) out.push({ type: entry.type, id: entry.id, metadataId })
+  }
+  return out
 }
 
 export async function resolveGggMetadataId(league: string, type: ExchangeType, id: string, now = Date.now()): Promise<string | null> {
