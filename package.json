@@ -22,6 +22,7 @@
     "db:export": "node scripts/db-export.mjs",
     "db:import": "node scripts/db-import.mjs",
     "demo:fixture": "node scripts/demo-fixture.mjs",
+    "ggg:item-map": "node scripts/ggg-item-map.mjs",
     "db:studio": "drizzle-kit studio --config drizzle.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",

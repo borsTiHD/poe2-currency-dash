@@ -79,6 +79,14 @@ pnpm db:generate
 
 All UI strings use `@nuxtjs/i18n`. New strings must be added to both `i18n/locales/en.json` and `i18n/locales/de.json` (`tests/i18n.test.ts` checks that the locales match).
 
+## GGG item map
+
+`shared/data/gggItems.json` maps the item ids of the public GGG Currency Exchange API (`Metadata/Items/...`) to item names and art paths. It is the basis for matching GGG exchange markets to provider lines by name (`matchGggItemsToLines` in `shared/utils/gggItems.ts`).
+
+- `pnpm ggg:item-map` reads the item ids from the last completed hours of `https://web.poecdn.com/api/currency-exchange/poe2` (all leagues, never the running hour, 2s between requests, ~3 MB per hour) and the names from the community RePoE PoE2 export (`https://repoe-fork.github.io/poe2/base_items.min.json`). Options: `--hours <1-48>` (default 6), `--exchange <file,...>` (local exchange responses instead of the API), `--base-items <url|file>`, `--out`, `--fresh` (drop entries of the existing map).
+- Existing entries are kept, so ids that only show up now and then stay mapped. Ids without a name in the export are listed as warnings and left out.
+- Refresh it after a new league or patch and commit the result.
+
 ## Static demo (GitHub Pages)
 
 A server-less demo SPA can be built from a committed fixture of real prices; history is generated in the browser on every visit.
