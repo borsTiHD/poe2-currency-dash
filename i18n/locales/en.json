@@ -1195,5 +1195,12 @@
       "buy": "{index}. Buy: {from} → {to}",
       "sell": "{index}. Sell: {from} → {to}"
     }
+  },
+  "goldFee": {
+    "label": "Gold fee about {gold}",
+    "title": "Estimated gold fee",
+    "trade": "{give} → {get}",
+    "total": "Total",
+    "rule": "Fee per unit of the bought item according to poe2db. Whether the game charges by the given item instead is not confirmed; that would be about {alternative} gold."
   }
 }

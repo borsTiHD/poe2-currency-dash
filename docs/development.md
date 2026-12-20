@@ -84,6 +84,7 @@ All UI strings use `@nuxtjs/i18n`. New strings must be added to both `i18n/local
 `shared/data/gggItems.json` maps the item ids of the public GGG Currency Exchange API (`Metadata/Items/...`) to item names and art paths. It is the basis for matching GGG exchange markets to provider lines by name (`matchGggItemsToLines` in `shared/utils/gggItems.ts`).
 
 - `pnpm ggg:item-map` reads the item ids from the last completed hours of `https://web.poecdn.com/api/currency-exchange/poe2` (all leagues, never the running hour, 2s between requests, ~3 MB per hour) and the names from the community RePoE PoE2 export (`https://repoe-fork.github.io/poe2/base_items.min.json`). Options: `--hours <1-48>` (default 6), `--exchange <file,...>` (local exchange responses instead of the API), `--base-items <url|file>`, `--out`, `--fresh` (drop entries of the existing map).
+- `pnpm ggg:gold-fees` reads the Currency Exchange gold fee per unit from `https://poe2db.tw/Currency_Exchange` (one request, the page lists every exchange category) and writes `shared/data/gggGoldFees.json`, keyed by normalized item name. GGG's API has no fee data. Options: `--page <url|file>`, `--out`, `--fresh`. Run it once per patch and commit the result.
 - Existing entries are kept, so ids that only show up now and then stay mapped. Ids without a name in the export are listed as warnings and left out.
 - Refresh it after a new league or patch and commit the result.
 

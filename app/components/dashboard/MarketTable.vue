@@ -225,6 +225,12 @@ function unitFor(row: MarketRow): string {
                 <template v-if="row.original.rate !== null">
                   <span class="font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.original.rate) }}</span>
                   <span class="ml-1.5 inline-block max-w-40 truncate align-bottom text-xs text-dimmed">{{ unitFor(row.original) }}</span>
+                  <GoldFee
+                    :trades="[invert
+                      ? { give: { name: row.original.name, amount: row.original.rate }, get: { name: targetName, amount: 1 } }
+                      : { give: { name: targetName, amount: row.original.rate }, get: { name: row.original.name, amount: 1 } }]"
+                    class="ml-1.5 align-middle"
+                  />
                   <span
                     v-if="formatRateDisplay(row.original.rate) === '<0.1'"
                     class="block text-[11px] text-muted"

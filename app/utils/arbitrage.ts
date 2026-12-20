@@ -311,3 +311,8 @@ export function autoCycleAmount(rates: GggArbitrageReferenceRates, start: GggArb
   }
   return best
 }
+
+/** Consecutive steps as exchange trades (give the previous step, get the next one), for the gold fee estimate. */
+export function tradesFromSteps(steps: Array<{ name: string, amount: number }>): Array<{ give: { name: string, amount: number }, get: { name: string, amount: number } }> {
+  return steps.slice(1).map((step, index) => ({ give: steps[index]!, get: step }))
+}

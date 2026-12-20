@@ -13,7 +13,8 @@ import {
   parseArbitrageQuery,
   searchArbitrageRows,
   sortArbitrageRows,
-  streakOf
+  streakOf,
+  tradesFromSteps
 } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
@@ -158,5 +159,14 @@ describe('auto loop amount', () => {
 
   it('needs all main currency rates', () => {
     expect(autoCycleAmount({ exaltedPerDivine: 300, chaosPerDivine: null, exaltedPerChaos: 12 }, 'exalted')).toBeNull()
+  })
+})
+
+describe('trades from steps', () => {
+  it('pairs consecutive steps as give/get trades', () => {
+    expect(tradesFromSteps([{ name: 'A', amount: 1 }, { name: 'B', amount: 2 }, { name: 'C', amount: 3 }])).toEqual([
+      { give: { name: 'A', amount: 1 }, get: { name: 'B', amount: 2 } },
+      { give: { name: 'B', amount: 2 }, get: { name: 'C', amount: 3 } }
+    ])
   })
 })

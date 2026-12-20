@@ -10,6 +10,7 @@ import {
   arbitrageLoopSteps,
   arbitrageMinVolume,
   arbitrageQuery,
+  tradesFromSteps,
   enrichArbitrageRows,
   filterArbitrageRows,
   mainRate,
@@ -184,6 +185,12 @@ function stepImage(step: ArbitrageLoopStep, row: ArbitrageRow): string | undefin
 
 function stepName(step: ArbitrageLoopStep, row: ArbitrageRow): string {
   return step.kind === 'item' ? row.name : currencyName(step.currency)
+}
+
+function loopTrades(row: ArbitrageRow) {
+  const steps = loopSteps(row)
+  if (!steps) return []
+  return tradesFromSteps(steps.map(step => ({ name: step.kind === 'item' ? row.name : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })))
 }
 
 function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
@@ -566,6 +573,11 @@ useSeoMeta({
                   <td class="px-3 py-2 text-right tabular-nums">
                     <span class="text-highlighted">{{ amount(settings.amount * row.cycleFactor) }}</span>
                     <span class="ml-1 text-xs text-dimmed">{{ percent((row.cycleFactor - 1) * 100) }}</span>
+                    <GoldFee
+                      :trades="loopTrades(row)"
+                      show-total
+                      class="ml-1.5"
+                    />
                   </td>
                   <td
                     class="px-3 py-2 text-right font-medium tabular-nums"

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { GggArbitrageCurrency, GggArbitrageReferenceRates } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
-import { ARBITRAGE_CURRENCIES, AUTO_AMOUNT_TOLERANCE, autoCycleAmount, mainCurrencyCycle } from '~/utils/arbitrage'
+import type { ArbitrageCycle } from '~/utils/arbitrage'
+import { ARBITRAGE_CURRENCIES, AUTO_AMOUNT_TOLERANCE, autoCycleAmount, mainCurrencyCycle, tradesFromSteps } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
 const props = defineProps<{
@@ -53,6 +54,10 @@ const startOptions = computed(() => ARBITRAGE_CURRENCIES.map(currency => ({
 
 function format(value: number): string {
   return formatArbitrageAmount(value, locale.value)
+}
+
+function cycleTrades(cycle: ArbitrageCycle) {
+  return tradesFromSteps(cycle.steps.map(step => ({ name: TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })))
 }
 
 function changeText(value: number): string {
@@ -149,10 +154,15 @@ function changeText(value: number): string {
             <span class="text-xs text-muted">{{ t(`arbitrage.currency.${step.currency}`) }}</span>
           </div>
         </template>
+        <GoldFee
+          :trades="cycleTrades(cycle)"
+          show-total
+          class="ml-auto"
+        />
         <UBadge
           :color="cycle.change > 0 ? 'success' : 'error'"
           variant="subtle"
-          class="ml-auto tabular-nums"
+          class="tabular-nums"
         >
           {{ changeText(cycle.change) }}
         </UBadge>

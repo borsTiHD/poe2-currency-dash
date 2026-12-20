@@ -1195,5 +1195,12 @@
       "buy": "{index}. Kaufen: {from} → {to}",
       "sell": "{index}. Verkaufen: {from} → {to}"
     }
+  },
+  "goldFee": {
+    "label": "Gold-Gebühr etwa {gold}",
+    "title": "Geschätzte Gold-Gebühr",
+    "trade": "{give} → {get}",
+    "total": "Summe",
+    "rule": "Gebühr pro Stück des gekauften Items laut poe2db. Ob das Spiel stattdessen nach dem abgegebenen Item rechnet, ist nicht belegt; dann wären es etwa {alternative} Gold."
   }
 }
