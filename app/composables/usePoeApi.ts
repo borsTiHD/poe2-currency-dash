@@ -1,5 +1,5 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, GggVolumesResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, GggArbitrageResponse, GggArbitrageWindow, GggVolumesResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
@@ -309,6 +309,21 @@ export function useGggVolumes(league: Ref<string>, enabled: Ref<boolean>) {
   const currentData = computed(() => {
     const data = query.data.value
     return data && data.league === league.value && data.status === 'ok' ? data : undefined
+  })
+  return { ...query, currentData }
+}
+
+/** Experimental: direct Exalted rates vs. the detour over Divine/Chaos (`/api/ggg-exchange/arbitrage`). */
+export function useGggArbitrage(league: Ref<string>, window: Ref<GggArbitrageWindow>, enabled: Ref<boolean>) {
+  const query = useQuery({
+    queryKey: computed(() => ['ggg-exchange-arbitrage', league.value, window.value]),
+    queryFn: () => $fetch<GggArbitrageResponse>('/api/ggg-exchange/arbitrage', { query: { league: league.value, window: window.value } }),
+    enabled: computed(() => enabled.value && Boolean(league.value)),
+    staleTime: EXCHANGE_STALE_MS
+  })
+  const currentData = computed(() => {
+    const data = query.data.value
+    return data && data.league === league.value && data.windowHours === window.value ? data : undefined
   })
   return { ...query, currentData }
 }

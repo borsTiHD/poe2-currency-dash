@@ -13,7 +13,9 @@
     "marketMapTitle": "Market Map · PoE2 Währungs-Dashboard",
     "marketMapDescription": "Treemap einer Path-of-Exile-2-Marktkategorie: Kachelgröße nach Handelsvolumen, Farbe nach Preisänderung.",
     "marketTableTitle": "Markt-Tabelle · PoE2 Currency Dashboard",
-    "marketTableDescription": "Sortierbare Tabelle des gesamten Path-of-Exile-2-Markts: eine Kategorie live oder alle getrackten Kategorien aus gespeicherten Snapshots."
+    "marketTableDescription": "Sortierbare Tabelle des gesamten Path-of-Exile-2-Markts: eine Kategorie live oder alle getrackten Kategorien aus gespeicherten Snapshots.",
+    "arbitrageTitle": "Arbitrage-Prüfung · PoE2 Currency Dashboard",
+    "arbitrageDescription": "Experimentell: direkte Exalted-Kurse vs. Umweg über Divine oder Chaos an der GGG Currency Exchange."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -690,7 +692,8 @@
       "projected": "ca. {size} nach {days} Tagen",
       "dataSize": "Größe der Paar-Daten",
       "sizeNote": "Größe der gespeicherten Paar-Daten ohne Datenbank-Overhead; sie ist in der Datenbankgröße oben enthalten.",
-      "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false."
+      "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false.",
+      "arbitrageLink": "Arbitrage-Prüfung (experimentell)"
     }
   },
   "recommendation": {
@@ -1093,5 +1096,64 @@
     "volume": "{value} gehandelt · {hours} h",
     "perItem": "je 1 {item}",
     "recent": "Letzte 24 h: {value}"
+  },
+  "arbitrage": {
+    "title": "Arbitrage-Prüfung",
+    "experimental": "Experimentell",
+    "subtitle": "Vergleicht den direkten Exalted-Kurs jedes Items an der {source} mit dem Umweg über Divine bzw. Chaos Orbs, auf Basis der aufgezeichneten Stundenvolumen. Zum Anschauen gedacht, nicht als Handelsempfehlung.",
+    "warningTitle": "Keine Handelssignale",
+    "warning": "Die Kurse sind volumengewichtete Durchschnitte vergangener Trades pro Stunde, keine ausführbaren Preise. Geld- und Briefkurs fehlen in den Daten, deshalb ist der Umweg fast immer „teurer“ – selbst das liquide Dreieck Divine/Exalted/Chaos weicht tagelang um mehrere Prozent ab. Abweichungen relativ zum Median des Umwegs lesen, nicht als Gewinn.",
+    "window": "Fenster",
+    "windowOption": "{hours} h",
+    "via": "Umweg",
+    "viaAll": "Divine und Chaos",
+    "viaDivine": "über Divine Orb",
+    "viaChaos": "über Chaos Orb",
+    "viaDivineShort": "Divine",
+    "viaChaosShort": "Chaos",
+    "minVolume": "Min. Volumen je Seite",
+    "minVolumeOption": "≥ {value} Ex",
+    "maxSpan": "Max. Ratio-Spanne",
+    "maxSpanOption": "≤ {value}×",
+    "off": "Aus",
+    "sortExcess": "Sortierung: ggü. Median",
+    "sortDeviation": "Sortierung: Abweichung",
+    "sortVolume": "Sortierung: Volumen",
+    "sortStreak": "Sortierung: Serie",
+    "referenceTitle": "Divine in Exalted: direkt vs. über Chaos",
+    "referenceDetail": "{direct} Ex direkt · {viaChaos} Ex über Chaos",
+    "medianTitle": "Median-Abweichung (aktuelle Filter)",
+    "medianDetail": "über Divine {divine} · über Chaos {chaos} · alle Items {all}",
+    "negativeTitle": "Direktkurs unter Umweg",
+    "negativeDetail": "{share} % mit den aktuellen Filtern",
+    "windowTitle": "Fensterbeginn",
+    "windowDetail": "{hours} h · {count} Vergleiche · {windows} Fenster für die Serie",
+    "tableTitle": "Direkt vs. Umweg",
+    "rowCount": "{count} von {total}",
+    "tableHint": "Preise in Exalted Orb pro 1 Item. Items unter 1 Exalted sind ausgeblendet.",
+    "searchPlaceholder": "Item suchen…",
+    "loadError": "Die Arbitrage-Prüfung konnte nicht geladen werden.",
+    "noRows": "Keine Vergleiche passen zu den Filtern.",
+    "showMore": "Mehr anzeigen ({count})",
+    "statusDisabled": "Die Aufzeichnung der GGG Currency Exchange ist auf diesem Server deaktiviert.",
+    "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
+    "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
+    "method": "Methode: Pro Fenster ist direkt = erhaltene Exalted pro Item im Handel gegen Exalted; Umweg = erhaltene Divine (Chaos) pro Item mal Exalted pro Divine (Chaos) im selben Fenster. Alle Kurse sind über das Fenster volumengewichtet. Abweichung = direkt / Umweg − 1. „ggü. Median“ zieht die Median-Abweichung der gefilterten Items auf demselben Umweg ab, damit der allgemeine Bias der Durchschnitte herausfällt. Ratio-Spanne = höchstes / niedrigstes Order-Verhältnis im Fenster (1× = alles zu einem Verhältnis). Serie = aufeinanderfolgende Fenster, neueste zuerst, mit mehr als 5 % Abweichung in dieselbe Richtung.",
+    "columns": {
+      "item": "Item",
+      "via": "Umweg",
+      "direct": "Direkt (Ex)",
+      "indirect": "Umweg (Ex)",
+      "deviation": "Abweichung",
+      "deviationHint": "Direktkurs / Umwegkurs − 1. Negativ = der direkte Exalted-Kurs liegt unter dem Umweg.",
+      "excess": "ggü. Median",
+      "excessHint": "Abweichung minus Median-Abweichung aller Zeilen auf diesem Umweg, die durch die Filter kommen (Prozentpunkte).",
+      "volume": "Volumen (Ex)",
+      "volumeHint": "Kleineres gehandeltes Volumen beider Seiten im Fenster, in Exalted.",
+      "span": "Ratio-Spanne",
+      "spanHint": "Höchstes / niedrigstes Order-Verhältnis im Fenster: direkte Seite / Umweg-Seite. Große Spannen deuten auf Ausreißer-Orders.",
+      "streak": "Serie",
+      "streakHint": "Aufeinanderfolgende Fenster (von {windows}) mit mehr als 5 % Abweichung in dieselbe Richtung."
+    }
   }
 }

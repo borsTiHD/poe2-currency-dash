@@ -84,6 +84,16 @@ const latestHour = computed(() => new Date(props.status.latestPublishedHour).toL
       <p class="layout-hint text-xs text-muted">
         {{ t('serverInfo.ggg.sizeNote') }}
       </p>
+      <UButton
+        v-if="status.enabled"
+        to="/arbitrage"
+        color="neutral"
+        variant="soft"
+        size="sm"
+        icon="i-lucide-flask-conical"
+      >
+        {{ t('serverInfo.ggg.arbitrageLink') }}
+      </UButton>
       <ServerInfoGggExchangeProgress
         :status="status"
         show-size

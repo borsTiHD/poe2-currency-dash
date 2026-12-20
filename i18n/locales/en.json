@@ -13,7 +13,9 @@
     "marketMapTitle": "Market map · PoE2 Currency Dashboard",
     "marketMapDescription": "Treemap of a Path of Exile 2 market category: tile size by traded volume, color by price change.",
     "marketTableTitle": "Market table · PoE2 Currency Dashboard",
-    "marketTableDescription": "Sortable table of the whole Path of Exile 2 market: one category live or every tracked category from stored snapshots."
+    "marketTableDescription": "Sortable table of the whole Path of Exile 2 market: one category live or every tracked category from stored snapshots.",
+    "arbitrageTitle": "Arbitrage check · PoE2 Currency Dashboard",
+    "arbitrageDescription": "Experimental: direct Exalted rates vs. the detour over Divine or Chaos on the GGG Currency Exchange."
   },
   "common": {
     "allTime": "All-time",
@@ -690,7 +692,8 @@
       "projected": "about {size} after {days} days",
       "dataSize": "Pair data size",
       "sizeNote": "Size of the stored pair data without database overhead; it is part of the database size above.",
-      "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false."
+      "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false.",
+      "arbitrageLink": "Arbitrage check (experimental)"
     }
   },
   "recommendation": {
@@ -1093,5 +1096,64 @@
     "volume": "{value} traded · {hours} h",
     "perItem": "per 1 {item}",
     "recent": "Last 24 h: {value}"
+  },
+  "arbitrage": {
+    "title": "Arbitrage check",
+    "experimental": "Experimental",
+    "subtitle": "Compares the direct Exalted rate of every item on the {source} with the detour over Divine or Chaos Orbs, using the recorded hourly volumes. Meant for inspection, not as trading advice.",
+    "warningTitle": "No trading signals",
+    "warning": "The rates are volume weighted averages of past trades per hour, not executable prices. Bid/ask is not part of the data, so the detour is almost always \"more expensive\" – even the liquid Divine/Exalted/Chaos triangle deviates by several percent for days. Read deviations relative to the median of the route, not as profit.",
+    "window": "Window",
+    "windowOption": "{hours} h",
+    "via": "Detour",
+    "viaAll": "Divine and Chaos",
+    "viaDivine": "via Divine Orb",
+    "viaChaos": "via Chaos Orb",
+    "viaDivineShort": "Divine",
+    "viaChaosShort": "Chaos",
+    "minVolume": "Min. volume per leg",
+    "minVolumeOption": "≥ {value} Ex",
+    "maxSpan": "Max. ratio span",
+    "maxSpanOption": "≤ {value}×",
+    "off": "Off",
+    "sortExcess": "Sort: vs. route median",
+    "sortDeviation": "Sort: deviation",
+    "sortVolume": "Sort: volume",
+    "sortStreak": "Sort: streak",
+    "referenceTitle": "Divine in Exalted: direct vs. over Chaos",
+    "referenceDetail": "{direct} Ex direct · {viaChaos} Ex over Chaos",
+    "medianTitle": "Median deviation (current filters)",
+    "medianDetail": "via Divine {divine} · via Chaos {chaos} · all items {all}",
+    "negativeTitle": "Direct rate below detour",
+    "negativeDetail": "{share} % with the current filters",
+    "windowTitle": "Window start",
+    "windowDetail": "{hours} h · {count} comparisons · {windows} windows for the streak",
+    "tableTitle": "Direct vs. detour",
+    "rowCount": "{count} of {total}",
+    "tableHint": "Prices in Exalted Orb per 1 item. Items with a price below 1 Exalted are left out.",
+    "searchPlaceholder": "Search item…",
+    "loadError": "The arbitrage check could not be loaded.",
+    "noRows": "No comparisons match the filters.",
+    "showMore": "Show more ({count})",
+    "statusDisabled": "The GGG Currency Exchange recording is disabled on this server.",
+    "statusNotRecorded": "This league is not recorded.",
+    "statusEmpty": "No recorded exchange hours with comparisons yet.",
+    "method": "Method: per window, direct = Exalted received per item traded against Exalted; detour = Divine (Chaos) received per item times Exalted per Divine (Chaos) of the same window. All rates are volume weighted over the window. Deviation = direct / detour − 1. \"vs. route median\" subtracts the median deviation of the filtered items on the same route, so the general bias of the averages drops out. Ratio span = highest / lowest order ratio within the window (1× = all at one ratio). Streak = consecutive windows, newest first, with more than 5 % deviation in the same direction.",
+    "columns": {
+      "item": "Item",
+      "via": "Detour",
+      "direct": "Direct (Ex)",
+      "indirect": "Detour (Ex)",
+      "deviation": "Deviation",
+      "deviationHint": "Direct rate / detour rate − 1. Negative = the direct Exalted rate is lower than the detour.",
+      "excess": "vs. median",
+      "excessHint": "Deviation minus the median deviation of all rows on this detour that pass the filters (percentage points).",
+      "volume": "Volume (Ex)",
+      "volumeHint": "Smaller traded volume of both legs in the window, in Exalted.",
+      "span": "Ratio span",
+      "spanHint": "Highest / lowest order ratio in the window: direct leg / detour leg. Large spans point to outlier orders.",
+      "streak": "Streak",
+      "streakHint": "Consecutive windows (of {windows}) with more than 5 % deviation in the same direction."
+    }
   }
 }

@@ -440,6 +440,52 @@ export interface GggItemExchangePartner {
   recentRate: number | null
 }
 
+export type GggArbitrageRoute = 'divine' | 'chaos'
+export type GggArbitrageWindow = 1 | 6 | 24
+
+export interface GggArbitrageRow {
+  metadataId: string
+  name: string
+  id?: string
+  type?: ExchangeType
+  image?: string
+  /** Detour currency: item -> route currency -> Exalted. */
+  via: GggArbitrageRoute
+  /** Exalted per 1 item, traded directly (volume weighted). */
+  direct: number
+  /** Exalted per 1 item over the detour (item -> route volume weighted, converted with route -> Exalted of the window). */
+  indirect: number
+  /** `direct / indirect - 1` in percent. */
+  deviation: number
+  volumeDirectEx: number
+  volumeLegEx: number
+  /** Highest / lowest order ratio within the window, per leg (1 = all trades at one ratio). */
+  spanDirect: number | null
+  spanLeg: number | null
+  /** Consecutive windows (incl. the newest) with a deviation above 5 % in the same direction. */
+  streak: number
+}
+
+export interface GggArbitrageResponse {
+  league: string
+  status: 'ok' | 'disabled' | 'notRecorded' | 'empty'
+  windowHours: GggArbitrageWindow
+  latestHour: number | null
+  windowStart: number | null
+  /** Windows with data used for the streak (newest included). */
+  windows: number
+  /** Divine in Exalted: direct vs. over Chaos, the most liquid triangle. */
+  reference: { direct: number, viaChaos: number, deviation: number } | null
+  summary: {
+    count: number
+    medianDeviation: number
+    p90AbsDeviation: number
+    negativeShare: number
+    medianByRoute: Record<GggArbitrageRoute, number | null>
+  } | null
+  rows: GggArbitrageRow[]
+}
+
 /** GGG exchange volume of every matched line of a league over the last stored hours. */
 export interface GggVolumesResponse {
   league: string
