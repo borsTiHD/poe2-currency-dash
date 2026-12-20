@@ -7,6 +7,7 @@ const BUSY_RETRY_MS = 5_000
 const clientLimiter = createRateLimiter({ max: 1, windowMs: () => resolveTradeSearchLimits().cooldownMs, maxKeys: 5_000 })
 const globalLimiter = createRateLimiter({ max: () => resolveTradeSearchLimits().maxPerMinute, windowMs: TRADE_SEARCH_GLOBAL_WINDOW_MS, maxKeys: 1 })
 let running = 0
+let started: number[] = []
 
 export type TradeSearchSlot
   = | { ok: true, release: () => void }
@@ -28,6 +29,7 @@ export function acquireTradeSearchSlot(clientKey: string, now = Date.now()): Tra
   const global = globalLimiter.hit('global', now)
   if (!global.ok) return { ok: false, reason: 'busy', retryAfterMs: global.retryAfterMs }
   running++
+  started = [...started.filter(t => now - t < TRADE_SEARCH_GLOBAL_WINDOW_MS), now]
   let released = false
   return {
     ok: true,
@@ -39,8 +41,21 @@ export function acquireTradeSearchSlot(clientKey: string, now = Date.now()): Tra
   }
 }
 
+/** Current admission state of the free item search (no per-client data). */
+export function readTradeSearchStatus(now = Date.now()) {
+  const limits = resolveTradeSearchLimits()
+  return {
+    running,
+    maxConcurrent: limits.maxConcurrent,
+    startedLastMinute: started.filter(t => now - t < TRADE_SEARCH_GLOBAL_WINDOW_MS).length,
+    maxPerMinute: limits.maxPerMinute,
+    cooldownSeconds: Math.round(limits.cooldownMs / 1000)
+  }
+}
+
 export function resetTradeSearchLimiterForTests() {
   clientLimiter.reset()
   globalLimiter.reset()
   running = 0
+  started = []
 }

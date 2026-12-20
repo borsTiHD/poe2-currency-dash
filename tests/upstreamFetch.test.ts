@@ -4,7 +4,8 @@ import { installNitroGlobals, jsonResponse, settleWithTimers, type TestError } f
 const runtime: { upstream: Record<string, unknown> } = { upstream: {} }
 installNitroGlobals(runtime)
 
-const { fetchUpstreamJson, runWithUpstreamPriority } = await import('~~/server/utils/upstreamFetch')
+const { fetchUpstreamJson, readUpstreamRateLimits, runWithUpstreamPriority } = await import('~~/server/utils/upstreamFetch')
+const { readRateLimitActivity, resetRateLimitActivityForTests } = await import('~~/server/utils/rateLimitActivity')
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -186,5 +187,32 @@ describe('fetchUpstreamJson scheduler reservation', () => {
     await vi.advanceTimersByTimeAsync(1)
     await scheduled
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports per-host budget, cooldown and activity for the server info page', async () => {
+    resetRateLimitActivityForTests()
+    runtime.upstream = { interactiveRequestLimit: 2, interactiveWindowMinutes: 5, interactiveMaxWaitSeconds: 1 }
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({}))
+      .mockResolvedValueOnce(jsonResponse({}))
+      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '20' } }))
+    const host = uniqueUrl('')
+    const name = new URL(host).host
+
+    await fetchUpstreamJson(`${host}/a`, { minIntervalMs: 0 })
+    await fetchUpstreamJson(`${host}/b`, { minIntervalMs: 0 })
+    await expect(fetchUpstreamJson(`${host}/c`, { minIntervalMs: 0 })).rejects.toMatchObject({ statusCode: 503 })
+    let state = readUpstreamRateLimits().find(entry => entry.host === name)!
+    expect(state).toMatchObject({ status: 'busy', interactive: { used: 2, limit: 2 }, cooldownUntil: null, queued: { scheduler: 0, interactive: 0 } })
+    expect(state.interactive.nextSlotAt).toBe(Date.now() + 300_000)
+
+    await expect(fetchUpstreamJson(`${host}/s`, { minIntervalMs: 0, maxRetries: 0, priority: 'scheduler' })).rejects.toMatchObject({ statusCode: 429 })
+    state = readUpstreamRateLimits().find(entry => entry.host === name)!
+    expect(state.status).toBe('blocked')
+    expect(state.cooldownUntil).toBe(Date.now() + 20_000)
+    expect(state.lastRateLimitedAt).toBe(Date.now())
+
+    const latest = readRateLimitActivity().at(-1)!
+    expect(latest).toMatchObject({ interactive: 2, scheduler: 1, rejected: 1, rateLimited: 1 })
   })
 })

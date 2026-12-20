@@ -6,6 +6,8 @@ import type {
   SchedulerTimelineBucket,
   SchedulerTimelineEntry,
   SchedulerTimelineItem,
+  RateLimitActivityBucket,
+  RateLimitStatusResponse,
   ServerInfoResponse
 } from '~~/shared/types/poe'
 import { DEFAULT_TRADE_ITEM_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
@@ -222,5 +224,82 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
       trade: bucketStart(now, TRADE_INTERVAL_MINUTES) + TRADE_INTERVAL_MINUTES * MINUTE_MS
     },
     serverTime: now
+  }
+}
+
+const DEMO_ACTIVITY_MINUTES = 60
+
+/** Made-up rate limit status: one busy provider, a GGG cooldown and an hour of activity around the scheduler runs. */
+export function demoRateLimits(seed: number, now = Date.now()): RateLimitStatusResponse {
+  const random = demoRandom(demoHash(`rate-limits:${seed}`))
+  const current = Math.floor(now / MINUTE_MS) * MINUTE_MS
+  const buckets: RateLimitActivityBucket[] = []
+  for (let index = DEMO_ACTIVITY_MINUTES - 1; index >= 0; index--) {
+    const t = current - index * MINUTE_MS
+    const minute = new Date(t).getMinutes()
+    const schedulerRun = minute < 2
+    const tradeRun = minute % TRADE_INTERVAL_MINUTES < 3
+    const interactive = random() < 0.35 ? 1 + Math.floor(random() * 3) : 0
+    buckets.push({
+      t,
+      scheduler: schedulerRun ? 6 : 0,
+      interactive,
+      trade: tradeRun ? 4 + Math.floor(random() * 5) : random() < 0.1 ? 2 : 0,
+      rejected: interactive > 2 && random() < 0.5 ? 1 : 0,
+      rateLimited: index === 17 ? 1 : 0
+    })
+  }
+  const started = now - 3 * 24 * 60 * MINUTE_MS
+  return {
+    generatedAt: now,
+    startedAt: started,
+    upstream: {
+      interactiveLimit: 8,
+      interactiveWindowMs: 5 * MINUTE_MS,
+      hosts: [
+        {
+          host: 'api.poe2scout.com',
+          status: 'free',
+          minIntervalMs: 5000,
+          lastRequestAt: now - 14 * MINUTE_MS,
+          cooldownUntil: null,
+          lastRateLimitedAt: null,
+          queued: { scheduler: 0, interactive: 0 },
+          interactive: { used: 0, limit: 8, windowMs: 5 * MINUTE_MS, maxWaitMs: 30_000, nextSlotAt: null },
+          totals: { requests: 74, rateLimited: 0, rejected: 0, averageWaitMs: 1200 }
+        },
+        {
+          host: 'poe.ninja',
+          status: 'busy',
+          minIntervalMs: 5000,
+          lastRequestAt: now - 9000,
+          cooldownUntil: null,
+          lastRateLimitedAt: now - 17 * MINUTE_MS,
+          queued: { scheduler: 0, interactive: 1 },
+          interactive: { used: 8, limit: 8, windowMs: 5 * MINUTE_MS, maxWaitMs: 30_000, nextSlotAt: now + 42_000 },
+          totals: { requests: 2381, rateLimited: 3, rejected: 27, averageWaitMs: 3400 }
+        }
+      ]
+    },
+    trade: {
+      enabled: true,
+      cooldownUntil: now + 38_000,
+      lastRequestAt: now - 22_000,
+      spacingMs: 750,
+      rules: [
+        { kind: 'search', maxHits: 5, periodMs: 10_000, used: 2, fromServer: true },
+        { kind: 'search', maxHits: 15, periodMs: 60_000, used: 11, fromServer: true },
+        { kind: 'search', maxHits: 30, periodMs: 300_000, used: 30, fromServer: true },
+        { kind: 'fetch', maxHits: 12, periodMs: 4_000, used: 1, fromServer: true },
+        { kind: 'fetch', maxHits: 16, periodMs: 12_000, used: 4, fromServer: true }
+      ],
+      totals: { requests: 5120, rateLimited: 2 },
+      search: { enabled: true, running: 1, maxConcurrent: 2, startedLastMinute: 3, maxPerMinute: 5, cooldownSeconds: 10 }
+    },
+    caches: {
+      history: { hits: 1874, misses: 412, entries: 96, points: 48_200 },
+      exchange: { requests: 9310, upstreamFetches: 702 }
+    },
+    activity: { bucketMs: MINUTE_MS, buckets }
   }
 }

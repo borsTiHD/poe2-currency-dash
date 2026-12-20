@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import type { AppConfigResponse, RateLimitStatusResponse, ServerInfoResponse } from '~~/shared/types/poe'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 import { trackedItemsTemplateIds } from './helpers/trackedItemsTemplate'
 
@@ -17,6 +17,8 @@ installNitroGlobals(runtime)
 
 const serverInfo = (await import('~~/server/api/server-info.get')).default as unknown as () => Promise<ServerInfoResponse>
 const appConfig = (await import('~~/server/api/config.get')).default as unknown as () => Promise<AppConfigResponse>
+const rateLimits = (await import('~~/server/api/server-info/rate-limits.get')).default as unknown as (event?: unknown) => RateLimitStatusResponse
+const { incCounter, resetMetricsForTests } = await import('~~/server/utils/metrics')
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -99,5 +101,29 @@ describe('GET /api/server-info database size', () => {
       expect(databaseSize!.freeBytes).toBeGreaterThanOrEqual(0)
       expect(databaseSize!.tables).toEqual([])
     }
+  })
+})
+
+describe('rate limit status endpoint', () => {
+  it('returns limiter state, cache hit counters and an hour of activity', () => {
+    resetMetricsForTests()
+    incCounter('poe2_dash_history_cache_total', { result: 'hit' }, 3)
+    incCounter('poe2_dash_history_cache_total', { result: 'miss' })
+    incCounter('poe2_dash_exchange_requests_total', {}, 10)
+    incCounter('poe2_dash_exchange_upstream_fetches_total', {}, 2)
+
+    const status = rateLimits({})
+    expect(status.generatedAt).toBe(Date.UTC(2026, 11, 17, 10, 10, 0))
+    expect(status.caches.history).toMatchObject({ hits: 3, misses: 1 })
+    expect(status.caches.exchange).toEqual({ requests: 10, upstreamFetches: 2 })
+    expect(status.activity.buckets).toHaveLength(60)
+    expect(status.trade.enabled).toBe(true)
+    expect(status.trade.search.enabled).toBe(false)
+    expect(status.upstream.interactiveLimit).toBe(8)
+  })
+
+  it('returns 404 when server info is disabled', () => {
+    runtime.serverInfo.enabled = false
+    expect(() => rateLimits({})).toThrow(expect.objectContaining({ statusCode: 404 }))
   })
 })

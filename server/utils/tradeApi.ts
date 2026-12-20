@@ -1,5 +1,7 @@
 import { gzipSync } from 'node:zlib'
-import { incCounter } from '~~/server/utils/metrics'
+import { incCounter, readCounterTotal } from '~~/server/utils/metrics'
+import { recordRateLimitActivity } from '~~/server/utils/rateLimitActivity'
+import type { TradeRateLimitRule } from '~~/shared/types/poe'
 import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveTradeApiLimits } from '~~/server/utils/limits'
@@ -68,6 +70,7 @@ interface RateRule {
 interface RateState {
   rules: RateRule[]
   hits: number[]
+  fromServer: boolean
 }
 
 const DEFAULT_RULES: Record<TradeRequestKind, RateRule[]> = {
@@ -124,7 +127,7 @@ function sleep(ms: number): Promise<void> {
 function getState(kind: TradeRequestKind): RateState {
   let state = rateStates.get(kind)
   if (!state) {
-    state = { rules: [...DEFAULT_RULES[kind]], hits: [] }
+    state = { rules: [...DEFAULT_RULES[kind]], hits: [], fromServer: false }
     rateStates.set(kind, state)
   }
   return state
@@ -195,7 +198,10 @@ function updateRateLimitState(kind: TradeRequestKind, response: Response, now: n
     ?? response.headers.get('x-rate-limit-account')
     ?? response.headers.get('x-rate-limit-client')
   )
-  if (rules.length) state.rules = rules
+  if (rules.length) {
+    state.rules = rules
+    state.fromServer = true
+  }
   const restriction = parseRestrictionSeconds(
     response.headers.get('x-rate-limit-ip-state')
     ?? response.headers.get('x-rate-limit-account-state')
@@ -257,13 +263,16 @@ async function tradeRequestJson<T>(
     } catch (err) {
       serverLog.warn(`[trade] ${kind} request failed after ${Date.now() - requestNow}ms`, err)
       incCounter('poe2_dash_trade_requests_total', { kind, result: 'error' })
+      recordRateLimitActivity('trade')
       throw err
     }
     const responseNow = Date.now()
     serverLog.debug(`[trade] ${kind} response ${response.status} in ${responseNow - requestNow}ms`)
     updateRateLimitState(kind, response, responseNow)
     incCounter('poe2_dash_trade_requests_total', { kind, result: response.status === 429 ? '429' : `${Math.floor(response.status / 100)}xx` })
+    recordRateLimitActivity('trade')
     if (response.status === 429) {
+      recordRateLimitActivity('rateLimited')
       const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'), responseNow)
       serverLog.warn(`[trade] ${kind} rate limited, retry in ${Math.ceil(retryAfterMs / 1000)}s`)
       throw new TradeRateLimitError(`Trade API rate limit reached; retry in ${Math.ceil(retryAfterMs / 1000)}s`, retryAfterMs, false)
@@ -430,6 +439,35 @@ export async function getTradePriceEstimate(
 /** Remaining GGG Trade cooldown (restriction/429) for /metrics. */
 export function readTradeCooldownRemainingMs(now = Date.now()): number {
   return Math.max(0, cooldownUntil - now)
+}
+
+/** GGG Trade limiter state for the server info page: rules (from response headers once seen) with hits in their period. */
+export function readTradeRateLimits(now = Date.now()): {
+  cooldownUntil: number | null
+  lastRequestAt: number | null
+  spacingMs: number
+  rules: TradeRateLimitRule[]
+  totals: { requests: number, rateLimited: number }
+} {
+  const rules: TradeRateLimitRule[] = []
+  for (const kind of ['search', 'fetch'] as const) {
+    const state = rateStates.get(kind)
+    const hits = state?.hits ?? []
+    for (const rule of state?.rules ?? DEFAULT_RULES[kind]) {
+      rules.push({ kind, maxHits: rule.maxHits, periodMs: rule.periodMs, used: hits.filter(t => now - t < rule.periodMs).length, fromServer: state?.fromServer ?? false })
+    }
+  }
+  const requests = readCounterTotal('poe2_dash_trade_requests_total')
+  return {
+    cooldownUntil: cooldownUntil > now ? cooldownUntil : null,
+    lastRequestAt: lastRequestAt || null,
+    spacingMs: resolveTradeApiLimits().requestSpacingMs,
+    rules,
+    totals: {
+      requests: requests - readCounterTotal('poe2_dash_trade_requests_total', { result: 'budget_busy' }),
+      rateLimited: readCounterTotal('poe2_dash_trade_requests_total', { result: '429' })
+    }
+  }
 }
 
 export function resetTradeRateLimiterForTests() {

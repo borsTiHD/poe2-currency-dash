@@ -462,3 +462,79 @@ export interface SnapshotRecord {
   rates: Record<string, number>
   volumes?: Record<string, number>
 }
+
+export interface RateLimitActivityBucket {
+  t: number
+  scheduler: number
+  interactive: number
+  trade: number
+  rejected: number
+  rateLimited: number
+}
+
+export type UpstreamHostStatus = 'free' | 'busy' | 'blocked'
+
+export interface UpstreamHostRateLimit {
+  host: string
+  status: UpstreamHostStatus
+  minIntervalMs: number
+  lastRequestAt: number | null
+  cooldownUntil: number | null
+  lastRateLimitedAt: number | null
+  queued: { scheduler: number, interactive: number }
+  interactive: {
+    used: number
+    limit: number
+    windowMs: number
+    maxWaitMs: number
+    nextSlotAt: number | null
+  }
+  totals: {
+    requests: number
+    rateLimited: number
+    rejected: number
+    averageWaitMs: number | null
+  }
+}
+
+export interface TradeRateLimitRule {
+  kind: 'search' | 'fetch'
+  maxHits: number
+  periodMs: number
+  used: number
+  fromServer: boolean
+}
+
+export interface RateLimitStatusResponse {
+  generatedAt: number
+  startedAt: number
+  upstream: {
+    interactiveLimit: number
+    interactiveWindowMs: number
+    hosts: UpstreamHostRateLimit[]
+  }
+  trade: {
+    enabled: boolean
+    cooldownUntil: number | null
+    lastRequestAt: number | null
+    spacingMs: number
+    rules: TradeRateLimitRule[]
+    totals: { requests: number, rateLimited: number }
+    search: {
+      enabled: boolean
+      running: number
+      maxConcurrent: number
+      startedLastMinute: number
+      maxPerMinute: number
+      cooldownSeconds: number
+    }
+  }
+  caches: {
+    history: { hits: number, misses: number, entries: number, points: number }
+    exchange: { requests: number, upstreamFetches: number }
+  }
+  activity: {
+    bucketMs: number
+    buckets: RateLimitActivityBucket[]
+  }
+}

@@ -21,7 +21,9 @@ const COUNTERS = {
   poe2_dash_trade_requests_total: 'GGG Trade API requests by kind and result.',
   poe2_dash_trade_searches_total: 'Free item searches by result.',
   poe2_dash_alert_deliveries_total: 'Alert notifications per channel type and result.',
-  poe2_dash_history_cache_total: 'History requests answered from the in-memory cache (hit) or the database (miss).'
+  poe2_dash_history_cache_total: 'History requests answered from the in-memory cache (hit) or the database (miss).',
+  poe2_dash_exchange_requests_total: 'Exchange requests (/api/exchange, without tracked items), cached or not.',
+  poe2_dash_exchange_upstream_fetches_total: 'Exchange responses that had to be fetched from the provider (cache miss or revalidation).'
 } as const
 
 export type CounterName = keyof typeof COUNTERS
@@ -58,6 +60,17 @@ export function incCounter(name: CounterName, labels: MetricLabels = {}, by = 1)
     counters.set(name, family)
   }
   addToFamily(family, labels, by, 'add')
+}
+
+/** Sum of a counter over all series whose labels match `filter`. */
+export function readCounterTotal(name: CounterName, filter: MetricLabels = {}): number {
+  const family = counters.get(name)
+  if (!family) return 0
+  let total = 0
+  for (const { labels, value } of family.series.values()) {
+    if (Object.entries(filter).every(([key, expected]) => labels[key] === String(expected))) total += value
+  }
+  return total
 }
 
 export function resetMetricsForTests(): void {

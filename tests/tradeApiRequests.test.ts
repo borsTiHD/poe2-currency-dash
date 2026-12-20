@@ -5,6 +5,7 @@ installNitroGlobals({ trade: { userAgent: 'test-trade-agent/1.0' }, public: { ap
 
 const {
   getTradePriceEstimate,
+  readTradeRateLimits,
   resetTradeRateLimiterForTests,
   TradeApiError,
   TradeRateLimitError
@@ -218,6 +219,24 @@ describe('trade rate limiting', () => {
     expect(blocked).toBeInstanceOf(TradeRateLimitError)
     expect(blocked.budgetExceeded).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports default rules until the first response and the announced rules afterwards', async () => {
+    expect(readTradeRateLimits().rules).toEqual([
+      { kind: 'search', maxHits: 10, periodMs: 60_000, used: 0, fromServer: false },
+      { kind: 'fetch', maxHits: 12, periodMs: 12_000, used: 0, fromServer: false }
+    ])
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '30', 'x-rate-limit-ip': '5:10:60,15:60:120' } }))
+    await settleWithTimers(getTradePriceEstimate('L', PARAMS, CURRENCY_VALUES), vi).catch(() => undefined)
+
+    const status = readTradeRateLimits()
+    expect(status.rules.filter(rule => rule.kind === 'search')).toEqual([
+      { kind: 'search', maxHits: 5, periodMs: 10_000, used: 1, fromServer: true },
+      { kind: 'search', maxHits: 15, periodMs: 60_000, used: 1, fromServer: true }
+    ])
+    expect(status.cooldownUntil).toBeGreaterThan(Date.now() + 29_000)
+    expect(status.cooldownUntil).toBeLessThanOrEqual(Date.now() + 30_000)
+    expect(status.lastRequestAt).not.toBeNull()
   })
 
   it('honours an active restriction from the rate-limit state header', async () => {
