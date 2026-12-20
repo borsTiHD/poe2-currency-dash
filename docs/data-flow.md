@@ -90,7 +90,7 @@ Provider specifics:
 
 ### `GET /api/history?league=&type=&target=&ids=&since=&metaOnly=&resolution=`
 
-- Reads local snapshots from the database (SQLite or PostgreSQL) through Drizzle (`server/utils/snapshotStore.ts`). This endpoint is **not cached** and never calls upstream APIs or writes snapshots.
+- Reads local snapshots from the database (SQLite or PostgreSQL) through Drizzle (`server/utils/snapshotStore.ts`). Responses are cached in memory per league/type/target/ids/`since` bucket/resolution until the next snapshot of that league/type is stored (at most 10 minutes); the endpoint never calls upstream APIs or writes snapshots.
 - Query parameters:
   - `league` (required), `type` (default `Currency`), `target` (required)
   - `ids`: comma-separated currency IDs to compute; if omitted, all IDs seen in the loaded snapshots are returned
@@ -194,6 +194,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Browser cookies (`poe2-dashboard:hidden-sections`, `:hints`, `:hidden-nav`, `:hidden-columns`) | Hidden page sections, explanatory texts, header entries and table columns | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
+| In-process history cache | `/api/history` responses until the next snapshot of the league/category (max 10 min) | Shared across users, per server process |
 | SQLite (`POE2_DATABASE_PATH`, default `.data/snapshots.sqlite`) or PostgreSQL (`POE2_DATABASE_URL`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
 
 ### Tracked items & GGG Trade integration

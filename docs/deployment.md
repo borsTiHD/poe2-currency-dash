@@ -93,6 +93,7 @@ scrape_configs:
 | `poe2_dash_trade_requests_total{kind,result}`, `poe2_dash_trade_cooldown_seconds` | GGG Trade requests and current rate-limit cooldown. |
 | `poe2_dash_trade_searches_total{result}` | Free item searches: `ok`, `empty`, `cached`, `rejected_cooldown`, `rejected_busy`, `rate_limited`, `error`. |
 | `poe2_dash_alert_deliveries_total{channel_type,result}`, `poe2_dash_alerts_active` | Alert notifications and rules whose condition currently holds. |
+| `poe2_dash_history_cache_total{result}` | `/api/history` requests served from the in-memory cache (`hit`) or the database (`miss`). |
 | `poe2_dash_process_uptime_seconds`, `poe2_dash_process_resident_memory_bytes`, `poe2_dash_metrics_collect_errors` | Process stats; failed metric sources in this scrape. |
 
 Counters reset on restart. Labels never contain URLs or error texts, and every metric is capped at 200 label combinations.

@@ -1,10 +1,12 @@
 import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, snapshotBucketMs } from '~~/shared/types/constants'
 import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { serverLog } from '~~/server/utils/serverLog'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
+import { alignHistorySince, historyCacheKey, readCachedHistory, readHistoryVersion, storeCachedHistory } from '~~/server/utils/historyCache'
+import { incCounter } from '~~/server/utils/metrics'
 
 const MAX_HISTORY_IDS = 100
 const MAX_PARAM_LENGTH = 200
@@ -33,7 +35,8 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   const target = typeof q.target === 'string' ? q.target : ''
   const idsRaw = typeof q.ids === 'string' ? q.ids : ''
   const sinceRaw = typeof q.since === 'string' ? Number(q.since) : Number.NaN
-  const since = Number.isFinite(sinceRaw) && sinceRaw > 0 ? sinceRaw : undefined
+  const intervalMinutes = resolveSnapshotIntervalMinutes()
+  const since = Number.isFinite(sinceRaw) && sinceRaw > 0 ? alignHistorySince(sinceRaw, snapshotBucketMs(intervalMinutes)) : undefined
   const metaOnly = q.metaOnly === '1' || q.metaOnly === 'true'
   const resolutionQuery = typeof q.resolution === 'string' ? q.resolution.trim().toLowerCase() : ''
   const requestedResolution = parseResolution(resolutionQuery)
@@ -55,6 +58,12 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
   if (requestedIds.some(id => id.length > MAX_PARAM_LENGTH)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid id' })
   }
+  const cacheKey = historyCacheKey({ league, type: typeRaw, target, ids: requestedIds, since, metaOnly, resolution: requestedResolution, intervalMinutes })
+  const cacheVersion = readHistoryVersion(league, typeRaw)
+  const cached = readCachedHistory(cacheKey, cacheVersion)
+  incCounter('poe2_dash_history_cache_total', { result: cached ? 'hit' : 'miss' })
+  if (cached) return cached
+
   const startedAt = Date.now()
   serverLog.debug('[api] history request', {
     league,
@@ -99,7 +108,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     durationMs: Date.now() - startedAt
   })
 
-  return {
+  const response: HistoryApiResponse = {
     league,
     type: typeRaw,
     target,
@@ -108,9 +117,11 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
     snapshotCount: meta.count,
-    snapshotIntervalMinutes: resolveSnapshotIntervalMinutes(),
+    snapshotIntervalMinutes: intervalMinutes,
     resolutionMinutes
   }
+  storeCachedHistory(cacheKey, cacheVersion, response)
+  return response
 })
 
 function parseResolution(raw: string): 'raw' | 'auto' | number {

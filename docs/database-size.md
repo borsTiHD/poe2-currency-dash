@@ -52,17 +52,19 @@ Benchmark of the app's queries on a synthetic SQLite database with all categorie
 
 | Query | Duration |
 |---|---|
-| History of `UniqueArmours`, range `all` (3000 snapshots) | ~58 ms |
-| History of `UniqueArmours`, range `30d` | ~14 ms |
-| History of `Currency`, range `all` | ~12 ms |
+| History of `UniqueArmours`, range `all` (3000 snapshots) | ~15 ms |
+| History of `UniqueArmours`, range `30d` | ~3 ms |
+| History of `Currency`, range `all` | ~7 ms |
 | Snapshot count/bounds per category | < 1 ms |
 | Market overview (latest + first snapshot of all 24 categories) | < 1 ms |
+
+SQLite stores the snapshot JSON as binary JSONB; with plain JSON text (before the `snapshots_jsonb` migration) the history queries took about four times as long (~58 ms for the first row). In addition, `/api/history` responses are cached in memory until the next snapshot arrives, so repeated views of the same chart (also by other people) do not hit the database again.
 
 The cost of a history request grows with **snapshots per league and category × size of one snapshot**, because the whole JSON of every snapshot in the range has to be read, even if only three items are requested. More leagues make the file bigger, but do not make a single request slower.
 
 Things that matter more than the file size:
 
-1. **Long ranges of large categories.** A shorter interval or longer retention multiplies the snapshots per category. At a 30-minute interval and 365 days, the `UniqueArmours` example above reads ~17,500 snapshots, which takes around 0.3 s.
+1. **Long ranges of large categories.** A shorter interval or longer retention multiplies the snapshots per category. At a 30-minute interval and 365 days, the `UniqueArmours` example above reads ~17,500 snapshots, which takes around 0.1 s per uncached request.
 2. **Concurrent users with SQLite.** `node:sqlite` blocks the server during a query. One person barely notices; several people loading long histories at the same time wait for each other.
 3. **Storage location.** SQLite on a network share (NFS/SMB) or on a Windows path mounted into WSL/Docker is slow and can have file-locking problems at any size. Use a local disk or Docker volume.
 4. **Maintenance.** `VACUUM` temporarily needs about twice the file size in free disk space, and backups/copies take longer. Only noticeable from several GB on.

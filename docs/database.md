@@ -22,6 +22,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 ## Storage format
 
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
+- SQLite stores `rates` and `volumes` as binary JSONB (about 4× faster to read single items from than JSON text); the migration `snapshots_jsonb` converts existing rows on startup. To look at them in the `sqlite3` CLI use `SELECT json(rates) FROM snapshots`. PostgreSQL uses `jsonb` columns.
 - `volumes` stores each line's `volumePrimaryValue` from the provider (null for categories/providers without volume data), so historical volume accrues over time. Upstream APIs expose no volume history.
 - Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
 - Tables: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), plus scheduler diagnostics/retry tables.

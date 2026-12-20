@@ -87,8 +87,9 @@ function readSource(path: string): SourceData {
 
     if (tables.has('snapshots')) {
       const columns = (source.prepare(`PRAGMA table_info("snapshots")`).all() as Array<{ name: string }>).map(row => row.name)
-      const volumes = columns.includes('volumes') ? 'volumes' : 'NULL AS volumes'
-      const rows = source.prepare(`SELECT league, type, t, rates, ${volumes} FROM snapshots`).all() as Array<Record<string, unknown>>
+      const jsonText = (column: string) => `CASE WHEN typeof(${column}) = 'blob' THEN json(${column}) ELSE ${column} END`
+      const volumes = columns.includes('volumes') ? `${jsonText('volumes')} AS volumes` : 'NULL AS volumes'
+      const rows = source.prepare(`SELECT league, type, t, ${jsonText('rates')} AS rates, ${volumes} FROM snapshots`).all() as Array<Record<string, unknown>>
       for (const row of rows) {
         const type = String(row.type)
         const t = finiteOrNull(row.t)

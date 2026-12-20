@@ -1,10 +1,11 @@
-import { and, asc, count, desc, eq, gte, lt, max, min } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, lt, lte, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeItem, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
-import { readJsonKeys, selectJsonKeys, useDb } from '~~/server/utils/db'
+import { readJsonKeys, selectJsonColumn, selectJsonKeys, useDb, type DatabaseHandle } from '~~/server/utils/db'
 import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
 import { serverLog } from '~~/server/utils/serverLog'
 import { upsertItemCatalog, type CatalogLine } from '~~/server/utils/itemCatalog'
+import { bumpHistoryVersion } from '~~/server/utils/historyCache'
 
 type SnapshotRow = {
   league: string
@@ -49,6 +50,16 @@ function toRecord(row: SnapshotRow): SnapshotRecord {
   }
 }
 
+function fullSnapshotColumns({ dialect, tables: { snapshots } }: DatabaseHandle) {
+  return {
+    league: snapshots.league,
+    type: snapshots.type,
+    t: snapshots.t,
+    rates: selectJsonColumn(dialect, snapshots.rates),
+    volumes: selectJsonColumn(dialect, snapshots.volumes)
+  }
+}
+
 export async function readSnapshotMeta(league: string, type: ExchangeType): Promise<SnapshotMeta> {
   const { db, tables: { snapshots } } = await useDb()
   const [row] = await db
@@ -76,9 +87,10 @@ export async function readLatestSnapshot(
   league: string,
   type: ExchangeType
 ): Promise<SnapshotRecord | undefined> {
-  const { db, tables: { snapshots } } = await useDb()
+  const handle = await useDb()
+  const { db, tables: { snapshots } } = handle
   const [row] = await db
-    .select()
+    .select(fullSnapshotColumns(handle))
     .from(snapshots)
     .where(and(eq(snapshots.league, league), eq(snapshots.type, type)))
     .orderBy(desc(snapshots.t))
@@ -91,11 +103,12 @@ export async function readFirstSnapshot(
   type: ExchangeType,
   since?: number
 ): Promise<SnapshotRecord | undefined> {
-  const { db, tables: { snapshots } } = await useDb()
+  const handle = await useDb()
+  const { db, tables: { snapshots } } = handle
   const conditions = [eq(snapshots.league, league), eq(snapshots.type, type)]
   if (since !== undefined) conditions.push(gte(snapshots.t, since))
   const [row] = await db
-    .select()
+    .select(fullSnapshotColumns(handle))
     .from(snapshots)
     .where(and(...conditions))
     .orderBy(asc(snapshots.t))
@@ -103,18 +116,26 @@ export async function readFirstSnapshot(
   return row ? toRecord(row as SnapshotRow) : undefined
 }
 
+export interface ReadSnapshotsOptions {
+  until?: number
+  limit?: number
+}
+
 export async function readSnapshots(
   league: string,
   type: ExchangeType,
   since?: number,
-  ids?: string[]
+  ids?: string[],
+  options: ReadSnapshotsOptions = {}
 ): Promise<SnapshotRecord[]> {
-  const { db, dialect, tables: { snapshots } } = await useDb()
+  const handle = await useDb()
+  const { db, dialect, tables: { snapshots } } = handle
   const conditions = [eq(snapshots.league, league), eq(snapshots.type, type)]
   if (since !== undefined) conditions.push(gte(snapshots.t, since))
+  if (options.until !== undefined) conditions.push(lte(snapshots.t, options.until))
   const uniqueIds = ids ? Array.from(new Set(ids.filter(Boolean))) : []
   if (uniqueIds.length) {
-    const filtered = await db
+    const query = db
       .select({
         t: snapshots.t,
         rates: selectJsonKeys(dialect, snapshots.rates, uniqueIds),
@@ -123,6 +144,7 @@ export async function readSnapshots(
       .from(snapshots)
       .where(and(...conditions))
       .orderBy(asc(snapshots.t))
+    const filtered = options.limit === undefined ? await query : await query.limit(options.limit)
     return filtered.map(row => toRecord({
       league,
       type,
@@ -131,11 +153,12 @@ export async function readSnapshots(
       volumes: pickPositiveNumbers(readJsonKeys(dialect, uniqueIds, row.volumes))
     }))
   }
-  const rows = await db
-    .select()
+  const query = db
+    .select(fullSnapshotColumns(handle))
     .from(snapshots)
     .where(and(...conditions))
     .orderBy(asc(snapshots.t))
+  const rows = options.limit === undefined ? await query : await query.limit(options.limit)
   return rows.map(row => toRecord(row as SnapshotRow))
 }
 
@@ -184,6 +207,7 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
     eq(snapshots.type, record.type),
     lt(snapshots.t, cutoff)
   ))
+  bumpHistoryVersion(record.league, record.type)
 
   if (snapshotListeners.size) await notifySnapshotListeners({ league: record.league, type: record.type, t: record.t, rates })
 }

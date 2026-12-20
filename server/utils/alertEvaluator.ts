@@ -20,9 +20,13 @@ async function readBaselineRate(snapshot: StoredSnapshot, rule: AlertRule): Prom
   const windowMs = (rule.windowHours ?? 24) * HOUR_MS
   const since = snapshot.t - windowMs
   const latestAllowed = snapshot.t - windowMs * ALERT_WINDOW_MIN_COVERAGE
-  const history = await readSnapshots(snapshot.league, snapshot.type, since, [rule.itemId, rule.targetId])
+  const ids = [rule.itemId, rule.targetId]
+  const [first] = await readSnapshots(snapshot.league, snapshot.type, since, ids, { until: latestAllowed, limit: 1 })
+  if (!first) return null
+  const firstRate = crossRate(first.rates, rule)
+  if (firstRate !== null) return firstRate
+  const history = await readSnapshots(snapshot.league, snapshot.type, first.t + 1, ids, { until: latestAllowed })
   for (const record of history) {
-    if (record.t > latestAllowed) break
     const rate = crossRate(record.rates, rule)
     if (rate !== null) return rate
   }
