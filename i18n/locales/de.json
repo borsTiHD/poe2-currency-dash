@@ -641,7 +641,6 @@
       "justNow": "gerade eben",
       "minutesAgo": "vor {count} min",
       "lastRun": "Letzter Lauf {time}",
-      "nextRun": "Nächster Lauf in {time}",
       "retries": "{count} Wiederholungen geplant",
       "noRun": "Noch kein Lauf",
       "loading": "Wird geladen …",

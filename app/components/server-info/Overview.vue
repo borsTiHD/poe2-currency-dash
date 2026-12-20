@@ -11,8 +11,10 @@ import {
   databaseHealth,
   rateLimitHealth,
   schedulerHealth,
+  scheduleState,
   schedulerRunHealth,
   summarizeAlerts,
+  type ScheduleState,
   type ServerHealth,
   type ServerInfoTab
 } from '~/utils/serverInfoStatus'
@@ -38,6 +40,7 @@ interface StatusTile {
   health: ServerHealth
   value: string
   details: string[]
+  schedule?: ScheduleState | null
 }
 
 const databaseLabel = computed(() => {
@@ -60,11 +63,6 @@ function relativeTime(ts: number | null | undefined): string {
   return new Date(ts).toLocaleString(locale.value)
 }
 
-function untilLabel(ts: number | null | undefined): string | null {
-  if (!ts || props.nowMs === null || ts <= props.nowMs) return null
-  return formatCountdown(ts - props.nowMs)
-}
-
 const schedulerTile = computed<StatusTile>(() => {
   const run = info.value.diagnostics.exchange
   const retries = info.value.diagnostics.retryQueue.exchange.length + info.value.diagnostics.retryQueue.trade.length
@@ -73,8 +71,6 @@ const schedulerTile = computed<StatusTile>(() => {
     const ok = run.results.filter(result => result.ok).length
     details.push(t('serverInfo.overview.lastRun', { time: relativeTime(run.finishedAt) }) + (run.results.length ? ` · ${ok}/${run.results.length}` : ''))
   }
-  const next = untilLabel(info.value.nextRuns.exchange)
-  if (next) details.push(t('serverInfo.overview.nextRun', { time: next }))
   if (retries) details.push(t('serverInfo.overview.retries', { count: retries }))
   return {
     tab: 'scheduler',
@@ -82,7 +78,8 @@ const schedulerTile = computed<StatusTile>(() => {
     icon: 'i-lucide-calendar-clock',
     health: schedulerHealth(info.value),
     value: run ? t(`serverInfo.diagnostics.status.${run.status}`) : t('serverInfo.overview.noRun'),
-    details
+    details,
+    schedule: scheduleState(info.value.nextRuns.exchange, info.value.snapshots.intervalMinutes, props.nowMs)
   }
 })
 
@@ -126,15 +123,14 @@ const trackedTile = computed<StatusTile | null>(() => {
   const run = info.value.diagnostics.trade
   const details: string[] = []
   if (run) details.push(t('serverInfo.overview.lastRun', { time: relativeTime(run.finishedAt) }))
-  const next = untilLabel(info.value.nextRuns.trade)
-  if (next) details.push(t('serverInfo.overview.nextRun', { time: next }))
   return {
     tab: 'tracked',
     title: t('serverInfo.tabs.tracked'),
     icon: 'i-lucide-crosshair',
     health: schedulerRunHealth(run, info.value.diagnostics.retryQueue.trade.length),
     value: t('serverInfo.overview.trackedCount', { count: info.value.trackedItems.items.length }),
-    details
+    details,
+    schedule: scheduleState(info.value.nextRuns.trade, info.value.trackedItems.intervalMinutes, props.nowMs)
   }
 })
 
@@ -193,7 +189,14 @@ const healthBorder: Record<ServerHealth, string> = {
               {{ healthLabel(tile.health) }}
             </UBadge>
           </span>
-          <span class="font-mono text-lg font-semibold tabular-nums text-highlighted">{{ tile.value }}</span>
+          <span class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-lg font-semibold tabular-nums text-highlighted">{{ tile.value }}</span>
+            <ServerInfoScheduleBadge
+              v-if="tile.schedule && nowMs !== null"
+              :schedule="tile.schedule"
+              :now-ms="nowMs"
+            />
+          </span>
           <span
             v-for="detail in tile.details"
             :key="detail"

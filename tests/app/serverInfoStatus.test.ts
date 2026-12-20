@@ -5,6 +5,7 @@ import {
   databaseHealth,
   parseServerInfoTab,
   rateLimitHealth,
+  scheduleState,
   schedulerRunHealth,
   summarizeAlerts,
   visibleServerInfoTabs,
@@ -96,5 +97,14 @@ describe('server info status', () => {
     expect(summarizeAlerts(alerts)).toEqual({ rules: 1, active: 1, deliveryErrors: 0 })
     expect(alertsHealth({ ...alerts, rules: [{ ...rule, states: [{ ...state, lastError: 'timeout' }] }] })).toBe('error')
     expect(alertsHealth({ ...alerts, enabled: false })).toBe('idle')
+  })
+
+  it('rolls the next run forward and flags a run that just started', () => {
+    const minute = 60_000
+    expect(scheduleState(null, 60, 0)).toBeNull()
+    expect(scheduleState(10 * minute, 60, null)).toEqual({ at: 10 * minute, running: false })
+    expect(scheduleState(10 * minute, 60, 5 * minute)).toEqual({ at: 10 * minute, running: false })
+    expect(scheduleState(10 * minute, 60, 10 * minute + 10_000)).toEqual({ at: 70 * minute, running: true })
+    expect(scheduleState(10 * minute, 60, 12 * minute)).toEqual({ at: 70 * minute, running: false })
   })
 })

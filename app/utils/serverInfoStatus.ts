@@ -1,5 +1,6 @@
 import type { DatabaseDialectName, RateLimitStatusResponse, SchedulerRunDiagnostic, SchedulerTimelineBucket, ServerInfoResponse } from '~~/shared/types/poe'
 import { rateDatabaseSize } from '~~/shared/utils/databaseSizeRating'
+import { nextOccurrence } from '~/utils/countdown'
 
 export const SERVER_INFO_TABS = ['overview', 'scheduler', 'rate-limits', 'data', 'tracked', 'alerts'] as const
 export type ServerInfoTab = typeof SERVER_INFO_TABS[number]
@@ -124,4 +125,21 @@ export function formatRunDuration(ms?: number): string {
   const minutes = Math.floor(seconds / 60)
   const remaining = Math.round(seconds % 60)
   return `${minutes} min ${remaining} s`
+}
+
+export interface ScheduleState {
+  /** Next planned run (rolled forward by whole intervals once `nextRunAt` has passed). */
+  at: number
+  /** A planned run started less than RUN_GRACE_MS ago. */
+  running: boolean
+}
+
+/** Countdown state of a fixed-interval scheduler; `null` without a planned run. */
+export function scheduleState(nextRunAt: number | null, intervalMinutes: number, now: number | null): ScheduleState | null {
+  if (nextRunAt === null) return null
+  if (now === null) return { at: nextRunAt, running: false }
+  const intervalMs = intervalMinutes * 60_000
+  const at = nextOccurrence(nextRunAt, intervalMs, now)
+  const previous = at - intervalMs
+  return { at, running: previous >= nextRunAt && now - previous < RUN_GRACE_MS }
 }

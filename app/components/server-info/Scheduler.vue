@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineBucket, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
-import { formatCountdown, nextOccurrence } from '~/utils/countdown'
-import { RUN_GRACE_MS, formatRunDuration, type TimelineRowView } from '~/utils/serverInfoStatus'
+import { formatCountdown } from '~/utils/countdown'
+import { formatRunDuration, scheduleState, type TimelineRowView } from '~/utils/serverInfoStatus'
 import { trackedProfileLabel } from '~/utils/trackedProfile'
 
 const props = defineProps<{
@@ -13,26 +13,6 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 const info = computed(() => props.info)
 const nowMs = computed(() => props.nowMs)
-
-interface ScheduleState {
-  at: number
-  running: boolean
-}
-
-function scheduleState(nextRunAt: number | null, intervalMinutes: number): ScheduleState | null {
-  if (nextRunAt === null) return null
-  if (nowMs.value === null) return { at: nextRunAt, running: false }
-  const intervalMs = intervalMinutes * 60_000
-  const at = nextOccurrence(nextRunAt, intervalMs, nowMs.value)
-  const previous = at - intervalMs
-  return { at, running: previous >= nextRunAt && nowMs.value - previous < RUN_GRACE_MS }
-}
-
-function countdownLabel(state: ScheduleState): string {
-  if (state.running) return t('serverInfo.diagnostics.runningNow')
-  if (nowMs.value === null) return ''
-  return t('serverInfo.diagnostics.countdown', { countdown: formatCountdown(state.at - nowMs.value) })
-}
 
 function retryCountdownLabel(item: SchedulerRetryQueueItem): string {
   if (nowMs.value === null) return ''
@@ -56,14 +36,14 @@ const diagnosticCards = computed(() => [
     title: t('serverInfo.diagnostics.exchangeTitle'),
     run: diagnostics.value?.exchange ?? null,
     nextRunAt: info.value?.nextRuns.exchange ?? null,
-    schedule: scheduleState(info.value?.nextRuns.exchange ?? null, info.value?.snapshots.intervalMinutes ?? 60)
+    schedule: scheduleState(info.value?.nextRuns.exchange ?? null, info.value?.snapshots.intervalMinutes ?? 60, nowMs.value)
   },
   {
     key: 'trade' as const,
     title: t('serverInfo.diagnostics.tradeTitle'),
     run: diagnostics.value?.trade ?? null,
     nextRunAt: info.value?.nextRuns.trade ?? null,
-    schedule: scheduleState(info.value?.nextRuns.trade ?? null, info.value?.trackedItems.intervalMinutes ?? 120)
+    schedule: scheduleState(info.value?.nextRuns.trade ?? null, info.value?.trackedItems.intervalMinutes ?? 120, nowMs.value)
   }
 ])
 
@@ -262,17 +242,12 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
                     {{ t('serverInfo.diagnostics.rateLimited') }}
                   </UBadge>
                 </template>
-                <UBadge
+                <ServerInfoScheduleBadge
                   v-if="card.schedule && nowMs !== null"
-                  :color="card.schedule.running ? 'warning' : 'primary'"
-                  variant="subtle"
-                  size="sm"
-                  :icon="card.schedule.running ? 'i-lucide-loader-circle' : 'i-lucide-timer'"
-                  class="ms-auto font-mono tabular-nums"
-                  :title="t('serverInfo.diagnostics.nextRun', { time: formatDateTime(card.schedule.at) })"
-                >
-                  {{ countdownLabel(card.schedule) }}
-                </UBadge>
+                  :schedule="card.schedule"
+                  :now-ms="nowMs"
+                  class="ms-auto"
+                />
               </div>
               <div
                 v-if="card.run || card.nextRunAt"

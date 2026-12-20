@@ -641,7 +641,6 @@
       "justNow": "just now",
       "minutesAgo": "{count} min ago",
       "lastRun": "Last run {time}",
-      "nextRun": "Next run in {time}",
       "retries": "{count} retries queued",
       "noRun": "No run yet",
       "loading": "Loading …",
