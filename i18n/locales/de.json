@@ -392,12 +392,12 @@
   },
   "serverInfo": {
     "title": "Server-Info",
-    "subtitle": "Aktuelle Scheduler-Konfiguration und verfolgte Items auf diesem Server.",
+    "subtitle": "Status, Scheduler, Rate Limits und Speicher dieses Servers.",
     "loading": "Server-Konfiguration wird geladen…",
     "loadErrorTitle": "Server-Info konnte nicht geladen werden",
     "loadErrorDescription": "Die Server-Konfiguration konnte nicht geladen werden.",
-    "snapshotTitle": "Snapshot-Scheduler",
-    "snapshotSubtitle": "Hintergrund-Snapshots in der Server-Datenbank.",
+    "snapshotTitle": "Snapshot-Einstellungen",
+    "snapshotSubtitle": "Welche Ligen und Kategorien der Scheduler aufzeichnet und wie oft.",
     "provider": "Datenanbieter",
     "database": "Datenbank",
     "databaseSqlite": "SQLite (integriert)",
@@ -437,8 +437,7 @@
     "leagues": "Verfolgte Ligen",
     "types": "Snapshot-Kategorien",
     "autoLeague": "Aktuelle Non-Hardcore-Liga (automatisch)",
-    "snapshotNote": "Der geplante Task erfasst diese Kategorien; Live-API-Anfragen fügen ebenfalls Snapshots hinzu, wenn Cache-Einträge revalidiert werden.",
-    "featuresTitle": "Funktionen",
+    "snapshotNote": "Der geplante Task erfasst diese Kategorien. Live-Anfragen für aufgezeichnete Ligen und Kategorien fügen ebenfalls Snapshots hinzu, wenn der Cache erneuert wird.",
     "demo": "Demo-Verlauf",
     "tradeScheduler": "Verfolgte-Items-Scheduler",
     "tradeSearch": "GGG-Trade-Suche",
@@ -618,6 +617,42 @@
         "rateLimited": "429"
       },
       "processNote": "Die Werte liegen seit {started} im Speicher dieses Serverprozesses und beginnen nach einem Neustart neu. Mehrere Instanzen zeigen jeweils ihre eigenen Werte."
+    },
+    "tabs": {
+      "label": "Bereiche der Server-Info",
+      "overview": "Übersicht",
+      "scheduler": "Scheduler",
+      "rate-limits": "Rate Limits",
+      "data": "Datenbank",
+      "tracked": "Tracked Items",
+      "alerts": "Alarme"
+    },
+    "databaseTitle": "Datenbank",
+    "databaseSubtitle": "Speicher für die Snapshot-Historie und wie er wächst.",
+    "overview": {
+      "serverTitle": "Server",
+      "statusTitle": "Status nach Bereich",
+      "health": {
+        "ok": "OK",
+        "warning": "Prüfen",
+        "error": "Problem",
+        "idle": "Keine Daten"
+      },
+      "justNow": "gerade eben",
+      "minutesAgo": "vor {count} min",
+      "lastRun": "Letzter Lauf {time}",
+      "nextRun": "Nächster Lauf in {time}",
+      "retries": "{count} Wiederholungen geplant",
+      "noRun": "Noch kein Lauf",
+      "loading": "Wird geladen …",
+      "requestsLastHour": "{count} Anfragen in der letzten Stunde",
+      "problemsLastHour": "{count} abgelehnt oder gesperrt in der letzten Stunde",
+      "projected": "Hochgerechnet {size} nach {days} Tagen",
+      "trackedCount": "{count} Items",
+      "alertRules": "{count} Regeln",
+      "alertsActive": "{count} aktuell ausgelöst",
+      "alertsErrors": "{count} Zustellfehler",
+      "openTab": "Details anzeigen"
     }
   },
   "recommendation": {

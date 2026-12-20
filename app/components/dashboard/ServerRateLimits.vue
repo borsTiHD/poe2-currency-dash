@@ -1,62 +1,30 @@
 <script setup lang="ts">
-import type { RateLimitActivityBucket, RateLimitStatusResponse, UpstreamHostRateLimit } from '~~/shared/types/poe'
+import type { RateLimitActivityBucket, UpstreamHostRateLimit } from '~~/shared/types/poe'
+import type { ServerRateLimitsState } from '~/composables/useServerRateLimits'
 import {
   ACTIVITY_COLORS,
   ACTIVITY_REQUEST_KINDS,
-  RATE_LIMIT_REFRESH_MS,
   formatCountdown,
   formatPeriod,
   hitRate,
   hostStatusColor,
-  remainingMs,
   summarizeActivity,
   usageColor,
   usageShare
 } from '~/utils/rateLimits'
 
+const props = defineProps<{
+  state: ServerRateLimitsState
+}>()
+
 const { t, locale } = useI18n()
 const colorMode = useColorMode()
 
-const receivedAt = ref(0)
-const mounted = ref(false)
-const now = ref(Date.now())
-const { data, error, refresh, pending } = useFetch<RateLimitStatusResponse>('/api/server-info/rate-limits', {
-  key: 'server-rate-limits',
-  server: false,
-  onResponse() {
-    receivedAt.value = Date.now()
-  }
-})
-
-let refreshTimer: ReturnType<typeof setInterval> | null = null
-let clockTimer: ReturnType<typeof setInterval> | null = null
-
-function refreshIfVisible() {
-  if (document.visibilityState === 'visible') void refresh()
-}
-
-onMounted(() => {
-  mounted.value = true
-  refreshTimer = setInterval(refreshIfVisible, RATE_LIMIT_REFRESH_MS)
-  clockTimer = setInterval(() => {
-    now.value = Date.now()
-  }, 1000)
-  document.addEventListener('visibilitychange', refreshIfVisible)
-})
-
-onBeforeUnmount(() => {
-  if (refreshTimer) clearInterval(refreshTimer)
-  if (clockTimer) clearInterval(clockTimer)
-  document.removeEventListener('visibilitychange', refreshIfVisible)
-})
+const { data, error, refresh, receivedAt, now, remaining } = props.state
+const loading = props.state.loading
 
 const dark = computed(() => colorMode.value === 'dark')
 const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
-
-function remaining(until: number | null): number {
-  if (!data.value) return 0
-  return remainingMs(until, data.value.generatedAt, receivedAt.value, now.value)
-}
 
 function ago(ts: number | null): string {
   if (!ts || !data.value) return t('serverInfo.rateLimits.never')
@@ -156,7 +124,7 @@ const legend = computed(() => [
           variant="ghost"
           size="xs"
           icon="i-lucide-refresh-cw"
-          :loading="mounted && pending"
+          :loading="loading"
           :aria-label="t('serverInfo.rateLimits.refresh')"
           class="cursor-pointer"
           @click="refresh()"
