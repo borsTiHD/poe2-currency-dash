@@ -57,6 +57,13 @@ export interface GggLineMatch {
 
 export const GGG_ITEM_MAP_VERSION = 1
 
+/** Metadata ids of the typical reference currencies (Divine, Exalted, Chaos) in the GGG Currency Exchange. */
+export const GGG_REFERENCE_ITEM_IDS = {
+  divine: 'Metadata/Items/Currency/CurrencyModValues',
+  exalted: 'Metadata/Items/Currency/CurrencyAddModToRare',
+  chaos: 'Metadata/Items/Currency/CurrencyRerollRare'
+} as const
+
 export function normalizeGggItemName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '')
 }

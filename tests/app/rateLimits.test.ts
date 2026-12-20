@@ -27,9 +27,9 @@ describe('rate limit display helpers', () => {
 
   it('sums the activity buckets and finds the busiest minute', () => {
     const totals = summarizeActivity([
-      { t: 0, scheduler: 2, interactive: 1, trade: 0, rejected: 1, rateLimited: 0 },
-      { t: 60_000, scheduler: 1, interactive: 0, trade: 4, rejected: 0, rateLimited: 2 }
+      { t: 0, scheduler: 2, interactive: 1, trade: 0, ggg: 0, rejected: 1, rateLimited: 0 },
+      { t: 60_000, scheduler: 1, interactive: 0, trade: 4, ggg: 2, rejected: 0, rateLimited: 2 }
     ])
-    expect(totals).toEqual({ scheduler: 3, interactive: 1, trade: 4, rejected: 1, rateLimited: 2, peak: 5 })
+    expect(totals).toEqual({ scheduler: 3, interactive: 1, trade: 4, ggg: 2, rejected: 1, rateLimited: 2, peak: 7 })
   })
 })

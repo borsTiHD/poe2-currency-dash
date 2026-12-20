@@ -215,4 +215,14 @@ describe('fetchUpstreamJson scheduler reservation', () => {
     const latest = readRateLimitActivity().at(-1)!
     expect(latest).toMatchObject({ interactive: 2, scheduler: 1, rejected: 1, rateLimited: 1 })
   })
+  it('shows the GGG exchange host as scheduler only with its own activity series', async () => {
+    resetRateLimitActivityForTests()
+    fetchMock.mockResolvedValueOnce(jsonResponse({}))
+    const host = uniqueUrl('')
+    const name = new URL(host).host
+    await fetchUpstreamJson(`${host}/hour`, { minIntervalMs: 0, priority: 'scheduler', role: 'gggExchange' })
+    const state = readUpstreamRateLimits().find(entry => entry.host === name)!
+    expect(state).toMatchObject({ role: 'gggExchange', status: 'free' })
+    expect(readRateLimitActivity().at(-1)).toMatchObject({ ggg: 1, scheduler: 0 })
+  })
 })

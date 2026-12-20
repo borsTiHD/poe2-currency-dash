@@ -608,15 +608,18 @@
       "activityTitle": "Letzte 60 Minuten",
       "activityHelp": "Ausgehende Anfragen pro Minute. Symbole unter den Balken markieren Minuten mit abgelehnten Besucher-Anfragen oder einem 429 von GGG bzw. einem Anbieter.",
       "activityHover": "Für Details über einen Balken fahren oder die Pfeiltasten nutzen.",
-      "activityAria": "Anfragen der letzten 60 Minuten: {scheduler} Scheduler, {users} Besucher, {trade} GGG Trade, {rejected} abgelehnt, {limited} gesperrt.",
+      "activityAria": "Anfragen der letzten 60 Minuten: {scheduler} Scheduler, {users} Besucher, {trade} GGG Trade, {ggg} GGG Currency Exchange, {rejected} abgelehnt, {limited} gesperrt.",
       "activity": {
         "scheduler": "Scheduler",
         "interactive": "Besucher",
         "trade": "GGG Trade",
         "rejected": "Abgelehnt",
-        "rateLimited": "429"
+        "rateLimited": "429",
+        "ggg": "GGG Currency Exchange"
       },
-      "processNote": "Die Werte liegen seit {started} im Speicher dieses Serverprozesses und beginnen nach einem Neustart neu. Mehrere Instanzen zeigen jeweils ihre eigenen Werte."
+      "processNote": "Die Werte liegen seit {started} im Speicher dieses Serverprozesses und beginnen nach einem Neustart neu. Mehrere Instanzen zeigen jeweils ihre eigenen Werte.",
+      "gggHost": "GGG Currency Exchange · nur Scheduler",
+      "gggHostHelp": "Stündliche Exchange-Daten für die Aufzeichnung. Nur die Server-Aufgabe fragt sie ab, Besucher haben hier kein Budget."
     },
     "tabs": {
       "label": "Bereiche der Server-Info",
@@ -652,6 +655,42 @@
       "alertsActive": "{count} aktuell ausgelöst",
       "alertsErrors": "{count} Zustellfehler",
       "openTab": "Details anzeigen"
+    },
+    "ggg": {
+      "title": "GGG Currency Exchange",
+      "subtitle": "Stündliche Paar-Daten (Volumen, Ratio-Spanne, Angebot im Orderbuch) aus der öffentlichen GGG-Currency-Exchange-API für die aufgezeichneten Ligen. Eine Stunde ist erst nach ihrem Ende verfügbar.",
+      "status": "Status",
+      "enabled": "Aktiv",
+      "disabled": "Aus",
+      "pairsMode": "Gespeicherte Paare",
+      "pairs": {
+        "reference": "Gehandelte Paare mit Divine/Exalted/Chaos",
+        "traded": "Alle gehandelten Paare",
+        "all": "Alle Paare inkl. nur Orderbuch"
+      },
+      "backfill": "Backfill",
+      "backfillOn": "Ab Ligastart (innerhalb der Retention)",
+      "backfillOff": "Aus, Aufzeichnung ab jetzt",
+      "latestHour": "Neueste veröffentlichte Stunde",
+      "items": "Bekannte Exchange-Items",
+      "leaguePairs": "{count} Paare in der neuesten Stunde",
+      "empty": "Noch keine Exchange-Stunden gespeichert. Der erste Lauf startet kurz nach dem Serverstart.",
+      "schedulerSubtitle": "Lädt jede veröffentlichte Stunde 5 Minuten nach der vollen Stunde, beim ersten Lauf je Liga auch die Historie ab Ligastart.",
+      "lastRunHours": "{count} Stunden gespeichert",
+      "runningSearch": "Läuft: Ligastart wird gesucht…",
+      "runningLoad": "Läuft: lädt {hour} ({done} von {total} Stunden in diesem Lauf)",
+      "state": {
+        "missing": "Noch keine Daten",
+        "loading": "Wird geladen",
+        "complete": "Vollständig"
+      },
+      "progress": "{done} von {total} Stunden ({percent} %)",
+      "remaining": "noch ca. {duration}",
+      "size": "Paar-Daten {size}",
+      "projected": "ca. {size} nach {days} Tagen",
+      "dataSize": "Größe der Paar-Daten",
+      "sizeNote": "Größe der gespeicherten Paar-Daten ohne Datenbank-Overhead; sie ist in der Datenbankgröße oben enthalten.",
+      "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false."
     }
   },
   "recommendation": {

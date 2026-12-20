@@ -177,7 +177,15 @@ const legend = computed(() => [
               class="flex flex-col gap-3 border border-default bg-default p-3"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-mono text-sm font-medium text-highlighted">{{ host.host }}</span>
+                <div class="min-w-0">
+                  <span class="font-mono text-sm font-medium text-highlighted">{{ host.host }}</span>
+                  <p
+                    v-if="host.role === 'gggExchange'"
+                    class="text-xs text-muted"
+                  >
+                    {{ t('serverInfo.rateLimits.gggHost') }}
+                  </p>
+                </div>
                 <UBadge
                   :color="hostStatus(host).color"
                   variant="subtle"
@@ -192,7 +200,16 @@ const legend = computed(() => [
                 </UBadge>
               </div>
 
-              <div class="space-y-1.5">
+              <p
+                v-if="host.role === 'gggExchange'"
+                class="text-xs text-muted"
+              >
+                {{ t('serverInfo.rateLimits.gggHostHelp') }}
+              </p>
+              <div
+                v-else
+                class="space-y-1.5"
+              >
                 <div class="flex items-baseline justify-between gap-2 text-xs">
                   <span class="text-muted">{{ t('serverInfo.rateLimits.userBudget', { window: formatPeriod(host.interactive.windowMs) }) }}</span>
                   <span class="font-mono tabular-nums text-highlighted">{{ host.interactive.used }} / {{ host.interactive.limit }}</span>
@@ -220,7 +237,7 @@ const legend = computed(() => [
                   {{ t('serverInfo.rateLimits.queue') }}
                 </dt>
                 <dd class="text-right font-mono tabular-nums text-highlighted">
-                  {{ t('serverInfo.rateLimits.queueValue', { scheduler: host.queued.scheduler, users: host.queued.interactive }) }}
+                  {{ host.role === 'gggExchange' ? host.queued.scheduler : t('serverInfo.rateLimits.queueValue', { scheduler: host.queued.scheduler, users: host.queued.interactive }) }}
                 </dd>
                 <dt class="text-muted">
                   {{ t('serverInfo.rateLimits.spacing') }}
@@ -423,7 +440,7 @@ const legend = computed(() => [
             class="relative outline-none focus-visible:ring-2 focus-visible:ring-primary"
             tabindex="0"
             role="img"
-            :aria-label="t('serverInfo.rateLimits.activityAria', { scheduler: totals.scheduler, users: totals.interactive, trade: totals.trade, rejected: totals.rejected, limited: totals.rateLimited })"
+            :aria-label="t('serverInfo.rateLimits.activityAria', { scheduler: totals.scheduler, users: totals.interactive, trade: totals.trade, ggg: totals.ggg, rejected: totals.rejected, limited: totals.rateLimited })"
             @keydown="onChartKey"
             @mouseleave="activeIndex = null"
             @blur="activeIndex = null"
@@ -489,6 +506,7 @@ const legend = computed(() => [
                 · {{ t('serverInfo.rateLimits.activity.scheduler') }} {{ activeBucket.scheduler }}
                 · {{ t('serverInfo.rateLimits.activity.interactive') }} {{ activeBucket.interactive }}
                 · {{ t('serverInfo.rateLimits.activity.trade') }} {{ activeBucket.trade }}
+                · {{ t('serverInfo.rateLimits.activity.ggg') }} {{ activeBucket.ggg }}
                 · {{ t('serverInfo.rateLimits.activity.rejected') }} {{ activeBucket.rejected }}
                 · {{ t('serverInfo.rateLimits.activity.rateLimited') }} {{ activeBucket.rateLimited }}
               </span>

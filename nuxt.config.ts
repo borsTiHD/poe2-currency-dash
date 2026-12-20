@@ -69,6 +69,9 @@ export default defineNuxtConfig({
     // POE2_SCHEDULER_RETRY_* (scheduler retry queue), POE2_ALERTS_MAX_RULES / POE2_ALERTS_NOTIFY_TIMEOUT_MS
     // POE2_ALERTS_ENABLED=true | false (default true; price alerts from alerts.json, see docs/alerts.md)
     // POE2_ALERTS_CONFIG= (default: alerts.json next to POE2_DATABASE_PATH)
+    // POE2_GGG_EXCHANGE_ENABLED=true | false (default true; hourly pair data from the public GGG Currency Exchange)
+    // POE2_GGG_EXCHANGE_PAIRS=reference | traded | all (default reference; which pairs are stored)
+    // POE2_GGG_EXCHANGE_BACKFILL=true | false (default true; load the recorded league's history from its start)
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
@@ -123,6 +126,14 @@ export default defineNuxtConfig({
       config: '',
       maxRules: 100,
       notifyTimeoutMs: 10000
+    },
+    gggExchange: {
+      enabled: true,
+      pairs: 'reference',
+      backfill: true,
+      maxHoursPerRun: 24,
+      requestTimeoutMs: 60000,
+      availabilityDelayMinutes: 5
     },
     scheduler: {
       retryMaxAttempts: 4,

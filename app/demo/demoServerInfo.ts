@@ -84,6 +84,8 @@ function lastRun(task: string, now: number, intervalMinutes: number, results: Sc
   }
 }
 
+const HOUR_MS = 60 * MINUTE_MS
+
 /** Plausible server-info payload for the static demo build (no real scheduler behind it). */
 export async function demoServerInfo(version: string, now = Date.now()): Promise<ServerInfoResponse> {
   const league = demoFixtureIndex.league.id
@@ -179,6 +181,39 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
         }))
       }
     },
+    gggExchange: {
+      enabled: true,
+      running: null,
+      nextRunAt: Math.floor(now / HOUR_MS) * HOUR_MS + HOUR_MS + 5 * MINUTE_MS,
+      retentionDays: 125,
+      totalBytes: 214 * 61_000,
+      pairsMode: 'reference',
+      backfill: true,
+      latestPublishedHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
+      items: 712,
+      leagues: [{
+        league,
+        state: 'complete',
+        expectedHours: 214,
+        estimatedRemainingMs: null,
+        bytes: 214 * 61_000,
+        projectedBytes: 125 * 24 * 61_000,
+        hours: 214,
+        firstHour: Math.floor(now / HOUR_MS) * HOUR_MS - 214 * HOUR_MS,
+        lastHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
+        lastPairCount: 1874,
+        behindHours: 0
+      }],
+      lastRun: {
+        task: 'snapshot:ggg-exchange',
+        startedAt: Math.floor(now / HOUR_MS) * HOUR_MS + 5 * MINUTE_MS,
+        finishedAt: Math.floor(now / HOUR_MS) * HOUR_MS + 5 * MINUTE_MS + 2400,
+        status: 'success',
+        durationMs: 2400,
+        leagues: [league],
+        results: [{ league, ok: true, points: 1 }]
+      }
+    },
     alerts: {
       enabled: true,
       configPath: '/data/alerts.json',
@@ -245,6 +280,7 @@ export function demoRateLimits(seed: number, now = Date.now()): RateLimitStatusR
       scheduler: schedulerRun ? 6 : 0,
       interactive,
       trade: tradeRun ? 4 + Math.floor(random() * 5) : random() < 0.1 ? 2 : 0,
+      ggg: minute === 5 ? 1 : 0,
       rejected: interactive > 2 && random() < 0.5 ? 1 : 0,
       rateLimited: index === 17 ? 1 : 0
     })
@@ -259,6 +295,7 @@ export function demoRateLimits(seed: number, now = Date.now()): RateLimitStatusR
       hosts: [
         {
           host: 'api.poe2scout.com',
+          role: 'provider',
           status: 'free',
           minIntervalMs: 5000,
           lastRequestAt: now - 14 * MINUTE_MS,
@@ -270,6 +307,7 @@ export function demoRateLimits(seed: number, now = Date.now()): RateLimitStatusR
         },
         {
           host: 'poe.ninja',
+          role: 'provider',
           status: 'busy',
           minIntervalMs: 5000,
           lastRequestAt: now - 9000,
@@ -278,6 +316,18 @@ export function demoRateLimits(seed: number, now = Date.now()): RateLimitStatusR
           queued: { scheduler: 0, interactive: 1 },
           interactive: { used: 8, limit: 8, windowMs: 5 * MINUTE_MS, maxWaitMs: 30_000, nextSlotAt: now + 42_000 },
           totals: { requests: 2381, rateLimited: 3, rejected: 27, averageWaitMs: 3400 }
+        },
+        {
+          host: 'web.poecdn.com',
+          role: 'gggExchange',
+          status: 'free',
+          minIntervalMs: 5000,
+          lastRequestAt: now - 21 * MINUTE_MS,
+          cooldownUntil: null,
+          lastRateLimitedAt: null,
+          queued: { scheduler: 0, interactive: 0 },
+          interactive: { used: 0, limit: 8, windowMs: 5 * MINUTE_MS, maxWaitMs: 30_000, nextSlotAt: null },
+          totals: { requests: 214, rateLimited: 0, rejected: 0, averageWaitMs: 900 }
         }
       ]
     },

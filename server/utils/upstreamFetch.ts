@@ -3,7 +3,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 import { resolveUpstreamLimits } from '~~/server/utils/limits'
 import { incCounter, readCounterTotal } from '~~/server/utils/metrics'
 import { recordRateLimitActivity } from '~~/server/utils/rateLimitActivity'
-import type { UpstreamHostRateLimit } from '~~/shared/types/poe'
+import type { UpstreamHostRateLimit, UpstreamHostRole } from '~~/shared/types/poe'
 
 export type UpstreamPriority = 'scheduler' | 'interactive'
 
@@ -13,6 +13,8 @@ interface UpstreamOptions {
   timeoutMs?: number
   maxRetries?: number
   priority?: UpstreamPriority
+  /** `gggExchange` marks the scheduler-only GGG Currency Exchange CDN (own activity series, no visitor budget). */
+  role?: UpstreamHostRole
 }
 
 interface Waiter {
@@ -30,6 +32,7 @@ interface HostState {
   waiters: Waiter[]
   interactiveHits: number[]
   timer: ReturnType<typeof setTimeout> | null
+  role: UpstreamHostRole
 }
 
 const hosts = new Map<string, HostState>()
@@ -60,9 +63,11 @@ export function readUpstreamRateLimits(now = Date.now()): UpstreamHostRateLimit[
     const nextSlotAt = limit > 0 && used >= limit ? hits[used - limit]! + limits.interactiveWindowMs : null
     const cooldownUntil = state.blockedUntil > now ? state.blockedUntil : null
     const waitCount = readCounterTotal('poe2_dash_upstream_wait_seconds_count', { host })
+    const visitorBudgetFull = state.role === 'provider' && (limit === 0 || used >= limit)
     return {
       host,
-      status: cooldownUntil !== null ? 'blocked' : limit === 0 || used >= limit ? 'busy' : 'free',
+      role: state.role,
+      status: cooldownUntil !== null ? 'blocked' : visitorBudgetFull ? 'busy' : 'free',
       minIntervalMs: limits.minIntervalMs,
       lastRequestAt: state.lastRequestAt || null,
       cooldownUntil,
@@ -94,7 +99,7 @@ export function currentUpstreamPriority(): UpstreamPriority {
 function hostState(host: string): HostState {
   let state = hosts.get(host)
   if (!state) {
-    state = { lastRequestAt: 0, blockedUntil: 0, lastRateLimitedAt: 0, waiters: [], interactiveHits: [], timer: null }
+    state = { lastRequestAt: 0, blockedUntil: 0, lastRateLimitedAt: 0, waiters: [], interactiveHits: [], timer: null, role: 'provider' }
     hosts.set(host, state)
   }
   return state
@@ -212,6 +217,8 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
   const maxRetries = opts.maxRetries ?? limits.maxRetries
   const priority = opts.priority ?? currentUpstreamPriority()
   const host = hostOf(url)
+  if (opts.role) hostState(host).role = opts.role
+  const activity = opts.role === 'gggExchange' ? 'ggg' : priority
   const deadline = priority === 'interactive' ? Date.now() + limits.interactiveMaxWaitMs : null
 
   for (let attempt = 0; ; attempt++) {
@@ -233,13 +240,13 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
     } catch (err) {
       serverLog.warn(`[upstream] request failed for ${host} after ${Date.now() - startedAt}ms`, err)
       incCounter('poe2_dash_upstream_requests_total', { host, priority, result: 'error' })
-      recordRateLimitActivity(priority)
+      recordRateLimitActivity(activity)
       throw err
     }
     const durationMs = Date.now() - startedAt
     serverLog.debug(`[upstream] ${res.status} ${host} in ${durationMs}ms (attempt ${attempt + 1})`)
     incCounter('poe2_dash_upstream_requests_total', { host, priority, result: statusClass(res.status) })
-    recordRateLimitActivity(priority)
+    recordRateLimitActivity(activity)
 
     if (res.status === 429) {
       incCounter('poe2_dash_upstream_rate_limited_total', { host })

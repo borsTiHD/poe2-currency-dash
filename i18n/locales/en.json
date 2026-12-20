@@ -608,15 +608,18 @@
       "activityTitle": "Last 60 minutes",
       "activityHelp": "Outgoing requests per minute. Symbols below the bars mark minutes with rejected visitor requests or a 429 from GGG or a provider.",
       "activityHover": "Hover a bar or use the arrow keys for details.",
-      "activityAria": "Requests in the last 60 minutes: {scheduler} scheduler, {users} visitors, {trade} GGG Trade, {rejected} rejected, {limited} rate limited.",
+      "activityAria": "Requests in the last 60 minutes: {scheduler} scheduler, {users} visitors, {trade} GGG Trade, {ggg} GGG Currency Exchange, {rejected} rejected, {limited} rate limited.",
       "activity": {
         "scheduler": "Scheduler",
         "interactive": "Visitors",
         "trade": "GGG Trade",
         "rejected": "Rejected",
-        "rateLimited": "429"
+        "rateLimited": "429",
+        "ggg": "GGG Currency Exchange"
       },
-      "processNote": "Values are kept in memory of this server process since {started} and reset on restart. Several instances each show their own values."
+      "processNote": "Values are kept in memory of this server process since {started} and reset on restart. Several instances each show their own values.",
+      "gggHost": "GGG Currency Exchange · scheduler only",
+      "gggHostHelp": "Hourly exchange data for the recording. Only the server's own task requests it, so visitors have no budget here."
     },
     "tabs": {
       "label": "Server info sections",
@@ -652,6 +655,42 @@
       "alertsActive": "{count} currently triggered",
       "alertsErrors": "{count} delivery errors",
       "openTab": "Show details"
+    },
+    "ggg": {
+      "title": "GGG Currency Exchange",
+      "subtitle": "Hourly pair data (volume, ratio range, order book stock) from the public GGG Currency Exchange API for the recorded leagues. Data of an hour is available after it ended.",
+      "status": "Status",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "pairsMode": "Stored pairs",
+      "pairs": {
+        "reference": "Traded pairs with Divine/Exalted/Chaos",
+        "traded": "All traded pairs",
+        "all": "All pairs incl. order book only"
+      },
+      "backfill": "Backfill",
+      "backfillOn": "From league start (within retention)",
+      "backfillOff": "Off, recording from now on",
+      "latestHour": "Newest published hour",
+      "items": "Known exchange items",
+      "leaguePairs": "{count} pairs in the newest hour",
+      "empty": "No exchange hours stored yet. The first run starts shortly after the server starts.",
+      "schedulerSubtitle": "Loads every published hour 5 minutes after the full hour; on the first run per league also the history since the league start.",
+      "lastRunHours": "{count} hours stored",
+      "runningSearch": "Running: looking for the league start…",
+      "runningLoad": "Running: loading {hour} ({done} of {total} hours in this run)",
+      "state": {
+        "missing": "No data yet",
+        "loading": "Loading",
+        "complete": "Complete"
+      },
+      "progress": "{done} of {total} hours ({percent} %)",
+      "remaining": "about {duration} left",
+      "size": "Pair data {size}",
+      "projected": "about {size} after {days} days",
+      "dataSize": "Pair data size",
+      "sizeNote": "Size of the stored pair data without database overhead; it is part of the database size above.",
+      "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false."
     }
   },
   "recommendation": {

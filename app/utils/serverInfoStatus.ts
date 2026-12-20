@@ -44,7 +44,8 @@ export function schedulerHealth(info: ServerInfoResponse): ServerHealth {
   const { diagnostics } = info
   return worstHealth(
     schedulerRunHealth(diagnostics.exchange, diagnostics.retryQueue.exchange.length),
-    info.tradeEnabled ? schedulerRunHealth(diagnostics.trade, diagnostics.retryQueue.trade.length) : 'idle'
+    info.tradeEnabled ? schedulerRunHealth(diagnostics.trade, diagnostics.retryQueue.trade.length) : 'idle',
+    info.gggExchange?.enabled ? schedulerRunHealth(info.gggExchange.lastRun) : 'idle'
   )
 }
 

@@ -55,6 +55,8 @@ services:
       # POE2_METRICS_ENABLED: "true"
       # POE2_METRICS_TOKEN: "<long random string>"
       # POE2_ALERTS_CONFIG: /data/alerts.json
+      # POE2_GGG_EXCHANGE_ENABLED: "true"
+      # POE2_GGG_EXCHANGE_PAIRS: reference
 
   postgres:
     image: postgres:17-alpine

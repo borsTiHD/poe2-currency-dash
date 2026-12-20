@@ -96,3 +96,18 @@ export const itemCatalog = pgTable('item_catalog', {
 }, table => [
   primaryKey({ columns: [table.league, table.type, table.id] })
 ])
+
+export const gggExchangeItems = pgTable('ggg_exchange_items', {
+  idx: integer('idx').primaryKey(),
+  metadataId: text('metadata_id').notNull().unique()
+})
+
+export const gggExchangeHours = pgTable('ggg_exchange_hours', {
+  league: text('league').notNull(),
+  hour: bigint('hour', { mode: 'number' }).notNull(),
+  pairCount: integer('pair_count').notNull(),
+  pairBytes: integer('pair_bytes').notNull().default(0),
+  pairs: jsonb('pairs').$type<number[][]>().notNull()
+}, table => [
+  primaryKey({ columns: [table.league, table.hour] })
+])

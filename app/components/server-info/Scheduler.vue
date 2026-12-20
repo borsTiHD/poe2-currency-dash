@@ -2,7 +2,7 @@
 import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineBucket, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { formatCountdown } from '~/utils/countdown'
-import { formatRunDuration, scheduleState, type TimelineRowView } from '~/utils/serverInfoStatus'
+import { formatRunDuration, scheduleState, type ScheduleState, type TimelineRowView } from '~/utils/serverInfoStatus'
 import { trackedProfileLabel } from '~/utils/trackedProfile'
 
 const props = defineProps<{
@@ -141,6 +141,21 @@ function buildTimelineRows(cardKey: 'exchange' | 'trade'): TimelineRowView[] {
       }
     })
 }
+
+const ggg = computed(() => {
+  const status = info.value.gggExchange
+  if (!status) return null
+  const run = status.lastRun
+  const schedule: ScheduleState | null = status.running
+    ? { at: status.running.startedAt, running: true }
+    : status.nextRunAt !== null ? { at: status.nextRunAt, running: false } : null
+  return {
+    status,
+    run,
+    schedule,
+    storedHours: run ? run.results.reduce((most, result) => Math.max(most, result.points ?? 0), 0) : 0
+  }
+})
 
 /** Cached so the per-second countdown re-render does not rebuild or re-sort the timelines. */
 const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>(() => ({
@@ -334,6 +349,70 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
             </template>
           </section>
         </div>
+      </div>
+    </section>
+
+    <section
+      v-if="ggg"
+      class="border border-default bg-elevated"
+    >
+      <header class="border-b border-default px-4 py-3 sm:px-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="min-w-0 flex-1 space-y-1">
+            <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+              {{ t('serverInfo.ggg.title') }}
+            </h2>
+            <p class="text-xs text-muted">
+              {{ t('serverInfo.ggg.schedulerSubtitle') }}
+            </p>
+          </div>
+          <UBadge
+            v-if="ggg.run"
+            :color="diagnosticStatusColor(ggg.run.status)"
+            variant="subtle"
+            size="sm"
+          >
+            {{ diagnosticStatusLabel(ggg.run.status) }}
+          </UBadge>
+          <ServerInfoScheduleBadge
+            v-if="ggg.schedule && nowMs !== null"
+            :schedule="ggg.schedule"
+            :now-ms="nowMs"
+          />
+        </div>
+      </header>
+      <div class="p-4 sm:p-5 space-y-3">
+        <p
+          v-if="!ggg.status.enabled"
+          class="text-xs text-muted"
+        >
+          {{ t('serverInfo.ggg.disabledHint') }}
+        </p>
+        <template v-else>
+          <div
+            v-if="ggg.run || ggg.schedule"
+            class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
+          >
+            <span v-if="ggg.run">{{ t('serverInfo.diagnostics.lastRun', { time: formatDateTime(ggg.run.finishedAt) }) }}</span>
+            <span v-if="ggg.run">{{ t('serverInfo.diagnostics.duration', { duration: formatRunDuration(ggg.run.durationMs) }) }}</span>
+            <span v-if="ggg.run">{{ t('serverInfo.ggg.lastRunHours', { count: ggg.storedHours }) }}</span>
+            <span v-if="ggg.schedule && !ggg.schedule.running">{{ t('serverInfo.diagnostics.nextRun', { time: formatDateTime(ggg.schedule.at) }) }}</span>
+          </div>
+          <UAlert
+            v-if="ggg.run?.error"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :description="t('serverInfo.diagnostics.runError', { error: ggg.run.error })"
+          />
+          <p
+            v-else-if="ggg.run?.skipped"
+            class="border border-default bg-muted px-3 py-2 text-xs text-muted"
+          >
+            {{ t('serverInfo.diagnostics.skipped', { reason: ggg.run.skipped }) }}
+          </p>
+          <ServerInfoGggExchangeProgress :status="ggg.status" />
+        </template>
       </div>
     </section>
   </div>
