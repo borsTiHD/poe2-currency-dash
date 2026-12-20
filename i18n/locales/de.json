@@ -13,7 +13,9 @@
     "marketMapTitle": "Market Map · PoE2 Währungs-Dashboard",
     "marketMapDescription": "Treemap einer Path-of-Exile-2-Marktkategorie: Kachelgröße nach Handelsvolumen, Farbe nach Preisänderung.",
     "marketTableTitle": "Markt-Tabelle · PoE2 Currency Dashboard",
-    "marketTableDescription": "Sortierbare Tabelle des gesamten Path-of-Exile-2-Markts: eine Kategorie live oder alle getrackten Kategorien aus gespeicherten Snapshots."
+    "marketTableDescription": "Sortierbare Tabelle des gesamten Path-of-Exile-2-Markts: eine Kategorie live oder alle getrackten Kategorien aus gespeicherten Snapshots.",
+    "arbitrageTitle": "Arbitrage-Prüfung · PoE2 Currency Dashboard",
+    "arbitrageDescription": "Experimentell: direkte Exalted-Kurse vs. Umweg über Divine oder Chaos an der GGG Currency Exchange."
   },
   "common": {
     "allTime": "Gesamter Zeitraum",
@@ -690,7 +692,8 @@
       "projected": "ca. {size} nach {days} Tagen",
       "dataSize": "Größe der Paar-Daten",
       "sizeNote": "Größe der gespeicherten Paar-Daten ohne Datenbank-Overhead; sie ist in der Datenbankgröße oben enthalten.",
-      "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false."
+      "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false.",
+      "arbitrageLink": "Arbitrage-Prüfung (experimentell)"
     }
   },
   "recommendation": {
@@ -1093,5 +1096,104 @@
     "volume": "{value} gehandelt · {hours} h",
     "perItem": "je 1 {item}",
     "recent": "Letzte 24 h: {value}"
+  },
+  "arbitrage": {
+    "title": "Arbitrage-Prüfung",
+    "experimental": "Experimentell",
+    "subtitle": "Tauscht man ein Item direkt oder über eine andere Hauptwährung besser? Berechnet aus den aufgezeichneten Durchschnittskursen der GGG-Währungsbörse. Zum Stöbern gedacht, nicht als Handelsempfehlung.",
+    "currency": {
+      "exalted": "Exalted",
+      "divine": "Divine",
+      "chaos": "Chaos"
+    },
+    "pointsSuffix": " Pp.",
+    "windowOption": "letzte {hours} h",
+    "windowRange": "{from} bis {to} ({hours} h)",
+    "cycle": {
+      "title": "Hauptwährungen im Kreis",
+      "subtitle": "Was auf dem Papier herauskäme, wenn man nur zwischen Exalted, Divine und Chaos tauscht. Kurse: Durchschnitt {window}.",
+      "amount": "Startbetrag",
+      "start": "Startwährung",
+      "rate": "× {rate}",
+      "unavailable": "Für dieses Zeitfenster fehlen Kurse zwischen den Hauptwährungen.",
+      "explain": "Wäre dieser Kreislauf wirklich so handelbar, würden ihn alle nutzen, und der Unterschied wäre sofort weg. Er bleibt aber tagelang bestehen. Die Prozentzahl zeigt also, wie weit Durchschnittskurse von echten Kauf- und Verkaufspreisen entfernt sind. Abweichungen in dieser Größe sind bei den Items unten normal und kein Gewinn.",
+      "auto": "Auto",
+      "autoHint": "Sucht den kleinsten ganzen Startbetrag, bei dem die wertvollste Zwischenwährung in beiden Richtungen in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Wird mit neuen Kursen und bei anderer Startwährung neu berechnet; Tippen eines Betrags schaltet Auto aus.",
+      "autoResult": "Auto: {amount} {start} ergeben {first} bzw. {second} {target}, also fast ganze {target} in beiden Richtungen."
+    },
+    "howTo": {
+      "title": "So liest du die Tabelle",
+      "step1": "Für jedes Item gibt es zwei Wege zu {base}: direkt tauschen oder über eine andere Hauptwährung. Die Spalte „Kreislauf“ zeigt jeden Schritt mit Menge, beginnend und endend in {base}. Fahr mit der Maus darüber für die Schritte in Worten.",
+      "step2": "Fast alle Items weichen in dieselbe Richtung ab, das ist der Messeffekt aus dem Kreislauf oben. Wichtig ist nur die „Auffälligkeit“: wie stark ein Item davon abweicht, was gerade typisch ist.",
+      "step3": "Die Kästchen zeigen die letzten Zeitfenster. Bleibt ein Item mehrmals in Folge auffällig (grün oder rot), lohnt ein Blick in die echten Angebote der Börse im Spiel."
+    },
+    "base": "Vergleichen in",
+    "window": "Zeitfenster",
+    "via": "Umweg über",
+    "viaAll": "Beide Hauptwährungen",
+    "viaCurrency": "{currency}",
+    "amount": "Beispielbetrag ({base})",
+    "moreFilters": "Weitere Filter",
+    "reset": "Zurücksetzen",
+    "filters": {
+      "minVolume": "Min. Volumen ({base})",
+      "minVolumeHint": "Beide Wege müssen im Fenster mindestens so viel gehandelt haben. Blendet dünn gehandelte Items aus. 0 = aus.",
+      "minPrice": "Min. Preis ({base})",
+      "minPriceHint": "Billige Items haben große Rundungssprünge. 0 = aus.",
+      "maxSpan": "Max. Ratio-Spanne",
+      "maxSpanHint": "Höchstes ÷ niedrigstes Tauschverhältnis im Fenster. Kleine Werte = wenig Ausreißer-Orders. 0 = aus, 1,5 ist streng.",
+      "streakMin": "Auffällig ab (Pp.)",
+      "streakMinHint": "Ab dieser Auffälligkeit zählt ein Zeitfenster als grünes oder rotes Kästchen."
+    },
+    "tableTitle": "Items",
+    "rowCount": "{count} von {total}",
+    "tableSummary": "{count} Items waren mindestens 3 Fenster in Folge auffällig · {window}",
+    "view": {
+      "label": "Ansicht",
+      "simple": "Einfach",
+      "detail": "Detail"
+    },
+    "sort": {
+      "label": "Sortierung",
+      "excess": "Auffälligste zuerst",
+      "streak": "Längste Serie zuerst",
+      "profit": "Höchster Kreislauf zuerst",
+      "volume": "Meistgehandelt zuerst"
+    },
+    "searchPlaceholder": "Item suchen…",
+    "cycleViaDetour": "{base} → {via} → Item → {base}",
+    "cycleDirect": "{base} → Item → {via} → {base}",
+    "historyLabel": "{streak} von {windows} Fenstern in Folge auffällig",
+    "columns": {
+      "item": "Item",
+      "cycle": "Kreislauf",
+      "result": "Aus {amount} {base} werden",
+      "resultHint": "Ergebnis eines Kreislaufs in der günstigeren Richtung, zu Durchschnittskursen und ohne Spread. Nur auf dem Papier.",
+      "excess": "Auffälligkeit",
+      "excessHint": "Abweichung dieses Items minus der typischen Abweichung aller angezeigten Items mit demselben Umweg (Prozentpunkte). Nahe 0 = nichts Besonderes.",
+      "direct": "Direkt ({base})",
+      "indirect": "Umweg ({base})",
+      "deviation": "Abweichung",
+      "deviationHint": "Direktkurs ÷ Umwegkurs − 1. Negativ = direkt gibt es weniger als über den Umweg.",
+      "volume": "Volumen ({base})",
+      "volumeHint": "Kleineres gehandeltes Volumen der beiden Wege im Fenster.",
+      "span": "Ratio-Spanne",
+      "spanHint": "Höchstes ÷ niedrigstes Tauschverhältnis im Fenster: direkter Weg / Umweg. Große Werte deuten auf Ausreißer-Orders.",
+      "history": "Verlauf",
+      "historyHint": "Ein Kästchen pro Zeitfenster, das neueste rechts. Grün/rot = mehr als {limit} Pp. auffällig, grau = unauffällig, gestrichelt = kein Handel. Die Zahl zählt die Fenster in Folge bis jetzt."
+    },
+    "loadError": "Die Arbitrage-Prüfung konnte nicht geladen werden.",
+    "noRows": "Keine Items passen zu den Filtern.",
+    "showMore": "Mehr anzeigen ({count})",
+    "statusDisabled": "Die Aufzeichnung der GGG Currency Exchange ist auf diesem Server deaktiviert.",
+    "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
+    "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
+    "methodTitle": "Wie wird gerechnet?",
+    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Kreislauf = Betrag × größeres von Direkt ÷ Umweg und Umweg ÷ Direkt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters.",
+    "loop": {
+      "exchange": "{index}. Umtauschen: {from} → {to}",
+      "buy": "{index}. Kaufen: {from} → {to}",
+      "sell": "{index}. Verkaufen: {from} → {to}"
+    }
   }
 }

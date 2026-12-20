@@ -13,7 +13,9 @@
     "marketMapTitle": "Market map · PoE2 Currency Dashboard",
     "marketMapDescription": "Treemap of a Path of Exile 2 market category: tile size by traded volume, color by price change.",
     "marketTableTitle": "Market table · PoE2 Currency Dashboard",
-    "marketTableDescription": "Sortable table of the whole Path of Exile 2 market: one category live or every tracked category from stored snapshots."
+    "marketTableDescription": "Sortable table of the whole Path of Exile 2 market: one category live or every tracked category from stored snapshots.",
+    "arbitrageTitle": "Arbitrage check · PoE2 Currency Dashboard",
+    "arbitrageDescription": "Experimental: direct Exalted rates vs. the detour over Divine or Chaos on the GGG Currency Exchange."
   },
   "common": {
     "allTime": "All-time",
@@ -690,7 +692,8 @@
       "projected": "about {size} after {days} days",
       "dataSize": "Pair data size",
       "sizeNote": "Size of the stored pair data without database overhead; it is part of the database size above.",
-      "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false."
+      "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false.",
+      "arbitrageLink": "Arbitrage check (experimental)"
     }
   },
   "recommendation": {
@@ -1093,5 +1096,104 @@
     "volume": "{value} traded · {hours} h",
     "perItem": "per 1 {item}",
     "recent": "Last 24 h: {value}"
+  },
+  "arbitrage": {
+    "title": "Arbitrage check",
+    "experimental": "Experimental",
+    "subtitle": "Is an item better traded directly or over another main currency? Calculated from the recorded average rates of the GGG Currency Exchange. Meant for browsing, not as trading advice.",
+    "currency": {
+      "exalted": "Exalted",
+      "divine": "Divine",
+      "chaos": "Chaos"
+    },
+    "pointsSuffix": " pp",
+    "windowOption": "last {hours} h",
+    "windowRange": "{from} to {to} ({hours} h)",
+    "cycle": {
+      "title": "Main currencies in a loop",
+      "subtitle": "What you would end up with on paper by trading only between Exalted, Divine and Chaos. Rates: average {window}.",
+      "amount": "Start amount",
+      "start": "Start currency",
+      "rate": "× {rate}",
+      "unavailable": "Rates between the main currencies are missing for this window.",
+      "explain": "If this loop really worked at these rates, everyone would use it and the difference would be gone at once. It stays for days, though. So the percentage shows how far average rates are from real buy and sell prices. Deviations of this size are normal for the items below and no profit.",
+      "auto": "Auto",
+      "autoHint": "Finds the smallest whole start amount for which the most valuable intermediate currency comes out in whole units in both directions (at most ±{tolerance} off). Recalculated with new rates and another start currency; typing an amount turns auto off.",
+      "autoResult": "Auto: {amount} {start} give {first} or {second} {target}, so almost whole {target} in both directions."
+    },
+    "howTo": {
+      "title": "How to read the table",
+      "step1": "Every item has two ways to {base}: trade it directly or over another main currency. The \"Loop\" column shows every step with its amount, starting and ending in {base}. Hover it for the steps in words.",
+      "step2": "Almost all items deviate in the same direction; that is the measuring effect from the loop above. What matters is the \"Notability\": how much an item deviates from what is typical right now.",
+      "step3": "The boxes show the last time windows. If an item stays notable several times in a row (green or red), check the real offers on the in-game exchange."
+    },
+    "base": "Compare in",
+    "window": "Time window",
+    "via": "Detour over",
+    "viaAll": "Both main currencies",
+    "viaCurrency": "{currency}",
+    "amount": "Example amount ({base})",
+    "moreFilters": "More filters",
+    "reset": "Reset",
+    "filters": {
+      "minVolume": "Min. volume ({base})",
+      "minVolumeHint": "Both ways must have traded at least this much in the window. Hides thinly traded items. 0 = off.",
+      "minPrice": "Min. price ({base})",
+      "minPriceHint": "Cheap items have large rounding steps. 0 = off.",
+      "maxSpan": "Max. ratio span",
+      "maxSpanHint": "Highest ÷ lowest trade ratio in the window. Small values = few outlier orders. 0 = off, 1.5 is strict.",
+      "streakMin": "Notable from (pp)",
+      "streakMinHint": "From this notability a time window counts as a green or red box."
+    },
+    "tableTitle": "Items",
+    "rowCount": "{count} of {total}",
+    "tableSummary": "{count} items were notable for at least 3 windows in a row · {window}",
+    "view": {
+      "label": "View",
+      "simple": "Simple",
+      "detail": "Detail"
+    },
+    "sort": {
+      "label": "Sort",
+      "excess": "Most notable first",
+      "streak": "Longest streak first",
+      "profit": "Highest loop first",
+      "volume": "Most traded first"
+    },
+    "searchPlaceholder": "Search item…",
+    "cycleViaDetour": "{base} → {via} → item → {base}",
+    "cycleDirect": "{base} → item → {via} → {base}",
+    "historyLabel": "notable for {streak} of {windows} windows in a row",
+    "columns": {
+      "item": "Item",
+      "cycle": "Loop",
+      "result": "{amount} {base} becomes",
+      "resultHint": "Result of one loop in the more favourable direction, at average rates and without spread. On paper only.",
+      "excess": "Notability",
+      "excessHint": "Deviation of this item minus the typical deviation of all shown items with the same detour (percentage points). Close to 0 = nothing special.",
+      "direct": "Direct ({base})",
+      "indirect": "Detour ({base})",
+      "deviation": "Deviation",
+      "deviationHint": "Direct rate ÷ detour rate − 1. Negative = you get less directly than over the detour.",
+      "volume": "Volume ({base})",
+      "volumeHint": "Smaller traded volume of both ways in the window.",
+      "span": "Ratio span",
+      "spanHint": "Highest ÷ lowest trade ratio in the window: direct way / detour. Large values point to outlier orders.",
+      "history": "History",
+      "historyHint": "One box per time window, newest on the right. Green/red = more than {limit} pp notable, grey = not notable, dashed = no trades. The number counts the windows in a row up to now."
+    },
+    "loadError": "The arbitrage check could not be loaded.",
+    "noRows": "No items match the filters.",
+    "showMore": "Show more ({count})",
+    "statusDisabled": "The GGG Currency Exchange recording is disabled on this server.",
+    "statusNotRecorded": "This league is not recorded.",
+    "statusEmpty": "No recorded exchange hours with comparisons yet.",
+    "methodTitle": "How is this calculated?",
+    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. Loop = amount × the larger of direct ÷ detour and detour ÷ direct. The history shows the notability of the last 6 windows, each against the median of the current window.",
+    "loop": {
+      "exchange": "{index}. Exchange: {from} → {to}",
+      "buy": "{index}. Buy: {from} → {to}",
+      "sell": "{index}. Sell: {from} → {to}"
+    }
   }
 }

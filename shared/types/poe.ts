@@ -440,6 +440,52 @@ export interface GggItemExchangePartner {
   recentRate: number | null
 }
 
+export type GggArbitrageCurrency = 'exalted' | 'divine' | 'chaos'
+export type GggArbitrageWindow = 1 | 3 | 6 | 12 | 24
+
+export interface GggArbitrageRow {
+  metadataId: string
+  name: string
+  id?: string
+  type?: ExchangeType
+  image?: string
+  /** Detour currency: item -> detour currency -> base currency. */
+  via: GggArbitrageCurrency
+  /** Base currency per 1 item, traded directly (volume weighted). */
+  direct: number
+  /** Base currency per 1 item over the detour (item -> detour volume weighted, converted with detour -> base of the window). */
+  indirect: number
+  /** `direct / indirect - 1` in percent. */
+  deviation: number
+  /** Deviation of the same item and detour in the previous windows, newest first (percent, null = no trades). */
+  history: Array<number | null>
+  volumeDirect: number
+  volumeLeg: number
+  /** Highest / lowest order ratio within the window, per leg (1 = all trades at one ratio). */
+  spanDirect: number | null
+  spanLeg: number | null
+}
+
+/** Volume weighted rates between the three main currencies in the window. */
+export interface GggArbitrageReferenceRates {
+  exaltedPerDivine: number | null
+  chaosPerDivine: number | null
+  exaltedPerChaos: number | null
+}
+
+export interface GggArbitrageResponse {
+  league: string
+  status: 'ok' | 'disabled' | 'notRecorded' | 'empty'
+  base: GggArbitrageCurrency
+  windowHours: GggArbitrageWindow
+  latestHour: number | null
+  windowStart: number | null
+  /** Windows with data (newest included), the length of every row's `history`. */
+  windows: number
+  reference: GggArbitrageReferenceRates | null
+  rows: GggArbitrageRow[]
+}
+
 /** GGG exchange volume of every matched line of a league over the last stored hours. */
 export interface GggVolumesResponse {
   league: string
