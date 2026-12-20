@@ -10,7 +10,7 @@ const runtime = {
 }
 installNitroGlobals(runtime)
 
-const { buildGggRefBook, gggArbitrageObservations, gggArbitrageStreak, readGggArbitrage, resetGggArbitrageCacheForTests } = await import('~~/server/utils/gggArbitrage')
+const { buildGggRefBook, gggArbitrageObservations, gggArbitrageReference, readGggArbitrage, resetGggArbitrageCacheForTests } = await import('~~/server/utils/gggArbitrage')
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
@@ -30,7 +30,7 @@ function row(a: number, b: number, volA: number, volB: number, low = [1, 1], hig
 const REFS = { exalted: 1, divine: 2, chaos: 3 }
 
 describe('arbitrage math', () => {
-  it('compares the direct Exalted rate with the detours over Divine and Chaos', () => {
+  it('compares the direct base rate with the detours over the other main currencies', () => {
     const book = buildGggRefBook([[
       row(1, 2, 300, 1),
       row(3, 1, 30, 9),
@@ -38,23 +38,19 @@ describe('arbitrage math', () => {
       row(10, 2, 10, 0.25, [40, 1], [20, 1]),
       row(10, 3, 10, 300)
     ]], new Set([1, 2, 3]))
-    const observations = gggArbitrageObservations(book, REFS)
+    const observations = gggArbitrageObservations(book, REFS, 'exalted')
     expect(observations).toHaveLength(2)
     const viaDivine = observations.find(entry => entry.via === 'divine')!
     expect(viaDivine.direct).toBe(8)
     expect(viaDivine.indirect).toBeCloseTo(7.5)
     expect(viaDivine.deviation).toBeCloseTo(8 / 7.5 - 1)
-    expect(viaDivine.volumeLegEx).toBeCloseTo(75)
+    expect(viaDivine.volumeLeg).toBeCloseTo(75)
     expect(viaDivine.spanLeg).toBeCloseTo(2)
-    const viaChaos = observations.find(entry => entry.via === 'chaos')!
-    expect(viaChaos.indirect).toBeCloseTo(9)
-  })
-
-  it('counts consecutive windows with a large deviation in the same direction', () => {
-    expect(gggArbitrageStreak([-0.1, -0.2, -0.06, 0.2])).toBe(3)
-    expect(gggArbitrageStreak([0.1, null, 0.1])).toBe(1)
-    expect(gggArbitrageStreak([0.02, 0.1])).toBe(0)
-    expect(gggArbitrageStreak([])).toBe(0)
+    expect(observations.find(entry => entry.via === 'chaos')!.indirect).toBeCloseTo(9)
+    const inDivine = gggArbitrageObservations(book, REFS, 'divine')
+    expect(inDivine.map(entry => entry.via)).toEqual(['exalted'])
+    expect(inDivine.find(entry => entry.via === 'exalted')!.indirect).toBeCloseTo(8 / 300)
+    expect(gggArbitrageReference(book, REFS)).toEqual({ exaltedPerDivine: 300, chaosPerDivine: null, exaltedPerChaos: 0.3 })
   })
 })
 
@@ -69,7 +65,7 @@ describe('readGggArbitrage', () => {
     await db.delete(tables.itemCatalog)
   })
 
-  it('evaluates the newest window with streak, reference triangle and item names', async () => {
+  it('evaluates the newest window with history, main currency rates and item names', async () => {
     const index = await ensureGggItemIndexes([ANNUL, EXALTED, DIVINE, CHAOS])
     const annul = index.get(ANNUL)!
     const exalted = index.get(EXALTED)!
@@ -86,20 +82,22 @@ describe('readGggArbitrage', () => {
       ])
     }
     await upsertItemCatalog('Rise', 'Currency', [{ id: 'annul', name: 'Orb of Annulment' }])
-    const result = await readGggArbitrage('Rise', 1, NOW)
-    expect(result).toMatchObject({ status: 'ok', windowHours: 1, latestHour: LAST_HOUR, windowStart: LAST_HOUR, windows: 6 })
-    expect(result.reference?.deviation).toBeCloseTo(0)
+    const result = await readGggArbitrage('Rise', 'exalted', 1, NOW)
+    expect(result).toMatchObject({ status: 'ok', base: 'exalted', windowHours: 1, latestHour: LAST_HOUR, windowStart: LAST_HOUR, windows: 6 })
+    expect(result.reference).toEqual({ exaltedPerDivine: 300, chaosPerDivine: 1000, exaltedPerChaos: 0.3 })
     const viaDivine = result.rows.find(entry => entry.via === 'divine')!
-    expect(viaDivine).toMatchObject({ id: 'annul', type: 'Currency', name: 'Orb of Annulment', direct: 20, indirect: 30, streak: 6 })
+    expect(viaDivine).toMatchObject({ id: 'annul', type: 'Currency', name: 'Orb of Annulment', direct: 20, indirect: 30 })
+    expect(viaDivine.history).toHaveLength(6)
+    expect(viaDivine.history[5]).toBeCloseTo(-100 / 3)
     expect(viaDivine.deviation).toBeCloseTo(-100 / 3)
     expect(result.rows.find(entry => entry.via === 'chaos')!.indirect).toBeCloseTo(15)
-    expect(result.summary).toMatchObject({ count: 2, negativeShare: 0.5 })
-    expect((await readGggArbitrage('Other', 1, NOW)).status).toBe('notRecorded')
+    expect((await readGggArbitrage('Rise', 'divine', 1, NOW)).rows.map(entry => entry.via).sort()).toEqual(['chaos', 'exalted'])
+    expect((await readGggArbitrage('Other', 'exalted', 1, NOW)).status).toBe('notRecorded')
     runtime.gggExchange.enabled = false
-    expect((await readGggArbitrage('Rise', 6, NOW)).status).toBe('disabled')
+    expect((await readGggArbitrage('Rise', 'exalted', 6, NOW)).status).toBe('disabled')
   })
 
   it('reports an empty league', async () => {
-    expect((await readGggArbitrage('Rise', 6, NOW)).status).toBe('empty')
+    expect((await readGggArbitrage('Rise', 'exalted', 6, NOW)).status).toBe('empty')
   })
 })

@@ -1,14 +1,116 @@
-import type { GggArbitrageRoute, GggArbitrageRow } from '~~/shared/types/poe'
+import type { GggArbitrageCurrency, GggArbitrageReferenceRates, GggArbitrageRow, GggArbitrageWindow } from '~~/shared/types/poe'
 
-export const ARBITRAGE_SORTS = ['excess', 'deviation', 'volume', 'streak'] as const
+export const ARBITRAGE_CURRENCIES: GggArbitrageCurrency[] = ['exalted', 'divine', 'chaos']
+export const ARBITRAGE_WINDOWS: GggArbitrageWindow[] = [1, 3, 6, 12, 24]
+export const ARBITRAGE_SORTS = ['excess', 'profit', 'volume', 'streak'] as const
 export type ArbitrageSort = typeof ARBITRAGE_SORTS[number]
-export const ARBITRAGE_MIN_VOLUMES: readonly number[] = [0, 500, 5000, 50000]
-export const ARBITRAGE_MAX_SPANS: readonly number[] = [0, 1.5, 3]
+export const ARBITRAGE_VIEWS = ['simple', 'detail'] as const
+export type ArbitrageView = typeof ARBITRAGE_VIEWS[number]
 export const ARBITRAGE_PAGE_SIZE = 50
+
+/** Settings of the page with their defaults; all of them live in the URL query. */
+export interface ArbitrageSettings {
+  base: GggArbitrageCurrency
+  window: GggArbitrageWindow
+  via: GggArbitrageCurrency | 'all'
+  /** Minimum traded volume on both legs, in the base currency (0 = off). */
+  minVolume: number
+  /** Minimum direct price in the base currency (0 = off). */
+  minPrice: number
+  /** Maximum order ratio span on both legs (0 = off; legs without span never pass an active limit). */
+  maxSpan: number
+  /** Deviation from the typical value (percentage points) a window needs to count towards the streak. */
+  streakMin: number
+  /** Amount of the base currency used for the example cycles. */
+  amount: number
+  sort: ArbitrageSort
+  view: ArbitrageView
+  query: string
+}
+
+export const ARBITRAGE_DEFAULTS: ArbitrageSettings = {
+  base: 'exalted',
+  window: 6,
+  via: 'all',
+  minVolume: 500,
+  minPrice: 1,
+  maxSpan: 0,
+  streakMin: 5,
+  amount: 100,
+  sort: 'excess',
+  view: 'simple',
+  query: ''
+}
+
+type QueryValue = string | null | undefined | Array<string | null>
+
+function single(value: QueryValue): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value
+  return typeof raw === 'string' && raw ? raw : undefined
+}
+
+function finiteIn(value: QueryValue, min: number, max: number): number | undefined {
+  const raw = single(value)
+  if (raw === undefined) return undefined
+  const number = Number(raw)
+  return Number.isFinite(number) && number >= min && number <= max ? number : undefined
+}
+
+function oneOf<T extends string | number>(value: QueryValue, options: readonly T[]): T | undefined {
+  const raw = single(value)
+  return options.find(option => String(option) === raw)
+}
+
+export function parseArbitrageQuery(query: Record<string, QueryValue>): ArbitrageSettings {
+  const base = oneOf(query.base, ARBITRAGE_CURRENCIES) ?? ARBITRAGE_DEFAULTS.base
+  const via = oneOf(query.via, ARBITRAGE_CURRENCIES)
+  return {
+    base,
+    window: oneOf(query.window, ARBITRAGE_WINDOWS) ?? ARBITRAGE_DEFAULTS.window,
+    via: via && via !== base ? via : 'all',
+    minVolume: finiteIn(query.minVol, 0, 1e9) ?? ARBITRAGE_DEFAULTS.minVolume,
+    minPrice: finiteIn(query.minPrice, 0, 1e9) ?? ARBITRAGE_DEFAULTS.minPrice,
+    maxSpan: finiteIn(query.maxSpan, 0, 1000) ?? ARBITRAGE_DEFAULTS.maxSpan,
+    streakMin: finiteIn(query.streak, 0, 100) ?? ARBITRAGE_DEFAULTS.streakMin,
+    amount: finiteIn(query.amount, 0.01, 1e9) ?? ARBITRAGE_DEFAULTS.amount,
+    sort: oneOf(query.sort, ARBITRAGE_SORTS) ?? ARBITRAGE_DEFAULTS.sort,
+    view: oneOf(query.view, ARBITRAGE_VIEWS) ?? ARBITRAGE_DEFAULTS.view,
+    query: single(query.q) ?? ''
+  }
+}
+
+const QUERY_KEYS: Record<Exclude<keyof ArbitrageSettings, 'query'>, string> = {
+  base: 'base',
+  window: 'window',
+  via: 'via',
+  minVolume: 'minVol',
+  minPrice: 'minPrice',
+  maxSpan: 'maxSpan',
+  streakMin: 'streak',
+  amount: 'amount',
+  sort: 'sort',
+  view: 'view'
+}
+
+/** Only values that differ from the defaults. */
+export function arbitrageQuery(settings: ArbitrageSettings): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, name] of Object.entries(QUERY_KEYS) as Array<[keyof typeof QUERY_KEYS, string]>) {
+    if (settings[key] !== ARBITRAGE_DEFAULTS[key]) out[name] = String(settings[key])
+  }
+  if (settings.query.trim()) out.q = settings.query.trim()
+  return out
+}
 
 export interface ArbitrageRow extends GggArbitrageRow {
   /** Deviation minus the median deviation of the shown rows on the same detour (percentage points). */
   excess: number
+  /** Consecutive windows, newest first, whose excess is beyond the streak limit in the same direction. */
+  streak: number
+  /** Paper result of one cycle in the more favourable direction, per 1 base currency (1.25 = +25 %). */
+  cycleFactor: number
+  /** true: buy the item over the detour and sell it directly; false: buy it directly and sell it for the detour currency. */
+  buyViaDetour: boolean
 }
 
 export function medianOf(values: number[]): number | null {
@@ -18,52 +120,72 @@ export function medianOf(values: number[]): number | null {
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
 }
 
-export function routeMedians(rows: GggArbitrageRow[]): Record<GggArbitrageRoute, number | null> {
-  return {
-    divine: medianOf(rows.filter(row => row.via === 'divine').map(row => row.deviation)),
-    chaos: medianOf(rows.filter(row => row.via === 'chaos').map(row => row.deviation))
+export function routeMedians(rows: GggArbitrageRow[]): Map<GggArbitrageCurrency, number> {
+  const out = new Map<GggArbitrageCurrency, number>()
+  for (const currency of ARBITRAGE_CURRENCIES) {
+    const median = medianOf(rows.filter(row => row.via === currency).map(row => row.deviation))
+    if (median !== null) out.set(currency, median)
   }
+  return out
 }
 
-/** Adds the deviation relative to the median of the given rows per detour, so the general bias of the averages drops out. */
-export function withRouteExcess(rows: GggArbitrageRow[]): ArbitrageRow[] {
+/** Consecutive values (newest first) beyond the limit with the same sign as the first one. */
+export function streakOf(values: Array<number | null>, limit: number): number {
+  const first = values[0]
+  if (first === undefined || first === null || Math.abs(first) <= limit) return 0
+  let streak = 0
+  for (const value of values) {
+    if (value === null || Math.abs(value) <= limit || Math.sign(value) !== Math.sign(first)) break
+    streak++
+  }
+  return streak
+}
+
+/**
+ * Adds the derived values: excess over the median of the given rows per detour (so the general bias of the
+ * averages drops out), the streak of that excess over the history and the paper result of one cycle.
+ */
+export function enrichArbitrageRows(rows: GggArbitrageRow[], streakMin: number): ArbitrageRow[] {
   const medians = routeMedians(rows)
-  return rows.map(row => ({ ...row, excess: row.deviation - (medians[row.via] ?? 0) }))
-}
-
-export interface ArbitrageFilter {
-  query: string
-  route: GggArbitrageRoute | 'all'
-  /** Minimum traded volume in Exalted on both legs (0 = off). */
-  minVolumeEx: number
-  /** Minimum price in Exalted (direct rate). */
-  minPriceEx: number
-  /** Maximum order ratio span on both legs (0 = off; legs without span never pass an active limit). */
-  maxSpan: number
+  return rows.map((row) => {
+    const median = medians.get(row.via) ?? 0
+    const ratio = row.direct / row.indirect
+    return {
+      ...row,
+      excess: row.deviation - median,
+      streak: streakOf(row.history.map(value => value === null ? null : value - median), streakMin),
+      cycleFactor: Math.max(ratio, 1 / ratio),
+      buyViaDetour: ratio >= 1
+    }
+  })
 }
 
 export function arbitrageMinVolume(row: GggArbitrageRow): number {
-  return Math.min(row.volumeDirectEx, row.volumeLegEx)
+  return Math.min(row.volumeDirect, row.volumeLeg)
 }
 
-export function filterArbitrageRows<T extends GggArbitrageRow>(rows: T[], filter: ArbitrageFilter): T[] {
-  const query = filter.query.trim().toLowerCase()
+export function filterArbitrageRows<T extends GggArbitrageRow>(rows: T[], settings: Pick<ArbitrageSettings, 'via' | 'minVolume' | 'minPrice' | 'maxSpan'>): T[] {
   return rows.filter((row) => {
-    if (filter.route !== 'all' && row.via !== filter.route) return false
-    if (query && !row.name.toLowerCase().includes(query) && !(row.id ?? '').toLowerCase().includes(query)) return false
-    if (filter.minVolumeEx > 0 && arbitrageMinVolume(row) < filter.minVolumeEx) return false
-    if (filter.minPriceEx > 0 && row.direct < filter.minPriceEx) return false
-    if (filter.maxSpan > 0) {
+    if (settings.via !== 'all' && row.via !== settings.via) return false
+    if (settings.minVolume > 0 && arbitrageMinVolume(row) < settings.minVolume) return false
+    if (settings.minPrice > 0 && row.direct < settings.minPrice) return false
+    if (settings.maxSpan > 0) {
       if (row.spanDirect === null || row.spanLeg === null) return false
-      if (row.spanDirect > filter.maxSpan || row.spanLeg > filter.maxSpan) return false
+      if (row.spanDirect > settings.maxSpan || row.spanLeg > settings.maxSpan) return false
     }
     return true
   })
 }
 
+export function searchArbitrageRows<T extends GggArbitrageRow>(rows: T[], query: string): T[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return rows
+  return rows.filter(row => row.name.toLowerCase().includes(needle) || (row.id ?? '').toLowerCase().includes(needle))
+}
+
 const SORT_VALUE: Record<ArbitrageSort, (row: ArbitrageRow) => number> = {
   excess: row => Math.abs(row.excess),
-  deviation: row => Math.abs(row.deviation),
+  profit: row => row.cycleFactor,
   volume: arbitrageMinVolume,
   streak: row => row.streak * 1000 + Math.abs(row.excess)
 }
@@ -74,6 +196,43 @@ export function sortArbitrageRows(rows: ArbitrageRow[], sort: ArbitrageSort): Ar
   return [...rows].sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name))
 }
 
-export function isArbitrageSort(value: unknown): value is ArbitrageSort {
-  return typeof value === 'string' && (ARBITRAGE_SORTS as readonly string[]).includes(value)
+export interface ArbitrageCycleStep {
+  currency: GggArbitrageCurrency
+  amount: number
+  /** Rate used to get here from the previous step (this currency per 1 previous), null for the start. */
+  rate: number | null
+}
+
+export interface ArbitrageCycle {
+  steps: ArbitrageCycleStep[]
+  /** End amount / start amount - 1, in percent. */
+  change: number
+}
+
+const FORWARD_RATES: Record<string, keyof GggArbitrageReferenceRates> = {
+  'divine>exalted': 'exaltedPerDivine',
+  'divine>chaos': 'chaosPerDivine',
+  'chaos>exalted': 'exaltedPerChaos'
+}
+
+/** `to` per 1 `from` from the main currency rates of the window. */
+export function mainRate(rates: GggArbitrageReferenceRates, from: GggArbitrageCurrency, to: GggArbitrageCurrency): number | null {
+  if (from === to) return 1
+  const forward = FORWARD_RATES[`${from}>${to}`]
+  if (forward) return rates[forward]
+  const reverse = FORWARD_RATES[`${to}>${from}`]
+  const value = reverse ? rates[reverse] : null
+  return value ? 1 / value : null
+}
+
+/** Start currency -> the two others in the given order -> back to the start, at the window's average rates. */
+export function mainCurrencyCycle(rates: GggArbitrageReferenceRates, path: readonly [GggArbitrageCurrency, GggArbitrageCurrency, GggArbitrageCurrency], amount: number): ArbitrageCycle | null {
+  const steps: ArbitrageCycleStep[] = [{ currency: path[0], amount, rate: null }]
+  for (const currency of [path[1], path[2], path[0]]) {
+    const previous = steps.at(-1)!
+    const rate = mainRate(rates, previous.currency, currency)
+    if (rate === null) return null
+    steps.push({ currency, amount: previous.amount * rate, rate })
+  }
+  return { steps, change: (steps.at(-1)!.amount / amount - 1) * 100 }
 }

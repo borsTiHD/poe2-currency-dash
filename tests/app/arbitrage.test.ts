@@ -1,38 +1,117 @@
 import { describe, expect, it } from 'vitest'
 import type { GggArbitrageRow } from '~~/shared/types/poe'
-import { filterArbitrageRows, medianOf, sortArbitrageRows, withRouteExcess } from '~/utils/arbitrage'
+import {
+  ARBITRAGE_DEFAULTS,
+  arbitrageQuery,
+  enrichArbitrageRows,
+  filterArbitrageRows,
+  mainCurrencyCycle,
+  mainRate,
+  medianOf,
+  parseArbitrageQuery,
+  searchArbitrageRows,
+  sortArbitrageRows,
+  streakOf
+} from '~/utils/arbitrage'
+import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
 function row(name: string, extra: Partial<GggArbitrageRow> = {}): GggArbitrageRow {
   return {
-    metadataId: name, name, via: 'divine', direct: 10, indirect: 10, deviation: 0,
-    volumeDirectEx: 1000, volumeLegEx: 1000, spanDirect: 1, spanLeg: 1, streak: 0, ...extra
+    metadataId: name,
+    name,
+    via: 'divine',
+    direct: 10,
+    indirect: 10,
+    deviation: 0,
+    history: [0],
+    volumeDirect: 1000,
+    volumeLeg: 1000,
+    spanDirect: 1,
+    spanLeg: 1,
+    ...extra
   }
 }
 
 const rows = [
-  row('A', { deviation: -20 }),
-  row('B', { deviation: -10, volumeLegEx: 100 }),
-  row('C', { deviation: 10, spanDirect: 4 }),
+  row('A', { deviation: -20, direct: 8, indirect: 10, history: [-20, -20, -20] }),
+  row('B', { deviation: -10, volumeLeg: 100, history: [-10, null] }),
+  row('C', { deviation: 10, direct: 11, spanDirect: 4, history: [10, -10] }),
   row('D', { via: 'chaos', deviation: -5, direct: 0.5, spanLeg: null })
 ]
 
-describe('arbitrage helpers', () => {
-  it('filters by detour, search, volume, price and ratio span', () => {
-    const base = { query: '', route: 'all' as const, minVolumeEx: 0, minPriceEx: 0, maxSpan: 0 }
-    expect(filterArbitrageRows(rows, base)).toHaveLength(4)
-    expect(filterArbitrageRows(rows, { ...base, route: 'chaos' }).map(r => r.name)).toEqual(['D'])
-    expect(filterArbitrageRows(rows, { ...base, query: 'c' }).map(r => r.name)).toEqual(['C'])
-    expect(filterArbitrageRows(rows, { ...base, minVolumeEx: 500 }).map(r => r.name)).toEqual(['A', 'C', 'D'])
-    expect(filterArbitrageRows(rows, { ...base, minPriceEx: 1 }).map(r => r.name)).toEqual(['A', 'B', 'C'])
-    expect(filterArbitrageRows(rows, { ...base, maxSpan: 1.5 }).map(r => r.name)).toEqual(['A', 'B'])
+describe('arbitrage settings', () => {
+  it('parses the URL query with defaults and validation', () => {
+    expect(parseArbitrageQuery({})).toEqual(ARBITRAGE_DEFAULTS)
+    const parsed = parseArbitrageQuery({ base: 'divine', window: '3', via: 'divine', minVol: '2', streak: 'x', amount: '-1', sort: 'streak', view: 'detail', q: 'orb' })
+    expect(parsed).toMatchObject({ base: 'divine', window: 3, via: 'all', minVolume: 2, streakMin: 5, amount: 100, sort: 'streak', view: 'detail', query: 'orb' })
+    expect(parseArbitrageQuery({ window: '2', base: 'mirror' })).toMatchObject({ window: 6, base: 'exalted' })
   })
 
-  it('subtracts the median of each detour and sorts by the excess', () => {
+  it('writes only changed settings into the query', () => {
+    expect(arbitrageQuery(ARBITRAGE_DEFAULTS)).toEqual({})
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, base: 'chaos', maxSpan: 1.5, query: ' x ' })).toEqual({ base: 'chaos', maxSpan: '1.5', q: 'x' })
+  })
+})
+
+describe('arbitrage rows', () => {
+  it('filters by detour, volume, price and ratio span and searches names', () => {
+    const base = { via: 'all' as const, minVolume: 0, minPrice: 0, maxSpan: 0 }
+    expect(filterArbitrageRows(rows, base)).toHaveLength(4)
+    expect(filterArbitrageRows(rows, { ...base, via: 'chaos' }).map(r => r.name)).toEqual(['D'])
+    expect(filterArbitrageRows(rows, { ...base, minVolume: 500 }).map(r => r.name)).toEqual(['A', 'C', 'D'])
+    expect(filterArbitrageRows(rows, { ...base, minPrice: 1 }).map(r => r.name)).toEqual(['A', 'B', 'C'])
+    expect(filterArbitrageRows(rows, { ...base, maxSpan: 1.5 }).map(r => r.name)).toEqual(['A', 'B'])
+    expect(searchArbitrageRows(rows, 'c').map(r => r.name)).toEqual(['C'])
+  })
+
+  it('derives notability, streak and loop direction against the median per detour', () => {
     expect(medianOf([3, 1, 2])).toBe(2)
     expect(medianOf([])).toBeNull()
-    const excess = withRouteExcess(rows)
-    expect(excess.map(r => r.excess)).toEqual([-10, 0, 20, 0])
-    expect(sortArbitrageRows(excess, 'excess').map(r => r.name)).toEqual(['C', 'A', 'B', 'D'])
-    expect(sortArbitrageRows(excess, 'volume')[3]!.name).toBe('B')
+    const enriched = enrichArbitrageRows(rows, 5)
+    expect(enriched.map(r => r.excess)).toEqual([-10, 0, 20, 0])
+    expect(enriched.map(r => r.streak)).toEqual([3, 0, 1, 0])
+    expect(enriched[0]).toMatchObject({ buyViaDetour: false, cycleFactor: 1.25 })
+    expect(enriched[2]).toMatchObject({ buyViaDetour: true })
+    expect(enriched[2]!.cycleFactor).toBeCloseTo(1.1)
+    expect(sortArbitrageRows(enriched, 'excess').map(r => r.name)).toEqual(['C', 'A', 'B', 'D'])
+    expect(sortArbitrageRows(enriched, 'streak')[0]!.name).toBe('A')
+    expect(sortArbitrageRows(enriched, 'volume').at(-1)!.name).toBe('B')
+  })
+
+  it('counts a streak only in one direction and stops at gaps', () => {
+    expect(streakOf([-10, -20, -6, 20], 5)).toBe(3)
+    expect(streakOf([10, null, 10], 5)).toBe(1)
+    expect(streakOf([2, 10], 5)).toBe(0)
+    expect(streakOf([], 5)).toBe(0)
+  })
+})
+
+describe('main currency loop', () => {
+  const rates = { exaltedPerDivine: 300, chaosPerDivine: 20, exaltedPerChaos: 16 }
+
+  it('reads rates in both directions', () => {
+    expect(mainRate(rates, 'divine', 'exalted')).toBe(300)
+    expect(mainRate(rates, 'exalted', 'divine')).toBeCloseTo(1 / 300)
+    expect(mainRate(rates, 'exalted', 'exalted')).toBe(1)
+    expect(mainRate({ ...rates, exaltedPerChaos: null }, 'exalted', 'chaos')).toBeNull()
+  })
+
+  it('walks Ex -> Divine -> Chaos -> Ex and back the other way', () => {
+    const forward = mainCurrencyCycle(rates, ['exalted', 'divine', 'chaos'], 3000)!
+    expect(forward.steps.map(step => step.currency)).toEqual(['exalted', 'divine', 'chaos', 'exalted'])
+    expect(forward.steps.map(step => step.amount)).toEqual([3000, 10, 200, 3200])
+    expect(forward.change).toBeCloseTo(6.667, 2)
+    const backward = mainCurrencyCycle(rates, ['exalted', 'chaos', 'divine'], 3200)!
+    expect(backward.steps.at(-1)!.amount).toBeCloseTo(3000)
+    expect(mainCurrencyCycle({ ...rates, chaosPerDivine: null }, ['exalted', 'divine', 'chaos'], 1)).toBeNull()
+  })
+
+  it('formats amounts and percentages', () => {
+    expect(formatArbitrageAmount(1234.5, 'en')).toBe('1,235')
+    expect(formatArbitrageAmount(12.345, 'en')).toBe('12.35')
+    expect(formatArbitrageAmount(0.012345, 'en')).toBe('0.0123')
+    expect(formatArbitragePercent(8.25, 'en')).toBe('+8.3 %')
+    expect(formatArbitragePercent(-1, 'en', ' pp')).toBe('-1.0 pp')
+    expect(formatArbitragePercent(null, 'en')).toBe('–')
   })
 })

@@ -1,10 +1,23 @@
 <script setup lang="ts">
-import type { GggArbitrageRoute, GggArbitrageWindow } from '~~/shared/types/poe'
-import { GGG_EXCHANGE_SOURCE_NAME } from '~~/shared/types/constants'
+import type { GggArbitrageCurrency } from '~~/shared/types/poe'
+import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { useGggArbitrage, useLeagues } from '~/composables/usePoeApi'
-import { ARBITRAGE_MAX_SPANS, ARBITRAGE_MIN_VOLUMES, ARBITRAGE_PAGE_SIZE, arbitrageMinVolume, filterArbitrageRows, isArbitrageSort, medianOf, routeMedians, sortArbitrageRows, withRouteExcess } from '~/utils/arbitrage'
-import type { ArbitrageRow, ArbitrageSort } from '~/utils/arbitrage'
-import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
+import {
+  ARBITRAGE_CURRENCIES,
+  ARBITRAGE_DEFAULTS,
+  ARBITRAGE_PAGE_SIZE,
+  ARBITRAGE_WINDOWS,
+  arbitrageMinVolume,
+  arbitrageQuery,
+  enrichArbitrageRows,
+  filterArbitrageRows,
+  mainRate,
+  parseArbitrageQuery,
+  searchArbitrageRows,
+  sortArbitrageRows
+} from '~/utils/arbitrage'
+import type { ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
 import { compareText } from '~/utils/sort'
 
@@ -16,37 +29,19 @@ const { gggExchangeEnabled, loaded: featuresLoaded } = useAppFeatures()
 const { demoBuild } = useDemoMode()
 const leaguesQuery = useLeagues()
 
-const WINDOWS: GggArbitrageWindow[] = [1, 6, 24]
-const windowHours = ref<GggArbitrageWindow>(6)
-const via = ref<GggArbitrageRoute | 'all'>('all')
-const sort = ref<ArbitrageSort>('excess')
-const minVolumeEx = ref<number>(500)
-const maxSpan = ref<number>(0)
-const minPriceEx = ref<number>(1)
-const search = ref('')
+const settings = reactive<ArbitrageSettings>({ ...ARBITRAGE_DEFAULTS })
 const limit = ref(ARBITRAGE_PAGE_SIZE)
 const queryApplied = ref(false)
-
-function queryString(value: unknown): string | undefined {
-  return typeof value === 'string' && value ? value : undefined
-}
+const showFilters = ref(false)
 
 watch(settingsLoaded, (loaded) => {
   if (!loaded || queryApplied.value) return
-  const query = route.query
-  const queryLeague = queryString(query.league)
-  if (queryLeague) league.value = queryLeague
-  const window = Number(queryString(query.window))
-  if ((WINDOWS as number[]).includes(window)) windowHours.value = window as GggArbitrageWindow
-  const queryVia = queryString(query.via)
-  if (queryVia === 'divine' || queryVia === 'chaos') via.value = queryVia
-  const querySort = queryString(query.sort)
-  if (isArbitrageSort(querySort)) sort.value = querySort
-  const volume = Number(queryString(query.minVol))
-  if (ARBITRAGE_MIN_VOLUMES.includes(volume)) minVolumeEx.value = volume
-  const span = Number(queryString(query.maxSpan))
-  if (ARBITRAGE_MAX_SPANS.includes(span)) maxSpan.value = span
-  search.value = queryString(query.q) ?? ''
+  Object.assign(settings, parseArbitrageQuery(route.query))
+  if (typeof route.query.league === 'string' && route.query.league) league.value = route.query.league
+  showFilters.value = settings.minVolume !== ARBITRAGE_DEFAULTS.minVolume
+    || settings.minPrice !== ARBITRAGE_DEFAULTS.minPrice
+    || settings.maxSpan !== ARBITRAGE_DEFAULTS.maxSpan
+    || settings.streakMin !== ARBITRAGE_DEFAULTS.streakMin
   queryApplied.value = true
 }, { immediate: true })
 
@@ -58,72 +53,68 @@ watch([leaguesQuery.data, queryApplied], () => {
   league.value = (current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0] ?? leagues[0])?.name ?? ''
 }, { immediate: true })
 
-watch([queryApplied, league, windowHours, via, sort, minVolumeEx, maxSpan, search], () => {
+watch([queryApplied, league, () => ({ ...settings })], () => {
   if (!queryApplied.value) return
-  router.replace({
-    query: {
-      ...(league.value ? { league: league.value } : {}),
-      ...(windowHours.value !== 6 ? { window: String(windowHours.value) } : {}),
-      ...(via.value !== 'all' ? { via: via.value } : {}),
-      ...(sort.value !== 'excess' ? { sort: sort.value } : {}),
-      ...(minVolumeEx.value !== 500 ? { minVol: String(minVolumeEx.value) } : {}),
-      ...(maxSpan.value ? { maxSpan: String(maxSpan.value) } : {}),
-      ...(search.value.trim() ? { q: search.value.trim() } : {})
-    }
-  })
-})
+  router.replace({ query: { ...(league.value ? { league: league.value } : {}), ...arbitrageQuery(settings) } })
+}, { deep: true })
 
-watch([league, windowHours, via, sort, minVolumeEx, maxSpan, search], () => {
+watch([league, () => settings.base, () => settings.window, () => settings.via, () => settings.query, () => settings.sort], () => {
   limit.value = ARBITRAGE_PAGE_SIZE
 })
 
+const base = computed(() => settings.base)
+const windowHours = computed(() => settings.window)
 const enabled = computed(() => queryApplied.value && gggExchangeEnabled.value && !demoBuild)
-const arbitrageQuery = useGggArbitrage(league, windowHours, enabled)
-const data = computed(() => arbitrageQuery.currentData.value)
-const loading = computed(() => !data.value && !arbitrageQuery.error.value)
-
-const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], {
-  query: '',
-  route: via.value,
-  minVolumeEx: minVolumeEx.value,
-  minPriceEx: minPriceEx.value,
-  maxSpan: maxSpan.value
-}))
-const filteredMedians = computed(() => routeMedians(qualityRows.value))
-const filteredMedian = computed(() => medianOf(qualityRows.value.map(row => row.deviation)))
-const filteredRows = computed(() => sortArbitrageRows(
-  filterArbitrageRows(withRouteExcess(qualityRows.value), { query: search.value, route: 'all', minVolumeEx: 0, minPriceEx: 0, maxSpan: 0 }),
-  sort.value
-))
-const visibleRows = computed(() => filteredRows.value.slice(0, limit.value))
-const filteredNegativeShare = computed(() => {
-  const quality = qualityRows.value
-  return quality.length ? quality.filter(row => row.deviation < 0).length / quality.length : null
+const arbitrageQueryState = useGggArbitrage(league, base, windowHours, enabled)
+const data = computed(() => arbitrageQueryState.currentData.value)
+const loading = computed(() => !data.value && !arbitrageQueryState.error.value)
+const lastRates = ref(data.value?.reference ?? null)
+watch(data, (value) => {
+  if (value?.reference) lastRates.value = value.reference
 })
 
+function niceNumber(value: number): number {
+  return value >= 1 ? Number(value.toPrecision(2)) : Number(value.toPrecision(1))
+}
+
+watch(() => settings.base, (next, previous) => {
+  if (settings.via === next) settings.via = 'all'
+  const rate = lastRates.value ? mainRate(lastRates.value, previous, next) : null
+  if (!rate || !queryApplied.value) return
+  if (settings.minVolume) settings.minVolume = niceNumber(settings.minVolume * rate)
+  if (settings.minPrice) settings.minPrice = niceNumber(settings.minPrice * rate)
+  settings.amount = niceNumber(settings.amount * rate)
+})
+
+const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], settings))
+const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, settings.streakMin))
+const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(enrichedRows.value, settings.query), settings.sort))
+const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
+const notableCount = computed(() => enrichedRows.value.filter(row => row.streak >= 3).length)
+
+const baseLabel = computed(() => t(`arbitrage.currency.${settings.base}`))
 const leagueOptions = computed(() => (leaguesQuery.data.value ?? [])
   .map(l => ({ label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name, value: l.name }))
   .sort((a, b) => compareText(a.value, b.value)))
-const windowOptions = computed(() => WINDOWS.map(value => ({ label: t('arbitrage.windowOption', { hours: value }), value })))
+const windowOptions = computed(() => ARBITRAGE_WINDOWS.map(value => ({ label: t('arbitrage.windowOption', { hours: value }), value })))
 const viaOptions = computed(() => [
   { label: t('arbitrage.viaAll'), value: 'all' },
-  { label: t('arbitrage.viaDivine'), value: 'divine' },
-  { label: t('arbitrage.viaChaos'), value: 'chaos' }
+  ...ARBITRAGE_CURRENCIES.filter(currency => currency !== settings.base).map(currency => ({
+    label: t('arbitrage.viaCurrency', { currency: t(`arbitrage.currency.${currency}`) }),
+    value: currency,
+    avatar: { src: TYPICAL_CURRENCY_META[currency].image, alt: TYPICAL_CURRENCY_META[currency].name }
+  }))
 ])
 const sortOptions = computed(() => [
-  { label: t('arbitrage.sortExcess'), value: 'excess' },
-  { label: t('arbitrage.sortDeviation'), value: 'deviation' },
-  { label: t('arbitrage.sortVolume'), value: 'volume' },
-  { label: t('arbitrage.sortStreak'), value: 'streak' }
+  { label: t('arbitrage.sort.excess'), value: 'excess' },
+  { label: t('arbitrage.sort.streak'), value: 'streak' },
+  { label: t('arbitrage.sort.profit'), value: 'profit' },
+  { label: t('arbitrage.sort.volume'), value: 'volume' }
 ])
-const volumeOptions = computed(() => ARBITRAGE_MIN_VOLUMES.map(value => ({
-  label: value ? t('arbitrage.minVolumeOption', { value: formatCompact(value) }) : t('arbitrage.off'),
-  value
-})))
-const spanOptions = computed(() => ARBITRAGE_MAX_SPANS.map(value => ({
-  label: value ? t('arbitrage.maxSpanOption', { value: value.toLocaleString(locale.value) }) : t('arbitrage.off'),
-  value
-})))
+const viewOptions = computed(() => [
+  { label: t('arbitrage.view.simple'), value: 'simple' },
+  { label: t('arbitrage.view.detail'), value: 'detail' }
+])
 
 const darkScope = 'dark'
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
@@ -132,25 +123,62 @@ function formatTime(ts: number): string {
   return new Date(ts).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
 }
 
-function formatPercent(value: number | null | undefined): string {
-  return value === null || value === undefined ? '–' : formatChange(value)
+const windowLabel = computed(() => {
+  const value = data.value
+  if (!value?.windowStart || value.latestHour === null) return '–'
+  return t('arbitrage.windowRange', { from: formatTime(value.windowStart), to: formatTime(value.latestHour + 3_600_000), hours: value.windowHours })
+})
+
+function amount(value: number): string {
+  return formatArbitrageAmount(value, locale.value)
 }
 
-function formatSpan(value: number | null): string {
-  return value === null ? '–' : `${value.toLocaleString(locale.value, { maximumFractionDigits: 2 })}×`
+function percent(value: number | null | undefined): string {
+  return formatArbitragePercent(value, locale.value)
 }
 
-function deviationClass(value: number): string {
-  if (Math.abs(value) < 5) return 'text-muted'
+function points(value: number): string {
+  return formatArbitragePercent(value, locale.value, t('arbitrage.pointsSuffix'))
+}
+
+function excessClass(value: number): string {
+  if (Math.abs(value) < settings.streakMin) return 'text-muted'
   return value > 0 ? 'text-success' : 'text-error'
+}
+
+function historyCells(row: ArbitrageRow): Array<'up' | 'down' | 'flat' | 'none'> {
+  const median = row.deviation - row.excess
+  return [...row.history].reverse().map((value) => {
+    if (value === null) return 'none'
+    const excess = value - median
+    if (Math.abs(excess) <= settings.streakMin) return 'flat'
+    return excess > 0 ? 'up' : 'down'
+  })
+}
+
+const HISTORY_CLASS = {
+  up: 'bg-success',
+  down: 'bg-error',
+  flat: 'bg-accented',
+  none: 'border border-dashed border-default'
+} as const
+
+function currencyName(currency: GggArbitrageCurrency): string {
+  return t(`arbitrage.currency.${currency}`)
+}
+
+function cycleText(row: ArbitrageRow): string {
+  return row.buyViaDetour
+    ? t('arbitrage.cycleViaDetour', { via: currencyName(row.via), base: baseLabel.value })
+    : t('arbitrage.cycleDirect', { via: currencyName(row.via), base: baseLabel.value })
 }
 
 function linkFor(row: ArbitrageRow) {
   return row.id && row.type ? currencyDetailLink(row.id, { league: league.value, type: row.type }) : undefined
 }
 
-function routeLabel(value: GggArbitrageRoute): string {
-  return value === 'divine' ? t('arbitrage.viaDivineShort') : t('arbitrage.viaChaosShort')
+function resetSettings() {
+  Object.assign(settings, { ...ARBITRAGE_DEFAULTS })
 }
 
 const statusText = computed(() => {
@@ -174,8 +202,8 @@ useSeoMeta({
       :class="darkScope"
       class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
     >
-      <UContainer class="flex flex-col gap-5 py-6">
-        <div class="max-w-3xl space-y-1.5">
+      <UContainer class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 py-6">
+        <div class="max-w-2xl space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
               {{ t('arbitrage.title') }}
@@ -188,68 +216,26 @@ useSeoMeta({
               {{ t('arbitrage.experimental') }}
             </UBadge>
           </div>
-          <p class="layout-hint text-sm leading-6 text-muted">
-            {{ t('arbitrage.subtitle', { source: GGG_EXCHANGE_SOURCE_NAME }) }}
+          <p class="text-sm leading-6 text-muted">
+            {{ t('arbitrage.subtitle') }}
           </p>
         </div>
-        <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,16rem)_minmax(0,10rem)_minmax(0,12rem)_minmax(0,12rem)_minmax(0,12rem)] lg:items-end">
-          <div>
-            <label :class="fieldLabel">{{ t('filters.league') }}</label>
-            <USelectMenu
-              v-model="league"
-              :items="leagueOptions"
-              value-key="value"
-              label-key="label"
-              :loading="leaguesQuery.isLoading.value"
-              :placeholder="t('filters.selectLeague')"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('arbitrage.window') }}</label>
-            <USelect
-              v-model="windowHours"
-              :items="windowOptions"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('arbitrage.via') }}</label>
-            <USelect
-              v-model="via"
-              :items="viaOptions"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('arbitrage.minVolume') }}</label>
-            <USelect
-              v-model="minVolumeEx"
-              :items="volumeOptions"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('arbitrage.maxSpan') }}</label>
-            <USelect
-              v-model="maxSpan"
-              :items="spanOptions"
-              class="w-full"
-            />
-          </div>
+        <div class="w-full sm:w-72">
+          <label :class="fieldLabel">{{ t('filters.league') }}</label>
+          <USelectMenu
+            v-model="league"
+            :items="leagueOptions"
+            value-key="value"
+            label-key="label"
+            :loading="leaguesQuery.isLoading.value"
+            :placeholder="t('filters.selectLeague')"
+            class="w-full"
+          />
         </div>
       </UContainer>
     </section>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
-      <UAlert
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-triangle-alert"
-        :title="t('arbitrage.warningTitle')"
-        :description="t('arbitrage.warning')"
-      />
-
       <p
         v-if="statusText"
         class="border border-default bg-elevated px-4 py-6 text-center text-sm text-muted"
@@ -258,64 +244,121 @@ useSeoMeta({
       </p>
 
       <template v-else>
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="border border-default bg-elevated px-4 py-3">
-            <p class="text-xs text-muted">
-              {{ t('arbitrage.referenceTitle') }}
-            </p>
-            <p class="mt-1 text-xl font-semibold tabular-nums text-highlighted">
-              {{ formatPercent(data?.reference?.deviation) }}
-            </p>
-            <p
-              v-if="data?.reference"
-              class="mt-1 text-xs text-dimmed tabular-nums"
+        <ArbitrageMainCycle
+          :rates="lastRates"
+          :window-label="windowLabel"
+        />
+
+        <section class="layout-hint border border-default bg-elevated px-4 py-4 sm:px-5">
+          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            {{ t('arbitrage.howTo.title') }}
+          </h2>
+          <ol class="mt-3 grid gap-4 text-sm leading-6 text-muted md:grid-cols-3">
+            <li
+              v-for="step in 3"
+              :key="step"
+              class="flex gap-3"
             >
-              {{ t('arbitrage.referenceDetail', { direct: formatRateDisplay(data.reference.direct), viaChaos: formatRateDisplay(data.reference.viaChaos) }) }}
-            </p>
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{{ step }}</span>
+              <span>{{ t(`arbitrage.howTo.step${step}`, { base: baseLabel }) }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <section class="border border-default bg-elevated">
+          <div class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4">
+            <div>
+              <span :class="fieldLabel">{{ t('arbitrage.base') }}</span>
+              <div class="flex">
+                <UButton
+                  v-for="currency in ARBITRAGE_CURRENCIES"
+                  :key="currency"
+                  :color="settings.base === currency ? 'primary' : 'neutral'"
+                  :variant="settings.base === currency ? 'soft' : 'outline'"
+                  size="sm"
+                  :avatar="{ src: TYPICAL_CURRENCY_META[currency].image, alt: TYPICAL_CURRENCY_META[currency].name }"
+                  class="flex-1 justify-center rounded-none first:rounded-l-sm last:rounded-r-sm"
+                  @click="settings.base = currency"
+                >
+                  {{ currencyName(currency) }}
+                </UButton>
+              </div>
+            </div>
+            <div>
+              <label :class="fieldLabel">{{ t('arbitrage.window') }}</label>
+              <USelect
+                v-model="settings.window"
+                :items="windowOptions"
+                class="w-full"
+              />
+            </div>
+            <div>
+              <label :class="fieldLabel">{{ t('arbitrage.via') }}</label>
+              <USelect
+                v-model="settings.via"
+                :items="viaOptions"
+                class="w-full"
+              />
+            </div>
+            <div>
+              <label :class="fieldLabel">{{ t('arbitrage.amount', { base: baseLabel }) }}</label>
+              <UInputNumber
+                v-model="settings.amount"
+                :min="0.01"
+                :max="1000000000"
+                :step-snapping="false"
+                :format-options="{ maximumFractionDigits: 2 }"
+                :increment="false"
+                :decrement="false"
+                class="w-full"
+              />
+            </div>
           </div>
-          <div class="border border-default bg-elevated px-4 py-3">
-            <p class="text-xs text-muted">
-              {{ t('arbitrage.medianTitle') }}
-            </p>
-            <p class="mt-1 text-xl font-semibold tabular-nums text-highlighted">
-              {{ formatPercent(filteredMedian) }}
-            </p>
-            <p
-              v-if="data?.summary"
-              class="mt-1 text-xs text-dimmed tabular-nums"
+          <div class="flex flex-wrap items-center gap-3 border-t border-default px-4 py-2 sm:px-5">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              :icon="showFilters ? 'i-lucide-chevron-up' : 'i-lucide-sliders-horizontal'"
+              @click="showFilters = !showFilters"
             >
-              {{ t('arbitrage.medianDetail', { divine: formatPercent(filteredMedians.divine), chaos: formatPercent(filteredMedians.chaos), all: formatPercent(data.summary.medianDeviation) }) }}
-            </p>
-          </div>
-          <div class="border border-default bg-elevated px-4 py-3">
-            <p class="text-xs text-muted">
-              {{ t('arbitrage.negativeTitle') }}
-            </p>
-            <p class="mt-1 text-xl font-semibold tabular-nums text-highlighted">
-              {{ data?.summary ? `${Math.round(data.summary.negativeShare * 100)} %` : '–' }}
-            </p>
-            <p
-              v-if="filteredNegativeShare !== null"
-              class="mt-1 text-xs text-dimmed tabular-nums"
+              {{ t('arbitrage.moreFilters') }}
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-lucide-rotate-ccw"
+              class="ml-auto"
+              @click="resetSettings"
             >
-              {{ t('arbitrage.negativeDetail', { share: Math.round(filteredNegativeShare * 100) }) }}
-            </p>
+              {{ t('arbitrage.reset') }}
+            </UButton>
           </div>
-          <div class="border border-default bg-elevated px-4 py-3">
-            <p class="text-xs text-muted">
-              {{ t('arbitrage.windowTitle') }}
-            </p>
-            <p class="mt-1 text-xl font-semibold tabular-nums text-highlighted">
-              {{ data?.windowStart && data.latestHour !== null ? `${formatTime(data.windowStart)}` : '–' }}
-            </p>
-            <p
-              v-if="data?.summary"
-              class="mt-1 text-xs text-dimmed tabular-nums"
+          <div
+            v-if="showFilters"
+            class="grid gap-x-6 gap-y-4 border-t border-default px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4"
+          >
+            <div
+              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'streakMin'] as const)"
+              :key="field"
             >
-              {{ t('arbitrage.windowDetail', { hours: data.windowHours, count: data.summary.count, windows: data.windows }) }}
-            </p>
+              <label :class="fieldLabel">{{ t(`arbitrage.filters.${field}`, { base: baseLabel }) }}</label>
+              <UInputNumber
+                v-model="settings[field]"
+                :min="0"
+                :step-snapping="false"
+                :format-options="{ maximumFractionDigits: 2 }"
+                :increment="false"
+                :decrement="false"
+                class="w-full"
+              />
+              <p class="mt-1 text-[11px] leading-4 text-dimmed">
+                {{ t(`arbitrage.filters.${field}Hint`) }}
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
 
         <section class="min-w-0 border border-default bg-elevated">
           <header class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-default px-4 py-3 sm:px-5">
@@ -324,19 +367,27 @@ useSeoMeta({
                 <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                   {{ t('arbitrage.tableTitle') }}
                 </h2>
-                <span class="text-xs text-dimmed">{{ t('arbitrage.rowCount', { count: filteredRows.length, total: data?.rows.length ?? 0 }) }}</span>
+                <span class="text-xs text-dimmed">{{ t('arbitrage.rowCount', { count: tableRows.length, total: data?.rows.length ?? 0 }) }}</span>
               </div>
-              <span class="layout-hint text-xs text-muted">{{ t('arbitrage.tableHint') }}</span>
+              <span class="text-xs text-muted">{{ t('arbitrage.tableSummary', { count: notableCount, window: windowLabel }) }}</span>
             </div>
             <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
               <USelect
-                v-model="sort"
+                v-model="settings.view"
+                :items="viewOptions"
+                size="sm"
+                class="w-32"
+                :aria-label="t('arbitrage.view.label')"
+              />
+              <USelect
+                v-model="settings.sort"
                 :items="sortOptions"
                 size="sm"
                 class="w-48"
+                :aria-label="t('arbitrage.sort.label')"
               />
               <UInput
-                v-model="search"
+                v-model="settings.query"
                 icon="i-lucide-search"
                 :placeholder="t('arbitrage.searchPlaceholder')"
                 size="sm"
@@ -352,13 +403,13 @@ useSeoMeta({
             {{ t('common.loading') }}
           </div>
           <div
-            v-else-if="arbitrageQuery.error.value"
+            v-else-if="arbitrageQueryState.error.value"
             class="px-4 py-10 text-center text-sm text-error"
           >
             {{ t('arbitrage.loadError') }}
           </div>
           <div
-            v-else-if="!filteredRows.length"
+            v-else-if="!tableRows.length"
             class="px-4 py-10 text-center text-sm text-muted"
           >
             {{ t('arbitrage.noRows') }}
@@ -367,24 +418,21 @@ useSeoMeta({
             v-else
             class="overflow-x-auto"
           >
-            <table class="w-full min-w-[56rem] text-sm">
+            <table
+              class="w-full text-sm"
+              :class="settings.view === 'detail' ? 'min-w-[64rem]' : 'min-w-[48rem]'"
+            >
               <thead class="border-b border-default text-left font-condensed text-[11px] tracking-[0.12em] text-muted uppercase">
                 <tr>
                   <th class="px-4 py-2 font-semibold">
                     {{ t('arbitrage.columns.item') }}
                   </th>
                   <th class="px-3 py-2 font-semibold">
-                    {{ t('arbitrage.columns.via') }}
+                    {{ t('arbitrage.columns.cycle') }}
                   </th>
                   <th class="px-3 py-2 text-right font-semibold">
-                    {{ t('arbitrage.columns.direct') }}
-                  </th>
-                  <th class="px-3 py-2 text-right font-semibold">
-                    {{ t('arbitrage.columns.indirect') }}
-                  </th>
-                  <th class="px-3 py-2 text-right font-semibold">
-                    <UTooltip :text="t('arbitrage.columns.deviationHint')">
-                      <span class="cursor-help">{{ t('arbitrage.columns.deviation') }}</span>
+                    <UTooltip :text="t('arbitrage.columns.resultHint')">
+                      <span class="cursor-help">{{ t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
                     </UTooltip>
                   </th>
                   <th class="px-3 py-2 text-right font-semibold">
@@ -392,19 +440,32 @@ useSeoMeta({
                       <span class="cursor-help">{{ t('arbitrage.columns.excess') }}</span>
                     </UTooltip>
                   </th>
-                  <th class="px-3 py-2 text-right font-semibold">
-                    <UTooltip :text="t('arbitrage.columns.volumeHint')">
-                      <span class="cursor-help">{{ t('arbitrage.columns.volume') }}</span>
-                    </UTooltip>
-                  </th>
-                  <th class="px-3 py-2 text-right font-semibold">
-                    <UTooltip :text="t('arbitrage.columns.spanHint')">
-                      <span class="cursor-help">{{ t('arbitrage.columns.span') }}</span>
-                    </UTooltip>
-                  </th>
-                  <th class="px-4 py-2 text-right font-semibold">
-                    <UTooltip :text="t('arbitrage.columns.streakHint', { windows: data?.windows ?? 0 })">
-                      <span class="cursor-help">{{ t('arbitrage.columns.streak') }}</span>
+                  <template v-if="settings.view === 'detail'">
+                    <th class="px-3 py-2 text-right font-semibold">
+                      {{ t('arbitrage.columns.direct', { base: baseLabel }) }}
+                    </th>
+                    <th class="px-3 py-2 text-right font-semibold">
+                      {{ t('arbitrage.columns.indirect', { base: baseLabel }) }}
+                    </th>
+                    <th class="px-3 py-2 text-right font-semibold">
+                      <UTooltip :text="t('arbitrage.columns.deviationHint')">
+                        <span class="cursor-help">{{ t('arbitrage.columns.deviation') }}</span>
+                      </UTooltip>
+                    </th>
+                    <th class="px-3 py-2 text-right font-semibold">
+                      <UTooltip :text="t('arbitrage.columns.volumeHint')">
+                        <span class="cursor-help">{{ t('arbitrage.columns.volume', { base: baseLabel }) }}</span>
+                      </UTooltip>
+                    </th>
+                    <th class="px-3 py-2 text-right font-semibold">
+                      <UTooltip :text="t('arbitrage.columns.spanHint')">
+                        <span class="cursor-help">{{ t('arbitrage.columns.span') }}</span>
+                      </UTooltip>
+                    </th>
+                  </template>
+                  <th class="px-4 py-2 font-semibold">
+                    <UTooltip :text="t('arbitrage.columns.historyHint', { limit: settings.streakMin })">
+                      <span class="cursor-help">{{ t('arbitrage.columns.history') }}</span>
                     </UTooltip>
                   </th>
                 </tr>
@@ -437,41 +498,67 @@ useSeoMeta({
                       >{{ row.name }}</span>
                     </div>
                   </td>
-                  <td class="px-3 py-2 text-muted">
-                    {{ routeLabel(row.via) }}
+                  <td class="px-3 py-2 text-xs text-muted">
+                    <span class="inline-flex items-center gap-1.5">
+                      <img
+                        :src="TYPICAL_CURRENCY_META[row.via].image"
+                        :alt="TYPICAL_CURRENCY_META[row.via].name"
+                        class="size-4 object-contain"
+                      >
+                      {{ cycleText(row) }}
+                    </span>
                   </td>
                   <td class="px-3 py-2 text-right tabular-nums">
-                    {{ formatRateDisplay(row.direct) }}
-                  </td>
-                  <td class="px-3 py-2 text-right tabular-nums text-muted">
-                    {{ formatRateDisplay(row.indirect) }}
-                  </td>
-                  <td
-                    class="px-3 py-2 text-right tabular-nums"
-                    :class="deviationClass(row.deviation)"
-                  >
-                    {{ formatPercent(row.deviation) }}
+                    <span class="text-highlighted">{{ amount(settings.amount * row.cycleFactor) }}</span>
+                    <span class="ml-1 text-xs text-dimmed">{{ percent((row.cycleFactor - 1) * 100) }}</span>
                   </td>
                   <td
                     class="px-3 py-2 text-right font-medium tabular-nums"
-                    :class="deviationClass(row.excess)"
+                    :class="excessClass(row.excess)"
                   >
-                    {{ formatPercent(row.excess) }}
+                    {{ points(row.excess) }}
                   </td>
-                  <td class="px-3 py-2 text-right tabular-nums text-muted">
-                    {{ formatCompact(arbitrageMinVolume(row)) }}
-                  </td>
-                  <td class="px-3 py-2 text-right tabular-nums text-muted">
-                    {{ formatSpan(row.spanDirect) }} / {{ formatSpan(row.spanLeg) }}
-                  </td>
-                  <td class="px-4 py-2 text-right tabular-nums">
-                    {{ row.streak ? `${row.streak} / ${data?.windows ?? 0}` : '–' }}
+                  <template v-if="settings.view === 'detail'">
+                    <td class="px-3 py-2 text-right tabular-nums">
+                      {{ amount(row.direct) }}
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                      {{ amount(row.indirect) }}
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                      {{ percent(row.deviation) }}
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                      {{ amount(arbitrageMinVolume(row)) }}
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                      {{ row.spanDirect === null ? '–' : `${amount(row.spanDirect)}×` }} / {{ row.spanLeg === null ? '–' : `${amount(row.spanLeg)}×` }}
+                    </td>
+                  </template>
+                  <td class="px-4 py-2">
+                    <div
+                      class="flex items-center gap-2"
+                      :aria-label="t('arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
+                    >
+                      <div class="flex gap-0.5">
+                        <span
+                          v-for="(cell, index) in historyCells(row)"
+                          :key="index"
+                          class="block h-3 w-2 rounded-[1px]"
+                          :class="HISTORY_CLASS[cell]"
+                        />
+                      </div>
+                      <span
+                        class="text-xs tabular-nums"
+                        :class="row.streak >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
+                      >{{ row.streak ? `${row.streak}×` : '' }}</span>
+                    </div>
                   </td>
                 </tr>
               </tbody>
             </table>
             <div
-              v-if="filteredRows.length > visibleRows.length"
+              v-if="tableRows.length > visibleRows.length"
               class="border-t border-default px-4 py-3 text-center"
             >
               <UButton
@@ -480,15 +567,20 @@ useSeoMeta({
                 size="sm"
                 @click="limit += ARBITRAGE_PAGE_SIZE"
               >
-                {{ t('arbitrage.showMore', { count: filteredRows.length - visibleRows.length }) }}
+                {{ t('arbitrage.showMore', { count: tableRows.length - visibleRows.length }) }}
               </UButton>
             </div>
           </div>
         </section>
 
-        <p class="layout-hint text-xs leading-5 text-dimmed">
-          {{ t('arbitrage.method') }}
-        </p>
+        <details class="layout-hint text-xs leading-5 text-dimmed">
+          <summary class="cursor-pointer text-muted">
+            {{ t('arbitrage.methodTitle') }}
+          </summary>
+          <p class="mt-2">
+            {{ t('arbitrage.method') }}
+          </p>
+        </details>
       </template>
     </UContainer>
   </div>
