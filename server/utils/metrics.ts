@@ -20,7 +20,8 @@ const COUNTERS = {
   poe2_dash_upstream_wait_seconds_count: 'Number of provider queue waits.',
   poe2_dash_trade_requests_total: 'GGG Trade API requests by kind and result.',
   poe2_dash_trade_searches_total: 'Free item searches by result.',
-  poe2_dash_alert_deliveries_total: 'Alert notifications per channel type and result.'
+  poe2_dash_alert_deliveries_total: 'Alert notifications per channel type and result.',
+  poe2_dash_history_cache_total: 'History requests answered from the in-memory cache (hit) or the database (miss).'
 } as const
 
 export type CounterName = keyof typeof COUNTERS

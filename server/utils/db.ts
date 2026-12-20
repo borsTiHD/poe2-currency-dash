@@ -141,6 +141,12 @@ export async function closeDb(): Promise<void> {
   await handle?.close()
 }
 
+/** Full JSON column for a select: SQLite stores snapshot JSON as JSONB blobs, so it is converted back to text (and decoded by the column) there. */
+export function selectJsonColumn(dialect: DatabaseDialect, column: AnyColumn): SQL<unknown> {
+  if (dialect === 'postgres') return sql<unknown>`${column}`.mapWith(column)
+  return sql<unknown>`json(${column})`.mapWith(column)
+}
+
 export function selectJsonKeys(dialect: DatabaseDialect, column: AnyColumn, keys: string[]): SQL<unknown> {
   if (dialect === 'postgres') {
     const list = sql.join(keys.map(key => sql`${key}`), sql`, `)

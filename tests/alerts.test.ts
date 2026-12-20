@@ -149,6 +149,18 @@ describe('alert evaluation', () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ event: 'poe2-currency-dash.alert', ruleId: 'rune-drop', league: 'P', type: 'Runes', baseline: 10 })
   })
 
+  it('skips window snapshots without the item when picking the baseline', async () => {
+    writeConfig([{ id: 'rune-gap', type: 'Runes', itemId: 'rune', targetId: 'divine', condition: 'changePercent', value: -10, windowHours: 4, channels: ['hook'] }])
+    const store = (h: number, rates: Record<string, number>) => appendSnapshot({ t: BASE_T + h * HOUR_MS, league: 'G', type: 'Runes', rates })
+    await store(0, { divine: 1 })
+    await store(0.5, { rune: 20, divine: 1 })
+    await store(2, { rune: 10, divine: 1 })
+    const triggers = await evaluateAlertsForSnapshot(snapshot(BASE_T + 4 * HOUR_MS, { rune: 15, divine: 1 }, 'G', 'Runes'))
+    expect(triggers).toHaveLength(1)
+    expect(triggers[0]!.baseline).toBe(20)
+    expect(triggers[0]!.value).toBeCloseTo(-25)
+  })
+
   it('runs through the snapshot listener and does nothing when disabled', async () => {
     writeConfig([{ id: 'listener', league: 'Hook', itemId: 'divine', targetId: 'exalted', condition: 'above', value: 1, channels: ['discord'] }])
     const unsubscribe = onSnapshotStored(evaluateAlertsForSnapshot)

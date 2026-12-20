@@ -156,4 +156,28 @@ describe('GET /api/history', () => {
     await expect(historyHandler!({ ip: '10.1.1.2' })).resolves.toMatchObject({ snapshotCount: 3 })
     historyRateLimiter.reset()
   })
+
+  it('serves repeated requests within one snapshot bucket from the cache until a new snapshot arrives', async () => {
+    historyRateLimiter.reset()
+    const league = 'Test-History-Cache'
+    const nowBucket = Math.floor(Date.now() / HOUR_MS) * HOUR_MS
+    await appendSnapshot({ t: nowBucket - 2 * HOUR_MS, league, type: 'Currency', rates: { divine: 1, chaos: 0.01 } })
+    await appendSnapshot({ t: nowBucket - HOUR_MS, league, type: 'Currency', rates: { divine: 1, chaos: 0.02 } })
+    const query = (since: number) => {
+      currentQuery = { league, type: 'Currency', target: 'divine', ids: 'chaos', since: String(since), resolution: '60' }
+      return historyHandler!({})
+    }
+    const first = await query(nowBucket - 3 * HOUR_MS + 60_000)
+    const second = await query(nowBucket - 3 * HOUR_MS + 59 * 60_000)
+    expect(second).toBe(first)
+    expect(first.points.chaos?.map(point => point.t)).toEqual([nowBucket - 2 * HOUR_MS, nowBucket - HOUR_MS])
+    expect(await query(nowBucket - 4 * HOUR_MS + 60_000)).not.toBe(first)
+
+    await appendSnapshot({ t: nowBucket, league, type: 'Currency', rates: { divine: 1, chaos: 0.03 } })
+    const third = await query(nowBucket - 3 * HOUR_MS + 60_000)
+    expect(third).not.toBe(first)
+    expect(third.points.chaos).toHaveLength(3)
+    expect(third.snapshotCount).toBe(3)
+    historyRateLimiter.reset()
+  })
 })

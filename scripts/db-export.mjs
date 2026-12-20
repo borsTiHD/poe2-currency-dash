@@ -37,6 +37,10 @@ function numberOrNull(value) {
 
 const QUOTE_COLUMNS = 'league, profile_id, updated_at, price, listing_count, sample_count, total_matches'
 
+function jsonText(column) {
+  return `CASE WHEN typeof(${column}) = 'blob' THEN json(${column}) ELSE ${column} END`
+}
+
 function readSqliteRows(dbPath) {
   const sourcePath = resolve(process.cwd(), dbPath)
   if (!existsSync(sourcePath)) {
@@ -47,9 +51,9 @@ function readSqliteRows(dbPath) {
     if (!tableExists(db, 'snapshots')) {
       throw new Error(`Source database has no snapshots table: ${sourcePath}`)
     }
-    const volumesSelect = tableColumns(db, 'snapshots').includes('volumes') ? 'volumes' : 'NULL AS volumes'
+    const volumesSelect = tableColumns(db, 'snapshots').includes('volumes') ? `${jsonText('volumes')} AS volumes` : 'NULL AS volumes'
     const snapshotRows = db
-      .prepare(`SELECT league, type, t, rates, ${volumesSelect} FROM snapshots ORDER BY league, type, t`)
+      .prepare(`SELECT league, type, t, ${jsonText('rates')} AS rates, ${volumesSelect} FROM snapshots ORDER BY league, type, t`)
       .all()
     const quoteTable = tableExists(db, 'tracked_item_quotes')
       ? 'tracked_item_quotes'

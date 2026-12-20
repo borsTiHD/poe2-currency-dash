@@ -1,12 +1,25 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { sql } from 'drizzle-orm'
+import { customType, index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import type { SchedulerRunDetails, SchedulerRunStatus } from '../../../shared/types/poe'
+
+const jsonbNumberMap = customType<{ data: Record<string, number>, driverData: string }>({
+  dataType() {
+    return 'text'
+  },
+  toDriver(value) {
+    return sql`jsonb(${JSON.stringify(value)})`
+  },
+  fromDriver(value) {
+    return (typeof value === 'string' ? JSON.parse(value) : value) as Record<string, number>
+  }
+})
 
 export const snapshots = sqliteTable('snapshots', {
   league: text('league').notNull(),
   type: text('type').notNull(),
   t: integer('t').notNull(),
-  rates: text('rates', { mode: 'json' }).$type<Record<string, number>>().notNull(),
-  volumes: text('volumes', { mode: 'json' }).$type<Record<string, number>>()
+  rates: jsonbNumberMap('rates').notNull(),
+  volumes: jsonbNumberMap('volumes')
 }, table => [
   primaryKey({ columns: [table.league, table.type, table.t] }),
   index('idx_snapshots_lookup').on(table.league, table.type, table.t)

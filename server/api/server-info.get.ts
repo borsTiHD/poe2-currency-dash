@@ -14,6 +14,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { resolveDatabaseConfig } from '~~/server/utils/db'
+import { readDatabaseSize } from '~~/server/utils/databaseSize'
 import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
 import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
@@ -64,10 +65,18 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     serverLog.warn('[server-info] failed to read alerts', err)
   }
 
+  let databaseSize: ServerInfoResponse['databaseSize'] = null
+  try {
+    databaseSize = await readDatabaseSize()
+  } catch (err) {
+    serverLog.warn('[server-info] failed to read database size', err)
+  }
+
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
     database: resolveDatabaseDialect(),
+    databaseSize,
     demoEnabled: resolveDemoEnabled(),
     tradeEnabled,
     tradeSearchEnabled: tradeEnabled && resolveTradeSearchEnabled(),

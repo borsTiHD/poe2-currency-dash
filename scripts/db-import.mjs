@@ -149,7 +149,7 @@ async function importIntoSqlite(dbPath, snapshots, quotes) {
     try {
       const insertSnapshot = sqlite.prepare(`
         INSERT INTO snapshots (league, type, t, rates, volumes)
-        VALUES (?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, jsonb(?), jsonb(?))
         ON CONFLICT(league, type, t) DO UPDATE SET rates = excluded.rates, volumes = excluded.volumes
       `)
       for (const snapshot of snapshots) {
