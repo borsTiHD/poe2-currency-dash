@@ -253,6 +253,14 @@ export function useCurrencyDetail() {
   const rangeChange = computed(() => rangeMini.value?.change)
   const rangeSparkline = computed(() => rangeMini.value?.sparkline)
 
+  /** Provider cross rate: units of `id` per 1 page item, null when `id` is not priced in this category. */
+  function crossRate(id: string): number | null {
+    const coin = currencyLine.value
+    const other = lineById.value.get(id) ?? referenceLineById.value.get(id)
+    if (!coin || !other || !(coin.primaryValue > 0) || !(other.primaryValue > 0)) return null
+    return coin.primaryValue / other.primaryValue
+  }
+
   const rateInTarget = computed<number | null>(() => {
     const coin = currencyLine.value
     const target = targetLine.value
@@ -299,6 +307,7 @@ export function useCurrencyDetail() {
     exchangeData,
     lines,
     lineById,
+    crossRate,
     currencyLine,
     targetLine,
     targetName,

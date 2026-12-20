@@ -20,7 +20,8 @@ export const LAYOUT_SECTIONS: Record<LayoutPage, LayoutSection[]> = {
   detail: [
     { id: 'rates', labelKey: 'layout.sections.rates', descriptionKey: 'layout.sections.ratesDescription', icon: 'i-lucide-scale' },
     { id: 'change', labelKey: 'layout.sections.change', descriptionKey: 'layout.sections.changeDescription', icon: 'i-lucide-chart-no-axes-column' },
-    { id: 'volume', labelKey: 'layout.sections.volume', descriptionKey: 'layout.sections.volumeDescription', icon: 'i-lucide-chart-column' }
+    { id: 'volume', labelKey: 'layout.sections.volume', descriptionKey: 'layout.sections.volumeDescription', icon: 'i-lucide-chart-column' },
+    { id: 'ggg', labelKey: 'layout.sections.ggg', descriptionKey: 'layout.sections.gggDescription', icon: 'i-lucide-arrow-left-right' }
   ]
 }
 

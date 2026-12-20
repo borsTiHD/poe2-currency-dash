@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
 import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
+import { useGggItemExchange } from '~/composables/usePoeApi'
+import type { ExchangeType, GggItemExchangePartner } from '~~/shared/types/poe'
+import { isUniqueItemType } from '~~/shared/types/constants'
+import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 
 const { t } = useI18n()
 const demoBuild = useDemoBuild()
@@ -23,6 +27,7 @@ const {
   historyQuery,
   historySince,
   lineById,
+  crossRate,
   currencyLine,
   targetLine,
   targetName,
@@ -44,6 +49,25 @@ const {
 
 const logScale = ref(false)
 const { isHidden } = useLayoutPreferences()
+const { gggExchangeEnabled } = useAppFeatures()
+const gggEnabled = computed(() => gggExchangeEnabled.value
+  && !demoBuild
+  && !isTrackedType.value
+  && !isUniqueItemType(type.value)
+  && Boolean(currencyLine.value)
+  && !isHidden('detail', 'ggg'))
+const gggQuery = useGggItemExchange({ league, type, id: currencyId, range, enabled: gggEnabled })
+const gggData = gggQuery.currentData
+const showGgg = computed(() => gggEnabled.value && gggData.value?.status !== 'unmapped' && gggData.value?.status !== 'disabled')
+
+function gggProviderRate(partner: GggItemExchangePartner): number | null {
+  if (!partner.id) return null
+  return partner.type === type.value || TYPICAL_CURRENCY_ID_SET.has(partner.id) ? crossRate(partner.id) : null
+}
+
+function gggPartnerLink(partnerType: ExchangeType, id: string) {
+  return { path: `/currency/${encodeURIComponent(id)}`, query: { league: league.value, type: partnerType, range: range.value } }
+}
 const coinName = computed(() => currencyLine.value?.name ?? currencyId.value)
 const typeLabel = computed(() => t(`categories.${type.value}`))
 const rangeLabel = computed(() => range.value === 'all' ? t('common.allTime') : range.value)
@@ -371,6 +395,21 @@ function changeClass(value: number | undefined): string {
           :extreme-selected="[]"
           :volume-unit="primaryCurrencyName"
           :line-by-id="lineById"
+          layout-page="detail"
+        />
+
+        <DashboardGggExchange
+          v-if="showGgg"
+          :data="gggData"
+          :loading="gggQuery.isLoading.value"
+          :error="gggQuery.isError.value"
+          :range="range"
+          :item-name="coinName"
+          :league="league"
+          :provider-rate="gggProviderRate"
+          :rate-in-target="rateInTarget"
+          :target-name="targetName"
+          :link-for="gggPartnerLink"
           layout-page="detail"
         />
 

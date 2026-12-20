@@ -19,6 +19,7 @@ import {
   storeGggExchangeHour,
   toStoredGggRows
 } from '~~/server/utils/gggExchangeStore'
+import { pruneGggItemDays, rollupGggDays } from '~~/server/utils/gggExchangeDays'
 import { resolveGggExchangeLimits } from '~~/server/utils/limits'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { recordSchedulerRunSafely } from '~~/server/utils/schedulerDiagnostics'
@@ -123,12 +124,14 @@ async function runGggExchange(now: number, startedAt: number): Promise<GggExchan
   let behind: boolean
 
   try {
-    await pruneGggExchange({
+    const retentionMs = resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS
+    const pruned = await pruneGggExchange({
       now,
-      retentionMs: resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS,
+      retentionMs,
       graceMs: UNRECORDED_SNAPSHOT_GRACE_MS,
       recordedLeagues: leagues
     })
+    await pruneGggItemDays({ before: now - retentionMs, leagues: pruned.removedLeagues })
     runProgress = { startedAt, phase: 'searching', currentHour: null, fetchedHours: 0, plannedHours: 0 }
     const startHours = new Map<string, number>()
     for (const league of leagues) startHours.set(league, await resolveStartHour(league, latest, now))
@@ -150,6 +153,7 @@ async function runGggExchange(now: number, startedAt: number): Promise<GggExchan
       }
     }
     behind = hour <= latest
+    for (const league of leagues) await rollupGggDays(league)
   } catch (err) {
     error = errorMessage(err)
     behind = true
