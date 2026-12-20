@@ -18,6 +18,7 @@ Project guide for AI agents working in this repository.
 ## Commands
 - `pnpm dev` - run dev server
 - `pnpm demo:fixture` / `pnpm generate:demo` / `pnpm dev:demo` - refresh the static demo fixture from a running instance / build or run the server-less demo SPA (see Demo history below)
+- `pnpm ggg:item-map` - refresh `shared/data/gggItems.json` (GGG Currency Exchange metadata id -> name/art path, from recent public exchange hours + the RePoE PoE2 `base_items` export; keeps existing entries, `--fresh` rebuilds; pure logic in `shared/utils/gggItems.ts` incl. `matchGggItemsToLines` (name match to provider lines); see `docs/development.md#ggg-item-map`)
 - `pnpm db:export` / `pnpm db:import` - portable JSON export/import between SQLite (`--db <path>`) and PostgreSQL (`--url <postgres-url>`) databases, e.g. to move SQLite history into Postgres or into a fresh baseline database (default source/target: `POE2_DATABASE_URL` if set, else `POE2_DATABASE_PATH`)
 - `pnpm db:generate` - generates migrations for both dialects (`drizzle.sqlite.config.ts`, `drizzle.postgres.config.ts`); `drizzle.config.ts` (studio/migrate) picks Postgres when `POE2_DATABASE_URL` is set
 - `pnpm build` - production build
