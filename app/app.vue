@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EXCHANGE_PROVIDER_URLS, GGG_EXCHANGE_SOURCE_NAME, GGG_EXCHANGE_SOURCE_URL, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
+import { EXCHANGE_PROVIDER_URLS, GGG_EXCHANGE_SOURCE_NAME, GGG_EXCHANGE_SOURCE_URL, GOLD_FEE_SOURCE_NAME, GOLD_FEE_SOURCE_PAGE_URL, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
 import { MARKET_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
 import { HIDE_HINTS_CLASS, visibleNavLinks } from '~/utils/layoutSections'
@@ -37,7 +37,8 @@ const { serverInfoEnabled, exchangeProvider, tradeEnabled, gggExchangeEnabled } 
 const footerSources = computed(() => [
   { name: exchangeProvider.value, url: EXCHANGE_PROVIDER_URLS[exchangeProvider.value] },
   ...(tradeEnabled.value ? [{ name: TRACKED_ITEMS_SOURCE_NAME, url: TRACKED_ITEMS_SOURCE_URL }] : []),
-  ...(gggExchangeEnabled.value && !demoBuild ? [{ name: GGG_EXCHANGE_SOURCE_NAME, url: GGG_EXCHANGE_SOURCE_URL }] : [])
+  ...(gggExchangeEnabled.value && !demoBuild ? [{ name: GGG_EXCHANGE_SOURCE_NAME, url: GGG_EXCHANGE_SOURCE_URL }] : []),
+  { name: GOLD_FEE_SOURCE_NAME, url: GOLD_FEE_SOURCE_PAGE_URL }
 ])
 
 function footerSeparator(index: number): string {

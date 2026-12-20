@@ -3,6 +3,7 @@ import type { GoldTrade } from '~~/shared/utils/goldFees'
 import { sumGoldFees } from '~~/shared/utils/goldFees'
 import { knownTradeGoldFee } from '~~/shared/utils/goldFeeTable'
 import { formatArbitrageAmount } from '~/utils/arbitrageFormat'
+import { GOLD_FEE_SOURCE_NAME, GOLD_FEE_SOURCE_PAGE_URL } from '~~/shared/types/constants'
 
 const props = withDefaults(defineProps<{
   /** Trades in order; one trade = give one item, get another. */
@@ -68,6 +69,15 @@ function amount(value: number): string {
         </p>
         <p class="text-dimmed">
           {{ t('goldFee.rule', { alternative: gold(total.byGiven) }) }}
+        </p>
+        <p class="text-dimmed">
+          {{ t('goldFee.source') }}
+          <ULink
+            :to="GOLD_FEE_SOURCE_PAGE_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline hover:text-highlighted"
+          >{{ GOLD_FEE_SOURCE_NAME }}</ULink>
         </p>
       </div>
     </template>

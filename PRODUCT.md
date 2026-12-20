@@ -34,7 +34,7 @@ Unlike poe.ninja itself, it keeps its own local snapshot history (hourly, OHLC-a
 
 ## Brand Commitments
 
-- Name: poe2-currency-dash. Not affiliated with Grinding Gear Games; data credit to poe.ninja / poe2scout; GGG Currency Exchange item names from RePoE.
+- Name: poe2-currency-dash. Not affiliated with Grinding Gear Games; data credit to poe.ninja / poe2scout; GGG Currency Exchange item names from RePoE; Currency Exchange gold fees from poe2db.
 - The look may be subtly inspired by the world of Path of Exile (materials, colour), but must be its own tool and must not copy game UI assets. Item and currency icons come from the data providers.
 
 ## Evidence on Hand
