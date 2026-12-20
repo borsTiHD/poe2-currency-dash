@@ -104,7 +104,7 @@ describe('demo build api', () => {
   it('reports a made-up rate limit status with an hour of activity', async () => {
     const status = await handleDemoApiRequest('server-info/rate-limits', new URLSearchParams(), CTX) as RateLimitStatusResponse
     expect(status.activity.buckets).toHaveLength(60)
-    expect(status.upstream.hosts.map(host => host.status)).toEqual(['free', 'busy'])
+    expect(status.upstream.hosts.map(host => host.status)).toEqual(['free', 'busy', 'free'])
     expect(status.trade.cooldownUntil).toBeGreaterThan(status.generatedAt)
   })
 

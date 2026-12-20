@@ -608,15 +608,18 @@
       "activityTitle": "Last 60 minutes",
       "activityHelp": "Outgoing requests per minute. Symbols below the bars mark minutes with rejected visitor requests or a 429 from GGG or a provider.",
       "activityHover": "Hover a bar or use the arrow keys for details.",
-      "activityAria": "Requests in the last 60 minutes: {scheduler} scheduler, {users} visitors, {trade} GGG Trade, {rejected} rejected, {limited} rate limited.",
+      "activityAria": "Requests in the last 60 minutes: {scheduler} scheduler, {users} visitors, {trade} GGG Trade, {ggg} GGG Currency Exchange, {rejected} rejected, {limited} rate limited.",
       "activity": {
         "scheduler": "Scheduler",
         "interactive": "Visitors",
         "trade": "GGG Trade",
         "rejected": "Rejected",
-        "rateLimited": "429"
+        "rateLimited": "429",
+        "ggg": "GGG Currency Exchange"
       },
-      "processNote": "Values are kept in memory of this server process since {started} and reset on restart. Several instances each show their own values."
+      "processNote": "Values are kept in memory of this server process since {started} and reset on restart. Several instances each show their own values.",
+      "gggHost": "GGG Currency Exchange · scheduler only",
+      "gggHostHelp": "Hourly exchange data for the recording. Only the server's own task requests it, so visitors have no budget here."
     },
     "tabs": {
       "label": "Server info sections",

@@ -20,6 +20,7 @@ function run(overrides: Partial<SchedulerRunDiagnostic> = {}): SchedulerRunDiagn
 function rateLimits(overrides: { hosts?: Partial<RateLimitStatusResponse['upstream']['hosts'][number]>[], tradeCooldownUntil?: number | null, ruleUsed?: number } = {}): RateLimitStatusResponse {
   const host = {
     host: 'poe.ninja',
+    role: 'provider' as const,
     status: 'free' as const,
     minIntervalMs: 5000,
     lastRequestAt: null,

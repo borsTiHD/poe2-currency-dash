@@ -121,6 +121,7 @@ export async function fetchGggExchangeHour(hour: number): Promise<GggExchangeHou
   const limits = resolveGggExchangeLimits()
   const data = await fetchUpstreamJson<{ next_change_id?: unknown, markets?: unknown }>(`${GGG_EXCHANGE_BASE_URL}/${hour}`, {
     priority: 'scheduler',
+    role: 'gggExchange',
     userAgent: resolveAppUserAgent(),
     timeoutMs: limits.requestTimeoutMs
   })

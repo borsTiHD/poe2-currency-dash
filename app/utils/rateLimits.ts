@@ -2,13 +2,14 @@ import type { RateLimitActivityBucket, UpstreamHostStatus } from '~~/shared/type
 
 export const RATE_LIMIT_REFRESH_MS = 10_000
 
-export const ACTIVITY_REQUEST_KINDS = ['scheduler', 'interactive', 'trade'] as const
+export const ACTIVITY_REQUEST_KINDS = ['scheduler', 'interactive', 'trade', 'ggg'] as const
 export type ActivityRequestKind = typeof ACTIVITY_REQUEST_KINDS[number]
 
 export const ACTIVITY_COLORS: Record<ActivityRequestKind, { light: string, dark: string }> = {
   scheduler: { light: '#257de0', dark: '#338ced' },
   interactive: { light: '#f47230', dark: '#e76624' },
-  trade: { light: '#00b894', dark: '#00a888' }
+  trade: { light: '#00b894', dark: '#00a888' },
+  ggg: { light: '#f2a600', dark: '#d28e05' }
 }
 
 /** Remaining time of a server timestamp, corrected for the time since the response was received. */
@@ -52,20 +53,22 @@ export interface ActivityTotals {
   scheduler: number
   interactive: number
   trade: number
+  ggg: number
   rejected: number
   rateLimited: number
   peak: number
 }
 
 export function summarizeActivity(buckets: RateLimitActivityBucket[]): ActivityTotals {
-  const totals: ActivityTotals = { scheduler: 0, interactive: 0, trade: 0, rejected: 0, rateLimited: 0, peak: 0 }
+  const totals: ActivityTotals = { scheduler: 0, interactive: 0, trade: 0, ggg: 0, rejected: 0, rateLimited: 0, peak: 0 }
   for (const bucket of buckets) {
     totals.scheduler += bucket.scheduler
     totals.interactive += bucket.interactive
     totals.trade += bucket.trade
+    totals.ggg += bucket.ggg
     totals.rejected += bucket.rejected
     totals.rateLimited += bucket.rateLimited
-    totals.peak = Math.max(totals.peak, bucket.scheduler + bucket.interactive + bucket.trade)
+    totals.peak = Math.max(totals.peak, bucket.scheduler + bucket.interactive + bucket.trade + bucket.ggg)
   }
   return totals
 }

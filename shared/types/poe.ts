@@ -523,14 +523,20 @@ export interface RateLimitActivityBucket {
   scheduler: number
   interactive: number
   trade: number
+  /** Requests to the GGG Currency Exchange CDN (scheduler only). */
+  ggg: number
   rejected: number
   rateLimited: number
 }
+
+/** `provider` = exchange price provider (poe.ninja / poe2scout), `gggExchange` = scheduler-only GGG Currency Exchange CDN. */
+export type UpstreamHostRole = 'provider' | 'gggExchange'
 
 export type UpstreamHostStatus = 'free' | 'busy' | 'blocked'
 
 export interface UpstreamHostRateLimit {
   host: string
+  role: UpstreamHostRole
   status: UpstreamHostStatus
   minIntervalMs: number
   lastRequestAt: number | null

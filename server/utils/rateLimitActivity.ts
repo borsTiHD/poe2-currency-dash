@@ -1,6 +1,6 @@
 import type { RateLimitActivityBucket } from '~~/shared/types/poe'
 
-export type RateLimitActivityKind = 'scheduler' | 'interactive' | 'trade' | 'rejected' | 'rateLimited'
+export type RateLimitActivityKind = 'scheduler' | 'interactive' | 'trade' | 'ggg' | 'rejected' | 'rateLimited'
 
 export const RATE_LIMIT_ACTIVITY_BUCKET_MS = 60_000
 export const RATE_LIMIT_ACTIVITY_BUCKETS = 60
@@ -12,7 +12,7 @@ function bucketStart(now: number): number {
 }
 
 function emptyCounts(): Record<RateLimitActivityKind, number> {
-  return { scheduler: 0, interactive: 0, trade: 0, rejected: 0, rateLimited: 0 }
+  return { scheduler: 0, interactive: 0, trade: 0, ggg: 0, rejected: 0, rateLimited: 0 }
 }
 
 /** Counts one provider/trade request outcome in a per-minute ring buffer (last hour, in memory). */

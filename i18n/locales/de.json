@@ -608,15 +608,18 @@
       "activityTitle": "Letzte 60 Minuten",
       "activityHelp": "Ausgehende Anfragen pro Minute. Symbole unter den Balken markieren Minuten mit abgelehnten Besucher-Anfragen oder einem 429 von GGG bzw. einem Anbieter.",
       "activityHover": "Für Details über einen Balken fahren oder die Pfeiltasten nutzen.",
-      "activityAria": "Anfragen der letzten 60 Minuten: {scheduler} Scheduler, {users} Besucher, {trade} GGG Trade, {rejected} abgelehnt, {limited} gesperrt.",
+      "activityAria": "Anfragen der letzten 60 Minuten: {scheduler} Scheduler, {users} Besucher, {trade} GGG Trade, {ggg} GGG Currency Exchange, {rejected} abgelehnt, {limited} gesperrt.",
       "activity": {
         "scheduler": "Scheduler",
         "interactive": "Besucher",
         "trade": "GGG Trade",
         "rejected": "Abgelehnt",
-        "rateLimited": "429"
+        "rateLimited": "429",
+        "ggg": "GGG Currency Exchange"
       },
-      "processNote": "Die Werte liegen seit {started} im Speicher dieses Serverprozesses und beginnen nach einem Neustart neu. Mehrere Instanzen zeigen jeweils ihre eigenen Werte."
+      "processNote": "Die Werte liegen seit {started} im Speicher dieses Serverprozesses und beginnen nach einem Neustart neu. Mehrere Instanzen zeigen jeweils ihre eigenen Werte.",
+      "gggHost": "GGG Currency Exchange · nur Scheduler",
+      "gggHostHelp": "Stündliche Exchange-Daten für die Aufzeichnung. Nur die Server-Aufgabe fragt sie ab, Besucher haben hier kein Budget."
     },
     "tabs": {
       "label": "Bereiche der Server-Info",
