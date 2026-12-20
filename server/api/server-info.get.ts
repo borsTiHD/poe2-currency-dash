@@ -20,6 +20,7 @@ import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
 import { buildSnapshotBudget, parseSnapshotList, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
+import { readGggExchangeStatus } from '~~/server/utils/gggExchangeStatus'
 
 function resolveDatabaseDialect(): ServerInfoResponse['database'] {
   try {
@@ -65,6 +66,13 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     serverLog.warn('[server-info] failed to read alerts', err)
   }
 
+  let gggExchange: ServerInfoResponse['gggExchange'] = null
+  try {
+    gggExchange = redactDiagnosticErrors(await readGggExchangeStatus(now))
+  } catch (err) {
+    serverLog.warn('[server-info] failed to read GGG exchange status', err)
+  }
+
   let databaseSize: ServerInfoResponse['databaseSize'] = null
   try {
     databaseSize = await readDatabaseSize()
@@ -95,6 +103,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
     },
     diagnostics,
     alerts,
+    gggExchange,
     nextRuns: {
       exchange: nextIntervalStart(now, snapshotIntervalMinutes),
       trade: tradeEnabled ? nextIntervalStart(now, tradeIntervalMinutes) : null

@@ -50,6 +50,18 @@ async function collectDatabase(metrics: MetricsCollector, now: number) {
     }
   }
 
+  const gggRows = await db
+    .select({ league: tables.gggExchangeHours.league, count: count(), latest: max(tables.gggExchangeHours.hour) })
+    .from(tables.gggExchangeHours)
+    .groupBy(tables.gggExchangeHours.league)
+  for (const row of gggRows) {
+    const labels = { league: row.league }
+    metrics.gauge('poe2_dash_ggg_exchange_hours', 'Stored GGG Currency Exchange hours per league.', Number(row.count), labels)
+    if (row.latest !== null) {
+      metrics.gauge('poe2_dash_ggg_exchange_latest_hour_timestamp_seconds', 'Start of the newest stored GGG Currency Exchange hour per league.', Number(row.latest) / 1000, labels)
+    }
+  }
+
   const alertRows = await db
     .select({ count: count() })
     .from(tables.alertState)

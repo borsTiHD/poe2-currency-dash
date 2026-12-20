@@ -652,6 +652,38 @@
       "alertsActive": "{count} currently triggered",
       "alertsErrors": "{count} delivery errors",
       "openTab": "Show details"
+    },
+    "ggg": {
+      "title": "GGG Currency Exchange",
+      "subtitle": "Hourly pair data (volume, ratio range, order book stock) from the public GGG Currency Exchange API for the recorded leagues. Data of an hour is available after it ended.",
+      "status": "Status",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "pairsMode": "Stored pairs",
+      "pairs": {
+        "reference": "Traded pairs with Divine/Exalted/Chaos",
+        "traded": "All traded pairs",
+        "all": "All pairs incl. order book only"
+      },
+      "backfill": "Backfill",
+      "backfillOn": "From league start (within retention)",
+      "backfillOff": "Off, recording from now on",
+      "latestHour": "Newest published hour",
+      "items": "Known exchange items",
+      "lastRun": "Last run",
+      "runStatus": {
+        "success": "OK",
+        "partial": "Partial",
+        "error": "Error",
+        "skipped": "Skipped"
+      },
+      "leagues": "Leagues",
+      "leagueHours": "{count} hours · {range}",
+      "leaguePairs": "{count} pairs in the newest hour",
+      "upToDate": "Up to date",
+      "behind": "{count} h behind",
+      "noData": "No data",
+      "empty": "No exchange hours stored yet. The first run starts shortly after the server starts."
     }
   },
   "recommendation": {

@@ -652,6 +652,38 @@
       "alertsActive": "{count} aktuell ausgelöst",
       "alertsErrors": "{count} Zustellfehler",
       "openTab": "Details anzeigen"
+    },
+    "ggg": {
+      "title": "GGG Currency Exchange",
+      "subtitle": "Stündliche Paar-Daten (Volumen, Ratio-Spanne, Angebot im Orderbuch) aus der öffentlichen GGG-Currency-Exchange-API für die aufgezeichneten Ligen. Eine Stunde ist erst nach ihrem Ende verfügbar.",
+      "status": "Status",
+      "enabled": "Aktiv",
+      "disabled": "Aus",
+      "pairsMode": "Gespeicherte Paare",
+      "pairs": {
+        "reference": "Gehandelte Paare mit Divine/Exalted/Chaos",
+        "traded": "Alle gehandelten Paare",
+        "all": "Alle Paare inkl. nur Orderbuch"
+      },
+      "backfill": "Backfill",
+      "backfillOn": "Ab Ligastart (innerhalb der Retention)",
+      "backfillOff": "Aus, Aufzeichnung ab jetzt",
+      "latestHour": "Neueste veröffentlichte Stunde",
+      "items": "Bekannte Exchange-Items",
+      "lastRun": "Letzter Lauf",
+      "runStatus": {
+        "success": "OK",
+        "partial": "Teilweise",
+        "error": "Fehler",
+        "skipped": "Übersprungen"
+      },
+      "leagues": "Ligen",
+      "leagueHours": "{count} Stunden · {range}",
+      "leaguePairs": "{count} Paare in der neuesten Stunde",
+      "upToDate": "Aktuell",
+      "behind": "{count} h im Rückstand",
+      "noData": "Keine Daten",
+      "empty": "Noch keine Exchange-Stunden gespeichert. Der erste Lauf startet kurz nach dem Serverstart."
     }
   },
   "recommendation": {

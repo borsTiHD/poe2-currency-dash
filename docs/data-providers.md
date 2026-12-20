@@ -18,6 +18,19 @@ Exchange rates can come from either of two providers; the app normalizes both to
 
 The full list of upstream endpoints is in [API & interfaces](api.md#external-interfaces-used-by-the-server).
 
+## GGG Currency Exchange
+
+Besides the price provider, the server records hourly pair data from the public [GGG Currency Exchange API](https://www.pathofexile.com/developer/docs/reference#currencyexchange) (`https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, no OAuth). Nothing in the UI uses it yet apart from the status card on `/server-info` (tab **Data**); it is the basis for volume/liquidity history and direct pair rates.
+
+- **What is stored:** per recorded league and hour the pairs of the in-game exchange with traded volume, lowest/highest ratio and lowest/highest order book stock for both sides (`ggg_exchange_hours`, item ids compacted via `ggg_exchange_items`). `POE2_GGG_EXCHANGE_PAIRS` picks the pairs: `reference` (default; traded pairs with Divine, Exalted or Chaos, which cover almost every exchange item), `traded` (every traded pair) or `all` (also pairs that only had open orders). Rough size per league at 125 days retention: `reference` ~180 MB, `traded` ~300 MB, `all` ~450 MB.
+- **Schedule:** the task `snapshot:ggg-exchange` runs 5 minutes after every full hour (`POE2_GGG_EXCHANGE_AVAILABILITY_DELAY_MINUTES`) and stores every published hour after the newest stored one. The running hour is never requested (GGG answers 404 and counts 4xx against its invalid request threshold). Requests share the per-host limiter of `server/utils/upstreamFetch.ts` with scheduler priority.
+- **Backfill:** on the first run per league (`POE2_GGG_EXCHANGE_BACKFILL`, default on) the league start is found by binary search (~12 requests) and its history is loaded from there, bounded by `POE2_SNAPSHOT_RETENTION_DAYS`, in chunks of `POE2_GGG_EXCHANGE_MAX_HOURS_PER_RUN` hours. Every hour is ~1–4 MB (all leagues in one response), so a league month is roughly 2 GB of download spread over a few hours. The GGG history reaches back to the PoE2 launch (2024-12-06).
+- **Retention:** like snapshots (`POE2_SNAPSHOT_RETENTION_DAYS`); leagues that are no longer recorded are removed 7 days after their newest hour.
+- **Recorded leagues:** the same as for snapshots (`POE2_SNAPSHOT_LEAGUES`, else the current league).
+- **Item names:** GGG only sends metadata ids; `shared/data/gggItems.json` (`pnpm ggg:item-map`, see [Development](development.md#ggg-item-map)) maps them to names.
+- `pnpm db:export`/`db:import` and the SQLite → PostgreSQL import do not carry GGG exchange hours; the backfill loads them again.
+- `/metrics`: `poe2_dash_ggg_exchange_hours` and `poe2_dash_ggg_exchange_latest_hour_timestamp_seconds` per league, plus the scheduler run gauges with `task="snapshot:ggg-exchange"`.
+
 ## Caching & rate-limit strategy
 
 poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main constraint.

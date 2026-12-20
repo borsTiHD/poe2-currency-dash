@@ -84,6 +84,8 @@ function lastRun(task: string, now: number, intervalMinutes: number, results: Sc
   }
 }
 
+const HOUR_MS = 60 * MINUTE_MS
+
 /** Plausible server-info payload for the static demo build (no real scheduler behind it). */
 export async function demoServerInfo(version: string, now = Date.now()): Promise<ServerInfoResponse> {
   const league = demoFixtureIndex.league.id
@@ -177,6 +179,30 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
           pendingCurrent: profile.id === rateLimitedProfile.id,
           failed: profile.id === DEMO_TRACKED_PROFILES[1]!.id ? [14] : []
         }))
+      }
+    },
+    gggExchange: {
+      enabled: true,
+      pairsMode: 'reference',
+      backfill: true,
+      latestPublishedHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
+      items: 712,
+      leagues: [{
+        league,
+        hours: 214,
+        firstHour: Math.floor(now / HOUR_MS) * HOUR_MS - 214 * HOUR_MS,
+        lastHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
+        lastPairCount: 1874,
+        behindHours: 0
+      }],
+      lastRun: {
+        task: 'snapshot:ggg-exchange',
+        startedAt: Math.floor(now / HOUR_MS) * HOUR_MS + 5 * MINUTE_MS,
+        finishedAt: Math.floor(now / HOUR_MS) * HOUR_MS + 5 * MINUTE_MS + 2400,
+        status: 'success',
+        durationMs: 2400,
+        leagues: [league],
+        results: [{ league, ok: true, points: 1 }]
       }
     },
     alerts: {

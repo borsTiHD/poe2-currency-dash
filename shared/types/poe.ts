@@ -276,6 +276,31 @@ export interface DatabaseSizeInfo {
   retentionDays: number
 }
 
+export type GggExchangePairsMode = 'reference' | 'traded' | 'all'
+
+export interface GggExchangeLeagueStatus {
+  league: string
+  /** Stored exchange hours (epoch ms of the hour start). */
+  hours: number
+  firstHour: number | null
+  lastHour: number | null
+  /** Pairs stored for the newest hour. */
+  lastPairCount: number | null
+  /** Hours between the newest stored hour and the newest published hour (0 = up to date). */
+  behindHours: number | null
+}
+
+export interface GggExchangeStatus {
+  enabled: boolean
+  pairsMode: GggExchangePairsMode
+  backfill: boolean
+  /** Newest published (completed) exchange hour, epoch ms. */
+  latestPublishedHour: number
+  items: number
+  leagues: GggExchangeLeagueStatus[]
+  lastRun: SchedulerRunDiagnostic | null
+}
+
 export interface ServerInfoResponse {
   version: string
   provider: ExchangeProviderName
@@ -299,6 +324,7 @@ export interface ServerInfoResponse {
   }
   diagnostics: SchedulerDiagnosticsResponse
   alerts: AlertsInfo
+  gggExchange: GggExchangeStatus | null
   nextRuns: {
     exchange: number | null
     trade: number | null

@@ -225,10 +225,16 @@ useSeoMeta({
           v-else-if="activeTab === 'rate-limits'"
           :state="rateLimits"
         />
-        <ServerInfoData
+        <div
           v-else-if="activeTab === 'data'"
-          :info="info"
-        />
+          class="space-y-4"
+        >
+          <ServerInfoData :info="info" />
+          <ServerInfoGggExchange
+            v-if="info.gggExchange"
+            :status="info.gggExchange"
+          />
+        </div>
         <ServerInfoTrackedItems
           v-else-if="activeTab === 'tracked'"
           :info="info"

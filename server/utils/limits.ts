@@ -59,6 +59,11 @@ export const LIMIT_DEFAULTS = {
     maxRules: 100,
     notifyTimeoutMs: 10_000
   },
+  gggExchange: {
+    maxHoursPerRun: 24,
+    requestTimeoutMs: 60_000,
+    availabilityDelayMinutes: 5
+  },
   scheduler: {
     retryMaxAttempts: 4,
     retryBaseDelaySeconds: 15,
@@ -161,5 +166,21 @@ export function resolveAlertLimits(): { maxRules: number, notifyTimeoutMs: numbe
   return {
     maxRules: readInt('alerts', 'maxRules', { fallback: d.maxRules, min: 1 }),
     notifyTimeoutMs: readInt('alerts', 'notifyTimeoutMs', { fallback: d.notifyTimeoutMs, min: 1000 })
+  }
+}
+
+export interface GggExchangeLimits {
+  maxHoursPerRun: number
+  requestTimeoutMs: number
+  availabilityDelayMs: number
+}
+
+/** GGG Currency Exchange task: hours per run (backfill chunk), request timeout and the wait after the full hour. */
+export function resolveGggExchangeLimits(): GggExchangeLimits {
+  const d = LIMIT_DEFAULTS.gggExchange
+  return {
+    maxHoursPerRun: readInt('gggExchange', 'maxHoursPerRun', { fallback: d.maxHoursPerRun, min: 1, max: 500 }),
+    requestTimeoutMs: readInt('gggExchange', 'requestTimeoutMs', { fallback: d.requestTimeoutMs, min: 1000 }),
+    availabilityDelayMs: readNumber('gggExchange', 'availabilityDelayMinutes', { fallback: d.availabilityDelayMinutes, min: 0, max: 59 }) * 60_000
   }
 }
