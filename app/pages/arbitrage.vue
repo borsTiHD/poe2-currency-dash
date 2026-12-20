@@ -93,24 +93,28 @@ watch(() => settings.base, (next, previous) => {
   if (!rate || !queryApplied.value) return
   if (settings.minVolume) settings.minVolume = niceNumber(settings.minVolume * rate)
   if (settings.minPrice) settings.minPrice = niceNumber(settings.minPrice * rate)
-  settings.amount = niceNumber(settings.amount * rate)
+  settings.amount = Math.max(1, Math.round(niceNumber(settings.amount * rate)))
 })
 
 const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], settings))
 const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, settings.streakMin))
 const autoAmounts = computed(() => {
-  const out = new Map<ArbitrageRow, number>()
+  const out = new Map<string, number>()
   if (!settings.autoAmount) return out
   const rates = data.value?.reference ?? null
   for (const row of enrichedRows.value) {
     const auto = autoLoopAmount(row, settings.base, rates)
-    if (auto) out.set(row, auto.amount)
+    if (auto) out.set(rowKey(row), auto.amount)
   }
   return out
 })
 
+function rowKey(row: ArbitrageRow): string {
+  return `${row.metadataId}|${row.via}`
+}
+
 function rowAmount(row: ArbitrageRow): number {
-  return autoAmounts.value.get(row) ?? settings.amount
+  return autoAmounts.value.get(rowKey(row)) ?? settings.amount
 }
 
 const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, rowAmount), settings.maxGold))
