@@ -1,10 +1,10 @@
 import type { ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, isRangeMode, type RangeMode } from '~~/shared/types/constants'
+import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, isChangeRangeMode, isRangeMode, type ChangeRangeMode, type RangeMode } from '~~/shared/types/constants'
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { normalizeTargetAmount } from '~/utils/rates'
 
-export type { RangeMode }
+export type { ChangeRangeMode, RangeMode }
 
 const SETTINGS_KEY = 'poe2-dashboard:settings:v1'
 const DEFAULT_STAT_CURRENCY_IDS = ['divine', 'exalted', 'chaos']
@@ -14,7 +14,7 @@ type ExchangeTypeMap<T> = Partial<Record<ExchangeType, T>>
 export interface DashboardSettings {
   league: string
   type: ExchangeType
-  range: RangeMode
+  range: ChangeRangeMode
   logScale: boolean
   invertRate: boolean
   chartInterval: ChartIntervalSetting
@@ -96,7 +96,7 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
     const out: Partial<DashboardSettings> = {}
     if (typeof s.league === 'string') out.league = s.league
     if (typeof s.type === 'string' && isExchangeType(s.type)) out.type = s.type
-    if (isRangeMode(s.range)) out.range = s.range
+    if (isChangeRangeMode(s.range)) out.range = s.range
     if (typeof s.logScale === 'boolean') out.logScale = s.logScale
     if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
     if (isChartIntervalSetting(s.chartInterval)) out.chartInterval = s.chartInterval
@@ -168,10 +168,15 @@ export function saveTargetAmount(amount: number) {
   mergeStoredSettings({ targetAmount: normalized })
 }
 
+/** Chart range for pages with a price chart: short change ranges (`1h`, `6h`) of the shared setting show as `24h`. */
+export function chartRangeOf(range: ChangeRangeMode): RangeMode {
+  return isRangeMode(range) ? range : '24h'
+}
+
 export function useDashboardSettings(options?: { leagueOverride?: string }) {
   const league = ref<string>(options?.leagueOverride || '')
   const type = ref<ExchangeType>('Currency')
-  const range = ref<RangeMode>('7d')
+  const range = ref<ChangeRangeMode>('7d')
   const logScale = ref(false)
   const invertRate = ref(false)
   const chartInterval = ref<ChartIntervalSetting>('auto')

@@ -1,6 +1,6 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
-import type { RangeMode } from '~~/shared/types/constants'
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
@@ -27,7 +27,7 @@ function fetchExchange(league: string, type: ExchangeType) {
   return $fetch<ExchangeApiResponse>('/api/exchange', { query: { league, type } })
 }
 
-function fetchMovers(league: string, type: ExchangeType, range: RangeMode) {
+function fetchMovers(league: string, type: ExchangeType, range: ChangeRangeMode) {
   return $fetch<MoversApiResponse>('/api/movers', { query: { league, type, range } })
 }
 
@@ -41,7 +41,7 @@ export function useExchange(league: Ref<string>, type: Ref<ExchangeType>, enable
 }
 
 /** Whole-market snapshot view of a league (`/api/market`, snapshots only, never upstream). */
-export function useMarket(league: Ref<string>, range: Ref<RangeMode>, enabled?: Ref<boolean>) {
+export function useMarket(league: Ref<string>, range: Ref<ChangeRangeMode>, enabled?: Ref<boolean>) {
   const query = useQuery({
     queryKey: computed(() => ['market', league.value, range.value]),
     queryFn: () => $fetch<MarketApiResponse>('/api/market', { query: { league: league.value, range: range.value } }),
@@ -84,7 +84,7 @@ export function useExchangeSources(sources: Ref<Array<{ league: string, type: Ex
 }
 
 /** One `/api/movers` query per category (same cache keys as non-demo `useMovers`). */
-export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<RangeMode>, refetchIntervalMs?: Ref<number | false>) {
+export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<ChangeRangeMode>, refetchIntervalMs?: Ref<number | false>) {
   return useQueries({
     queries: computed(() => types.value.map(type => ({
       queryKey: ['movers', league.value, type, range.value, 'real'],
@@ -214,7 +214,7 @@ export function useHistory(options: {
 export function useMovers(options: {
   league: Ref<string>
   type: Ref<ExchangeType>
-  range: Ref<RangeMode>
+  range: Ref<ChangeRangeMode>
   enabled: Ref<boolean>
   demo?: Ref<boolean>
   demoSeed?: Ref<number>

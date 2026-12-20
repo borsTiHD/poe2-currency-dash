@@ -1,6 +1,6 @@
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
-import type { RangeMode } from '~~/shared/types/constants'
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 import {
   invertRateValue,
   resolveLines,
@@ -124,7 +124,7 @@ export function findTarget(lines: ResolvedLine[], typicalLines: ResolvedLine[], 
 export function buildWatchlistRows(
   entries: WatchlistEntry[],
   categories: Partial<Record<ExchangeType, WatchlistCategoryState>>,
-  options: { targetId: string, range: RangeMode, invert: boolean }
+  options: { targetId: string, range: ChangeRangeMode, invert: boolean }
 ): WatchlistRow[] {
   const resolved = new Map<ExchangeType, { lines: ResolvedLine[], target?: ResolvedLine }>()
   const resolveCategory = (type: ExchangeType, exchange: ExchangeApiResponse) => {

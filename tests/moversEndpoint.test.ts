@@ -18,6 +18,7 @@ beforeAll(async () => {
   vi.setSystemTime(NOW)
   await appendSnapshot({ t: NOW - 48 * HOUR_MS, league: LEAGUE, type: 'Currency', rates: { divine: 1, exalted: 0.003 } })
   await appendSnapshot({ t: NOW - 20 * HOUR_MS, league: LEAGUE, type: 'Currency', rates: { divine: 1, exalted: 0.004 } })
+  await appendSnapshot({ t: NOW - HOUR_MS, league: LEAGUE, type: 'Currency', rates: { divine: 1, exalted: 0.0045 } })
   await appendSnapshot({ t: NOW, league: LEAGUE, type: 'Currency', rates: { divine: 1, exalted: 0.005 } })
   await appendSnapshot({ t: NOW, league: LEAGUE, type: 'Runes', rates: { divine: 1, rune: 0.1 } })
 })
@@ -44,6 +45,31 @@ describe('GET /api/movers', () => {
     query = { league: LEAGUE, type: 'Currency', range: 'all' }
     const response = await handler({})
     expect(response.start?.t).toBe(NOW - 48 * HOUR_MS)
+  })
+
+  it('falls back to the previous snapshot for short ranges with only the latest one inside', async () => {
+    vi.setSystemTime(NOW + 30 * 60 * 1000)
+    try {
+      query = { league: LEAGUE, type: 'Currency', range: '1h' }
+      const response = await handler({})
+      expect(response.range).toBe('1h')
+      expect(response.start).toEqual({ t: NOW - HOUR_MS, rates: { divine: 1, exalted: 0.0045 } })
+      expect(response.end?.t).toBe(NOW)
+      query = { league: LEAGUE, type: 'Currency', range: '6h' }
+      expect((await handler({})).start?.t).toBe(NOW - HOUR_MS)
+    } finally {
+      vi.setSystemTime(NOW)
+    }
+  })
+
+  it('does not fall back further than one snapshot interval before the range start', async () => {
+    vi.setSystemTime(NOW + 150 * 60 * 1000)
+    try {
+      query = { league: LEAGUE, type: 'Currency', range: '1h' }
+      expect(await handler({})).toMatchObject({ start: null, end: null })
+    } finally {
+      vi.setSystemTime(NOW)
+    }
   })
 
   it('returns no window when fewer than two snapshots exist in the range', async () => {

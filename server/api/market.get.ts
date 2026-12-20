@@ -1,5 +1,5 @@
 import type { MarketApiResponse } from '~~/shared/types/poe'
-import { isRangeMode } from '~~/shared/types/constants'
+import { isChangeRangeMode } from '~~/shared/types/constants'
 import { buildMarketOverview } from '~~/server/utils/marketOverview'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
@@ -12,7 +12,7 @@ const MAX_PARAM_LENGTH = 200
  * snapshots and the item catalog only (never calls upstream). Shares the per-client
  * budget of /api/history.
  *
- * Query: league (required), range (24h|3d|7d|30d|90d|all, default 24h)
+ * Query: league (required), range (1h|6h|24h|3d|7d|30d|90d|all, default 24h)
  */
 export default defineEventHandler(async (event): Promise<MarketApiResponse> => {
   const limit = historyRateLimiter.hit(resolveClientIp(event))
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event): Promise<MarketApiResponse> => {
   const range = typeof q.range === 'string' ? q.range : '24h'
 
   if (!league || league.length > MAX_PARAM_LENGTH) throw createError({ statusCode: 400, statusMessage: 'Missing or invalid league' })
-  if (!isRangeMode(range)) throw createError({ statusCode: 400, statusMessage: 'Invalid range' })
+  if (!isChangeRangeMode(range)) throw createError({ statusCode: 400, statusMessage: 'Invalid range' })
 
   const startedAt = Date.now()
   const response = await buildMarketOverview(league, range)

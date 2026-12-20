@@ -63,6 +63,11 @@ describe('parseMiniQuery', () => {
     })).toMatchObject({ source: 'watchlist', league: 'Standard', target: 'chaos', range: '24h', invert: true, transparent: true })
   })
 
+  it('accepts short change ranges', () => {
+    expect(parseMiniQuery({ range: '1h' }).range).toBe('1h')
+    expect(buildMiniQuery({ items: [{ type: 'Currency', id: 'divine' }], range: '6h' })).toMatchObject({ range: '6h' })
+  })
+
   it('rejects unknown ranges and overlong values', () => {
     expect(parseMiniQuery({ range: '1y', league: 'x'.repeat(300) })).toMatchObject({ range: '7d', league: undefined })
   })

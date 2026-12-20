@@ -62,6 +62,14 @@ describe('demo history generator', () => {
       .toBe(BUCKET - DEMO_HISTORY_DAYS * DAY_MS)
   })
 
+  it('compares short demo ranges with the previous hourly point', () => {
+    const oneHour = buildDemoMoversResponse({ league: 'Demo', type: 'Currency', range: '1h', base: BASE, seed: 9, now: NOW })
+    expect(oneHour.start?.t).toBe(BUCKET - HOUR_MS)
+    expect(oneHour.end?.t).toBe(BUCKET)
+    const sixHours = buildDemoMoversResponse({ league: 'Demo', type: 'Currency', range: '6h', base: BASE, seed: 9, now: NOW })
+    expect(sixHours.start?.t).toBe(BUCKET - 5 * HOUR_MS)
+  })
+
   it('is deterministic per seed and differs between seeds', () => {
     const build = (seed: number) => buildDemoHistoryResponse({
       league: 'Demo', type: 'Currency', target: 'divine', ids: ['made-up-item'], base: BASE, seed, now: NOW, since: BUCKET - 48 * HOUR_MS

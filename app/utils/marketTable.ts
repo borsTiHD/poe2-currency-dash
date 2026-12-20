@@ -1,5 +1,5 @@
 import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
-import type { RangeMode } from '~~/shared/types/constants'
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
 import { lineRangeChange, liquidityThreshold, liquidityValue, snapshotChange } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
@@ -30,7 +30,7 @@ export interface MarketRow {
 
 export interface MarketRowOptions {
   targetId: string
-  range: RangeMode
+  range: ChangeRangeMode
   invert: boolean
 }
 

@@ -1,8 +1,8 @@
 import type { ExchangeType, MarketApiItem, MarketApiResponse, MarketCategoryInfo, MarketReference, SnapshotRecord } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, rangeModeToMs, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
-import { readFirstSnapshot, readLatestSnapshot, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
-import { resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
+import { readLatestSnapshot, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
+import { readRangeStartSnapshot, snapshotCadenceMinutes } from '~~/server/utils/rangeStart'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveRecordedTypes } from '~~/server/utils/recording'
 import { readItemCatalog, upsertItemCatalog } from '~~/server/utils/itemCatalog'
@@ -31,12 +31,6 @@ async function trackedTypes(league: string): Promise<Set<ExchangeType>> {
   const leagues = await resolveRecordedLeagues()
   if (!leagues?.includes(league)) return new Set()
   return new Set<ExchangeType>(resolveRecordedTypes())
-}
-
-function intervalMinutesFor(type: ExchangeType, snapshotIntervalMinutes: number): number {
-  return type === TRACKED_ITEMS_TYPE
-    ? Math.max(snapshotIntervalMinutes, resolveTradeItemIntervalMinutes())
-    : snapshotIntervalMinutes
 }
 
 /**
@@ -99,7 +93,7 @@ async function buildCategoryItems(
  * when trade is enabled) with a fresh snapshot contribute items; the rest is reported
  * in `categories` so the UI can explain what is missing.
  */
-export async function buildMarketOverview(league: string, range: RangeMode, now = Date.now()): Promise<MarketApiResponse> {
+export async function buildMarketOverview(league: string, range: ChangeRangeMode, now = Date.now()): Promise<MarketApiResponse> {
   const snapshotIntervalMinutes = resolveSnapshotIntervalMinutes()
   const tracked = await trackedTypes(league)
   const rangeMs = rangeModeToMs(range)
@@ -120,13 +114,12 @@ export async function buildMarketOverview(league: string, range: RangeMode, now 
       categories.push({ type, tracked: true, status: 'empty', latestAt: null, startAt: null, itemCount: 0 })
       continue
     }
-    const staleAfterMs = MARKET_STALE_INTERVALS * intervalMinutesFor(type, snapshotIntervalMinutes) * MINUTE_MS
+    const staleAfterMs = MARKET_STALE_INTERVALS * snapshotCadenceMinutes(type, snapshotIntervalMinutes) * MINUTE_MS
     if (now - latest.t > staleAfterMs) {
       categories.push({ type, tracked: true, status: 'stale', latestAt: latest.t, startAt: null, itemCount: 0 })
       continue
     }
-    const firstRecord = await readFirstSnapshot(league, type, since)
-    const first = firstRecord && firstRecord.t < latest.t ? firstRecord : undefined
+    const first = await readRangeStartSnapshot(league, type, since, latest, snapshotIntervalMinutes)
     const categoryItems = await buildCategoryItems(league, type, latest, first)
     references[type] = {
       start: first ? typicalValues(first.rates) : null,

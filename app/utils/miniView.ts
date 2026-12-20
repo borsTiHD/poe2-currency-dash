@@ -1,5 +1,5 @@
 import type { ExchangeType } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, isRangeMode, type RangeMode } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, isChangeRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import {
   MAX_WATCHLIST_CATEGORIES,
   MAX_WATCHLIST_ENTRIES,
@@ -7,7 +7,7 @@ import {
   type WatchlistEntry
 } from '~/utils/watchlist'
 
-export const MINI_DEFAULT_RANGE: RangeMode = '7d'
+export const MINI_DEFAULT_RANGE: ChangeRangeMode = '7d'
 export const MINI_MIN_REFRESH_MS = 60_000
 const MAX_PARAM_LENGTH = 200
 
@@ -18,7 +18,7 @@ export interface MiniViewOptions {
   items: WatchlistEntry[]
   league?: string
   target?: string
-  range: RangeMode
+  range: ChangeRangeMode
   invert: boolean
   transparent: boolean
 }
@@ -28,7 +28,7 @@ export interface MiniLinkOptions {
   watchlist?: boolean
   league?: string
   target?: string
-  range?: RangeMode
+  range?: ChangeRangeMode
   invert?: boolean
 }
 
@@ -86,7 +86,7 @@ export function parseMiniQuery(query: Record<string, unknown>): MiniViewOptions 
     items: parseMiniItems(query.items),
     league: first(query.league),
     target: first(query.target),
-    range: isRangeMode(range) ? range : MINI_DEFAULT_RANGE,
+    range: isChangeRangeMode(range) ? range : MINI_DEFAULT_RANGE,
     invert: isFlag(query.invert),
     transparent: first(query.bg)?.toLowerCase() === 'transparent'
   }

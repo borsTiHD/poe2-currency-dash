@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { CHANGE_RANGE_MODES, type ChangeRangeMode } from '~~/shared/types/constants'
 import { useMiniView } from '~/composables/useMiniView'
+import { MINI_DEFAULT_RANGE } from '~/utils/miniView'
 import { formatChange, formatRateDisplay } from '~/utils/rates'
 import type { WatchlistRow } from '~/utils/watchlist'
 
@@ -29,6 +31,22 @@ function toggleBackground() {
   else query.bg = 'transparent'
   void router.replace({ query })
 }
+
+const rangeMenuOpen = ref(false)
+
+function setRange(value: ChangeRangeMode) {
+  const query = { ...route.query }
+  if (value === MINI_DEFAULT_RANGE) delete query.range
+  else query.range = value
+  void router.replace({ query })
+}
+
+const rangeItems = computed(() => [CHANGE_RANGE_MODES.map(value => ({
+  label: t(`portfolio.ranges.${value}`),
+  type: 'checkbox' as const,
+  checked: range.value === value,
+  onSelect: () => setRange(value)
+}))])
 
 async function copyLink() {
   try {
@@ -78,7 +96,25 @@ useSeoMeta({
   <div
     :class="[transparent ? overlayScope : 'bg-default', 'group/mini relative min-h-screen p-2 text-default']"
   >
-    <div class="absolute top-1 right-1 z-10 flex gap-0.5 opacity-0 transition-opacity group-hover/mini:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+    <div
+      class="absolute top-1 right-1 z-10 flex gap-0.5 transition-opacity group-hover/mini:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+      :class="rangeMenuOpen ? 'opacity-100' : 'opacity-0'"
+    >
+      <UDropdownMenu
+        v-model:open="rangeMenuOpen"
+        :items="rangeItems"
+        :content="{ align: 'end' }"
+      >
+        <UButton
+          color="neutral"
+          variant="soft"
+          size="xs"
+          icon="i-lucide-calendar-range"
+          :label="range === 'all' ? t('filters.rangeAll') : range"
+          :aria-label="`${t('mini.range')}: ${rangeLabel()}`"
+          :title="t('mini.range')"
+        />
+      </UDropdownMenu>
       <UTooltip :text="transparent ? t('mini.bgSolid') : t('mini.bgTransparent')">
         <UButton
           color="neutral"

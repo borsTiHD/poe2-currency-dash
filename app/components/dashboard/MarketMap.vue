@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ExchangeType } from '~~/shared/types/poe'
-import type { RangeMode } from '~~/shared/types/constants'
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
 import { formatChange, formatRateDisplay } from '~/utils/rates'
 import {
@@ -26,7 +26,7 @@ const props = defineProps<{
   league: string
   type: ExchangeType
   target: string
-  range: RangeMode
+  range: ChangeRangeMode
 }>()
 
 const { t, locale } = useI18n()

@@ -1,5 +1,5 @@
 import type { ExchangeApiResponse, MoversApiResponse } from '~~/shared/types/poe'
-import type { RangeMode } from '~~/shared/types/constants'
+import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { lineRangeChange } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
@@ -15,7 +15,9 @@ export const MARKET_MAP_GROUP_HEADER = 20
 export const MARKET_MAP_STEPS = 5
 
 /** Change (in %) that maps to the most saturated color, per range. */
-export const MARKET_MAP_CHANGE_CAP: Record<RangeMode, number> = {
+export const MARKET_MAP_CHANGE_CAP: Record<ChangeRangeMode, number> = {
+  '1h': 1,
+  '6h': 3,
   '24h': 5,
   '3d': 10,
   '7d': 15,
@@ -99,7 +101,7 @@ function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric): number {
 export function buildMarketMapData(
   exchange: ExchangeApiResponse | undefined,
   movers: Pick<MoversApiResponse, 'start' | 'end'> | undefined,
-  options: { targetId: string, range: RangeMode, invert: boolean }
+  options: { targetId: string, range: ChangeRangeMode, invert: boolean }
 ): MarketMapData {
   if (!exchange) return { items: [], metric: 'none', groups: [] }
   const lines = resolveLines(exchange)

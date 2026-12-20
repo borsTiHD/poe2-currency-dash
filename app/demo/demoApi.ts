@@ -19,7 +19,7 @@ import {
   DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
   EXCHANGE_TYPES,
   TRACKED_ITEMS_TYPE,
-  isRangeMode
+  isChangeRangeMode
 } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import {
@@ -112,7 +112,7 @@ export async function demoMovers(query: URLSearchParams, seed: number): Promise<
   const league = query.get('league') ?? ''
   const type = (query.get('type') ?? 'Currency') as ExchangeType
   const range = query.get('range') ?? '24h'
-  if (!isRangeMode(range)) throw new DemoApiError(400, 'Invalid range')
+  if (!isChangeRangeMode(range)) throw new DemoApiError(400, 'Invalid range')
   const exchange = await demoExchange(league, type, seed)
   return buildDemoMoversResponse({ league, type, range, base: demoBaseFromExchange(exchange), seed })
 }
@@ -135,7 +135,7 @@ function demoTypicalValues(rates: Record<string, number>): Record<string, number
 export async function demoMarket(query: URLSearchParams, seed: number, now = Date.now()): Promise<MarketApiResponse> {
   const league = query.get('league') ?? ''
   const range = query.get('range') ?? '24h'
-  if (!isRangeMode(range)) throw new DemoApiError(400, 'Invalid range')
+  if (!isChangeRangeMode(range)) throw new DemoApiError(400, 'Invalid range')
   if (league !== demoFixtureIndex.league.id) throw new DemoApiError(404, 'Unknown league')
   const demoTypes = new Set<string>([...demoFixtureIndex.types, TRACKED_ITEMS_TYPE])
   const categories: MarketCategoryInfo[] = []

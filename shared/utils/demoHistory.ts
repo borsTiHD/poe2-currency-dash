@@ -1,5 +1,5 @@
 import type { CurrencyPoint, ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, Sparkline } from '../types/poe'
-import { rangeModeToMs, type RangeMode } from '../types/constants'
+import { rangeModeToMs, type ChangeRangeMode } from '../types/constants'
 import { resolveTypicalCurrencyPrimaryValues } from './typicalCurrencies'
 
 export const DEMO_HISTORY_DAYS = 120
@@ -203,11 +203,11 @@ export function buildDemoHistoryResponse(options: {
   }
 }
 
-/** Demo counterpart of /api/movers: first demo snapshot inside the range and the newest one for every base id. */
+/** Demo counterpart of /api/movers: first demo snapshot inside the range (the previous one for short ranges) and the newest one for every base id. */
 export function buildDemoMoversResponse(options: {
   league: string
   type: ExchangeType
-  range: RangeMode
+  range: ChangeRangeMode
   base: DemoBase
   seed: number
   now?: number
@@ -215,7 +215,8 @@ export function buildDemoMoversResponse(options: {
   const now = options.now ?? Date.now()
   const { from, to } = demoHistoryWindow(now)
   const rangeMs = rangeModeToMs(options.range)
-  const start = rangeMs === null ? from : Math.max(from, Math.ceil((now - rangeMs) / INTERVAL_MS) * INTERVAL_MS)
+  const firstInside = rangeMs === null ? from : Math.max(from, Math.ceil((now - rangeMs) / INTERVAL_MS) * INTERVAL_MS)
+  const start = firstInside < to ? firstInside : Math.max(from, to - INTERVAL_MS)
   const model = createDemoModel(options.base, options.seed, to)
   const startRates: Record<string, number> = {}
   const endRates: Record<string, number> = {}

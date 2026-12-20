@@ -1,6 +1,6 @@
 import type { CurrencyPoint, CurrencySeries, ExchangeApiResponse, ExchangeLine, ExchangeType } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
-import { TRACKED_ITEMS_TYPE, rangeModeToMs } from '~~/shared/types/constants'
+import { TRACKED_ITEMS_TYPE, rangeModeToMs, type ChangeRangeMode } from '~~/shared/types/constants'
 import { compareByLabel } from '~/utils/sort'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
@@ -327,7 +327,7 @@ export function computePercentChange(values: Array<number | null>): number | und
 
 export function seriesForRange(
   series: CurrencySeries,
-  range: RangeMode
+  range: ChangeRangeMode
 ): { sparkline: Array<number | null>, change?: number } {
   const external = usesExternalSparkline(range, series.type)
   const sparkline: Array<number | null> = external
@@ -387,7 +387,7 @@ export function relativeLabel(iso: string, locale?: string): string {
   return d.toLocaleString(locale, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-export function usesExternalSparkline(range: RangeMode, type?: ExchangeType): boolean {
+export function usesExternalSparkline(range: ChangeRangeMode, type?: ExchangeType): boolean {
   return range === '7d' && type !== TRACKED_ITEMS_TYPE
 }
 

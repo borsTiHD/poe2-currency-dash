@@ -136,12 +136,34 @@ export function formatSnapshotIntervalLabel(intervalMinutes: number): string {
 export const RANGE_MODES = ['24h', '3d', '7d', '30d', '90d', 'all'] as const
 export type RangeMode = typeof RANGE_MODES[number]
 
+/**
+ * Ranges of change-only views (watchlist, mini view, market table, market map):
+ * the chart ranges plus short ranges that compare the latest snapshot with the
+ * one at the range start (`1h` = the previous snapshot at the default interval).
+ */
+export const CHANGE_RANGE_MODES = ['1h', '6h', ...RANGE_MODES] as const
+export type ChangeRangeMode = typeof CHANGE_RANGE_MODES[number]
+export const SHORT_RANGE_MODES = ['1h', '6h'] as const satisfies readonly ChangeRangeMode[]
+export type ShortRangeMode = typeof SHORT_RANGE_MODES[number]
+
+const HOUR_MS = 60 * 60 * 1000
+
 export function isRangeMode(value: unknown): value is RangeMode {
   return typeof value === 'string' && (RANGE_MODES as readonly string[]).includes(value)
 }
 
-export function rangeModeToMs(range: RangeMode): number | null {
+export function isChangeRangeMode(value: unknown): value is ChangeRangeMode {
+  return typeof value === 'string' && (CHANGE_RANGE_MODES as readonly string[]).includes(value)
+}
+
+export function isShortRangeMode(value: unknown): value is ShortRangeMode {
+  return typeof value === 'string' && (SHORT_RANGE_MODES as readonly string[]).includes(value)
+}
+
+export function rangeModeToMs(range: ChangeRangeMode): number | null {
   switch (range) {
+    case '1h': return HOUR_MS
+    case '6h': return 6 * HOUR_MS
     case '24h': return SNAPSHOT_DAY_MS
     case '3d': return 3 * SNAPSHOT_DAY_MS
     case '7d': return 7 * SNAPSHOT_DAY_MS

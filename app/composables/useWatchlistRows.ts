@@ -1,5 +1,5 @@
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
-import { TRACKED_ITEMS_TYPE, type RangeMode } from '~~/shared/types/constants'
+import { TRACKED_ITEMS_TYPE, type ChangeRangeMode } from '~~/shared/types/constants'
 import { buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 import { useExchanges, useMoversMany } from '~/composables/usePoeApi'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -16,7 +16,7 @@ import {
 export function useWatchlistRows(options: {
   entries: Ref<WatchlistEntry[]>
   league: Ref<string>
-  range: Ref<RangeMode>
+  range: Ref<ChangeRangeMode>
   targetId: Ref<string>
   invert: Ref<boolean>
   refetchIntervalMs?: Ref<number | false>
