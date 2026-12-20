@@ -3,6 +3,7 @@ import type { AppConfigResponse, SchedulerRetryQueueItem, SchedulerRunDiagnostic
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
 import { formatCountdown, nextOccurrence } from '~/utils/countdown'
+import { formatBytes } from '~/utils/bytes'
 
 definePageMeta({
   middleware: async () => {
@@ -99,6 +100,24 @@ const databaseLabel = computed(() => {
   if (dialect === 'postgres') return t('serverInfo.databasePostgres')
   if (dialect === 'sqlite') return t('serverInfo.databaseSqlite')
   return t('serverInfo.databaseUnknown')
+})
+const DATABASE_TABLE_LIMIT = 5
+const databaseSize = computed(() => {
+  const size = info.value?.databaseSize
+  if (!size) return null
+  const format = (bytes: number) => formatBytes(bytes, locale.value)
+  const details: string[] = []
+  if (size.walBytes) details.push(t('serverInfo.databaseSizeWal', { size: format(size.walBytes) }))
+  if (size.freeBytes) details.push(t('serverInfo.databaseSizeFree', { size: format(size.freeBytes) }))
+  if (size.tables.length > 0) {
+    const appBytes = size.tables.reduce((sum, table) => sum + table.bytes, 0)
+    details.push(t('serverInfo.databaseSizeAppTables', { size: format(appBytes) }))
+  }
+  return {
+    total: format(size.totalBytes),
+    details,
+    tables: size.tables.slice(0, DATABASE_TABLE_LIMIT).map(table => ({ name: table.name, size: format(table.bytes) }))
+  }
 })
 const trackedInterval = computed(() =>
   formatSnapshotIntervalLabel(info.value?.trackedItems.intervalMinutes ?? 120)
@@ -437,6 +456,30 @@ useSeoMeta({
                   </dt>
                   <dd class="font-medium text-highlighted">
                     {{ databaseLabel }}
+                  </dd>
+                </div>
+                <div
+                  v-if="databaseSize"
+                  class="flex items-start justify-between gap-4 py-2"
+                >
+                  <dt class="text-muted shrink-0">
+                    {{ t('serverInfo.databaseSize') }}
+                  </dt>
+                  <dd class="text-right">
+                    <span class="font-medium text-highlighted tabular-nums">{{ databaseSize.total }}</span>
+                    <span
+                      v-if="databaseSize.details.length"
+                      class="block text-xs text-muted tabular-nums"
+                    >
+                      {{ databaseSize.details.join(' · ') }}
+                    </span>
+                    <span
+                      v-for="table in databaseSize.tables"
+                      :key="table.name"
+                      class="block font-mono text-xs text-muted tabular-nums"
+                    >
+                      {{ table.name }} {{ table.size }}
+                    </span>
                   </dd>
                 </div>
                 <div class="flex items-center justify-between gap-4 py-2">

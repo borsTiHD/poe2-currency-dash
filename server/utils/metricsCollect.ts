@@ -1,16 +1,12 @@
-import { stat } from 'node:fs/promises'
 import { count, eq, max } from 'drizzle-orm'
 import type { SchedulerRunDetails } from '~~/shared/types/poe'
 import { resolveDatabaseConfig, useDb } from '~~/server/utils/db'
+import { readDatabaseSize } from '~~/server/utils/databaseSize'
 import { MetricsCollector } from '~~/server/utils/metrics'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { readUpstreamHostStates } from '~~/server/utils/upstreamFetch'
 import { readTradeCooldownRemainingMs } from '~~/server/utils/tradeApi'
 import { serverLog } from '~~/server/utils/serverLog'
-
-async function fileSize(path: string): Promise<number> {
-  return stat(path).then(info => info.size, () => 0)
-}
 
 async function collectDatabase(metrics: MetricsCollector, now: number) {
   const { db, tables } = await useDb()
@@ -66,11 +62,8 @@ export async function collectMetrics(now = Date.now()): Promise<string> {
   const metrics = new MetricsCollector()
   const config = useRuntimeConfig()
   let dialect: string
-  let sqlitePath: string | null = null
   try {
-    const dbConfig = resolveDatabaseConfig()
-    dialect = dbConfig.dialect
-    if (dbConfig.dialect === 'sqlite') sqlitePath = dbConfig.path
+    dialect = resolveDatabaseConfig().dialect
   } catch {
     dialect = 'invalid'
   }
@@ -89,9 +82,12 @@ export async function collectMetrics(now = Date.now()): Promise<string> {
   metrics.gauge('poe2_dash_trade_cooldown_seconds', 'Remaining GGG Trade rate-limit cooldown.', readTradeCooldownRemainingMs(now) / 1000)
 
   let errors = 0
-  if (sqlitePath) {
-    const size = await fileSize(sqlitePath) + await fileSize(`${sqlitePath}-wal`)
-    metrics.gauge('poe2_dash_database_size_bytes', 'SQLite database file size including the WAL file.', size)
+  try {
+    const size = await readDatabaseSize()
+    metrics.gauge('poe2_dash_database_size_bytes', 'Database size (SQLite: file including the WAL file, PostgreSQL: whole database).', size.totalBytes)
+  } catch (err) {
+    errors++
+    serverLog.warn('[metrics] failed to read the database size', err)
   }
   try {
     await collectDatabase(metrics, now)

@@ -87,7 +87,7 @@ scrape_configs:
 | `poe2_dash_scheduler_query_success{task,league,query}` | 1/0 per league × category (or tracked profile) in the latest run. |
 | `poe2_dash_scheduler_retry_queue_entries{task}` | Queued retries. |
 | `poe2_dash_snapshots{league,type}`, `poe2_dash_snapshot_age_seconds{league,type}` | Stored snapshots and age of the newest one, good for "history stopped" alerts. |
-| `poe2_dash_database_size_bytes` | SQLite file + WAL size (SQLite only). |
+| `poe2_dash_database_size_bytes` | Database size: SQLite file + WAL, PostgreSQL `pg_database_size` of the whole database. |
 | `poe2_dash_upstream_requests_total{host,priority,result}`, `…_rate_limited_total{host}`, `…_rejected_total{host}` | Provider requests (`2xx`, `4xx`, `429`, `error`, …), 429 responses, user requests rejected for lack of a free slot. |
 | `poe2_dash_upstream_wait_seconds_sum/_count{host,priority}`, `…_queue_length{host}`, `…_cooldown_seconds{host}` | Queue wait, current queue and 429 cooldown per provider host. |
 | `poe2_dash_trade_requests_total{kind,result}`, `poe2_dash_trade_cooldown_seconds` | GGG Trade requests and current rate-limit cooldown. |

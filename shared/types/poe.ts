@@ -259,10 +259,18 @@ export interface SnapshotBudget {
   }
 }
 
+export interface DatabaseSizeInfo {
+  totalBytes: number
+  walBytes: number | null
+  freeBytes: number | null
+  tables: Array<{ name: string, bytes: number }>
+}
+
 export interface ServerInfoResponse {
   version: string
   provider: ExchangeProviderName
   database: DatabaseDialectName | null
+  databaseSize: DatabaseSizeInfo | null
   demoEnabled: boolean
   tradeEnabled: boolean
   tradeSearchEnabled: boolean

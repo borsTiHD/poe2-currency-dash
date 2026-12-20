@@ -119,6 +119,7 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
     version,
     provider: demoFixtureIndex.provider,
     database: 'sqlite',
+    databaseSize: { totalBytes: 48_234_496, walBytes: 4_120_032, freeBytes: 1_048_576, tables: [] },
     demoEnabled: true,
     tradeEnabled: true,
     tradeSearchEnabled: true,

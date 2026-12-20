@@ -71,3 +71,20 @@ describe('GET /api/server-info', () => {
     expect(info.nextRuns.trade).toBeNull()
   })
 })
+
+describe('GET /api/server-info database size', () => {
+  it('reports the size of the active database', async () => {
+    const { databaseSize } = await serverInfo()
+    expect(databaseSize).not.toBeNull()
+    expect(databaseSize!.totalBytes).toBeGreaterThan(0)
+    if (process.env.TEST_DATABASE === 'postgres') {
+      expect(databaseSize).toMatchObject({ walBytes: null, freeBytes: null })
+      expect(databaseSize!.tables.map(table => table.name)).toContain('snapshots')
+      expect(databaseSize!.tables.every(table => table.bytes > 0)).toBe(true)
+    } else {
+      expect(databaseSize!.walBytes).toBeGreaterThanOrEqual(0)
+      expect(databaseSize!.freeBytes).toBeGreaterThanOrEqual(0)
+      expect(databaseSize!.tables).toEqual([])
+    }
+  })
+})
