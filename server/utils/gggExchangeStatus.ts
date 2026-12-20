@@ -7,6 +7,7 @@ import {
   resolveGggExchangePairsMode
 } from '~~/server/utils/gggExchange'
 import { countGggItems, readGggLastRun, readGggLeagueStatuses } from '~~/server/utils/gggExchangeStore'
+import { readGggDayBytes } from '~~/server/utils/gggExchangeDays'
 import { GGG_BACKFILL_DELAY_MS, readGggNextRunAt, readGggRunProgress } from '~~/server/utils/gggExchangeTask'
 import { resolveGggExchangeLimits, resolveUpstreamLimits } from '~~/server/utils/limits'
 import { resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
@@ -21,8 +22,9 @@ export async function readGggExchangeStatus(now = Date.now()): Promise<GggExchan
   const msPerHour = lastRun && loadedLastRun > 0
     ? Math.max(resolveUpstreamLimits().minIntervalMs, lastRun.durationMs / loadedLastRun)
     : resolveUpstreamLimits().minIntervalMs + 1000
+  const derivedBytes = await readGggDayBytes()
   const [leagues, items] = await Promise.all([
-    readGggLeagueStatuses({ latestPublishedHourMs: latestPublishedHour, retentionDays, msPerHour, maxHoursPerRun, pauseBetweenRunsMs: GGG_BACKFILL_DELAY_MS }),
+    readGggLeagueStatuses({ latestPublishedHourMs: latestPublishedHour, retentionDays, msPerHour, maxHoursPerRun, pauseBetweenRunsMs: GGG_BACKFILL_DELAY_MS, derivedBytes }),
     countGggItems()
   ])
   return {

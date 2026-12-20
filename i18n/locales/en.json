@@ -1035,7 +1035,9 @@
       "rates": "Rate cards",
       "ratesDescription": "Exchange rate, inverse rate, change and volume",
       "change": "Change per interval",
-      "changeDescription": "Bar chart of the change per interval"
+      "changeDescription": "Bar chart of the change per interval",
+      "ggg": "Direct trades",
+      "gggDescription": "Trades on the in-game currency exchange (GGG)"
     },
     "showHints": "Show explanations",
     "showHintsDescription": "Help texts, source notes and units under titles, on every page",
@@ -1059,5 +1061,30 @@
     "autoLeague": "{league} (current league, chosen automatically)",
     "recordedLeague": "History is recorded for this league",
     "recordedCategory": "History is recorded for this category"
+  },
+  "gggExchange": {
+    "title": "Direct trades",
+    "details": "About direct trades",
+    "description": "Completed trades of this item on the in-game currency exchange, from the hourly public GGG Currency Exchange data recorded by this server. The data is at least one hour old.",
+    "helpRates": "Rates are volume weighted averages over the range; the span shows the lowest and highest hourly average. Single outlier orders are not shown.",
+    "helpProvider": "The deviation compares the direct rate of the last 24 hours with the current price of the price provider. Deviations of a few percent are normal; cheap items deviate more because orders use whole-number ratios.",
+    "until": "GGG data up to {time}",
+    "loadFailed": "The direct trades could not be loaded.",
+    "notRecorded": "The league {league} is not recorded, so there are no direct trades.",
+    "empty": "No recorded trades of {item} in this range.",
+    "tradedVolume": "Traded volume",
+    "perHour": "per hour",
+    "perDay": "per day (UTC)",
+    "chartAria": "Traded volume over time: {total} {item} in {buckets} intervals.",
+    "hover": "Hover a bar for the hour",
+    "hoverDaily": "Hover a bar for the day",
+    "partners": "Traded against",
+    "share": "{percent} % of volume",
+    "inverse": "1 {partner} = {value} {item}",
+    "span": "Span {low} – {high}",
+    "vsProvider": "{change} vs. price provider",
+    "volume": "{value} traded · {hours} h",
+    "perItem": "per 1 {item}",
+    "recent": "Last 24 h: {value}"
   }
 }

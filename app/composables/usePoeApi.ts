@@ -1,6 +1,6 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
-import type { ChangeRangeMode } from '~~/shared/types/constants'
+import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
@@ -271,4 +271,29 @@ function sameHistorySource(
     && previousKey[2] === options.type.value
     && previousKey[3] === options.target.value
     && previousKey[6] === (options.demo?.value ? 'demo' : 'real')
+}
+
+/** Recorded GGG Currency Exchange trades of one item (`/api/ggg-exchange/item`), refreshed with the hourly data. */
+export function useGggItemExchange(options: {
+  league: Ref<string>
+  type: Ref<ExchangeType>
+  id: Ref<string>
+  range: Ref<RangeMode>
+  enabled: Ref<boolean>
+}) {
+  const query = useQuery({
+    queryKey: computed(() => ['ggg-exchange-item', options.league.value, options.type.value, options.id.value, options.range.value]),
+    queryFn: () => $fetch<GggItemExchangeResponse>('/api/ggg-exchange/item', {
+      query: { league: options.league.value, type: options.type.value, id: options.id.value, range: options.range.value }
+    }),
+    enabled: computed(() => options.enabled.value && Boolean(options.league.value) && Boolean(options.id.value)),
+    staleTime: EXCHANGE_STALE_MS
+  })
+  const currentData = computed(() => {
+    const data = query.data.value
+    if (!data) return undefined
+    if (data.league !== options.league.value || data.type !== options.type.value || data.id !== options.id.value || data.range !== options.range.value) return undefined
+    return data
+  })
+  return { ...query, currentData }
 }

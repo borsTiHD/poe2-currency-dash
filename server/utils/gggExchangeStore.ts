@@ -89,6 +89,8 @@ export interface GggLeagueStatusOptions {
   msPerHour: number | null
   maxHoursPerRun: number
   pauseBetweenRunsMs: number
+  /** Size of derived per league data (day rollups), added to `bytes` and scaled into the projection. */
+  derivedBytes?: Map<string, number>
 }
 
 const HOUR_MS = 3_600_000
@@ -111,6 +113,8 @@ export async function readGggLeagueStatuses(options: GggLeagueStatusOptions): Pr
       .from(gggExchangeHours)
       .where(and(eq(gggExchangeHours.league, summary.league), gt(gggExchangeHours.pairBytes, 0)))
     const sizedHours = Number(sized?.hours ?? 0)
+    const derived = options.derivedBytes?.get(summary.league) ?? 0
+    const derivedFactor = summary.bytes > 0 ? (summary.bytes + derived) / summary.bytes : 1
     const behindHours = summary.lastHour === null ? null : Math.max(0, Math.round((options.latestPublishedHourMs - summary.lastHour) / HOUR_MS))
     const expectedHours = summary.firstHour === null ? null : Math.max(summary.hours, Math.round((options.latestPublishedHourMs - summary.firstHour) / HOUR_MS) + 1)
     const missingHours = expectedHours === null ? 0 : Math.max(0, expectedHours - summary.hours)
@@ -122,7 +126,8 @@ export async function readGggLeagueStatuses(options: GggLeagueStatusOptions): Pr
       estimatedRemainingMs: state === 'loading' && options.msPerHour !== null
         ? Math.round(missingHours * options.msPerHour + Math.floor(missingHours / options.maxHoursPerRun) * options.pauseBetweenRunsMs)
         : null,
-      projectedBytes: sizedHours > 0 ? Math.round(Number(sized?.bytes ?? 0) / sizedHours * options.retentionDays * 24) : null,
+      bytes: summary.bytes + derived,
+      projectedBytes: sizedHours > 0 ? Math.round(Number(sized?.bytes ?? 0) / sizedHours * options.retentionDays * 24 * derivedFactor) : null,
       lastPairCount: latest ? Number(latest.pairCount) : null,
       behindHours
     })

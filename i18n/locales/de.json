@@ -1035,7 +1035,9 @@
       "rates": "Kurskarten",
       "ratesDescription": "Kurs, Gegenkurs, Veränderung und Volumen",
       "change": "Veränderung pro Intervall",
-      "changeDescription": "Balkendiagramm der Veränderung je Intervall"
+      "changeDescription": "Balkendiagramm der Veränderung je Intervall",
+      "ggg": "Direkter Handel",
+      "gggDescription": "Abschlüsse an der Währungsbörse im Spiel (GGG)"
     },
     "showHints": "Erklärtexte anzeigen",
     "showHintsDescription": "Hilfetexte, Quellenhinweise und Einheiten unter Titeln, auf allen Seiten",
@@ -1059,5 +1061,30 @@
     "autoLeague": "{league} (aktuelle Liga, automatisch gewählt)",
     "recordedLeague": "Für diese Liga wird ein Verlauf aufgezeichnet",
     "recordedCategory": "Für diese Kategorie wird ein Verlauf aufgezeichnet"
+  },
+  "gggExchange": {
+    "title": "Direkter Handel",
+    "details": "Über den direkten Handel",
+    "description": "Abgeschlossene Handel dieses Items an der Währungsbörse im Spiel, aus den stündlichen öffentlichen Daten der GGG Currency Exchange, die dieser Server aufzeichnet. Die Daten sind mindestens eine Stunde alt.",
+    "helpRates": "Kurse sind volumengewichtete Durchschnitte über den Zeitraum; die Spanne zeigt den niedrigsten und höchsten Stundendurchschnitt. Einzelne Ausreißer-Orders fließen nicht in die Spanne ein.",
+    "helpProvider": "Die Abweichung vergleicht den direkten Kurs der letzten 24 Stunden mit dem aktuellen Preis des Preis-Anbieters. Einige Prozent sind normal; billige Items weichen stärker ab, weil Orders ganzzahlige Verhältnisse nutzen.",
+    "until": "GGG-Daten bis {time}",
+    "loadFailed": "Der direkte Handel konnte nicht geladen werden.",
+    "notRecorded": "Die Liga {league} wird nicht aufgezeichnet, daher gibt es keinen direkten Handel.",
+    "empty": "Keine aufgezeichneten Handel von {item} in diesem Zeitraum.",
+    "tradedVolume": "Gehandeltes Volumen",
+    "perHour": "pro Stunde",
+    "perDay": "pro Tag (UTC)",
+    "chartAria": "Gehandeltes Volumen im Zeitverlauf: {total} {item} in {buckets} Intervallen.",
+    "hover": "Für die Stunde über einen Balken fahren",
+    "hoverDaily": "Für den Tag über einen Balken fahren",
+    "partners": "Gehandelt gegen",
+    "share": "{percent} % des Volumens",
+    "inverse": "1 {partner} = {value} {item}",
+    "span": "Spanne {low} – {high}",
+    "vsProvider": "{change} ggü. Preis-Anbieter",
+    "volume": "{value} gehandelt · {hours} h",
+    "perItem": "je 1 {item}",
+    "recent": "Letzte 24 h: {value}"
   }
 }

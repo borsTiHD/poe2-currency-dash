@@ -125,3 +125,13 @@ export const gggExchangeHours = sqliteTable('ggg_exchange_hours', {
 }, table => [
   primaryKey({ columns: [table.league, table.hour] })
 ])
+
+export const gggExchangeItemDays = sqliteTable('ggg_exchange_item_days', {
+  league: text('league').notNull(),
+  day: integer('day').notNull(),
+  idx: integer('idx').notNull(),
+  bytes: integer('bytes').notNull().default(0),
+  partners: text('partners', { mode: 'json' }).$type<number[][]>().notNull()
+}, table => [
+  primaryKey({ columns: [table.league, table.idx, table.day] })
+])

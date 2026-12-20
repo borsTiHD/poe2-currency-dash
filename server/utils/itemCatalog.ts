@@ -116,3 +116,25 @@ export async function readItemCatalog(league: string, type: ExchangeType): Promi
   }
   return out
 }
+
+export interface LeagueCatalogEntry {
+  type: ExchangeType
+  id: string
+  name: string
+  image?: string
+}
+
+/** Names and icons of every cataloged line of a league (all categories). */
+export async function readLeagueCatalog(league: string): Promise<LeagueCatalogEntry[]> {
+  const { db, tables: { itemCatalog } } = await useDb()
+  const rows = await db
+    .select({ type: itemCatalog.type, id: itemCatalog.id, name: itemCatalog.name, image: itemCatalog.image })
+    .from(itemCatalog)
+    .where(eq(itemCatalog.league, league))
+  return rows.map(row => ({
+    type: row.type as ExchangeType,
+    id: row.id,
+    name: row.name,
+    ...(row.image ? { image: row.image } : {})
+  }))
+}

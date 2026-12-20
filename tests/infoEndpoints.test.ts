@@ -44,6 +44,7 @@ describe('GET /api/config', () => {
       tradePriceSampleSize: 20,
       tradeMinListingAgeSeconds: 30,
       serverInfoEnabled: true,
+      gggExchangeEnabled: true,
       exchangeCacheMinutes: 10,
       recording: { leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes', 'TrackedItems'], autoLeague: false, intervalMinutes: 30 }
     })

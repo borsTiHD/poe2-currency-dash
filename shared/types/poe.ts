@@ -1,4 +1,4 @@
-import type { ChangeRangeMode, TradePriceMethod } from './constants'
+import type { ChangeRangeMode, RangeMode, TradePriceMethod } from './constants'
 
 export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
 
@@ -409,8 +409,52 @@ export interface AppConfigResponse {
   tradePriceSampleSize: number
   tradeMinListingAgeSeconds: number
   serverInfoEnabled: boolean
+  /** GGG Currency Exchange recording is on (`POE2_GGG_EXCHANGE_ENABLED`). */
+  gggExchangeEnabled: boolean
   exchangeCacheMinutes: number
   recording: SnapshotRecordingInfo
+}
+
+/** `notRecorded` = the league is not recorded, `unmapped` = no GGG exchange item for this id, `empty` = no trades in the range. */
+export type GggItemExchangeStatus = 'ok' | 'disabled' | 'notRecorded' | 'unmapped' | 'empty'
+
+export interface GggItemExchangePartner {
+  metadataId: string
+  name: string
+  /** Provider line of the partner when it could be matched by name. */
+  id?: string
+  type?: ExchangeType
+  image?: string
+  /** Units of the page item traded against this partner. */
+  volumeSelf: number
+  /** Units of the partner traded against the page item. */
+  volumePartner: number
+  /** Volume weighted partner units per 1 page item (`volumePartner / volumeSelf`). */
+  rate: number
+  /** Lowest / highest hourly volume weighted rate in the range, partner units per 1 page item. */
+  low: number | null
+  high: number | null
+  /** Hours with trades in this pair. */
+  hours: number
+  /** Volume weighted rate of the last 24 stored hours, null without trades there. */
+  recentRate: number | null
+}
+
+export interface GggItemExchangeResponse {
+  league: string
+  type: ExchangeType
+  id: string
+  range: RangeMode
+  status: GggItemExchangeStatus
+  metadataId: string | null
+  /** Bucket size of `volume`: hourly up to 7 days, UTC days beyond. */
+  resolution: 'hour' | 'day'
+  /** Newest stored exchange hour of the league (epoch ms). */
+  latestHour: number | null
+  /** Traded units of the page item per bucket (bucket start, epoch ms). */
+  volume: Array<{ t: number, v: number }>
+  totalVolume: number
+  partners: GggItemExchangePartner[]
 }
 
 export interface TradeSearchQuote {
