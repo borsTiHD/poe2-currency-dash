@@ -6,11 +6,12 @@ defineProps<{
   alerts: AlertsInfo
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime: formatLocal } = useLocalDateTime()
 
 function formatDateTime(ts: number | null): string {
   if (!ts) return '—'
-  return new Date(ts).toLocaleString(locale.value)
+  return formatLocal(ts)
 }
 
 function conditionLabel(rule: AlertRule): string {

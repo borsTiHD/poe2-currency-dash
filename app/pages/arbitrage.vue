@@ -44,8 +44,7 @@ const limit = ref(ARBITRAGE_PAGE_SIZE)
 const queryApplied = ref(false)
 const showFilters = ref(false)
 
-watch(settingsLoaded, (loaded) => {
-  if (!loaded || queryApplied.value) return
+function applyQuery() {
   Object.assign(settings, parseArbitrageQuery(route.query))
   if (typeof route.query.league === 'string' && route.query.league) league.value = route.query.league
   showFilters.value = settings.minVolume !== ARBITRAGE_DEFAULTS.minVolume
@@ -53,8 +52,15 @@ watch(settingsLoaded, (loaded) => {
     || settings.maxSpan !== ARBITRAGE_DEFAULTS.maxSpan
     || settings.streakMin !== ARBITRAGE_DEFAULTS.streakMin
     || settings.maxGold !== ARBITRAGE_DEFAULTS.maxGold
+}
+
+// First for the server render and hydration, then again over the stored settings.
+applyQuery()
+watch(settingsLoaded, (loaded) => {
+  if (!loaded || queryApplied.value) return
+  applyQuery()
   queryApplied.value = true
-}, { immediate: true })
+})
 
 watch([leaguesQuery.data, queryApplied], () => {
   const leagues = leaguesQuery.data.value

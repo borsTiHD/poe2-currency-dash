@@ -6,12 +6,9 @@ const props = defineProps<{
   rows: TimelineRowView[]
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime, formatTime } = useLocalDateTime()
 const toast = useToast()
-
-function formatDateTime(ts: number): string {
-  return new Date(ts).toLocaleString(locale.value)
-}
 
 const timelineBucketClasses: Record<SchedulerTimelineBucketStatus, string> = {
   success: 'bg-success',
@@ -25,10 +22,6 @@ const timelineStatusTextClasses: Record<SchedulerTimelineBucketStatus, string> =
   pending: 'text-warning',
   failed: 'text-error',
   empty: 'text-muted'
-}
-
-function formatTime(ts: number): string {
-  return new Date(ts).toLocaleTimeString(locale.value)
 }
 
 function timelineBucketRange(bucket: SchedulerTimelineBucket): string {

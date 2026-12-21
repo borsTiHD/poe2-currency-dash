@@ -46,9 +46,7 @@ export function useMarketMap() {
     return !demoTypes || demoTypes.has(value)
   }
 
-  watchEffect(() => {
-    if (queryApplied.value) return
-    if (import.meta.client && !settingsLoaded.value) return
+  function applyQuery() {
     const query = route.query
     const queryLeague = queryString(query.league)
     const queryType = queryString(query.type)
@@ -63,6 +61,13 @@ export function useMarketMap() {
     const querySource = queryString(query.source)
     if (isMarketMapSizeSource(querySource)) sizeSource.value = querySource
     if (query.invert !== undefined) invertRate.value = queryString(query.invert) === '1'
+  }
+
+  // First for the server render and hydration, then again over the stored settings.
+  applyQuery()
+  watchEffect(() => {
+    if (queryApplied.value || !settingsLoaded.value) return
+    applyQuery()
     queryApplied.value = true
   })
 
@@ -96,7 +101,7 @@ export function useMarketMap() {
     })
   })
 
-  const exchangeQuery = useExchange(league, type)
+  const exchangeQuery = useExchange(league, type, queryApplied)
   const exchange = computed(() => {
     const data = exchangeQuery.data.value
     return data && data.league === league.value && data.type === type.value ? data : undefined
@@ -109,7 +114,7 @@ export function useMarketMap() {
     demo: demoMode,
     demoSeed,
     demoExchange: exchangeQuery.data,
-    enabled: computed(() => !externalSparkline.value)
+    enabled: computed(() => !externalSparkline.value && queryApplied.value)
   })
   const movers = computed(() => {
     if (externalSparkline.value) return undefined

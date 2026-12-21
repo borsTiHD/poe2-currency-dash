@@ -7,9 +7,10 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDateTime } = useLocalDateTime()
 
 const totalSize = computed(() => formatBytes(props.status.totalBytes, locale.value))
-const latestHour = computed(() => new Date(props.status.latestPublishedHour).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' }))
+const latestHour = computed(() => formatDateTime(props.status.latestPublishedHour, { dateStyle: 'short', timeStyle: 'short' }))
 </script>
 
 <template>

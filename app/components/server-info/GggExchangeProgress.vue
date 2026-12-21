@@ -9,6 +9,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDateTime } = useLocalDateTime()
 
 const STATE_COLORS: Record<GggExchangeLeagueState, 'success' | 'warning' | 'neutral'> = {
   missing: 'neutral',
@@ -18,7 +19,7 @@ const STATE_COLORS: Record<GggExchangeLeagueState, 'success' | 'warning' | 'neut
 
 function formatHour(ts: number | null): string {
   if (ts === null) return '–'
-  return new Date(ts).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+  return formatDateTime(ts, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 const running = computed(() => {

@@ -55,7 +55,7 @@ export function useCurrencyDashboard() {
   // a saved league is kept as long as the provider still serves it.
   // Wait for localStorage restore on client so we don't override a saved league.
   watchEffect(() => {
-    if (import.meta.client && !settingsLoaded.value) return
+    if (!settingsLoaded.value) return
     const leagues = leaguesQuery.data.value
     if (!leagues?.length) return
     if (league.value && leagues.some(l => l.name === league.value)) return
@@ -97,7 +97,7 @@ export function useCurrencyDashboard() {
   )
 
   watchEffect(() => {
-    if (import.meta.client && !settingsLoaded.value) return
+    if (!settingsLoaded.value) return
     const list = lines.value
     if (!list.length) return
     if (lineById.value.has(targetId.value) || referenceLineById.value.has(targetId.value)) return
@@ -132,7 +132,7 @@ export function useCurrencyDashboard() {
   }
 
   watchEffect(() => {
-    if (import.meta.client && !settingsLoaded.value) return
+    if (!settingsLoaded.value) return
     const list = lines.value
     if (!list.length) return
     const currentType = type.value
@@ -155,7 +155,7 @@ export function useCurrencyDashboard() {
   })
 
   watchEffect(() => {
-    if (import.meta.client && !settingsLoaded.value) return
+    if (!settingsLoaded.value) return
     const list = lines.value
     if (!list.length) return
     const currentType = type.value

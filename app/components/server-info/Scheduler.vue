@@ -10,7 +10,8 @@ const props = defineProps<{
   nowMs: number | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime: formatLocal } = useLocalDateTime()
 const info = computed(() => props.info)
 const nowMs = computed(() => props.nowMs)
 
@@ -64,7 +65,7 @@ function diagnosticStatusLabel(status: SchedulerRunStatus): string {
 
 function formatDateTime(ts?: number): string {
   if (!ts || !Number.isFinite(ts)) return '—'
-  return new Date(ts).toLocaleString(locale.value)
+  return formatLocal(ts)
 }
 
 function diagnosticSuccessCount(run: SchedulerRunDiagnostic): number {

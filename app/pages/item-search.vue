@@ -27,7 +27,7 @@ const currentLeague = computed(() => {
 })
 
 watchEffect(() => {
-  if (import.meta.client && !settingsLoaded.value) return
+  if (!settingsLoaded.value) return
   const linkedLeague = queryLeague.value
   if (linkedLeague) {
     if (league.value !== linkedLeague) league.value = linkedLeague

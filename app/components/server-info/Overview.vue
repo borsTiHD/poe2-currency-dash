@@ -30,6 +30,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDateTime } = useLocalDateTime()
 const info = computed(() => props.info)
 const { data: rateLimitData, serverNow, remaining } = props.rateLimits
 
@@ -56,11 +57,11 @@ function healthLabel(health: ServerHealth): string {
 
 function relativeTime(ts: number | null | undefined): string {
   if (!ts) return '—'
-  const now = props.nowMs ?? Date.now()
+  const now = props.nowMs ?? info.value.serverTime
   const minutes = Math.round((now - ts) / 60_000)
   if (minutes < 1) return t('serverInfo.overview.justNow')
   if (minutes < 120) return t('serverInfo.overview.minutesAgo', { count: minutes })
-  return new Date(ts).toLocaleString(locale.value)
+  return formatDateTime(ts)
 }
 
 const schedulerTile = computed<StatusTile>(() => {

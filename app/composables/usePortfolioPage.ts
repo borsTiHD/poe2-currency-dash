@@ -39,7 +39,7 @@ export function usePortfolioPage() {
   const sort = ref<PortfolioSort>('value')
 
   watchEffect(() => {
-    if (import.meta.client && !settingsLoaded.value) return
+    if (!settingsLoaded.value) return
     const leagues = leaguesQuery.data.value
     if (!leagues?.length) return
     if (league.value && leagues.some(l => l.name === league.value)) return

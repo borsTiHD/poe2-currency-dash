@@ -61,22 +61,29 @@ export function useMarketTablePage() {
     return !demoTypes || demoTypes.has(value)
   }
 
-  watchEffect(() => {
-    if (queryApplied.value) return
-    if (import.meta.client && !settingsLoaded.value) return
+  function applyQuery() {
     const query = route.query
     const queryLeague = queryString(query.league)
     const queryType = queryString(query.type)
     const queryTarget = queryString(query.target)
     const queryRange = queryString(query.range)
     if (queryLeague) league.value = queryLeague
-    if (isExchangeType(queryType)) scope.value = queryType
-    else if (queryType === MARKET_ALL_TYPES) scope.value = MARKET_ALL_TYPES
+    if (isExchangeType(queryType)) {
+      scope.value = queryType
+      type.value = queryType
+    } else if (queryType === MARKET_ALL_TYPES) scope.value = MARKET_ALL_TYPES
     if (TYPICAL_CURRENCY_ID_SET.has(queryTarget)) typicalTargetId.value = queryTarget as TypicalCurrencyId
     if (isChangeRangeMode(queryRange)) range.value = queryRange
     if (query.invert !== undefined) invertRate.value = queryString(query.invert) === '1'
     if (query.q !== undefined) search.value = queryString(query.q).slice(0, 100)
     if (query.liquid !== undefined) liquidOnly.value = queryString(query.liquid) === '1'
+  }
+
+  // First for the server render and hydration, then again over the stored settings.
+  applyQuery()
+  watchEffect(() => {
+    if (queryApplied.value || !settingsLoaded.value) return
+    applyQuery()
     queryApplied.value = true
   })
 

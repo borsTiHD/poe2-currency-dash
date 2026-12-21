@@ -185,7 +185,8 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
   const targetIdByType = ref<ExchangeTypeMap<string>>({})
   const selectedIdsByType = ref<ExchangeTypeMap<string[]>>({ Currency: [...DEFAULT_CURRENCY_IDS] })
   const statCurrencyIdsByType = ref<ExchangeTypeMap<string[]>>({ Currency: [...DEFAULT_STAT_CURRENCY_IDS] })
-  const settingsLoaded = ref(import.meta.server)
+  /** False on the server and during hydration, so both render the same state; stored settings apply after mounting. */
+  const settingsLoaded = ref(false)
 
   const targetPreference = computed<TargetPreference>(() => ({
     typicalTargetId: typicalTargetId.value,
