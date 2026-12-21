@@ -1,4 +1,4 @@
-import type { GggExchangeStatus } from '~~/shared/types/poe'
+import type { GggExchangeStatus, GggItemCoverage } from '~~/shared/types/poe'
 import {
   GGG_EXCHANGE_TASK,
   lastCompletedGggHour,
@@ -8,6 +8,7 @@ import {
 } from '~~/server/utils/gggExchange'
 import { countGggItems, readGggLastRun, readGggLeagueStatuses } from '~~/server/utils/gggExchangeStore'
 import { readGggDayBytes } from '~~/server/utils/gggExchangeDays'
+import { readGggItemCoverage } from '~~/server/utils/gggItemCoverage'
 import { GGG_BACKFILL_DELAY_MS, readGggNextRunAt, readGggRunProgress } from '~~/server/utils/gggExchangeTask'
 import { resolveGggExchangeLimits, resolveUpstreamLimits } from '~~/server/utils/limits'
 import { resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
@@ -27,6 +28,11 @@ export async function readGggExchangeStatus(now = Date.now()): Promise<GggExchan
     readGggLeagueStatuses({ latestPublishedHourMs: latestPublishedHour, retentionDays, msPerHour, maxHoursPerRun, pauseBetweenRunsMs: GGG_BACKFILL_DELAY_MS, derivedBytes }),
     countGggItems()
   ])
+  const coverage: GggItemCoverage[] = []
+  for (const { league } of leagues) {
+    const entry = await readGggItemCoverage(league, now)
+    if (entry) coverage.push(entry)
+  }
   return {
     enabled: resolveGggExchangeEnabled(),
     running: readGggRunProgress(),
@@ -38,6 +44,7 @@ export async function readGggExchangeStatus(now = Date.now()): Promise<GggExchan
     latestPublishedHour,
     items,
     leagues,
+    coverage,
     lastRun
   }
 }

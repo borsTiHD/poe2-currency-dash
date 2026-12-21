@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liquidityThreshold, liquidityValue, rankMovers, snapshotChange, type MoverCandidate } from '~/utils/movers'
+import { gggLiquidityValue, illiquidFlags, liquidityThreshold, liquidityValue, pickLiquidity, rankMovers, snapshotChange, type MoverCandidate } from '~/utils/movers'
 import type { ResolvedLine } from '~/utils/rates'
 
 function line(id: string, overrides: Partial<ResolvedLine> = {}): ResolvedLine {
@@ -40,10 +40,35 @@ describe('liquidity', () => {
   })
 
   it('returns the lower quartile and skips categories without enough liquidity data', () => {
-    const lines = [1, 2, 3, 4, 5, 6, 7, 8].map(v => ({ volumePrimaryValue: v }))
-    expect(liquidityThreshold(lines)).toBe(3)
-    expect(liquidityThreshold([{ volumePrimaryValue: 4 }, {}, {}])).toBeNull()
+    expect(liquidityThreshold([1, 2, 3, 4, 5, 6, 7, 8])).toBe(3)
+    expect(liquidityThreshold([4, undefined, undefined])).toBeNull()
     expect(liquidityThreshold([])).toBeNull()
+  })
+
+  it('values the GGG supply at the price and treats rarely traded items as illiquid', () => {
+    const ggg = {
+      coveredHours: 24,
+      stats: {
+        'Currency:cheap': { stock: 1000, tradedHours: 24, swing: null },
+        'Currency:rare': { stock: 1000, tradedHours: 11, swing: null },
+        'Currency:none': { stock: null, tradedHours: 0, swing: null }
+      }
+    }
+    expect(gggLiquidityValue(ggg, 'Currency:cheap', 0.01)).toBeCloseTo(10)
+    expect(gggLiquidityValue(ggg, 'Currency:rare', 5)).toBe(0)
+    expect(gggLiquidityValue(ggg, 'Currency:none', 5)).toBeUndefined()
+    expect(gggLiquidityValue(ggg, 'Currency:missing', 5)).toBeUndefined()
+    expect(gggLiquidityValue(ggg, 'Currency:cheap', null)).toBeUndefined()
+    expect(gggLiquidityValue(undefined, 'Currency:cheap', 5)).toBeUndefined()
+  })
+
+  it('uses one source per category and falls back without enough GGG data', () => {
+    expect(pickLiquidity([{ ggg: 5, provider: 1 }, { ggg: undefined, provider: 2 }])).toEqual([5, undefined])
+    expect(pickLiquidity([{ ggg: 5, provider: 1 }, { ggg: undefined, provider: 2 }, { ggg: undefined, provider: 3 }])).toEqual([1, 2, 3])
+  })
+
+  it('hides items without liquidity even when the bound is 0', () => {
+    expect(illiquidFlags([0, 0, 4, 5].map(ggg => ({ ggg, provider: 1 })))).toEqual([true, true, false, false])
   })
 })
 

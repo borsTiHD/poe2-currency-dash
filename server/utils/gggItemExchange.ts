@@ -1,10 +1,10 @@
-import { eq, inArray } from 'drizzle-orm'
+import { inArray } from 'drizzle-orm'
 import type { ExchangeType, GggItemExchangePartner, GggItemExchangeResponse } from '~~/shared/types/poe'
 import { rangeModeToMs, SNAPSHOT_DAY_MS, type RangeMode } from '~~/shared/types/constants'
 import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
 import { readGggDayCursor, readGggHourRows, readGggItemDays } from '~~/server/utils/gggExchangeDays'
-import { readGggLeagueCursor } from '~~/server/utils/gggExchangeStore'
-import { resolveGggMetadataId, resolveGggPartnerLines } from '~~/server/utils/gggItemLookup'
+import { readGggItemIndexes, readGggLeagueCursor } from '~~/server/utils/gggExchangeStore'
+import { gggReferenceIndexes, resolveGggMetadataId, resolveGggPartnerLines } from '~~/server/utils/gggItemLookup'
 import {
   addPartnerTotals,
   GGG_DAY_MS,
@@ -14,6 +14,7 @@ import {
   utcDayStart,
   type GggPartnerTotals
 } from '~~/server/utils/gggItemSeries'
+import { gggItemStatsOf } from '~~/server/utils/gggItemStats'
 import { useDb } from '~~/server/utils/db'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
@@ -24,12 +25,6 @@ export const GGG_ITEM_MAX_PARTNERS = 8
 const CACHE_MAX_ENTRIES = 300
 
 const responseCache = new Map<string, GggItemExchangeResponse>()
-
-async function readItemIndex(metadataId: string): Promise<number | null> {
-  const { db, tables: { gggExchangeItems } } = await useDb()
-  const [row] = await db.select({ idx: gggExchangeItems.idx }).from(gggExchangeItems).where(eq(gggExchangeItems.metadataId, metadataId)).limit(1)
-  return row ? Number(row.idx) : null
-}
 
 async function readMetadataIds(indexes: number[]): Promise<Map<number, string>> {
   if (!indexes.length) return new Map()
@@ -79,7 +74,7 @@ function recentRateOf(totals: GggPartnerTotals | undefined): number | null {
 }
 
 function emptyResponse(base: Pick<GggItemExchangeResponse, 'league' | 'type' | 'id' | 'range'>, status: GggItemExchangeResponse['status'], extra: Partial<GggItemExchangeResponse> = {}): GggItemExchangeResponse {
-  return { ...base, status, metadataId: null, resolution: 'hour', latestHour: null, volume: [], totalVolume: 0, partners: [], ...extra }
+  return { ...base, status, metadataId: null, resolution: 'hour', latestHour: null, volume: [], totalVolume: 0, partners: [], recent: null, ...extra }
 }
 
 /**
@@ -95,7 +90,8 @@ export async function readGggItemExchange(league: string, type: ExchangeType, id
   const metadataId = await resolveGggMetadataId(league, type, id, now)
   if (!metadataId) return emptyResponse(base, 'unmapped')
   const latestHour = await readGggLeagueCursor(league)
-  const idx = await readItemIndex(metadataId)
+  const indexes = await readGggItemIndexes()
+  const idx = indexes.get(metadataId) ?? null
   if (latestHour === null || idx === null) return emptyResponse(base, 'empty', { metadataId, latestHour })
 
   const key = `${league}\u0000${idx}\u0000${range}\u0000${latestHour}`
@@ -108,7 +104,8 @@ export async function readGggItemExchange(league: string, type: ExchangeType, id
   const acc = hourly ? await collectHourly(league, idx, since) : await collectDaily(league, idx, since)
 
   const recent = new Map<number, GggPartnerTotals>()
-  for (const row of await readGggHourRows(league, latestHour - 23 * GGG_HOUR_MS)) {
+  const recentRows = await readGggHourRows(league, latestHour - 23 * GGG_HOUR_MS)
+  for (const row of recentRows) {
     for (const entry of itemHourTotals(row.pairs, idx)) addPartnerTotals(recent, entry)
   }
   const top = [...acc.partners.values()].sort((a, b) => b.volSelf - a.volSelf).slice(0, GGG_ITEM_MAX_PARTNERS)
@@ -143,7 +140,8 @@ export async function readGggItemExchange(league: string, type: ExchangeType, id
     latestHour,
     volume,
     totalVolume: volume.reduce((total, bucket) => total + bucket.v, 0),
-    partners
+    partners,
+    recent: { ...gggItemStatsOf(recentRows.map(row => row.pairs), gggReferenceIndexes(indexes), idx), coveredHours: recentRows.length }
   }
   responseCache.set(key, response)
   while (responseCache.size > CACHE_MAX_ENTRIES) responseCache.delete(responseCache.keys().next().value as string)

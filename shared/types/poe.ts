@@ -312,6 +312,21 @@ export interface GggExchangeRunProgress {
   plannedHours: number
 }
 
+/** Items traded in the last stored hours of a league and whether they have a price line. */
+export interface GggItemCoverage {
+  league: string
+  latestHour: number
+  hours: number
+  traded: number
+  matched: number
+  /** Metadata ids missing in `gggItems.json` (refreshed by `pnpm ggg:item-map`); the list is capped. */
+  unknownCount: number
+  unknown: string[]
+  /** Known item names without a line in the recorded categories; the list is capped. */
+  withoutLineCount: number
+  withoutLine: string[]
+}
+
 export interface GggExchangeStatus {
   enabled: boolean
   /** Progress of the run in this server process right now, null when idle. */
@@ -327,6 +342,8 @@ export interface GggExchangeStatus {
   latestPublishedHour: number
   items: number
   leagues: GggExchangeLeagueStatus[]
+  /** Item mapping per league with stored hours. */
+  coverage: GggItemCoverage[]
   lastRun: SchedulerRunDiagnostic | null
 }
 
@@ -486,6 +503,16 @@ export interface GggArbitrageResponse {
   rows: GggArbitrageRow[]
 }
 
+/** Supply and rate swing of one item over the last stored hours, from its pairs with Divine/Exalted/Chaos. */
+export interface GggItemStats {
+  /** Typical units on offer: median of the hourly lowest order book stock, null without data. */
+  stock: number | null
+  /** Hours with trades against a main currency. */
+  tradedHours: number
+  /** Typical distance (percent) of the hourly average rate from its median, null with too few hours. */
+  swing: number | null
+}
+
 /** GGG exchange volume of every matched line of a league over the last stored hours. */
 export interface GggVolumesResponse {
   league: string
@@ -494,8 +521,12 @@ export interface GggVolumesResponse {
   latestHour: number | null
   /** Window of `units` in hours (ending with `latestHour`). */
   hours: number
+  /** Stored hours inside the window (fewer right after a league start). */
+  coveredHours: number
   /** Traded units per line, keyed `type:id`. */
   units: Record<string, number>
+  /** Supply and rate swing per line, keyed `type:id`. */
+  stats: Record<string, GggItemStats>
 }
 
 export interface GggItemExchangeResponse {
@@ -513,6 +544,8 @@ export interface GggItemExchangeResponse {
   volume: Array<{ t: number, v: number }>
   totalVolume: number
   partners: GggItemExchangePartner[]
+  /** Supply and rate swing of the last 24 stored hours, independent of `range`. */
+  recent: (GggItemStats & { coveredHours: number }) | null
 }
 
 export interface TradeSearchQuote {

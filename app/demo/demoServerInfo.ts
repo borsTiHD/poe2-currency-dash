@@ -204,6 +204,17 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
         lastPairCount: 1874,
         behindHours: 0
       }],
+      coverage: [{
+        league,
+        latestHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
+        hours: 24,
+        traded: 686,
+        matched: 684,
+        unknownCount: 0,
+        unknown: [],
+        withoutLineCount: 2,
+        withoutLine: ['Auric Gold', 'Raw Bloodstone']
+      }],
       lastRun: {
         task: 'snapshot:ggg-exchange',
         startedAt: Math.floor(now / HOUR_MS) * HOUR_MS + 5 * MINUTE_MS,

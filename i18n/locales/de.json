@@ -693,7 +693,16 @@
       "dataSize": "Größe der Paar-Daten",
       "sizeNote": "Größe der gespeicherten Paar-Daten ohne Datenbank-Overhead; sie ist in der Datenbankgröße oben enthalten.",
       "disabledHint": "Abgeschaltet über POE2_GGG_EXCHANGE_ENABLED=false.",
-      "arbitrageLink": "Arbitrage-Prüfung (experimentell)"
+      "arbitrageLink": "Arbitrage-Prüfung (experimentell)",
+      "coverage": {
+        "title": "Item-Zuordnung",
+        "subtitle": "Items, die in den letzten 24 aufgezeichneten Stunden gehandelt wurden und einem Preis des Anbieters zugeordnet sind.",
+        "summary": "{matched} von {traded} zugeordnet ({percent} %)",
+        "refresh": "Einige gehandelte Items fehlen in der Item-Tabelle, vermutlich nach einem Patch. Mit {command} oder einem Update der App wird sie erneuert.",
+        "unknown": "Nicht in der Item-Tabelle: {count}",
+        "withoutLine": "Bekannt, aber ohne Preis in den aufgezeichneten Kategorien: {count}",
+        "more": "und {count} weitere"
+      }
     }
   },
   "recommendation": {
@@ -726,7 +735,7 @@
     "sourceExternal": "Basiert auf der 7-Tage-Sparkline von {provider}.",
     "sourceSnapshotsEmpty": "Basiert auf eigenen Snapshots; für diesen Zeitraum gibt es noch nicht genug Daten.",
     "sourceSnapshots": "Basiert auf eigenen Snapshots von {from} bis {to}.",
-    "liquidityHelp": "Mit „Nur liquide“ wird das am wenigsten gehandelte Viertel der Kategorie (nach Volumen oder Angebotszahl) ausgeblendet, damit dünn gehandelte Einträge die Liste nicht dominieren.",
+    "liquidityHelp": "Mit „Nur liquide“ wird das am wenigsten liquide Viertel der Kategorie ausgeblendet, damit dünn gehandelte Einträge die Liste nicht dominieren. Maßstab ist der Wert des typischen Angebots an der GGG-Währungsbörse (letzte 24 h); Items, die dort in weniger als der Hälfte der Stunden gehandelt wurden, fallen ebenfalls weg. Fehlen diese Daten für die Kategorie, zählen Handelsvolumen oder Angebotszahl.",
     "liquidOnly": "Nur liquide",
     "unit": "Kurs in {target} pro 1 Eintrag",
     "unitInverted": "Einträge pro {amount} {target}",
@@ -822,7 +831,7 @@
     "unitInverted": "Items pro 1 {target}",
     "searchPlaceholder": "Name, Basistyp, Gruppe suchen…",
     "liquidOnly": "Nur liquide",
-    "liquidHint": "Blendet pro Kategorie das untere Viertel nach Handelsvolumen bzw. Angebotsanzahl aus.",
+    "liquidHint": "Blendet pro Kategorie das untere Viertel nach dem Wert des typischen GGG-Angebots und selten gehandelte Items aus. Ohne GGG-Daten zählen Handelsvolumen bzw. Angebotsanzahl.",
     "filterAll": "Alle",
     "chipTooltip": "{count} Items · letzter Snapshot {time}",
     "notIncluded": "{count} nicht enthalten",
@@ -851,10 +860,16 @@
     "columns": {
       "name": "Item",
       "category": "Kategorie",
-      "volume": "Volumen ({target})",
-      "gggVolume": "GGG 24 h ({target})"
+      "volume": "Volumen",
+      "gggVolume": "GGG 24 h",
+      "gggStock": "GGG-Angebot",
+      "gggSwing": "Schwankung"
     },
-    "gggVolumeHint": "In den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange, mindestens eine Stunde alt), zum aktuellen Preis in {target} umgerechnet."
+    "gggVolumeHint": "In den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange, mindestens eine Stunde alt), zum aktuellen Preis in {target} umgerechnet.",
+    "gggStockHint": "Typisches Angebot an der Währungsbörse im Spiel gegen Divine, Exalted und Chaos: Median der stündlichen Tiefststände der letzten 24 aufgezeichneten Stunden, zum aktuellen Preis in {target} umgerechnet, darunter die Stückzahl.",
+    "gggSwingHint": "So weit liegt der Durchschnittskurs einer Stunde typischerweise vom Median der letzten 24 aufgezeichneten Stunden entfernt. Enthält auch echte Kursbewegungen und ist kein Unterschied zwischen Kauf- und Verkaufskurs.",
+    "columnsDropped": "Aus Platzgründen nicht gezeigt: {columns}. Über „Spalten“ kannst du andere ausblenden, um Platz zu schaffen.",
+    "gggStockUnits": "{count} Stück"
   },
   "dataSource": {
     "externalTitle": "Externer Verlauf ({provider})",
@@ -1063,7 +1078,9 @@
       "change": "Veränderung",
       "volume": "Volumen",
       "listings": "Listings",
-      "gggVolume": "GGG-Volumen 24 h"
+      "gggVolume": "GGG-Volumen 24 h",
+      "gggStock": "GGG-Angebot",
+      "gggSwing": "GGG-Schwankung 24 h"
     }
   },
   "recording": {
@@ -1095,7 +1112,12 @@
     "vsProvider": "{change} ggü. Preis-Anbieter",
     "volume": "{value} gehandelt · {hours} h",
     "perItem": "je 1 {item}",
-    "recent": "Letzte 24 h: {value}"
+    "recent": "Letzte 24 h: {value}",
+    "stock": "Typisches Angebot 24 h",
+    "swing": "Kursschwankung 24 h",
+    "tradedHours": "gehandelt in {hours} von {total} h",
+    "helpStock": "Das typische Angebot ist der Median der stündlichen Tiefststände im Orderbuch gegen Divine, Exalted und Chaos, immer über die letzten 24 aufgezeichneten Stunden.",
+    "helpSwing": "Die Kursschwankung zeigt, wie weit der Durchschnittskurs einer Stunde typischerweise vom Median der letzten 24 Stunden entfernt liegt. Sie enthält auch echte Kursbewegungen und ist kein Unterschied zwischen Kauf- und Verkaufskurs."
   },
   "arbitrage": {
     "title": "Arbitrage-Prüfung",

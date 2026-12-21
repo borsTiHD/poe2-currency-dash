@@ -135,6 +135,13 @@ export async function readGggLeagueStatuses(options: GggLeagueStatusOptions): Pr
   return statuses.sort((a, b) => a.league.localeCompare(b.league))
 }
 
+/** Exchange item index per metadata id. */
+export async function readGggItemIndexes(): Promise<Map<string, number>> {
+  const { db, tables: { gggExchangeItems } } = await useDb()
+  const rows = await db.select().from(gggExchangeItems)
+  return new Map(rows.map(row => [row.metadataId, Number(row.idx)]))
+}
+
 export async function countGggItems(): Promise<number> {
   const { db, tables: { gggExchangeItems } } = await useDb()
   const [row] = await db.select({ n: count() }).from(gggExchangeItems)

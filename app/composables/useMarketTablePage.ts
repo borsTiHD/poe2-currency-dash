@@ -153,14 +153,15 @@ export function useMarketTablePage() {
   const allowedTypes = computed(() => new Set(availableCategories.value.map(category => category.type)))
   const rows = computed(() => {
     if (allMode.value) {
-      return buildMarketRowsFromOverview(marketQuery.currentData.value, { targetId: typicalTargetId.value, invert: invertRate.value, gggUnits: gggUnits.value })
+      return buildMarketRowsFromOverview(marketQuery.currentData.value, { targetId: typicalTargetId.value, invert: invertRate.value, gggUnits: gggUnits.value, gggStats: gggVolumesQuery.currentData.value })
         .filter(row => allowedTypes.value.has(row.type))
     }
     return buildMarketRowsFromExchange(exchange.value, movers.value, {
       targetId: typicalTargetId.value,
       range: range.value,
       invert: invertRate.value,
-      gggUnits: gggUnits.value
+      gggUnits: gggUnits.value,
+      gggStats: gggVolumesQuery.currentData.value
     })
   })
 

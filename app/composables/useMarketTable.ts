@@ -9,6 +9,7 @@ import {
   type SortingState
 } from '@tanstack/vue-table'
 import type { MarketRow } from '~/utils/marketTable'
+import { droppedMarketColumns, type MarketColumnId } from '~/utils/marketColumns'
 import { visibleSorting } from '~/utils/layoutSections'
 import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 
@@ -18,22 +19,22 @@ const features = tableFeatures({
   sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic }
 })
 
-export type MarketColumnId = 'name' | 'category' | 'price' | 'change' | 'volume' | 'gggVolume' | 'listings'
-
 export function useMarketTable(
   rows: Ref<MarketRow[]>,
   options: {
     categoryLabel: (row: MarketRow) => string
     changeHeader: Ref<string>
-    volumeHeader: Ref<string>
-    gggVolumeHeader: Ref<string>
     page: Ref<number>
     pageSize: Ref<number>
+    /** Available table width in px, 0 while unknown. */
+    width: Ref<number>
   }
 ) {
   const { t } = useI18n()
   const showVolume = computed(() => rows.value.some(row => row.volume !== undefined))
   const showGggVolume = computed(() => rows.value.some(row => row.gggVolume !== undefined))
+  const showGggStock = computed(() => rows.value.some(row => row.gggStockValue !== undefined))
+  const showGggSwing = computed(() => rows.value.some(row => row.gggSwing !== undefined))
   const showListings = computed(() => rows.value.some(row => row.listings !== undefined))
   const showCategory = computed(() => new Set(rows.value.map(row => options.categoryLabel(row))).size > 1)
 
@@ -42,10 +43,17 @@ export function useMarketTable(
     if (id === 'category') return showCategory.value
     if (id === 'volume') return showVolume.value
     if (id === 'gggVolume') return showGggVolume.value
+    if (id === 'gggStock') return showGggStock.value
+    if (id === 'gggSwing') return showGggSwing.value
     if (id === 'listings') return showListings.value
     return true
   }
-  const isVisible = (id: string) => id === 'name' || (available(id as MarketColumnId) && !isColumnHidden('market', id))
+  const columnIds: MarketColumnId[] = ['name', 'category', 'price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings']
+  const chosenColumns = computed(() => columnIds.filter(id => id === 'name' || (available(id) && !isColumnHidden('market', id))))
+  const hasSparkline = computed(() => rows.value.some(row => row.sparkline.length > 0))
+  const droppedColumns = computed(() => droppedMarketColumns(chosenColumns.value, options.width.value, hasSparkline.value && chosenColumns.value.includes('change')))
+  const visibleColumns = computed(() => new Set<string>(chosenColumns.value.filter(id => !droppedColumns.value.includes(id))))
+  const isVisible = (id: string) => visibleColumns.value.has(id)
 
   const sorting = ref<SortingState>([])
   const defaultSorting = computed<SortingState>(() => {
@@ -66,11 +74,12 @@ export function useMarketTable(
     columnHelper.accessor(row => `${options.categoryLabel(row)} ${row.group}`, { id: 'category', header: () => t('marketTable.columns.category'), enableSorting: true, sortFn: 'alphanumeric' }),
     columnHelper.accessor(row => row.rate ?? undefined, { id: 'price', header: () => t('table.columns.price'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
     columnHelper.accessor('change', { header: () => options.changeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
-    columnHelper.accessor('volume', { header: () => options.volumeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
-    columnHelper.accessor('gggVolume', { header: () => options.gggVolumeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor('volume', { header: () => t('marketTable.columns.volume'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor('gggVolume', { header: () => t('marketTable.columns.gggVolume'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor('gggStockValue', { id: 'gggStock', header: () => t('marketTable.columns.gggStock'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
+    columnHelper.accessor('gggSwing', { header: () => t('marketTable.columns.gggSwing'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
     columnHelper.accessor('listings', { header: () => t('table.columns.listings'), enableSorting: true, sortFn: 'basic', sortUndefined: 'last' })
   ])
-  const columnIds: MarketColumnId[] = ['name', 'category', 'price', 'change', 'volume', 'gggVolume', 'listings']
   const columns = computed(() => allColumns.filter((_, index) => isVisible(columnIds[index]!)))
   const availableColumns = computed(() => columnIds.filter(id => id !== 'name' && available(id)))
 
@@ -108,5 +117,5 @@ export function useMarketTable(
     return activeSorting.value.some(s => s.id === id)
   }
 
-  return { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showCategory, showVolume, showGggVolume, showListings, availableColumns }
+  return { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showCategory, showVolume, showGggVolume, showGggStock, showGggSwing, showListings, availableColumns, droppedColumns }
 }
