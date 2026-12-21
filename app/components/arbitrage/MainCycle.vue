@@ -76,7 +76,7 @@ function changeText(value: number): string {
           {{ t('arbitrage.cycle.subtitle', { window: windowLabel }) }}
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UTooltip :text="t('arbitrage.cycle.autoHint', { tolerance: AUTO_AMOUNT_TOLERANCE.toLocaleString(locale) })">
           <UButton
             :color="auto ? 'primary' : 'neutral'"

@@ -189,8 +189,7 @@
       "allTimeChange": "All-time change",
       "rangeChange": "{range} change",
       "listings": "Listings",
-      "tradedVolume": "Traded volume",
-      "tradedVolumeUnit": "Traded volume ({unit})"
+      "tradedVolume": "Traded volume"
     },
     "volumeHint": "Traded market volume expressed in {unit}, the data provider's primary reference currency. Use it as a relative liquidity indicator.",
     "volumeHintGeneric": "Traded market volume expressed in the data provider's primary reference currency. Use it as a relative liquidity indicator."
@@ -693,7 +692,16 @@
       "dataSize": "Pair data size",
       "sizeNote": "Size of the stored pair data without database overhead; it is part of the database size above.",
       "disabledHint": "Disabled via POE2_GGG_EXCHANGE_ENABLED=false.",
-      "arbitrageLink": "Arbitrage check (experimental)"
+      "arbitrageLink": "Arbitrage check (experimental)",
+      "coverage": {
+        "title": "Item mapping",
+        "subtitle": "Items traded in the last 24 recorded hours that are matched to a price of the provider.",
+        "summary": "{matched} of {traded} matched ({percent}%)",
+        "refresh": "Some traded items are missing in the item table, probably after a patch. Refresh it with {command} or an app update.",
+        "unknown": "Not in the item table: {count}",
+        "withoutLine": "Known, but without a price in the recorded categories: {count}",
+        "more": "and {count} more"
+      }
     }
   },
   "recommendation": {
@@ -726,7 +734,7 @@
     "sourceExternal": "Based on the 7d sparkline from {provider}.",
     "sourceSnapshots": "Based on own snapshots from {from} to {to}.",
     "sourceSnapshotsEmpty": "Based on own snapshots; not enough data for this range yet.",
-    "liquidityHelp": "With \"Liquid only\", the least traded quarter of the category (by volume or listing count) is hidden, so thinly traded items do not dominate the list.",
+    "liquidityHelp": "With \"Liquid only\", the least liquid quarter of the category is hidden, so thinly traded items do not dominate the list. It is measured by the value of the typical supply on the GGG currency exchange (last 24 h); items traded there in less than half of the hours are hidden as well. Categories without this data use traded volume or listing count.",
     "liquidOnly": "Liquid only",
     "unit": "Rate in {target} per 1 item",
     "unitInverted": "Items per {amount} {target}",
@@ -822,7 +830,7 @@
     "unitInverted": "Items per 1 {target}",
     "searchPlaceholder": "Search name, base type, group…",
     "liquidOnly": "Liquid only",
-    "liquidHint": "Hides the lower quarter of each category by traded volume or listing count.",
+    "liquidHint": "Hides the lower quarter of each category by the value of the typical GGG supply, plus rarely traded items. Without GGG data, traded volume or listing count is used.",
     "filterAll": "All",
     "chipTooltip": "{count} items · latest snapshot {time}",
     "notIncluded": "{count} not included",
@@ -851,10 +859,15 @@
     "columns": {
       "name": "Item",
       "category": "Category",
-      "volume": "Volume ({target})",
-      "gggVolume": "GGG 24 h ({target})"
+      "volume": "Volume",
+      "gggVolume": "GGG 24 h",
+      "gggStock": "GGG supply",
+      "gggSwing": "Swing"
     },
-    "gggVolumeHint": "Volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange, at least one hour old), converted into {target} at the current price."
+    "gggVolumeHint": "Volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange, at least one hour old), converted into {target} at the current price.",
+    "gggStockHint": "Typical supply on the in-game currency exchange against Divine, Exalted and Chaos: median of the hourly lows over the last 24 recorded hours, converted into {target} at the current price, with the number of units below.",
+    "gggSwingHint": "How far the average rate of an hour typically is from the median of the last 24 recorded hours. Includes real price moves and is not the difference between buy and sell price.",
+    "gggStockUnits": "{count} units"
   },
   "dataSource": {
     "externalTitle": "External history ({provider})",
@@ -1054,6 +1067,8 @@
     "menuItemsHint": "Shown in the navigation",
     "columns": "Columns",
     "columnsCount": "Columns ({count} hidden)",
+    "columnsDropped": "Not shown for lack of space: {columns}.",
+    "columnsDroppedHint": "Hide others via \"Columns\" to make room.",
     "columnsHint": "Visible columns",
     "showAllColumns": "Show all columns",
     "columnNames": {
@@ -1063,7 +1078,9 @@
       "change": "Change",
       "volume": "Volume",
       "listings": "Listings",
-      "gggVolume": "GGG volume 24 h"
+      "gggVolume": "GGG volume 24 h",
+      "gggStock": "GGG supply",
+      "gggSwing": "GGG swing 24 h"
     }
   },
   "recording": {
@@ -1095,7 +1112,12 @@
     "vsProvider": "{change} vs. price provider",
     "volume": "{value} traded · {hours} h",
     "perItem": "per 1 {item}",
-    "recent": "Last 24 h: {value}"
+    "recent": "Last 24 h: {value}",
+    "stock": "Typical supply 24 h",
+    "swing": "Rate swing 24 h",
+    "tradedHours": "traded in {hours} of {total} h",
+    "helpStock": "The typical supply is the median of the hourly order book lows against Divine, Exalted and Chaos, always over the last 24 recorded hours.",
+    "helpSwing": "The rate swing shows how far the average rate of an hour typically is from the median of the last 24 hours. It includes real price moves and is not the difference between buy and sell price."
   },
   "arbitrage": {
     "title": "Arbitrage check",

@@ -69,6 +69,11 @@ describe('buildMarketRowsFromExchange', () => {
   it('converts GGG exchange units into the target, also when the rate is inverted', () => {
     const gggUnits = { 'Runes:iron': 300 }
     expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: false, gggUnits })[0]!.gggVolume).toBe(3000)
+    const gggStats = { coveredHours: 24, stats: { 'Runes:iron': { stock: 40, tradedHours: 20, swing: 3 } } }
+    for (const invert of [false, true]) {
+      expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert, gggStats })[0])
+        .toMatchObject({ gggStock: 40, gggStockValue: 400, gggSwing: 3, gggLiquidity: 400 })
+    }
     const inverted = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: true, gggUnits })
     expect(inverted[0]!.gggVolume).toBe(3000)
     expect(inverted[1]!.gggVolume).toBeUndefined()
@@ -145,6 +150,13 @@ describe('filterMarketRows', () => {
     const result = filterMarketRows(rows, { query: '', liquidOnly: true })
     expect(result.rows.map(r => r.id)).toEqual(['b', 'c', 'd', 'axe', 'sword'])
     expect(result.hiddenIlliquid).toBe(1)
+  })
+
+  it('prefers the GGG supply per category and keeps the volume rule elsewhere', () => {
+    const supply: Record<string, number> = { a: 400, b: 300, c: 200, d: 100 }
+    const withGgg = rows.map(entry => entry.type === 'Currency' ? { ...entry, gggLiquidity: supply[entry.id] } : entry)
+    const result = filterMarketRows(withGgg, { query: '', liquidOnly: true })
+    expect(result.rows.map(r => r.id)).toEqual(['a', 'b', 'c', 'axe', 'sword'])
   })
 })
 

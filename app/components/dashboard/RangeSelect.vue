@@ -16,7 +16,7 @@ function shortLabel(value: T): string {
 
 <template>
   <div
-    class="inline-flex"
+    class="flex"
     role="radiogroup"
     :aria-label="label"
   >
@@ -32,7 +32,7 @@ function shortLabel(value: T): string {
         :aria-checked="range === option.value"
         :aria-label="option.label"
         :disabled="option.disabled"
-        class="inline-flex h-8 min-w-11 items-center justify-center gap-1 border px-2.5 font-condensed text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-dimmed disabled:line-through disabled:decoration-1"
+        class="inline-flex h-8 min-w-fit max-w-14 flex-1 items-center justify-center gap-1 border px-1.5 xl:px-2.5 font-condensed text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-dimmed disabled:line-through disabled:decoration-1"
         :class="[
           index > 0 ? '-ml-px' : '',
           range === option.value

@@ -28,6 +28,11 @@ function nameIndex(): Map<string, string | null> {
   return index
 }
 
+/** Exchange indexes of Divine, Exalted and Chaos Orb that are known to this database. */
+export function gggReferenceIndexes(indexes: ReadonlyMap<string, number>): Set<number> {
+  return new Set([...typicalByMetadataId.keys()].map(id => indexes.get(id)).filter((idx): idx is number => idx !== undefined))
+}
+
 export function gggItemName(metadataId: string): string | null {
   return itemMap.items[metadataId]?.name ?? null
 }

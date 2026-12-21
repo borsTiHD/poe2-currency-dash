@@ -138,7 +138,7 @@ function changeClass(entry: MoverEntry): string {
       <div
         v-for="column in columns"
         :key="column.key"
-        class="bg-elevated px-4 py-3"
+        class="min-w-0 bg-elevated px-4 py-3"
       >
         <h3 class="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-muted uppercase">
           <UIcon

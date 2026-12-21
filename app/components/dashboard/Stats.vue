@@ -140,7 +140,7 @@ const cards = computed(() => props.items.map((stat) => {
             >
               {{ card.label }}
             </h3>
-            <span class="shrink-0 font-mono text-[11px] text-primary transition-opacity group-hover:opacity-0">
+            <span class="max-w-1/2 shrink-0 truncate font-mono text-[11px] text-primary transition-opacity group-hover:opacity-0">
               {{ t('stats.catalogueNo', { id: card.id }) }}
             </span>
             <UButton

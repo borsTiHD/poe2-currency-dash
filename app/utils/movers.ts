@@ -1,4 +1,4 @@
-import type { ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
+import type { ExchangeType, GggVolumesResponse, MoversApiResponse } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
@@ -87,41 +87,73 @@ export function liquidityValue(line: Pick<ResolvedLine, 'volumePrimaryValue' | '
   return undefined
 }
 
+export type GggLiquidityData = Pick<GggVolumesResponse, 'stats' | 'coveredHours'>
+
+/**
+ * Value of the typical GGG exchange supply (units on offer x price; units alone would favour cheap
+ * items). 0 for items traded in less than half of the covered hours, undefined without data.
+ */
+export function gggLiquidityValue(ggg: GggLiquidityData | undefined, key: string, price: number | null | undefined): number | undefined {
+  const stats = ggg?.stats[key]
+  if (!ggg || !stats || stats.stock === null || !isFinitePositive(price)) return undefined
+  return stats.tradedHours * 2 < ggg.coveredHours ? 0 : stats.stock * price
+}
+
+function hasLiquidityCoverage(values: Array<number | undefined>): boolean {
+  const known = values.filter(value => value !== undefined).length
+  return known > 0 && known >= values.length * MIN_LIQUIDITY_COVERAGE
+}
+
+/**
+ * Liquidity of the lines of one category on a single scale: GGG exchange supply when at least half
+ * of the lines have it, otherwise the provider volume or listing count for all of them.
+ */
+export function pickLiquidity(lines: Array<{ ggg: number | undefined, provider: number | undefined }>): Array<number | undefined> {
+  const ggg = lines.map(line => line.ggg)
+  return hasLiquidityCoverage(ggg) ? ggg : lines.map(line => line.provider)
+}
+
 /**
  * Lower liquidity bound (quantile of all known values). Returns null when too few
  * lines carry liquidity data to judge, so the filter never hides a whole category.
  */
-export function liquidityThreshold(
-  lines: Array<Pick<ResolvedLine, 'volumePrimaryValue' | 'listingCount'>>,
-  quantile = MOVERS_LIQUIDITY_QUANTILE
-): number | null {
-  const values = lines
-    .map(liquidityValue)
+export function liquidityThreshold(liquidity: Array<number | undefined>, quantile = MOVERS_LIQUIDITY_QUANTILE): number | null {
+  if (!hasLiquidityCoverage(liquidity)) return null
+  const values = liquidity
     .filter((value): value is number => value !== undefined)
     .sort((a, b) => a - b)
-  if (!values.length || values.length < lines.length * MIN_LIQUIDITY_COVERAGE) return null
   const index = Math.min(values.length - 1, Math.max(0, Math.floor(quantile * values.length)))
   return values[index]!
 }
 
+/** Flags the illiquid lines of one category; items without any liquidity stay hidden even when the bound is 0. */
+export function illiquidFlags(lines: Array<{ ggg: number | undefined, provider: number | undefined }>): boolean[] {
+  const liquidity = pickLiquidity(lines)
+  const threshold = liquidityThreshold(liquidity)
+  if (threshold === null) return lines.map(() => false)
+  return liquidity.map(value => value === undefined || value <= 0 || value < threshold)
+}
+
 export function rankMovers(
   candidates: MoverCandidate[],
-  options: { excludeId?: string, liquidOnly: boolean, limit?: number }
+  options: { excludeId?: string, liquidOnly: boolean, limit?: number, ggg?: GggLiquidityData }
 ): MoversResult {
   const limit = options.limit ?? MOVERS_LIMIT
-  const threshold = options.liquidOnly ? liquidityThreshold(candidates.map(c => c.line)) : null
+  const illiquid = options.liquidOnly
+    ? illiquidFlags(candidates.map(({ line }) => ({
+        ggg: gggLiquidityValue(options.ggg, `${line.type}:${line.id}`, line.primaryValue),
+        provider: liquidityValue(line)
+      })))
+    : []
   const entries: MoverEntry[] = []
   let hiddenIlliquid = 0
 
-  for (const { line, change, rate } of candidates) {
+  for (const [index, { line, change, rate }] of candidates.entries()) {
     if (line.id === options.excludeId) continue
     if (change === undefined || !Number.isFinite(change)) continue
-    if (threshold !== null) {
-      const liquidity = liquidityValue(line)
-      if (liquidity === undefined || liquidity < threshold) {
-        hiddenIlliquid++
-        continue
-      }
+    if (illiquid[index]) {
+      hiddenIlliquid++
+      continue
     }
     entries.push({ id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate })
   }

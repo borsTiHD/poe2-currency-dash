@@ -1,7 +1,7 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
-import { useExchange, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
+import { useExchange, useGggVolumes, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { chartRangeOf, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -41,7 +41,7 @@ export function useCurrencyDashboard() {
   const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
   const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
   const isAvailableType = (value: ExchangeType) => !demoTypes || value === TRACKED_ITEMS_TYPE || demoTypes.has(value)
-  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider } = useAppFeatures()
+  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, gggExchangeEnabled } = useAppFeatures()
   const leaguesQuery = useLeagues()
   const exchangeQuery = useExchange(league, type)
 
@@ -374,6 +374,7 @@ export function useCurrencyDashboard() {
     enabled: moversEnabled
   })
   const moversLiquidOnly = ref(true)
+  const gggVolumesQuery = useGggVolumes(league, computed(() => gggExchangeEnabled.value && !demoBuild && moversVisible.value && moversLiquidOnly.value))
   const moversWindow = computed(() => {
     if (externalSparkline.value) return null
     const data = moversQuery.currentData.value
@@ -393,7 +394,7 @@ export function useCurrencyDashboard() {
       const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], []))
       return { line, rate, change: series ? seriesForRange(series, range.value).change : undefined }
     })
-    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value })
+    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value })
   })
 
   const primaryCurrencyName = computed(() => {

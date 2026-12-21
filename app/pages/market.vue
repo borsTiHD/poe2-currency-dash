@@ -14,6 +14,8 @@ const columnLabels = computed(() => ({
   change: t('layout.columnNames.change'),
   volume: t('layout.columnNames.volume'),
   gggVolume: t('layout.columnNames.gggVolume'),
+  gggStock: t('layout.columnNames.gggStock'),
+  gggSwing: t('layout.columnNames.gggSwing'),
   listings: t('layout.columnNames.listings')
 }))
 
@@ -353,10 +355,12 @@ useSeoMeta({
           :rows="filtered.rows"
           :all-mode="allMode"
           :target-name="targetName"
+          :target-image="targetImage"
           :invert="invertRate"
           :change-header="changeHeader"
           :loading="loading"
           :link-for="linkFor"
+          :column-labels="columnLabels"
         />
 
         <div class="layout-hint space-y-0.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed sm:px-5">

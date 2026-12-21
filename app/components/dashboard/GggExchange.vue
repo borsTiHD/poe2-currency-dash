@@ -2,7 +2,7 @@
 import type { ExchangeType, GggItemExchangePartner, GggItemExchangeResponse } from '~~/shared/types/poe'
 import type { RangeMode } from '~~/shared/types/constants'
 import type { LayoutPage } from '~/utils/layoutSections'
-import { formatChange, formatChartNumber, formatCompact } from '~/utils/rates'
+import { formatChange, formatChartNumber, formatCompact, formatSwing } from '~/utils/rates'
 
 const props = defineProps<{
   data: GggItemExchangeResponse | undefined
@@ -33,6 +33,19 @@ const daily = computed(() => props.data?.resolution === 'day')
 const totalInTarget = computed(() => {
   const total = props.data?.totalVolume ?? 0
   return props.rateInTarget !== null && total > 0 ? total * props.rateInTarget : null
+})
+
+const recentStats = computed(() => {
+  const recent = props.data?.recent
+  if (!recent) return null
+  const hours = t('gggExchange.tradedHours', { hours: recent.tradedHours, total: recent.coveredHours })
+  const value = recent.stock !== null && props.rateInTarget !== null ? recent.stock * props.rateInTarget : null
+  return {
+    stock: recent.stock === null ? '–' : formatCompact(recent.stock),
+    stockHint: value !== null ? `≈ ${formatCompact(value)} ${props.targetName}` : null,
+    swing: recent.swing === null ? '–' : formatSwing(recent.swing),
+    swingHint: hours
+  }
 })
 
 const latestHourLabel = computed(() => {
@@ -120,6 +133,12 @@ function deviationClass(value: number | null): string {
               </p>
               <p class="text-muted">
                 {{ t('gggExchange.helpProvider') }}
+              </p>
+              <p class="text-muted">
+                {{ t('gggExchange.helpStock') }}
+              </p>
+              <p class="text-muted">
+                {{ t('gggExchange.helpSwing') }}
               </p>
             </div>
           </template>
@@ -230,6 +249,37 @@ function deviationClass(value: number | null): string {
             class="layout-hint text-dimmed"
           >{{ daily ? t('gggExchange.hoverDaily') : t('gggExchange.hover') }}</span>
         </p>
+
+        <dl
+          v-if="recentStats"
+          class="grid grid-cols-2 gap-4 border-t border-default pt-3 tabular-nums"
+        >
+          <div>
+            <dt class="font-condensed text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+              {{ t('gggExchange.stock') }}
+            </dt>
+            <dd class="text-lg font-semibold text-highlighted">
+              {{ recentStats.stock }}
+            </dd>
+            <dd
+              v-if="recentStats.stockHint"
+              class="text-xs text-muted"
+            >
+              {{ recentStats.stockHint }}
+            </dd>
+          </div>
+          <div>
+            <dt class="font-condensed text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+              {{ t('gggExchange.swing') }}
+            </dt>
+            <dd class="text-lg font-semibold text-highlighted">
+              {{ recentStats.swing }}
+            </dd>
+            <dd class="text-xs text-muted">
+              {{ recentStats.swingHint }}
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <div class="bg-elevated">
@@ -240,7 +290,7 @@ function deviationClass(value: number | null): string {
           <li
             v-for="partner in partners"
             :key="partner.metadataId"
-            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+            class="grid grid-cols-2 items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           >
             <div class="flex min-w-0 items-center gap-2">
               <img
@@ -268,7 +318,7 @@ function deviationClass(value: number | null): string {
                   class="block truncate text-sm font-medium text-highlighted"
                 >{{ partner.name }}</span>
                 <div class="mt-1 flex items-center gap-2">
-                  <div class="h-1 w-16 bg-accented">
+                  <div class="hidden h-1 w-16 bg-accented sm:block">
                     <div
                       class="h-full bg-primary/75"
                       :style="{ width: `${partner.share}%` }"

@@ -12,6 +12,7 @@ import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { seriesForRange } from '~/utils/rates'
 import { visibleSorting } from '~/utils/layoutSections'
+import { CURRENCY_TABLE_FIT, fitColumns, SPARKLINE_COLUMN_WIDTH, type CurrencyColumnId } from '~/utils/tableColumns'
 import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 
 export interface CurrencyTableRow {
@@ -36,12 +37,24 @@ const features = tableFeatures({
 export function useCurrencyTable(
   series: Ref<CurrencySeries[]>,
   range: Ref<RangeMode>,
-  volumeUnit: Ref<string | null>
+  /** Available table width in px, 0 while unknown. */
+  width: Ref<number>
 ) {
   const { t } = useI18n()
   const q = ref('')
   const { isColumnHidden } = useLayoutPreferences()
-  const isVisible = (id: string) => id === 'name' || !isColumnHidden('currency', id)
+  const columnIds: CurrencyColumnId[] = ['name', 'price', 'comparison', 'change', 'volume']
+  const chosenColumns = computed(() => columnIds.filter(id => id === 'name' || !isColumnHidden('currency', id)))
+  const fitted = computed(() => fitColumns(
+    chosenColumns.value,
+    width.value,
+    CURRENCY_TABLE_FIT,
+    chosenColumns.value.includes('change') ? SPARKLINE_COLUMN_WIDTH : 0
+  ))
+  const droppedColumns = computed(() => fitted.value.dropped)
+  const compact = computed(() => fitted.value.compact)
+  const visibleColumns = computed(() => new Set<string>(chosenColumns.value.filter(id => !droppedColumns.value.includes(id))))
+  const isVisible = (id: string) => visibleColumns.value.has(id)
   const sorting = ref<SortingState>([{ id: 'price', desc: true }])
   const activeSorting = computed<SortingState>(() => visibleSorting(
     sorting.value,
@@ -51,10 +64,7 @@ export function useCurrencyTable(
   ))
   const changeHeader = computed(() => range.value === 'all' ? t('table.columns.allTimeChange') : t('table.columns.rangeChange', { range: range.value }))
   const showListings = computed(() => series.value.some(s => typeof s.listingCount === 'number'))
-  const volumeHeader = computed(() => {
-    if (showListings.value) return t('table.columns.listings')
-    return volumeUnit.value ? t('table.columns.tradedVolumeUnit', { unit: volumeUnit.value }) : t('table.columns.tradedVolume')
-  })
+  const volumeHeader = computed(() => showListings.value ? t('table.columns.listings') : t('table.columns.tradedVolume'))
 
   const filteredRows = computed<CurrencyTableRow[]>(() => {
     const term = q.value.trim().toLowerCase()
@@ -88,7 +98,6 @@ export function useCurrencyTable(
     columnHelper.accessor('change', { header: () => changeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' }),
     columnHelper.accessor('volume', { header: () => volumeHeader.value, enableSorting: true, sortFn: 'basic', sortUndefined: 'last' })
   ])
-  const columnIds = ['name', 'price', 'comparison', 'change', 'volume']
   const columns = computed(() => allColumns.filter((_, index) => isVisible(columnIds[index]!)))
 
   const table = useTable({
@@ -114,5 +123,5 @@ export function useCurrencyTable(
     return sorted.desc ? 'descending' : 'ascending'
   }
 
-  return { q, sorting: activeSorting, table, sortIcon, ariaSort, showListings }
+  return { q, sorting: activeSorting, table, sortIcon, ariaSort, showListings, droppedColumns, compact }
 }

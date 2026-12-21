@@ -1,7 +1,7 @@
 import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
-import { lineRangeChange, liquidityThreshold, liquidityValue, snapshotChange } from '~/utils/movers'
+import { gggLiquidityValue, illiquidFlags, lineRangeChange, liquidityValue, snapshotChange, type GggLiquidityData } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
 import { marketMapGroupLabel } from '~/utils/marketMap'
 
@@ -25,6 +25,14 @@ export interface MarketRow {
   volume?: number
   /** GGG Currency Exchange volume of the last 24 h converted into the target currency (never inverted). */
   gggVolume?: number
+  /** Typical units on offer on the GGG Currency Exchange against the main currencies (last 24 h). */
+  gggStock?: number
+  /** `gggStock` converted into the target currency (never inverted). */
+  gggStockValue?: number
+  /** Typical distance of the hourly GGG rate from its 24 h median, percent. */
+  gggSwing?: number
+  /** Supply value for the liquidity filter, 0 when the item is rarely traded. */
+  gggLiquidity?: number
   listings?: number
   sparkline: Array<number | null>
   tradeUrl?: string
@@ -36,11 +44,24 @@ export interface MarketRowOptions {
   invert: boolean
   /** GGG exchange units per line (`type:id`, `/api/ggg-exchange/volumes`). */
   gggUnits?: Record<string, number>
+  /** GGG exchange supply and rate swing per line (same response). */
+  gggStats?: GggLiquidityData
 }
 
 function gggVolumeOf(options: Pick<MarketRowOptions, 'gggUnits'>, key: string, rate: number | null): number | undefined {
   const units = options.gggUnits?.[key]
   return isFinitePositive(units) && isFinitePositive(rate) ? units * rate : undefined
+}
+
+function gggStatsOf(options: Pick<MarketRowOptions, 'gggStats'>, key: string, rate: number | null): Pick<MarketRow, 'gggStock' | 'gggStockValue' | 'gggSwing' | 'gggLiquidity'> {
+  const stats = options.gggStats?.stats[key]
+  if (!stats) return {}
+  return {
+    gggStock: stats.stock ?? undefined,
+    gggStockValue: stats.stock !== null && isFinitePositive(rate) ? stats.stock * rate : undefined,
+    gggSwing: stats.swing ?? undefined,
+    gggLiquidity: gggLiquidityValue(options.gggStats, key, rate)
+  }
 }
 
 export function marketRowKey(type: ExchangeType, id: string): string {
@@ -77,6 +98,7 @@ export function buildMarketRowsFromExchange(
       row.rate = options.invert ? invertRateValue(rate) : rate
       if (isFinitePositive(line.volumePrimaryValue)) row.volume = line.volumePrimaryValue / target.primaryValue
       row.gggVolume = gggVolumeOf(options, row.key, rate)
+      Object.assign(row, gggStatsOf(options, row.key, rate))
       const range = lineRangeChange(line, target, { type: exchange.type, range: options.range, invert: options.invert, movers })
       row.change = range.change
       row.sparkline = range.sparkline
@@ -115,6 +137,7 @@ export function buildMarketRowsFromOverview(
       row.rate = options.invert ? invertRateValue(rate) : rate
       if (isFinitePositive(item.volume)) row.volume = item.volume / targetEnd
       row.gggVolume = gggVolumeOf(options, row.key, rate)
+      Object.assign(row, gggStatsOf(options, row.key, rate))
       if (isFinitePositive(item.startValue) && isFinitePositive(targetStart)) {
         row.change = snapshotChange({
           start: { t: 0, rates: { [item.id]: item.startValue, [options.targetId]: targetStart } },
@@ -133,18 +156,14 @@ export interface MarketFilterOptions {
   liquidOnly: boolean
 }
 
-function liquidityOf(row: MarketRow): number | undefined {
-  return liquidityValue({ volumePrimaryValue: row.volume, listingCount: row.listings })
-}
-
 /**
  * Text search (name, id, base type, group), optional category filter and "liquid only":
- * hides the lower liquidity quartile per category (volume and listing counts are not
- * comparable across categories), skipped for categories with too little liquidity data.
+ * hides the lower liquidity quartile per category (GGG supply, volume and listing counts are
+ * not comparable with each other), skipped for categories with too little liquidity data.
  */
 export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions): { rows: MarketRow[], hiddenIlliquid: number } {
   const term = options.query.trim().toLowerCase()
-  const thresholds = new Map<ExchangeType, number | null>()
+  const illiquid = new Set<string>()
   if (options.liquidOnly) {
     const byType = new Map<ExchangeType, MarketRow[]>()
     for (const row of rows) {
@@ -152,8 +171,14 @@ export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions
       list.push(row)
       byType.set(row.type, list)
     }
-    for (const [type, list] of byType) {
-      thresholds.set(type, liquidityThreshold(list.map(row => ({ volumePrimaryValue: row.volume, listingCount: row.listings }))))
+    for (const list of byType.values()) {
+      const flags = illiquidFlags(list.map(row => ({
+        ggg: row.gggLiquidity,
+        provider: liquidityValue({ volumePrimaryValue: row.volume, listingCount: row.listings })
+      })))
+      list.forEach((row, index) => {
+        if (flags[index]) illiquid.add(row.key)
+      })
     }
   }
   let hiddenIlliquid = 0
@@ -165,13 +190,9 @@ export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions
       && !row.id.toLowerCase().includes(term)
       && !row.hint?.toLowerCase().includes(term)
       && !row.group.toLowerCase().includes(term)) continue
-    const threshold = thresholds.get(row.type)
-    if (threshold !== undefined && threshold !== null) {
-      const liquidity = liquidityOf(row)
-      if (liquidity === undefined || liquidity < threshold) {
-        hiddenIlliquid++
-        continue
-      }
+    if (illiquid.has(row.key)) {
+      hiddenIlliquid++
+      continue
     }
     out.push(row)
   }

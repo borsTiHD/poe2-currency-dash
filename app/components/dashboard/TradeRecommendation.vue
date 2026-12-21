@@ -35,7 +35,7 @@ const summary = computed(() => props.recommendation.change >= 0
 <template>
   <section class="border border-t-2 border-default border-t-primary bg-elevated">
     <div class="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
-      <div class="flex min-w-0 items-center gap-2.5">
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
         <UIcon
           name="i-lucide-telescope"
           class="size-5 shrink-0 text-primary"

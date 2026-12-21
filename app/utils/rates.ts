@@ -362,6 +362,11 @@ export function formatChange(value: number | undefined): string {
   return `${sign}${value.toFixed(1)}%`
 }
 
+export function formatSwing(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  return `±${value.toFixed(1)}%`
+}
+
 export function isFinitePositive(n: unknown): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n > 0
 }

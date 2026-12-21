@@ -98,6 +98,10 @@ const latestHour = computed(() => new Date(props.status.latestPublishedHour).toL
         :status="status"
         show-size
       />
+      <ServerInfoGggItemCoverage
+        v-if="status.enabled && status.coverage.length"
+        :coverage="status.coverage"
+      />
     </div>
   </section>
 </template>
