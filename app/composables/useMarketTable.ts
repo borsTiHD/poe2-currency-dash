@@ -9,7 +9,7 @@ import {
   type SortingState
 } from '@tanstack/vue-table'
 import type { MarketRow } from '~/utils/marketTable'
-import { droppedMarketColumns, type MarketColumnId } from '~/utils/marketColumns'
+import { fitColumns, MARKET_TABLE_FIT, SPARKLINE_COLUMN_WIDTH, type MarketColumnId } from '~/utils/tableColumns'
 import { visibleSorting } from '~/utils/layoutSections'
 import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 
@@ -51,7 +51,14 @@ export function useMarketTable(
   const columnIds: MarketColumnId[] = ['name', 'category', 'price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings']
   const chosenColumns = computed(() => columnIds.filter(id => id === 'name' || (available(id) && !isColumnHidden('market', id))))
   const hasSparkline = computed(() => rows.value.some(row => row.sparkline.length > 0))
-  const droppedColumns = computed(() => droppedMarketColumns(chosenColumns.value, options.width.value, hasSparkline.value && chosenColumns.value.includes('change')))
+  const fitted = computed(() => fitColumns(
+    chosenColumns.value,
+    options.width.value,
+    MARKET_TABLE_FIT,
+    hasSparkline.value && chosenColumns.value.includes('change') ? SPARKLINE_COLUMN_WIDTH : 0
+  ))
+  const droppedColumns = computed(() => fitted.value.dropped)
+  const compact = computed(() => fitted.value.compact)
   const visibleColumns = computed(() => new Set<string>(chosenColumns.value.filter(id => !droppedColumns.value.includes(id))))
   const isVisible = (id: string) => visibleColumns.value.has(id)
 
@@ -117,5 +124,5 @@ export function useMarketTable(
     return activeSorting.value.some(s => s.id === id)
   }
 
-  return { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showCategory, showVolume, showGggVolume, showGggStock, showGggSwing, showListings, availableColumns, droppedColumns }
+  return { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showCategory, showVolume, showGggVolume, showGggStock, showGggSwing, showListings, availableColumns, droppedColumns, compact }
 }

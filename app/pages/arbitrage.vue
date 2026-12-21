@@ -28,6 +28,7 @@ import {
 import type { ArbitrageLoopStep, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
+import { ARBITRAGE_AUTO_AMOUNT_WIDTH, ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
 import { compareText } from '~/utils/sort'
 
 const { t, locale } = useI18n()
@@ -240,6 +241,36 @@ function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
   }).join('\n')
 }
 
+function loopView(row: ArbitrageRow) {
+  const steps = loopSteps(row)
+  return {
+    steps: steps?.map(step => ({ name: stepName(step, row), image: stepImage(step, row), amount: amount(step.amount), isItem: step.kind === 'item' })) ?? null,
+    tooltip: steps ? loopTooltip(row, steps) : '',
+    text: cycleText(row)
+  }
+}
+
+const SIMPLE_COLUMNS: ArbitrageColumnId[] = ['item', 'cycle', 'result', 'gold', 'excess', 'history']
+const DETAIL_COLUMNS: ArbitrageColumnId[] = ['item', 'cycle', 'result', 'gold', 'excess', 'direct', 'indirect', 'deviation', 'volume', 'span', 'history']
+const tableContainer = useTemplateRef<HTMLElement>('tableContainer')
+const tableWidth = useElementWidth(tableContainer)
+const columnIds = computed(() => settings.view === 'detail' ? DETAIL_COLUMNS : SIMPLE_COLUMNS)
+const fitted = computed(() => fitColumns(columnIds.value, tableWidth.value, ARBITRAGE_TABLE_FIT, settings.autoAmount ? ARBITRAGE_AUTO_AMOUNT_WIDTH : 0))
+const compact = computed(() => fitted.value.compact)
+const visibleColumns = computed(() => new Set(columnIds.value.filter(id => !fitted.value.dropped.includes(id))))
+const shows = (id: ArbitrageColumnId) => visibleColumns.value.has(id)
+const droppedColumns = computed(() => fitted.value.dropped.filter(id => id !== 'cycle'))
+const columnLabels = computed(() => ({
+  gold: t('arbitrage.columns.gold'),
+  direct: t('arbitrage.columns.direct', { base: baseLabel.value }),
+  indirect: t('arbitrage.columns.indirect', { base: baseLabel.value }),
+  deviation: t('arbitrage.columns.deviation'),
+  volume: t('arbitrage.columns.volume', { base: baseLabel.value }),
+  span: t('arbitrage.columns.span'),
+  history: t('arbitrage.columns.history')
+}))
+const cellPadding = computed(() => compact.value ? 'px-1.5 first:pl-3 last:pr-3' : 'px-2.5 first:pl-4 last:pr-4')
+
 function linkFor(row: ArbitrageRow) {
   return row.id && row.type ? currencyDetailLink(row.id, { league: league.value, type: row.type }) : undefined
 }
@@ -333,7 +364,7 @@ useSeoMeta({
         </section>
 
         <section class="border border-default bg-elevated">
-          <div class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4">
+          <div class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-5 xl:grid-cols-4">
             <div>
               <span :class="fieldLabel">{{ t('arbitrage.base') }}</span>
               <div class="flex">
@@ -501,59 +532,96 @@ useSeoMeta({
           </div>
           <div
             v-else
+            ref="tableContainer"
             class="overflow-x-auto"
           >
-            <table
-              class="w-full text-sm"
-              :class="settings.view === 'detail' ? 'min-w-[70rem]' : 'min-w-[54rem]'"
-            >
-              <thead class="border-b border-default text-left font-condensed text-[11px] tracking-[0.12em] text-muted uppercase">
+            <table class="w-full text-sm">
+              <thead class="border-b border-default text-left font-condensed text-[11px] tracking-[0.1em] text-muted uppercase">
                 <tr>
-                  <th class="px-4 py-2 font-semibold">
+                  <th
+                    :class="cellPadding"
+                    class="py-2 font-semibold"
+                  >
                     {{ t('arbitrage.columns.item') }}
                   </th>
-                  <th class="px-3 py-2 font-semibold">
+                  <th
+                    v-if="shows('cycle')"
+                    :class="cellPadding"
+                    class="py-2 font-semibold"
+                  >
                     {{ t('arbitrage.columns.cycle') }}
                   </th>
-                  <th class="px-3 py-2 text-right font-semibold">
+                  <th
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
                     <UTooltip :text="t('arbitrage.columns.resultHint')">
                       <span class="cursor-help">{{ settings.autoAmount ? t('arbitrage.columns.resultAuto', { base: baseLabel }) : t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
                     </UTooltip>
                   </th>
-                  <th class="px-3 py-2 text-right font-semibold">
+                  <th
+                    v-if="shows('gold')"
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
                     <UTooltip :text="t('arbitrage.columns.goldHint', { unit: amount(GOLD_PROFIT_UNIT), base: baseLabel })">
                       <span class="cursor-help">{{ t('arbitrage.columns.gold') }}</span>
                     </UTooltip>
                   </th>
-                  <th class="px-3 py-2 text-right font-semibold">
+                  <th
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
                     <UTooltip :text="t('arbitrage.columns.excessHint')">
                       <span class="cursor-help">{{ t('arbitrage.columns.excess') }}</span>
                     </UTooltip>
                   </th>
-                  <template v-if="settings.view === 'detail'">
-                    <th class="px-3 py-2 text-right font-semibold">
-                      {{ t('arbitrage.columns.direct', { base: baseLabel }) }}
-                    </th>
-                    <th class="px-3 py-2 text-right font-semibold">
-                      {{ t('arbitrage.columns.indirect', { base: baseLabel }) }}
-                    </th>
-                    <th class="px-3 py-2 text-right font-semibold">
-                      <UTooltip :text="t('arbitrage.columns.deviationHint')">
-                        <span class="cursor-help">{{ t('arbitrage.columns.deviation') }}</span>
-                      </UTooltip>
-                    </th>
-                    <th class="px-3 py-2 text-right font-semibold">
-                      <UTooltip :text="t('arbitrage.columns.volumeHint')">
-                        <span class="cursor-help">{{ t('arbitrage.columns.volume', { base: baseLabel }) }}</span>
-                      </UTooltip>
-                    </th>
-                    <th class="px-3 py-2 text-right font-semibold">
-                      <UTooltip :text="t('arbitrage.columns.spanHint')">
-                        <span class="cursor-help">{{ t('arbitrage.columns.span') }}</span>
-                      </UTooltip>
-                    </th>
-                  </template>
-                  <th class="px-4 py-2 font-semibold">
+                  <th
+                    v-if="shows('direct')"
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
+                    {{ t('arbitrage.columns.direct', { base: baseLabel }) }}
+                  </th>
+                  <th
+                    v-if="shows('indirect')"
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
+                    {{ t('arbitrage.columns.indirect', { base: baseLabel }) }}
+                  </th>
+                  <th
+                    v-if="shows('deviation')"
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
+                    <UTooltip :text="t('arbitrage.columns.deviationHint')">
+                      <span class="cursor-help">{{ t('arbitrage.columns.deviation') }}</span>
+                    </UTooltip>
+                  </th>
+                  <th
+                    v-if="shows('volume')"
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
+                    <UTooltip :text="t('arbitrage.columns.volumeHint')">
+                      <span class="cursor-help">{{ t('arbitrage.columns.volume', { base: baseLabel }) }}</span>
+                    </UTooltip>
+                  </th>
+                  <th
+                    v-if="shows('span')"
+                    :class="cellPadding"
+                    class="py-2 text-right font-semibold"
+                  >
+                    <UTooltip :text="t('arbitrage.columns.spanHint')">
+                      <span class="cursor-help">{{ t('arbitrage.columns.span') }}</span>
+                    </UTooltip>
+                  </th>
+                  <th
+                    v-if="shows('history')"
+                    :class="cellPadding"
+                    class="py-2 font-semibold"
+                  >
                     <UTooltip :text="t('arbitrage.columns.historyHint', { limit: settings.streakMin })">
                       <span class="cursor-help">{{ t('arbitrage.columns.history') }}</span>
                     </UTooltip>
@@ -561,141 +629,172 @@ useSeoMeta({
                 </tr>
               </thead>
               <tbody class="divide-y divide-default">
-                <tr
+                <template
                   v-for="row in visibleRows"
-                  :key="`${row.metadataId}|${row.via}`"
-                  class="hover:bg-accented/40"
+                  :key="rowKey(row)"
                 >
-                  <td class="px-4 py-2">
-                    <div class="flex min-w-0 items-center gap-2">
-                      <img
-                        v-if="row.image"
-                        :src="row.image"
-                        :alt="row.name"
-                        class="size-6 shrink-0 object-contain"
-                        loading="lazy"
+                  <tr
+                    class="whitespace-nowrap hover:bg-accented/40"
+                    :class="shows('cycle') ? '' : 'border-b-0'"
+                  >
+                    <td
+                      :class="cellPadding"
+                      class="py-2"
+                    >
+                      <div
+                        class="flex min-w-0 items-center gap-2"
+                        :class="compact ? 'w-28' : ''"
                       >
-                      <NuxtLink
-                        v-if="linkFor(row)"
-                        :to="linkFor(row)"
-                        class="truncate text-highlighted hover:underline"
-                      >
-                        {{ row.name }}
-                      </NuxtLink>
+                        <img
+                          v-if="row.image"
+                          :src="row.image"
+                          :alt="row.name"
+                          class="size-6 shrink-0 object-contain"
+                          loading="lazy"
+                        >
+                        <NuxtLink
+                          v-if="linkFor(row)"
+                          :to="linkFor(row)"
+                          :class="compact ? 'min-w-0 break-words whitespace-normal' : 'max-w-48 truncate'"
+                          class="text-highlighted hover:underline"
+                        >
+                          {{ row.name }}
+                        </NuxtLink>
+                        <span
+                          v-else
+                          :class="compact ? 'min-w-0 break-words whitespace-normal' : 'max-w-48 truncate'"
+                          class="text-highlighted"
+                        >{{ row.name }}</span>
+                      </div>
+                    </td>
+                    <td
+                      v-if="shows('cycle')"
+                      :class="cellPadding"
+                      class="py-2 text-xs text-muted"
+                    >
+                      <ArbitrageLoopSteps v-bind="loopView(row)" />
+                    </td>
+                    <td
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums"
+                    >
+                      <span
+                        v-if="settings.autoAmount"
+                        class="text-xs text-muted"
+                        :class="compact ? 'block' : 'mr-1'"
+                      >{{ amount(rowAmount(row)) }} →</span>
+                      <span class="text-highlighted">{{ amount(rowAmount(row) * row.cycleFactor) }}</span>
+                      <span
+                        class="text-xs text-dimmed"
+                        :class="compact ? 'block' : 'ml-1'"
+                      >{{ percent((row.cycleFactor - 1) * 100) }}</span>
+                    </td>
+                    <td
+                      v-if="shows('gold')"
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums"
+                    >
+                      <GoldFee
+                        v-if="row.gold !== null"
+                        :trades="loopTrades(row)"
+                        show-total
+                      />
                       <span
                         v-else
-                        class="truncate text-highlighted"
-                      >{{ row.name }}</span>
-                    </div>
-                  </td>
-                  <td class="px-3 py-2 text-xs text-muted">
-                    <UTooltip
-                      v-if="loopSteps(row)"
-                      :text="loopTooltip(row, loopSteps(row)!)"
-                      :ui="{ content: 'h-auto whitespace-pre-line', text: 'whitespace-pre-line' }"
+                        class="text-dimmed"
+                      >–</span>
+                      <span
+                        v-if="row.profitPerGold !== null"
+                        class="block text-[11px] text-dimmed"
+                      >{{ t('arbitrage.profitPerGold', { value: amount(row.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
+                    </td>
+                    <td
+                      class="py-2 text-right font-medium tabular-nums"
+                      :class="[cellPadding, excessClass(row.excess)]"
                     >
-                      <div class="flex cursor-help flex-col gap-0.5">
-                        <div class="flex items-center gap-1">
-                          <template
-                            v-for="(step, index) in loopSteps(row)!"
-                            :key="index"
-                          >
-                            <UIcon
-                              v-if="index > 0"
-                              name="i-lucide-arrow-right"
-                              class="size-3 shrink-0 text-dimmed"
-                            />
-                            <span
-                              class="inline-flex items-center gap-0.5 tabular-nums"
-                              :class="step.kind === 'item' ? 'text-default' : 'text-muted'"
-                            >
-                              <img
-                                v-if="stepImage(step, row)"
-                                :src="stepImage(step, row)"
-                                :alt="stepName(step, row)"
-                                class="size-4 object-contain"
-                              >
-                              <span
-                                v-else
-                                class="max-w-16 truncate"
-                              >{{ stepName(step, row) }}</span>
-                              {{ amount(step.amount) }}
-                            </span>
-                          </template>
-                        </div>
-                        <span class="text-[11px] text-dimmed">{{ cycleText(row) }}</span>
-                      </div>
-                    </UTooltip>
-                    <span v-else>{{ cycleText(row) }}</span>
-                  </td>
-                  <td class="px-3 py-2 text-right tabular-nums">
-                    <span
-                      v-if="settings.autoAmount"
-                      class="mr-1 text-xs text-muted"
-                    >{{ amount(rowAmount(row)) }} →</span>
-                    <span class="text-highlighted">{{ amount(rowAmount(row) * row.cycleFactor) }}</span>
-                    <span class="ml-1 text-xs text-dimmed">{{ percent((row.cycleFactor - 1) * 100) }}</span>
-                  </td>
-                  <td class="px-3 py-2 text-right tabular-nums">
-                    <GoldFee
-                      v-if="row.gold !== null"
-                      :trades="loopTrades(row)"
-                      show-total
-                    />
-                    <span
-                      v-else
-                      class="text-dimmed"
-                    >–</span>
-                    <span
-                      v-if="row.profitPerGold !== null"
-                      class="block text-[11px] text-dimmed"
-                    >{{ t('arbitrage.profitPerGold', { value: amount(row.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
-                  </td>
-                  <td
-                    class="px-3 py-2 text-right font-medium tabular-nums"
-                    :class="excessClass(row.excess)"
-                  >
-                    {{ points(row.excess) }}
-                  </td>
-                  <template v-if="settings.view === 'detail'">
-                    <td class="px-3 py-2 text-right tabular-nums">
+                      {{ points(row.excess) }}
+                    </td>
+                    <td
+                      v-if="shows('direct')"
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums"
+                    >
                       {{ amount(row.direct) }}
                     </td>
-                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                    <td
+                      v-if="shows('indirect')"
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums text-muted"
+                    >
                       {{ amount(row.indirect) }}
                     </td>
-                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                    <td
+                      v-if="shows('deviation')"
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums text-muted"
+                    >
                       {{ percent(row.deviation) }}
                     </td>
-                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                    <td
+                      v-if="shows('volume')"
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums text-muted"
+                    >
                       {{ amount(arbitrageMinVolume(row)) }}
                     </td>
-                    <td class="px-3 py-2 text-right tabular-nums text-muted">
+                    <td
+                      v-if="shows('span')"
+                      :class="cellPadding"
+                      class="py-2 text-right tabular-nums text-muted"
+                    >
                       {{ row.spanDirect === null ? '–' : `${amount(row.spanDirect)}×` }} / {{ row.spanLeg === null ? '–' : `${amount(row.spanLeg)}×` }}
                     </td>
-                  </template>
-                  <td class="px-4 py-2">
-                    <div
-                      class="flex items-center gap-2"
-                      :aria-label="t('arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
+                    <td
+                      v-if="shows('history')"
+                      :class="cellPadding"
+                      class="py-2"
                     >
-                      <div class="flex gap-0.5">
+                      <div
+                        class="flex items-center gap-2"
+                        :aria-label="t('arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
+                      >
+                        <div class="flex gap-0.5">
+                          <span
+                            v-for="(cell, index) in historyCells(row)"
+                            :key="index"
+                            class="block h-3 w-2 rounded-[1px]"
+                            :class="HISTORY_CLASS[cell]"
+                          />
+                        </div>
                         <span
-                          v-for="(cell, index) in historyCells(row)"
-                          :key="index"
-                          class="block h-3 w-2 rounded-[1px]"
-                          :class="HISTORY_CLASS[cell]"
-                        />
+                          class="text-xs tabular-nums"
+                          :class="row.streak >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
+                        >{{ row.streak ? `${row.streak}×` : '' }}</span>
                       </div>
-                      <span
-                        class="text-xs tabular-nums"
-                        :class="row.streak >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
-                      >{{ row.streak ? `${row.streak}×` : '' }}</span>
-                    </div>
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                  <tr
+                    v-if="!shows('cycle')"
+                    class="border-t-0"
+                  >
+                    <td
+                      :colspan="visibleColumns.size"
+                      class="pb-2 text-xs text-muted"
+                      :class="compact ? 'px-3' : 'px-4'"
+                    >
+                      <ArbitrageLoopSteps
+                        v-bind="loopView(row)"
+                        wrap
+                      />
+                    </td>
+                  </tr>
+                </template>
               </tbody>
             </table>
+            <LayoutColumnsDropped
+              :columns="droppedColumns"
+              :labels="columnLabels"
+            />
             <div
               v-if="tableRows.length > visibleRows.length"
               class="border-t border-default px-4 py-3 text-center"

@@ -189,8 +189,7 @@
       "allTimeChange": "All-time change",
       "rangeChange": "{range} change",
       "listings": "Listings",
-      "tradedVolume": "Traded volume",
-      "tradedVolumeUnit": "Traded volume ({unit})"
+      "tradedVolume": "Traded volume"
     },
     "volumeHint": "Traded market volume expressed in {unit}, the data provider's primary reference currency. Use it as a relative liquidity indicator.",
     "volumeHintGeneric": "Traded market volume expressed in the data provider's primary reference currency. Use it as a relative liquidity indicator."
@@ -868,7 +867,6 @@
     "gggVolumeHint": "Volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange, at least one hour old), converted into {target} at the current price.",
     "gggStockHint": "Typical supply on the in-game currency exchange against Divine, Exalted and Chaos: median of the hourly lows over the last 24 recorded hours, converted into {target} at the current price, with the number of units below.",
     "gggSwingHint": "How far the average rate of an hour typically is from the median of the last 24 recorded hours. Includes real price moves and is not the difference between buy and sell price.",
-    "columnsDropped": "Not shown for lack of space: {columns}. Hide others via \"Columns\" to make room.",
     "gggStockUnits": "{count} units"
   },
   "dataSource": {
@@ -1069,6 +1067,8 @@
     "menuItemsHint": "Shown in the navigation",
     "columns": "Columns",
     "columnsCount": "Columns ({count} hidden)",
+    "columnsDropped": "Not shown for lack of space: {columns}.",
+    "columnsDroppedHint": "Hide others via \"Columns\" to make room.",
     "columnsHint": "Visible columns",
     "showAllColumns": "Show all columns",
     "columnNames": {

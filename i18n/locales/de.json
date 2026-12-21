@@ -189,8 +189,7 @@
       "allTimeChange": "Allzeit-Änderung",
       "rangeChange": "{range} Änderung",
       "listings": "Listings",
-      "tradedVolume": "Handelsvolumen",
-      "tradedVolumeUnit": "Handelsvolumen ({unit})"
+      "tradedVolume": "Handelsvolumen"
     },
     "volumeHint": "Gehandeltes Marktvolumen in {unit}, der primären Referenzwährung des Datenanbieters. Als relatives Liquiditätsmaß verwenden.",
     "volumeHintGeneric": "Gehandeltes Marktvolumen in der primären Referenzwährung des Datenanbieters. Als relatives Liquiditätsmaß verwenden."
@@ -868,7 +867,6 @@
     "gggVolumeHint": "In den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange, mindestens eine Stunde alt), zum aktuellen Preis in {target} umgerechnet.",
     "gggStockHint": "Typisches Angebot an der Währungsbörse im Spiel gegen Divine, Exalted und Chaos: Median der stündlichen Tiefststände der letzten 24 aufgezeichneten Stunden, zum aktuellen Preis in {target} umgerechnet, darunter die Stückzahl.",
     "gggSwingHint": "So weit liegt der Durchschnittskurs einer Stunde typischerweise vom Median der letzten 24 aufgezeichneten Stunden entfernt. Enthält auch echte Kursbewegungen und ist kein Unterschied zwischen Kauf- und Verkaufskurs.",
-    "columnsDropped": "Aus Platzgründen nicht gezeigt: {columns}. Über „Spalten“ kannst du andere ausblenden, um Platz zu schaffen.",
     "gggStockUnits": "{count} Stück"
   },
   "dataSource": {
@@ -1069,6 +1067,8 @@
     "menuItemsHint": "In der Navigation anzeigen",
     "columns": "Spalten",
     "columnsCount": "Spalten ({count} ausgeblendet)",
+    "columnsDropped": "Aus Platzgründen nicht gezeigt: {columns}.",
+    "columnsDroppedHint": "Über „Spalten“ kannst du andere ausblenden, um Platz zu schaffen.",
     "columnsHint": "Sichtbare Spalten",
     "showAllColumns": "Alle Spalten einblenden",
     "columnNames": {

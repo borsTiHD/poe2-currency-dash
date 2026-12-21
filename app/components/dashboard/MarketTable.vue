@@ -2,7 +2,6 @@
 import { FlexRender } from '@tanstack/vue-table'
 import { formatChange, formatCompact, formatRate, formatRateDisplay, formatSwing } from '~/utils/rates'
 import { MARKET_PAGE_SIZES, pageCount, type MarketRow } from '~/utils/marketTable'
-import { MARKET_COMPACT_WIDTH } from '~/utils/marketColumns'
 import { useMarketTable } from '~/composables/useMarketTable'
 
 const props = defineProps<{
@@ -28,31 +27,16 @@ function categoryLabel(row: MarketRow): string {
 }
 
 const container = useTemplateRef<HTMLElement>('container')
-const width = ref(0)
-const compact = computed(() => width.value > 0 && width.value < MARKET_COMPACT_WIDTH)
-let observer: ResizeObserver | null = null
-
-onMounted(() => {
-  if (!container.value) return
-  width.value = container.value.clientWidth
-  observer = new ResizeObserver(() => {
-    width.value = container.value?.clientWidth ?? 0
-  })
-  observer.observe(container.value)
-})
-onBeforeUnmount(() => observer?.disconnect())
-
+const width = useElementWidth(container)
 const rowsRef = toRef(props, 'rows')
 const changeHeader = computed(() => props.changeHeader)
-const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, showGggVolume, showGggStock, showGggSwing, availableColumns, droppedColumns } = useMarketTable(rowsRef, {
+const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, showGggVolume, showGggStock, showGggSwing, availableColumns, droppedColumns, compact } = useMarketTable(rowsRef, {
   categoryLabel,
   changeHeader,
   page,
   pageSize,
   width
 })
-
-const droppedNames = computed(() => droppedColumns.value.map(id => props.columnLabels[id] ?? id).join(', '))
 
 const RIGHT_ALIGNED = new Set(['price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings'])
 
@@ -293,7 +277,7 @@ const cellPadding = computed(() => compact.value
               <template v-else-if="cell.column.id === 'price'">
                 <template v-if="row.original.rate !== null">
                   <span class="font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.original.rate) }}</span>
-                  <DashboardMarketUnit
+                  <DashboardCurrencyUnit
                     v-bind="unitsFor(row.original).unit"
                     class="ml-1.5"
                   />
@@ -308,9 +292,9 @@ const cellPadding = computed(() => compact.value
                     v-if="inverseRate(row.original)"
                     class="block text-[11px] text-muted tabular-nums"
                   >
-                    1 <DashboardMarketUnit v-bind="unitsFor(row.original).unit" />
+                    1 <DashboardCurrencyUnit v-bind="unitsFor(row.original).unit" />
                     = {{ inverseRate(row.original) }}
-                    <DashboardMarketUnit v-bind="unitsFor(row.original).per" />
+                    <DashboardCurrencyUnit v-bind="unitsFor(row.original).per" />
                   </span>
                 </template>
                 <span
@@ -367,16 +351,11 @@ const cellPadding = computed(() => compact.value
       </table>
     </div>
 
-    <p
-      v-if="droppedNames"
-      class="flex items-center gap-1.5 border-t border-default px-4 py-2 text-xs text-muted sm:px-5"
-    >
-      <UIcon
-        name="i-lucide-columns-3"
-        class="size-3.5 shrink-0"
-      />
-      {{ t('marketTable.columnsDropped', { columns: droppedNames }) }}
-    </p>
+    <LayoutColumnsDropped
+      :columns="droppedColumns"
+      :labels="columnLabels"
+      has-menu
+    />
 
     <footer
       v-if="total"

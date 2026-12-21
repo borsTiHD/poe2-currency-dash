@@ -156,7 +156,7 @@ useSeoMeta({
         {{ t('mini.emptyTitle') }}
       </p>
       <p>{{ options.source === 'watchlist' ? t('mini.emptyWatchlist') : t('mini.emptyItems') }}</p>
-      <p class="font-mono text-[11px] text-dimmed">
+      <p class="font-mono text-[11px] break-all text-dimmed">
         /mini?items=Currency:divine,Currency:exalted&amp;target=chaos
       </p>
       <UButton

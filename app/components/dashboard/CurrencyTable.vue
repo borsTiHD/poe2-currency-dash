@@ -23,8 +23,16 @@ const invertRate = defineModel<boolean>('invertRate', { required: true })
 
 const seriesRef = toRef(props, 'series')
 const rangeRef = toRef(props, 'range')
-const volumeUnitRef = computed(() => props.volumeUnit ?? null)
-const { q, sorting, table, sortIcon, ariaSort, showListings } = useCurrencyTable(seriesRef, rangeRef, volumeUnitRef)
+const container = useTemplateRef<HTMLElement>('container')
+const width = useElementWidth(container)
+const { q, sorting, table, sortIcon, ariaSort, showListings, droppedColumns, compact } = useCurrencyTable(seriesRef, rangeRef, width)
+const nameWidth = computed(() => {
+  if (compact.value) return width.value < 340 ? 'w-20' : 'w-24'
+  return 'max-w-60'
+})
+const cellPadding = computed(() => compact.value
+  ? 'px-1.5 first:pl-3 last:pr-3'
+  : 'px-2.5 first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5')
 const columnLabels = computed(() => ({
   price: t('layout.columnNames.price'),
   comparison: t('layout.columnNames.comparison'),
@@ -43,6 +51,16 @@ const RIGHT_ALIGNED = new Set(['price', 'change', 'volume'])
 function changeClass(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
   return value > 0 ? 'text-success' : 'text-error'
+}
+
+function unitsFor(row: CurrencyTableRow) {
+  const item = { name: row.name, image: row.image }
+  const target = { name: props.targetName, image: props.target?.image }
+  return invertRate.value ? { unit: item, per: target } : { unit: target, per: item }
+}
+
+function inverseRate(row: CurrencyTableRow): string | null {
+  return formatRateDisplay(row.price) === '<0.1' ? formatRate((invertRate.value ? amount.value : 1) / row.price) : null
 }
 
 const amount = computed(() => props.targetAmount ?? 1)
@@ -97,7 +115,10 @@ function conversionPair(row: CurrencyTableRow) {
       </div>
     </header>
 
-    <div class="overflow-x-auto">
+    <div
+      ref="container"
+      class="overflow-x-auto"
+    >
       <table class="min-w-full text-sm">
         <thead>
           <tr
@@ -108,8 +129,8 @@ function conversionPair(row: CurrencyTableRow) {
               v-for="header in headerGroup.headers"
               :key="header.id"
               scope="col"
-              class="border-b border-default px-4 py-2.5 font-condensed text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-muted uppercase sm:px-5"
-              :class="RIGHT_ALIGNED.has(header.column.id) ? 'text-right' : 'text-left'"
+              class="border-b border-default py-2.5 font-condensed text-[11px] font-semibold tracking-[0.1em] text-muted uppercase"
+              :class="[cellPadding, RIGHT_ALIGNED.has(header.column.id) ? 'text-right' : 'text-left', compact ? '' : 'whitespace-nowrap']"
               :aria-sort="ariaSort(header.column.id)"
             >
               <button
@@ -121,6 +142,7 @@ function conversionPair(row: CurrencyTableRow) {
               >
                 <FlexRender :header="header" />
                 <UIcon
+                  v-if="!compact || sorting.some(s => s.id === header.column.id)"
                   :name="sortIcon(header.column.id)"
                   class="size-3.5 shrink-0"
                   :class="sorting.some(s => s.id === header.column.id) ? 'text-primary' : 'text-dimmed'"
@@ -186,11 +208,14 @@ function conversionPair(row: CurrencyTableRow) {
             <td
               v-for="cell in row.getAllCells()"
               :key="cell.id"
-              class="px-4 py-2.5 align-middle whitespace-nowrap sm:px-5"
-              :class="RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : ''"
+              class="py-2.5 align-middle whitespace-nowrap"
+              :class="[cellPadding, RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : '']"
             >
               <template v-if="cell.column.id === 'name'">
-                <div class="flex min-w-0 items-center gap-3">
+                <div
+                  class="flex min-w-0 items-center"
+                  :class="compact ? 'gap-2' : 'gap-3'"
+                >
                   <img
                     v-if="row.original.image"
                     :src="row.original.image"
@@ -203,10 +228,15 @@ function conversionPair(row: CurrencyTableRow) {
                     name="i-lucide-coins"
                     class="size-5 shrink-0 text-dimmed"
                   />
-                  <div class="min-w-0">
+                  <div
+                    class="min-w-0"
+                    :class="nameWidth"
+                  >
                     <NuxtLink
                       :to="linkFor(row.original.id)"
-                      class="block max-w-full truncate text-left text-sm font-medium text-highlighted after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      :title="row.original.name"
+                      class="block max-w-full text-left text-sm font-medium text-highlighted after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      :class="compact ? 'leading-5 break-words whitespace-normal' : 'truncate'"
                       @focus="highlight(row.original.id)"
                       @blur="highlight(null)"
                     >
@@ -220,13 +250,14 @@ function conversionPair(row: CurrencyTableRow) {
                     </p>
                   </div>
                   <DashboardWatchlistToggle
+                    v-if="!compact"
                     :id="row.original.id"
                     :type="row.original.type"
                     :name="row.original.name"
                     :image="row.original.image"
                   />
                   <UTooltip
-                    v-if="row.original.tradeUrl"
+                    v-if="row.original.tradeUrl && !compact"
                     :text="t('table.openTrade')"
                   >
                     <a
@@ -248,19 +279,25 @@ function conversionPair(row: CurrencyTableRow) {
 
               <template v-else-if="cell.column.id === 'price'">
                 <span class="font-semibold text-highlighted">{{ formatRateDisplay(row.original.price) }}</span>
-                <span class="ml-1.5 text-xs text-dimmed">{{ invertRate ? row.original.name : targetName }}</span>
+                <DashboardCurrencyUnit
+                  v-bind="unitsFor(row.original).unit"
+                  class="ml-1.5"
+                />
                 <GoldFee
+                  v-if="!compact"
                   :trades="[invertRate
                     ? { give: { name: row.original.name, amount: row.original.price }, get: { name: targetName, amount } }
                     : { give: { name: targetName, amount: row.original.price }, get: { name: row.original.name, amount: 1 } }]"
                   class="ml-1.5 align-middle"
                 />
                 <span
-                  v-if="formatRateDisplay(row.original.price) === '<0.1'"
-                  class="block text-[11px] text-muted"
-                >{{ invertRate
-                  ? t('stats.inverseHint', { from: row.original.name, value: formatRate(amount / row.original.price), to: targetName })
-                  : t('stats.inverseHint', { from: targetName, value: formatRate(1 / row.original.price), to: row.original.name }) }}</span>
+                  v-if="inverseRate(row.original)"
+                  class="block text-[11px] text-muted tabular-nums"
+                >
+                  1 <DashboardCurrencyUnit v-bind="unitsFor(row.original).unit" />
+                  = {{ inverseRate(row.original) }}
+                  <DashboardCurrencyUnit v-bind="unitsFor(row.original).per" />
+                </span>
               </template>
 
               <template v-else-if="cell.column.id === 'comparison'">
@@ -307,13 +344,14 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else-if="cell.column.id === 'change'">
-                <div class="flex min-w-[170px] items-center justify-end gap-3">
+                <div class="flex items-center justify-end gap-3">
                   <DashboardSparkline
+                    v-if="!compact"
                     :values="row.original.sparkline"
                     :positive="(row.original.change ?? 0) >= 0"
                   />
                   <span
-                    class="w-16 font-semibold"
+                    class="min-w-16 font-semibold tabular-nums"
                     :class="changeClass(row.original.change)"
                   >
                     {{ formatChange(row.original.change) }}
@@ -333,5 +371,10 @@ function conversionPair(row: CurrencyTableRow) {
         </tbody>
       </table>
     </div>
+    <LayoutColumnsDropped
+      :columns="droppedColumns"
+      :labels="columnLabels"
+      has-menu
+    />
   </section>
 </template>

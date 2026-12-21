@@ -290,7 +290,7 @@ function deviationClass(value: number | null): string {
           <li
             v-for="partner in partners"
             :key="partner.metadataId"
-            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+            class="grid grid-cols-2 items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           >
             <div class="flex min-w-0 items-center gap-2">
               <img
@@ -318,7 +318,7 @@ function deviationClass(value: number | null): string {
                   class="block truncate text-sm font-medium text-highlighted"
                 >{{ partner.name }}</span>
                 <div class="mt-1 flex items-center gap-2">
-                  <div class="h-1 w-16 bg-accented">
+                  <div class="hidden h-1 w-16 bg-accented sm:block">
                     <div
                       class="h-full bg-primary/75"
                       :style="{ width: `${partner.share}%` }"
