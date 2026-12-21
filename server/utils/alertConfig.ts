@@ -1,7 +1,8 @@
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { AlertChannelType, AlertCondition, AlertRule, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_TARGET_ID, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
+import { ALERT_CONDITIONS, isChangeAlertCondition, isGggAlertCondition } from '~~/shared/utils/alertConditions'
 import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
 import { parseBoolean } from '~~/server/utils/tradeConfig'
 import { resolveAlertLimits } from '~~/server/utils/limits'
@@ -10,7 +11,6 @@ import { serverLog } from '~~/server/utils/serverLog'
 const DEFAULT_CONFIG_FILE = 'alerts.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', DEFAULT_CONFIG_FILE)
 const CHANNEL_TYPES: AlertChannelType[] = ['discord', 'ntfy', 'generic']
-const CONDITIONS: AlertCondition[] = ['above', 'below', 'changePercent']
 export const DEFAULT_ALERT_COOLDOWN_MINUTES = 60
 export const DEFAULT_ALERT_WINDOW_HOURS = 24
 const MAX_WINDOW_HOURS = 24 * 365
@@ -26,6 +26,26 @@ export interface AlertsConfig {
   path: string
   channels: Map<string, AlertChannel>
   rules: AlertRule[]
+}
+
+/** Base URL of the dashboard for links in notifications (`POE2_ALERTS_LINK_BASE_URL`), null when unset or invalid. */
+export function resolveAlertLinkBaseUrl(): string | null {
+  const alerts = (useRuntimeConfig() as { alerts?: { linkBaseUrl?: unknown } }).alerts
+  const raw = typeof alerts?.linkBaseUrl === 'string' ? alerts.linkBaseUrl.trim() : ''
+  if (!raw) return null
+  if (!isHttpUrl(raw)) {
+    warnOnce('linkBaseUrl', '[alerts] ignored POE2_ALERTS_LINK_BASE_URL: must be an http(s) URL')
+    return null
+  }
+  return raw.replace(/\/+$/, '')
+}
+
+const warned = new Set<string>()
+
+function warnOnce(key: string, message: string) {
+  if (warned.has(key)) return
+  warned.add(key)
+  serverLog.warn(message)
 }
 
 export function resolveAlertsEnabled(): boolean {
@@ -111,11 +131,14 @@ export function parseAlertRule(raw: unknown, index: number, channels: Map<string
   const targetId = trimmed(raw.targetId) || DEFAULT_TARGET_ID
   if (targetId === itemId) return skip('itemId and targetId must differ')
   const condition = trimmed(raw.condition) as AlertCondition
-  if (!CONDITIONS.includes(condition)) return skip(`condition must be one of ${CONDITIONS.join(', ')}`)
+  if (!ALERT_CONDITIONS.includes(condition)) return skip(`condition must be one of ${ALERT_CONDITIONS.join(', ')}`)
+  if (isGggAlertCondition(condition) && (typeRaw === TRACKED_ITEMS_TYPE || isUniqueItemType(typeRaw))) {
+    return skip(`${condition} needs a category traded on the GGG Currency Exchange, not "${typeRaw}"`)
+  }
   const value = typeof raw.value === 'number' ? raw.value : Number.NaN
   if (!Number.isFinite(value)) return skip('value must be a number')
-  if (condition !== 'changePercent' && value <= 0) return skip('value must be positive for above/below')
-  if (condition === 'changePercent' && (value === 0 || value <= -100)) return skip('changePercent value must be non-zero and above -100')
+  if (!isChangeAlertCondition(condition) && value <= 0) return skip(`value must be positive for ${condition}`)
+  if (isChangeAlertCondition(condition) && (value === 0 || value <= -100)) return skip(`${condition} value must be non-zero and above -100`)
 
   let windowHours: number | undefined
   if (condition === 'changePercent') {

@@ -28,6 +28,37 @@ import { serverLog } from '~~/server/utils/serverLog'
 
 const HOUR_SECONDS = 3600
 export const GGG_BACKFILL_DELAY_MS = 10_000
+
+export interface GggHoursStoredEvent {
+  league: string
+  /** Start of the newest stored hour (epoch ms). */
+  latestHour: number
+}
+
+type GggHoursStoredListener = (event: GggHoursStoredEvent) => unknown
+
+const storedListeners = new Set<GggHoursStoredListener>()
+
+/** Called once per league after a run stored new hours and caught up with the published hours (never during a backfill). */
+export function onGggHoursStored(listener: GggHoursStoredListener): () => void {
+  storedListeners.add(listener)
+  return () => storedListeners.delete(listener)
+}
+
+async function notifyStoredListeners(leagues: string[]): Promise<void> {
+  if (!storedListeners.size) return
+  for (const league of leagues) {
+    const latestHour = await readGggLeagueCursor(league)
+    if (latestHour === null) continue
+    for (const listener of storedListeners) {
+      try {
+        await listener({ league, latestHour })
+      } catch (err) {
+        serverLog.warn('[ggg-exchange] stored hours listener failed', err)
+      }
+    }
+  }
+}
 const ERROR_DELAY_MS = 5 * 60_000
 const HOUR_MS = HOUR_SECONDS * 1000
 
@@ -172,5 +203,6 @@ async function runGggExchange(now: number, startedAt: number): Promise<GggExchan
     details: { leagues, results, ...(error ? { error } : {}) }
   })
   if (fetchedHours) serverLog.info(`[ggg-exchange] stored ${fetchedHours} hour(s)${behind && !error ? ', more to backfill' : ''}`)
+  if (!error && !behind) await notifyStoredListeners(leagues.filter(league => (stored.get(league) ?? 0) > 0))
   return { status: error ? 'error' : 'ok', behind, fetchedHours, ...(error ? { error } : {}) }
 }

@@ -516,14 +516,16 @@
       "feature": "Price alerts",
       "featureValue": "{count} rules",
       "title": "Price alerts",
-      "subtitle": "Rules from the alerts config, checked whenever a snapshot is stored. Webhook URLs are never shown.",
+      "subtitle": "Rules from the alerts config: price rules are checked whenever a snapshot is stored, exchange rules after every stored GGG Currency Exchange hour. Webhook URLs are never shown.",
       "channels": "Channels",
       "disabled": "Price alerts are disabled on this server (POE2_ALERTS_ENABLED=false).",
       "empty": "No enabled alert rules configured. Add rules and channels to the config file; changes apply with the next snapshot.",
       "conditionChange": "Change {value} % in {hours} h",
       "condition": {
         "above": "Above {value} {target}",
-        "below": "Below {value} {target}"
+        "below": "Below {value} {target}",
+        "gggStockBelow": "Exchange supply below {value} units",
+        "gggSwingAbove": "Exchange swing above {value} %"
       },
       "cooldown": "Cooldown {minutes} min",
       "allLeagues": "All leagues",
@@ -533,7 +535,11 @@
       "lastValue": "Last value",
       "lastChecked": "Last check",
       "lastTriggered": "Last triggered",
-      "lastDelivered": "Last delivered"
+      "lastDelivered": "Last delivered",
+      "notCheckedGgg": "Not checked yet (waits for the next stored GGG Currency Exchange hour).",
+      "exchangeBadge": "GGG exchange",
+      "conditionVolume": "Exchange volume {value} % vs. average day",
+      "units": "{value} units"
     },
     "budget": {
       "title": "Upstream budget per snapshot run",

@@ -516,14 +516,16 @@
       "feature": "Preisalarme",
       "featureValue": "{count} Regeln",
       "title": "Preisalarme",
-      "subtitle": "Regeln aus der Alarm-Konfiguration, geprüft bei jedem gespeicherten Snapshot. Webhook-URLs werden nie angezeigt.",
+      "subtitle": "Regeln aus der Alarm-Konfiguration: Preisregeln werden bei jedem gespeicherten Snapshot geprüft, Börsenregeln nach jeder gespeicherten Stunde der GGG-Währungsbörse. Webhook-URLs werden nie angezeigt.",
       "channels": "Kanäle",
       "disabled": "Preisalarme sind auf diesem Server deaktiviert (POE2_ALERTS_ENABLED=false).",
       "empty": "Keine aktiven Alarmregeln konfiguriert. Regeln und Kanäle in der Konfigurationsdatei ergänzen; Änderungen greifen mit dem nächsten Snapshot.",
       "conditionChange": "Änderung {value} % in {hours} h",
       "condition": {
         "above": "Über {value} {target}",
-        "below": "Unter {value} {target}"
+        "below": "Unter {value} {target}",
+        "gggStockBelow": "Börsenangebot unter {value} Stück",
+        "gggSwingAbove": "Börsenschwankung über {value} %"
       },
       "cooldown": "Cooldown {minutes} min",
       "allLeagues": "Alle Ligen",
@@ -533,7 +535,11 @@
       "lastValue": "Letzter Wert",
       "lastChecked": "Letzte Prüfung",
       "lastTriggered": "Zuletzt ausgelöst",
-      "lastDelivered": "Zuletzt zugestellt"
+      "lastDelivered": "Zuletzt zugestellt",
+      "notCheckedGgg": "Noch nicht geprüft (wartet auf die nächste gespeicherte Stunde der GGG-Währungsbörse).",
+      "exchangeBadge": "GGG-Börse",
+      "conditionVolume": "Börsenvolumen {value} % ggü. Durchschnittstag",
+      "units": "{value} Stück"
     },
     "budget": {
       "title": "Upstream-Budget pro Snapshot-Lauf",

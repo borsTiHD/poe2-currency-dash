@@ -160,6 +160,9 @@ services:
       # [optional] Alerts JSON config (contains webhook URLs). Default /data/alerts.json
       # (next to the database; created from the bundled template on first start).
       # POE2_ALERTS_CONFIG: /data/alerts.json
+      # [optional] Public URL of this dashboard for links to the item detail page in alert messages.
+      # Default empty (no links).
+      # POE2_ALERTS_LINK_BASE_URL: https://poe2.example.com
 
       # [optional] Hourly pair data from the public GGG Currency Exchange for the recorded
       # leagues (docs/data-providers.md). Default "true"; ~1-4 MB download per hour.

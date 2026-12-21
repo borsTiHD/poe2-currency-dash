@@ -25,6 +25,7 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_TRADE_USER_AGENT` | `poe2-currency-dash/<version>` | User-Agent for GGG Trade requests. |
 | `POE2_ALERTS_ENABLED` | `true` | Price alerts from the alerts config, see [Price alerts](alerts.md). |
 | `POE2_ALERTS_CONFIG` | `alerts.json` next to the database | Alert rules and webhook channels (keep private). |
+| `POE2_ALERTS_LINK_BASE_URL` | empty | Public URL of the dashboard (incl. base path); alert messages then link to the item's detail page. |
 | `POE2_GGG_EXCHANGE_ENABLED` | `true` | Hourly pair data from the public GGG Currency Exchange for the recorded leagues, see [Data providers](data-providers.md#ggg-currency-exchange). |
 | `POE2_GGG_EXCHANGE_PAIRS` | `reference` | Stored pairs: `reference` (traded pairs with Divine/Exalted/Chaos), `traded` (all traded pairs) or `all` (also pairs with only open orders). |
 | `POE2_GGG_EXCHANGE_BACKFILL` | `true` | On the first run, load the recorded league's history from its start (bounded by the retention). |
