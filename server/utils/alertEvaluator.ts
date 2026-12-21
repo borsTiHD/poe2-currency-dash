@@ -5,7 +5,7 @@ import {
   isGggAlertCondition
 } from '~~/shared/utils/alertConditions'
 import { loadAlertsConfig, resolveAlertsEnabled, type AlertsConfig } from '~~/server/utils/alertConfig'
-import { readAlertStates, writeAlertCheck, type StoredAlertState } from '~~/server/utils/alertState'
+import { pruneAlertStates, readAlertStates, writeAlertCheck, type StoredAlertState } from '~~/server/utils/alertState'
 import { enqueueAlertDelivery, type AlertGggDetails, type AlertTrigger } from '~~/server/utils/alertNotifier'
 import { resolveAlertSubjects } from '~~/server/utils/alertSubjects'
 import { readGggItemDailyAverage } from '~~/server/utils/gggExchangeDays'
@@ -22,6 +22,20 @@ const HOUR_MS = 60 * 60 * 1000
 export const ALERT_WINDOW_MIN_COVERAGE = 0.75
 /** Exchange hours older than this (end of the hour vs. now) are not checked, e.g. after a long outage. */
 export const GGG_ALERT_MAX_AGE_MS = 6 * HOUR_MS
+
+const prunedConfigs = new WeakSet<AlertsConfig>()
+
+/** Loads the config and, once per config version, drops stale states of league-bound rules. */
+async function loadConfig(): Promise<AlertsConfig> {
+  const config = await loadAlertsConfig()
+  if (!prunedConfigs.has(config)) {
+    prunedConfigs.add(config)
+    await pruneAlertStates(config.rules).catch((err) => {
+      serverLog.warn('[alerts] failed to prune stale alert states', err)
+    })
+  }
+  return config
+}
 
 function crossRate(rates: Record<string, number>, rule: AlertRule): number | null {
   const item = rates[rule.itemId]
@@ -95,7 +109,7 @@ async function readStates(league: string, rules: AlertRule[]): Promise<Map<strin
 /** Checks every price rule of the snapshot's category and league; deliveries are queued and never awaited here. */
 export async function evaluateAlertsForSnapshot(snapshot: StoredSnapshot): Promise<AlertTrigger[]> {
   if (!resolveAlertsEnabled()) return []
-  const config = await loadAlertsConfig()
+  const config = await loadConfig()
   const rules = config.rules.filter(rule => !isGggAlertCondition(rule.condition)
     && rule.type === snapshot.type && (!rule.league || rule.league === snapshot.league))
   if (!rules.length) return []
@@ -143,7 +157,7 @@ async function readCurrentRate(league: string, rule: AlertRule): Promise<number 
  */
 export async function evaluateGggAlerts(event: GggHoursStoredEvent, now = Date.now()): Promise<AlertTrigger[]> {
   if (!resolveAlertsEnabled()) return []
-  const config = await loadAlertsConfig()
+  const config = await loadConfig()
   const rules = config.rules.filter(rule => isGggAlertCondition(rule.condition) && (!rule.league || rule.league === event.league))
   if (!rules.length) return []
   const at = event.latestHour + GGG_HOUR_MS

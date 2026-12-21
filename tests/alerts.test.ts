@@ -202,6 +202,22 @@ describe('alert evaluation', () => {
     expect(await readAlertsInfo()).toMatchObject({ enabled: false, rules: [] })
   })
 
+  it('hides and prunes states of other leagues once a rule is bound to a league', async () => {
+    const rule = { id: 'bound', itemId: 'divine', targetId: 'exalted', condition: 'above' as const, value: 1, channels: ['discord'] }
+    writeConfig([rule])
+    await evaluateAlertsForSnapshot(snapshot(BASE_T, { divine: 300, exalted: 1 }, 'Old'))
+    await evaluateAlertsForSnapshot(snapshot(BASE_T, { divine: 300, exalted: 1 }, 'Current'))
+    expect((await readAlertStates({ ruleIds: ['bound'] })).map(state => state.league).sort()).toEqual(['Current', 'Old'])
+
+    writeConfig([{ ...rule, league: 'Current' }])
+    const info = await readAlertsInfo()
+    expect(info.rules[0]!.states.map(state => state.league)).toEqual(['Current'])
+    expect(await readAlertStates({ ruleIds: ['bound'] })).toHaveLength(2)
+
+    await evaluateAlertsForSnapshot(snapshot(BASE_T + HOUR_MS, { divine: 300, exalted: 1 }, 'Current'))
+    expect((await readAlertStates({ ruleIds: ['bound'] })).map(state => state.league)).toEqual(['Current'])
+  })
+
   it('records delivery errors without the webhook URL', async () => {
     writeConfig([{ id: 'fail', league: 'F', itemId: 'divine', targetId: 'exalted', condition: 'above', value: 1, channels: ['discord'] }])
     fetchMock.mockImplementation(async () => new Response('', { status: 500 }))

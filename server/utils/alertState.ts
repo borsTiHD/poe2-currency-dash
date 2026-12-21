@@ -1,5 +1,5 @@
-import { and, eq, inArray } from 'drizzle-orm'
-import type { AlertRuleState, AlertsInfo } from '~~/shared/types/poe'
+import { and, eq, inArray, ne, or } from 'drizzle-orm'
+import type { AlertRule, AlertRuleState, AlertsInfo } from '~~/shared/types/poe'
 import { useDb } from '~~/server/utils/db'
 import { loadAlertsConfig, resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
 
@@ -81,6 +81,21 @@ export async function writeAlertDelivery(input: {
     .where(and(eq(alertState.league, input.league), eq(alertState.ruleId, input.ruleId)))
 }
 
+/** A rule bound to a league only uses that league's state; other rows are left over from before the league was set. */
+export function alertStateApplies(rule: Pick<AlertRule, 'league'>, league: string): boolean {
+  return !rule.league || rule.league === league
+}
+
+/** Deletes states of league-bound rules that belong to another league. */
+export async function pruneAlertStates(rules: AlertRule[]): Promise<void> {
+  const bound = rules.filter((rule): rule is AlertRule & { league: string } => Boolean(rule.league))
+  if (!bound.length) return
+  const { db, tables: { alertState } } = await useDb()
+  await db
+    .delete(alertState)
+    .where(or(...bound.map(rule => and(eq(alertState.ruleId, rule.id), ne(alertState.league, rule.league)))))
+}
+
 /** Alert rules (without channel URLs or tokens) plus their per-league state for /api/server-info. */
 export async function readAlertsInfo(): Promise<AlertsInfo> {
   const enabled = resolveAlertsEnabled()
@@ -99,7 +114,9 @@ export async function readAlertsInfo(): Promise<AlertsInfo> {
     channels: Array.from(config.channels.values()).map(channel => ({ id: channel.id, type: channel.type })),
     rules: config.rules.map(rule => ({
       ...rule,
-      states: (byRule.get(rule.id) ?? []).sort((a, b) => a.league.localeCompare(b.league))
+      states: (byRule.get(rule.id) ?? [])
+        .filter(state => alertStateApplies(rule, state.league))
+        .sort((a, b) => a.league.localeCompare(b.league))
     }))
   }
 }

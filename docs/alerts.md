@@ -94,7 +94,7 @@ A failed delivery (HTTP error, timeout) fails the test after the usual retry.
 |---|---|---|
 | `id` | – | Unique id; the stored state is keyed by it, so renaming resets the state. |
 | `label` | `itemId / targetId` | Name used in messages. |
-| `league` | all leagues | Only snapshots of this league; without it the rule runs for every league that gets snapshots (state per league). |
+| `league` | all leagues | Only snapshots of this league; without it the rule runs for every league that gets snapshots (state per league). When you add it later, `/server-info` only shows that league and the states of other leagues are deleted at the next check. |
 | `type` | `Currency` | Category of the snapshot (`Currency`, `Runes`, `UniqueWeapons`, `TrackedItems`, …). |
 | `itemId`, `targetId` | –, `exalted` | Item ids as in the dashboard URL (`/currency/<id>`). The rate is `targetId` per 1 `itemId`; for non-Currency categories `divine`, `exalted` and `chaos` are available as targets. Exchange rules use the target only for the rate shown in the message. |
 | `condition` | – | Price: `above` / `below` (rate vs. `value`) or `changePercent` (change of the rate over `windowHours`; negative `value` = drop of at least that much, positive = rise). GGG Currency Exchange: `gggVolumeChange`, `gggStockBelow`, `gggSwingAbove`, see [Exchange rules](#exchange-rules). |
