@@ -1,6 +1,7 @@
 import type { AlertRule, ExchangeType } from '~~/shared/types/poe'
 import { incCounter } from '~~/server/utils/metrics'
 import type { AlertChannel } from '~~/server/utils/alertConfig'
+import type { AlertSubject } from '~~/server/utils/alertSubjects'
 import { writeAlertDelivery } from '~~/server/utils/alertState'
 import { resolveAlertLimits } from '~~/server/utils/limits'
 import { resolveAppUserAgent } from '~~/server/utils/userAgent'
@@ -8,16 +9,48 @@ import { redactErrorText } from '~~/server/utils/diagnosticRedaction'
 import { serverLog } from '~~/server/utils/serverLog'
 
 const RETRY_DELAY_MS = 2000
-const DISCORD_MAX_LENGTH = 2000
+const DISCORD_COLORS: Record<AlertTone, number> = { up: 0x57F287, down: 0xED4245, warning: 0xFEE75C }
+const NTFY_TAGS: Record<AlertTone, string> = { up: 'chart_with_upwards_trend', down: 'chart_with_downwards_trend', warning: 'warning' }
+
+/** GGG Currency Exchange numbers of the last stored hours (`hours`, up to 24) for exchange rules. */
+export interface AlertGggDetails {
+  hours: number
+  /** Traded units of the item in those hours. */
+  units: number
+  /** Median order book supply (units), null without data. */
+  stock: number | null
+  /** Median rate swing in percent, null with too few traded hours. */
+  swing: number | null
+  /** Average traded units per day before the window (`gggVolumeChange`). */
+  baselineUnits?: number
+  baselineDays?: number
+}
 
 export interface AlertTrigger {
   rule: AlertRule
   league: string
   type: ExchangeType
+  /** Value compared with the threshold: rate, percent change, supply or swing. */
   value: number
-  rate: number
+  /** Current rate, target units per 1 item (exchange rules: from the latest snapshot, when available). */
+  rate?: number
+  /** Rate at the start of the window (`changePercent`). */
   baseline?: number
+  ggg?: AlertGggDetails
+  item?: AlertSubject
+  target?: AlertSubject
+  url?: string
   triggeredAt: number
+}
+
+export type AlertTone = 'up' | 'down' | 'warning'
+
+export interface AlertMessage {
+  title: string
+  headline: string
+  fields: Array<{ name: string, value: string }>
+  text: string
+  tone: AlertTone
 }
 
 export function formatAlertNumber(value: number): string {
@@ -26,19 +59,120 @@ export function formatAlertNumber(value: number): string {
   return rounded.toLocaleString('en-US', { maximumFractionDigits: 4 })
 }
 
-export function buildAlertMessage(trigger: AlertTrigger): { title: string, text: string } {
-  const { rule } = trigger
-  const title = rule.label || `${rule.itemId} / ${rule.targetId}`
-  const rate = `${formatAlertNumber(trigger.rate)} ${rule.targetId} per 1 ${rule.itemId}`
-  let condition: string
-  if (rule.condition === 'changePercent') {
-    const sign = trigger.value > 0 ? '+' : ''
-    condition = `changed ${sign}${formatAlertNumber(trigger.value)} % in ${formatAlertNumber(rule.windowHours ?? 24)} h (threshold ${rule.value > 0 ? '+' : ''}${formatAlertNumber(rule.value)} %)`
-  } else {
-    condition = `${rule.condition === 'above' ? 'rose above' : 'fell below'} ${formatAlertNumber(rule.value)}`
+function signed(value: number): string {
+  return `${value > 0 ? '+' : ''}${formatAlertNumber(value)}`
+}
+
+function units(value: number): string {
+  return `${Math.round(value).toLocaleString('en-US')} units`
+}
+
+/** `UniqueWeapons` -> `Unique Weapons`. */
+export function alertCategoryLabel(type: ExchangeType): string {
+  return type.replace(/([a-z])([A-Z])/g, '$1 $2')
+}
+
+function toneOf(trigger: AlertTrigger): AlertTone {
+  switch (trigger.rule.condition) {
+    case 'above': return 'up'
+    case 'below': return 'down'
+    case 'changePercent':
+    case 'gggVolumeChange':
+      return trigger.value < 0 ? 'down' : 'up'
+    default: return 'warning'
   }
-  const text = `${title}: ${condition}. Now ${rate} (${trigger.type}, ${trigger.league}).`
-  return { title, text }
+}
+
+/** Title, one line headline and detail fields of a notification; names come from the item catalog, ids as fallback. */
+export function buildAlertMessage(trigger: AlertTrigger): AlertMessage {
+  const { rule, ggg } = trigger
+  const item = trigger.item?.name ?? rule.itemId
+  const target = trigger.target?.name ?? rule.targetId
+  const title = rule.label || item
+  const fields: AlertMessage['fields'] = []
+  const rateField = () => {
+    if (trigger.rate !== undefined) fields.push({ name: 'Rate', value: `1 ${item} = ${formatAlertNumber(trigger.rate)} ${target}` })
+  }
+  const traded = () => {
+    if (ggg) fields.push({ name: `Traded (${ggg.hours} h)`, value: units(ggg.units) })
+  }
+  let headline: string
+  switch (rule.condition) {
+    case 'above':
+    case 'below':
+      headline = `${rule.condition === 'above' ? 'Rose above' : 'Fell below'} ${formatAlertNumber(rule.value)} ${target}`
+      rateField()
+      break
+    case 'changePercent': {
+      const hours = formatAlertNumber(rule.windowHours ?? 24)
+      headline = `${trigger.value < 0 ? 'Fell' : 'Rose'} ${formatAlertNumber(Math.abs(trigger.value))} % in ${hours} h`
+      rateField()
+      if (trigger.baseline !== undefined) fields.push({ name: `${hours} h ago`, value: `${formatAlertNumber(trigger.baseline)} ${target}` })
+      fields.push({ name: 'Threshold', value: `${signed(rule.value)} %` })
+      break
+    }
+    case 'gggVolumeChange':
+      headline = `Exchange volume ${trigger.value < 0 ? 'down' : 'up'} ${formatAlertNumber(Math.abs(trigger.value))} %`
+      traded()
+      if (ggg?.baselineUnits !== undefined) {
+        fields.push({ name: `Average day (${ggg.baselineDays ?? '?'} d before)`, value: units(ggg.baselineUnits) })
+      }
+      fields.push({ name: 'Threshold', value: `${signed(rule.value)} %` })
+      rateField()
+      break
+    case 'gggStockBelow':
+      headline = `Exchange supply below ${units(rule.value)}`
+      fields.push({ name: 'Supply (median)', value: units(trigger.value) })
+      traded()
+      rateField()
+      break
+    case 'gggSwingAbove':
+      headline = `Exchange rate swing above ${formatAlertNumber(rule.value)} %`
+      fields.push({ name: 'Swing (median)', value: `${formatAlertNumber(trigger.value)} %` })
+      traded()
+      rateField()
+      break
+  }
+  fields.push({ name: 'Category', value: alertCategoryLabel(trigger.type) }, { name: 'League', value: trigger.league })
+  const text = `${title}: ${headline}. ${fields.map(field => `${field.name}: ${field.value}`).join(' · ')}`
+  return { title, headline, fields, text, tone: toneOf(trigger) }
+}
+
+function clip(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value
+}
+
+/** ntfy reads RFC 2047 encoded words in headers; plain ASCII stays readable as is. */
+export function encodeNtfyHeader(value: string): string {
+  const clean = value.replace(/[\r\n]+/g, ' ')
+  if (/^[\x20-\x7E]*$/.test(clean)) return clean
+  return `=?UTF-8?B?${Buffer.from(clean, 'utf8').toString('base64')}?=`
+}
+
+function discordBody(trigger: AlertTrigger, message: AlertMessage) {
+  const itemImage = trigger.item?.image
+  const targetImage = trigger.rate !== undefined ? trigger.target?.image : undefined
+  const targetName = trigger.target?.name ?? trigger.rule.targetId
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: clip(message.title, 256),
+      description: clip(`**${message.headline}**`, 4096),
+      color: DISCORD_COLORS[message.tone],
+      ...(trigger.url ? { url: trigger.url } : {}),
+      ...(itemImage ? { thumbnail: { url: itemImage } } : {}),
+      fields: message.fields.slice(0, 25).map(field => ({ name: clip(field.name, 256), value: clip(field.value, 1024), inline: true })),
+      footer: {
+        text: trigger.rate !== undefined ? `Rates in ${targetName} · poe2-currency-dash` : 'poe2-currency-dash',
+        ...(targetImage ? { icon_url: targetImage } : {})
+      },
+      timestamp: new Date(trigger.triggeredAt).toISOString()
+    }]
+  }
+}
+
+function ntfyBody(message: AlertMessage): string {
+  return [`**${message.headline}**`, '', ...message.fields.map(field => `- ${field.name}: ${field.value}`)].join('\n')
 }
 
 function buildRequest(channel: AlertChannel, trigger: AlertTrigger): { headers: Record<string, string>, body: string } {
@@ -47,16 +181,16 @@ function buildRequest(channel: AlertChannel, trigger: AlertTrigger): { headers: 
   if (channel.token) headers.Authorization = `Bearer ${channel.token}`
   if (channel.type === 'discord') {
     headers['Content-Type'] = 'application/json'
-    return {
-      headers,
-      body: JSON.stringify({ content: message.text.slice(0, DISCORD_MAX_LENGTH), allowed_mentions: { parse: [] } })
-    }
+    return { headers, body: JSON.stringify(discordBody(trigger, message)) }
   }
   if (channel.type === 'ntfy') {
     headers['Content-Type'] = 'text/plain; charset=utf-8'
-    headers.Title = message.title.replace(/[^\x20-\x7E]/g, '?')
-    headers.Tags = trigger.rule.condition === 'below' || trigger.value < 0 ? 'chart_with_downwards_trend' : 'chart_with_upwards_trend'
-    return { headers, body: message.text }
+    headers.Title = encodeNtfyHeader(message.title)
+    headers.Tags = NTFY_TAGS[message.tone]
+    headers.Markdown = 'yes'
+    if (trigger.item?.image) headers.Icon = trigger.item.image
+    if (trigger.url) headers.Click = trigger.url
+    return { headers, body: ntfyBody(message) }
   }
   headers['Content-Type'] = 'application/json'
   return {
@@ -68,14 +202,21 @@ function buildRequest(channel: AlertChannel, trigger: AlertTrigger): { headers: 
       league: trigger.league,
       type: trigger.type,
       itemId: trigger.rule.itemId,
+      itemName: trigger.item?.name ?? null,
+      itemImage: trigger.item?.image ?? null,
       targetId: trigger.rule.targetId,
+      targetName: trigger.target?.name ?? null,
+      targetImage: trigger.target?.image ?? null,
       condition: trigger.rule.condition,
       threshold: trigger.rule.value,
       windowHours: trigger.rule.windowHours ?? null,
       value: trigger.value,
-      rate: trigger.rate,
+      rate: trigger.rate ?? null,
       baseline: trigger.baseline ?? null,
+      ggg: trigger.ggg ?? null,
+      url: trigger.url ?? null,
       triggeredAt: trigger.triggeredAt,
+      headline: message.headline,
       message: message.text
     })
   }

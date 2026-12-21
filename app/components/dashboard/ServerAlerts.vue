@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { AlertRule, AlertRuleState, AlertsInfo } from '~~/shared/types/poe'
 import { formatRate } from '~/utils/rates'
+import { isGggAlertCondition } from '~~/shared/utils/alertConditions'
 
 defineProps<{
   alerts: AlertsInfo
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { formatDateTime: formatLocal } = useLocalDateTime()
 
 function formatDateTime(ts: number | null): string {
@@ -14,18 +15,31 @@ function formatDateTime(ts: number | null): string {
   return formatLocal(ts)
 }
 
+function signed(value: number): string {
+  return `${value > 0 ? '+' : ''}${formatRate(value)}`
+}
+
 function conditionLabel(rule: AlertRule): string {
   if (rule.condition === 'changePercent') {
-    const sign = rule.value > 0 ? '+' : ''
-    return t('serverInfo.alerts.conditionChange', { value: `${sign}${formatRate(rule.value)}`, hours: rule.windowHours ?? 24 })
+    return t('serverInfo.alerts.conditionChange', { value: signed(rule.value), hours: rule.windowHours ?? 24 })
   }
+  if (rule.condition === 'gggVolumeChange') return t('serverInfo.alerts.conditionVolume', { value: signed(rule.value) })
   return t(`serverInfo.alerts.condition.${rule.condition}`, { value: formatRate(rule.value), target: rule.targetId })
 }
 
 function valueLabel(rule: AlertRule, state: AlertRuleState): string {
   if (state.lastValue === null) return '—'
-  if (rule.condition === 'changePercent') return `${state.lastValue > 0 ? '+' : ''}${formatRate(state.lastValue)} %`
-  return `${formatRate(state.lastValue)} ${rule.targetId}`
+  switch (rule.condition) {
+    case 'changePercent':
+    case 'gggVolumeChange':
+      return `${signed(state.lastValue)} %`
+    case 'gggSwingAbove':
+      return `${formatRate(state.lastValue)} %`
+    case 'gggStockBelow':
+      return t('serverInfo.alerts.units', { value: Math.round(state.lastValue).toLocaleString(locale.value) })
+    default:
+      return `${formatRate(state.lastValue)} ${rule.targetId}`
+  }
 }
 </script>
 
@@ -90,6 +104,15 @@ function valueLabel(rule: AlertRule, state: AlertRuleState): string {
           </div>
           <div class="flex flex-wrap gap-1.5">
             <UBadge
+              v-if="isGggAlertCondition(rule.condition)"
+              color="primary"
+              variant="subtle"
+              size="sm"
+              icon="i-lucide-arrow-left-right"
+            >
+              {{ t('serverInfo.alerts.exchangeBadge') }}
+            </UBadge>
+            <UBadge
               color="neutral"
               variant="subtle"
               size="sm"
@@ -115,7 +138,7 @@ function valueLabel(rule: AlertRule, state: AlertRuleState): string {
             v-if="!rule.states.length"
             class="text-xs text-dimmed"
           >
-            {{ t('serverInfo.alerts.notChecked') }}
+            {{ isGggAlertCondition(rule.condition) ? t('serverInfo.alerts.notCheckedGgg') : t('serverInfo.alerts.notChecked') }}
           </p>
           <dl
             v-for="state in rule.states"

@@ -27,7 +27,8 @@
     "db:studio": "drizzle-kit studio --config drizzle.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:alerts": "vitest run --project sqlite tests/alertDelivery.test.ts"
   },
   "dependencies": {
     "@iconify-json/circle-flags": "^1.2.15",

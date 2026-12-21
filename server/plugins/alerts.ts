@@ -1,6 +1,7 @@
 import { ensureAlertsConfigFile, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
-import { evaluateAlertsForSnapshot } from '~~/server/utils/alertEvaluator'
+import { evaluateAlertsForSnapshot, evaluateGggAlerts } from '~~/server/utils/alertEvaluator'
 import { flushAlertDeliveries } from '~~/server/utils/alertNotifier'
+import { onGggHoursStored } from '~~/server/utils/gggExchangeTask'
 import { onSnapshotStored } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -11,10 +12,12 @@ export default defineNitroPlugin((nitroApp) => {
     serverLog.error('[alerts] failed to ensure alerts config file', err)
   })
 
-  const unsubscribe = onSnapshotStored(snapshot => evaluateAlertsForSnapshot(snapshot))
+  const unsubscribeSnapshots = onSnapshotStored(snapshot => evaluateAlertsForSnapshot(snapshot))
+  const unsubscribeGgg = onGggHoursStored(event => evaluateGggAlerts(event))
 
   nitroApp.hooks.hook('close', async () => {
-    unsubscribe()
+    unsubscribeSnapshots()
+    unsubscribeGgg()
     await flushAlertDeliveries()
   })
 })

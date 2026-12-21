@@ -1,5 +1,5 @@
 {
-  "description": "Price alerts for poe2-currency-dash. Rules are checked whenever a snapshot is stored and notify the listed channels when the condition starts to hold. Edit this file; changes apply on the next snapshot. See docs/alerts.md.",
+  "description": "Price alerts for poe2-currency-dash. Price rules are checked whenever a snapshot is stored, GGG exchange rules after every stored exchange hour; both notify the listed channels when the condition starts to hold. Edit this file; changes apply on the next snapshot. See docs/alerts.md.",
   "channels": {
     "discord": {
       "type": "discord",
@@ -29,6 +29,18 @@
       "condition": "changePercent",
       "value": -10,
       "windowHours": 24,
+      "cooldownMinutes": 720,
+      "channels": ["discord"],
+      "enabled": false
+    },
+    {
+      "id": "divine-exchange-volume-doubled",
+      "label": "Divine Orb exchange volume doubled",
+      "type": "Currency",
+      "itemId": "divine",
+      "targetId": "exalted",
+      "condition": "gggVolumeChange",
+      "value": 100,
       "cooldownMinutes": 720,
       "channels": ["discord"],
       "enabled": false

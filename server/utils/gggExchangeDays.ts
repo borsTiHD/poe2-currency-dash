@@ -5,6 +5,7 @@ import {
   aggregateGggHours,
   GGG_DAY_MS,
   GGG_HOUR_MS,
+  partnerTotalsFromRow,
   partnerTotalsToRow,
   utcDayStart
 } from '~~/server/utils/gggItemSeries'
@@ -37,7 +38,8 @@ export async function readGggDayCursor(league: string): Promise<number | null> {
   return row?.last === null || row?.last === undefined ? null : Number(row.last)
 }
 
-async function firstStoredHour(league: string): Promise<number | null> {
+/** Start of the oldest stored hour of a league (epoch ms), null without stored hours. */
+export async function readGggFirstHour(league: string): Promise<number | null> {
   const { db, tables: { gggExchangeHours } } = await useDb()
   const [row] = await db
     .select({ hour: gggExchangeHours.hour })
@@ -69,7 +71,7 @@ export async function rollupGggDays(league: string, maxDays = 31): Promise<numbe
   const lastHour = await readGggLeagueCursor(league)
   if (lastHour === null) return 0
   const cursor = await readGggDayCursor(league)
-  const first = cursor === null ? await firstStoredHour(league) : cursor + GGG_DAY_MS
+  const first = cursor === null ? await readGggFirstHour(league) : cursor + GGG_DAY_MS
   if (first === null) return 0
   let day = cursor === null ? utcDayStart(first) : first
   let rolled = 0
@@ -94,6 +96,35 @@ export async function readGggItemDays(league: string, idx: number, fromDay: numb
     .where(and(eq(gggExchangeItemDays.league, league), eq(gggExchangeItemDays.idx, idx), gte(gggExchangeItemDays.day, fromDay)))
     .orderBy(asc(gggExchangeItemDays.day))
   return rows.map(row => ({ day: Number(row.day), partners: Array.isArray(row.partners) ? row.partners : [] }))
+}
+
+/**
+ * Average traded units per day of one item over up to `maxDays` rolled up UTC days that end before the day of
+ * `beforeMs`. Days before the league's first full stored day are left out, rolled up days without a row for the
+ * item count as zero. Null when fewer than `minDays` days are available.
+ */
+export async function readGggItemDailyAverage(
+  league: string,
+  idx: number,
+  beforeMs: number,
+  maxDays: number,
+  minDays: number
+): Promise<{ average: number, days: number } | null> {
+  const [firstHour, dayCursor] = await Promise.all([readGggFirstHour(league), readGggDayCursor(league)])
+  if (firstHour === null || dayCursor === null) return null
+  const end = utcDayStart(beforeMs)
+  const firstFullDay = utcDayStart(firstHour) === firstHour ? firstHour : utcDayStart(firstHour) + GGG_DAY_MS
+  const from = Math.max(end - maxDays * GGG_DAY_MS, firstFullDay)
+  const last = Math.min(end - GGG_DAY_MS, dayCursor)
+  if (last < from) return null
+  const days = (last - from) / GGG_DAY_MS + 1
+  if (days < minDays) return null
+  let total = 0
+  for (const row of await readGggItemDays(league, idx, from)) {
+    if (row.day > last) continue
+    for (const partner of row.partners) total += partnerTotalsFromRow(partner)?.volSelf ?? 0
+  }
+  return { average: total / days, days }
 }
 
 /** Size of the day rollups per league (JSON payload). */

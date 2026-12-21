@@ -24,7 +24,7 @@ const {
   GGG_EXCHANGE_BASE_URL,
   GGG_EXCHANGE_TASK
 } = await import('~~/server/utils/gggExchange')
-const { runGggExchangeTask, nextGggExchangeRunAt, gggExchangeDelayAfter, readGggRunProgress } = await import('~~/server/utils/gggExchangeTask')
+const { runGggExchangeTask, nextGggExchangeRunAt, gggExchangeDelayAfter, readGggRunProgress, onGggHoursStored } = await import('~~/server/utils/gggExchangeTask')
 const { readGggLeagueSummaries, countGggItems, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { readGggExchangeStatus } = await import('~~/server/utils/gggExchangeStatus')
 const { useDb } = await import('~~/server/utils/db')
@@ -188,11 +188,20 @@ describe('snapshot:ggg-exchange task', () => {
     expect(requested).toEqual([LATEST + HOUR])
   })
 
-  it('spreads a long backfill over several runs', async () => {
+  it('spreads a long backfill over several runs and notifies listeners once caught up', async () => {
     installExchange()
+    const events: unknown[] = []
+    const unsubscribe = onGggHoursStored((event) => {
+      events.push(event)
+    })
     runtime.gggExchange.maxHoursPerRun = 4
     expect(await runGggExchangeTask(NOW)).toMatchObject({ status: 'ok', behind: true, fetchedHours: 4 })
+    expect(events).toEqual([])
     expect(await runGggExchangeTask(NOW)).toMatchObject({ status: 'ok', behind: false, fetchedHours: 2 })
+    expect(events).toEqual([{ league: 'Rise', latestHour: LATEST * 1000 }])
+    expect(await runGggExchangeTask(NOW)).toMatchObject({ fetchedHours: 0 })
+    expect(events).toHaveLength(1)
+    unsubscribe()
     expect((await readGggLeagueSummaries())[0]?.hours).toBe(6)
   })
 

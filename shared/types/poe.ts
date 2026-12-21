@@ -378,7 +378,10 @@ export interface ServerInfoResponse {
   serverTime: number
 }
 
-export type AlertCondition = 'above' | 'below' | 'changePercent'
+export type AlertPriceCondition = 'above' | 'below' | 'changePercent'
+/** Conditions on GGG Currency Exchange data, checked after every stored exchange hour. */
+export type AlertGggCondition = 'gggVolumeChange' | 'gggStockBelow' | 'gggSwingAbove'
+export type AlertCondition = AlertPriceCondition | AlertGggCondition
 export type AlertChannelType = 'discord' | 'ntfy' | 'generic'
 
 export interface AlertRule {

@@ -87,6 +87,32 @@ describe('alert config', () => {
     ])
   })
 
+  it('validates GGG exchange conditions', () => {
+    const config = parseAlertsConfig({
+      channels: { ok: { type: 'generic', url: 'https://x.example' } },
+      rules: [
+        { id: 'vol', itemId: 'divine', condition: 'gggVolumeChange', value: 200, windowHours: 6, channels: ['ok'] },
+        { id: 'stock', type: 'Runes', itemId: 'rune', condition: 'gggStockBelow', value: 500, channels: ['ok'] },
+        { id: 'swing', itemId: 'divine', condition: 'gggSwingAbove', value: 15, channels: ['ok'] },
+        { id: 'vol-bad', itemId: 'divine', condition: 'gggVolumeChange', value: -100, channels: ['ok'] },
+        { id: 'stock-bad', itemId: 'divine', condition: 'gggStockBelow', value: 0, channels: ['ok'] },
+        { id: 'unique', type: 'UniqueWeapons', itemId: 'x', condition: 'gggStockBelow', value: 5, channels: ['ok'] },
+        { id: 'tracked', type: 'TrackedItems', itemId: 'x', condition: 'gggSwingAbove', value: 5, channels: ['ok'] }
+      ]
+    }, configPath)
+    expect(config.rules).toEqual([
+      { id: 'vol', type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'gggVolumeChange', value: 200, cooldownMinutes: 60, channels: ['ok'] },
+      { id: 'stock', type: 'Runes', itemId: 'rune', targetId: 'exalted', condition: 'gggStockBelow', value: 500, cooldownMinutes: 60, channels: ['ok'] },
+      { id: 'swing', type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'gggSwingAbove', value: 15, cooldownMinutes: 60, channels: ['ok'] }
+    ])
+  })
+
+  it('ignores GGG rules when a snapshot is stored', async () => {
+    writeConfig([{ id: 'ggg-only', league: 'GO', itemId: 'divine', condition: 'gggSwingAbove', value: 1, channels: ['discord'] }])
+    expect(await evaluateAlertsForSnapshot(snapshot(BASE_T, { divine: 300, exalted: 1 }, 'GO'))).toEqual([])
+    expect(await readAlertStates({ league: 'GO' })).toEqual([])
+  })
+
   it('caps the number of rules', () => {
     runtime.alerts.maxRules = 1
     const config = parseAlertsConfig({
@@ -116,7 +142,10 @@ describe('alert evaluation', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://discord.example/api/webhooks/1/secret-token')
-    expect(JSON.parse(String(init.body)).content).toContain('rose above 300')
+    const embed = JSON.parse(String(init.body)).embeds[0]
+    expect(embed).toMatchObject({ title: 'Divine Orb', description: '**Rose above 300 Exalted Orb**', color: 0x57F287 })
+    expect(embed.fields[0]).toEqual({ name: 'Rate', value: '1 Divine Orb = 310 Exalted Orb', inline: true })
+    expect(embed.url).toBeUndefined()
     const [state] = await readAlertStates({ ruleIds: ['div-above'] })
     expect(state).toMatchObject({ league: 'L', active: true, lastValue: 305, lastTriggeredAt: BASE_T + 4 * HOUR_MS, lastError: null })
     expect(state!.lastDeliveredAt).toBeTypeOf('number')
@@ -194,20 +223,72 @@ describe('alert evaluation', () => {
 })
 
 describe('alert messages', () => {
-  it('formats threshold and change messages', () => {
-    const rule = { id: 'r', label: 'Divine', type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'below', value: 250, cooldownMinutes: 60, channels: [] } as AlertRule
-    expect(buildAlertMessage({ rule, league: 'L', type: 'Currency', value: 240.4, rate: 240.4, triggeredAt: 0 }).text)
-      .toBe('Divine: fell below 250. Now 240 exalted per 1 divine (Currency, L).')
-    const change = { ...rule, condition: 'changePercent', value: 5, windowHours: 12 } as AlertRule
-    expect(buildAlertMessage({ rule: change, league: 'L', type: 'Currency', value: 6.25, rate: 0.5, triggeredAt: 0 }).text)
-      .toBe('Divine: changed +6.25 % in 12 h (threshold +5 %). Now 0.5 exalted per 1 divine (Currency, L).')
+  const rule = { id: 'r', label: 'Divine', type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'below', value: 250, cooldownMinutes: 60, channels: [] } as AlertRule
+
+  it('formats threshold and change messages with names and fields', () => {
+    expect(buildAlertMessage({ rule, league: 'L', type: 'Currency', value: 240.4, rate: 240.4, triggeredAt: 0 })).toEqual({
+      title: 'Divine',
+      headline: 'Fell below 250 exalted',
+      fields: [
+        { name: 'Rate', value: '1 divine = 240 exalted' },
+        { name: 'Category', value: 'Currency' },
+        { name: 'League', value: 'L' }
+      ],
+      text: 'Divine: Fell below 250 exalted. Rate: 1 divine = 240 exalted · Category: Currency · League: L',
+      tone: 'down'
+    })
+    const change = { ...rule, label: undefined, type: 'UniqueWeapons', condition: 'changePercent', value: 5, windowHours: 12 } as AlertRule
+    const message = buildAlertMessage({
+      rule: change,
+      league: 'L',
+      type: 'UniqueWeapons',
+      value: 6.25,
+      rate: 0.5,
+      baseline: 0.47,
+      item: { id: 'divine', name: 'Headhunter' },
+      target: { id: 'exalted', name: 'Exalted Orb' },
+      triggeredAt: 0
+    })
+    expect(message.title).toBe('Headhunter')
+    expect(message.headline).toBe('Rose 6.25 % in 12 h')
+    expect(message.text).toBe('Headhunter: Rose 6.25 % in 12 h. Rate: 1 Headhunter = 0.5 Exalted Orb · 12 h ago: 0.47 Exalted Orb · Threshold: +5 % · Category: Unique Weapons · League: L')
+    expect(message.tone).toBe('up')
   })
 
-  it('sends ntfy messages as text with a title', async () => {
-    const rule = { id: 'r', label: 'Divine Orb', type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'above', value: 1, cooldownMinutes: 60, channels: [] } as AlertRule
-    await sendAlertToChannel({ id: 'n', type: 'ntfy', url: 'https://ntfy.example/t' }, { rule, league: 'L', type: 'Currency', value: 2, rate: 2, triggeredAt: 0 }, 0)
+  it('sends ntfy messages as markdown with icon, link and an encoded title', async () => {
+    await sendAlertToChannel({ id: 'n', type: 'ntfy', url: 'https://ntfy.example/t' }, {
+      rule: { ...rule, label: 'Divine Orb ↓', condition: 'above', value: 1 },
+      league: 'L',
+      type: 'Currency',
+      value: 2,
+      rate: 2,
+      item: { id: 'divine', name: 'Divine Orb', image: 'https://img.example/divine.png' },
+      target: { id: 'exalted', name: 'Exalted Orb' },
+      url: 'https://dash.example/currency/divine',
+      triggeredAt: 0
+    }, 0)
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect((init.headers as Record<string, string>).Title).toBe('Divine Orb')
-    expect(String(init.body)).toContain('rose above 1')
+    const headers = init.headers as Record<string, string>
+    expect(headers.Title).toBe(`=?UTF-8?B?${Buffer.from('Divine Orb ↓').toString('base64')}?=`)
+    expect(headers).toMatchObject({
+      Tags: 'chart_with_upwards_trend',
+      Markdown: 'yes',
+      Icon: 'https://img.example/divine.png',
+      Click: 'https://dash.example/currency/divine'
+    })
+    expect(String(init.body)).toBe('**Rose above 1 Exalted Orb**\n\n- Rate: 1 Divine Orb = 2 Exalted Orb\n- Category: Currency\n- League: L')
+  })
+
+  it('links the detail page and uses catalog names when a link base URL is set', async () => {
+    writeConfig([{ id: 'linked', league: 'Link', itemId: 'divine', targetId: 'exalted', condition: 'above', value: 1, channels: ['hook'] }])
+    const runtimeAlerts = runtime.alerts as typeof runtime.alerts & { linkBaseUrl?: string }
+    runtimeAlerts.linkBaseUrl = 'https://dash.example/poe2/'
+    const [trigger] = await evaluateAlertsForSnapshot(snapshot(BASE_T, { divine: 300, exalted: 1 }, 'Link'))
+    runtimeAlerts.linkBaseUrl = ''
+    expect(trigger!.url).toBe('https://dash.example/poe2/currency/divine?league=Link&type=Currency&target=exalted')
+    expect(trigger!.item).toMatchObject({ id: 'divine', name: 'Divine Orb' })
+    await flushAlertDeliveries()
+    const [, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toMatchObject({ itemName: 'Divine Orb', targetName: 'Exalted Orb', url: trigger!.url, rate: 300 })
   })
 })

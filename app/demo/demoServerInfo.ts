@@ -262,6 +262,26 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
           cooldownMinutes: 720,
           channels: ['discord'],
           states: []
+        },
+        {
+          id: 'divine-volume-spike',
+          label: 'Divine Orb exchange volume doubled',
+          type: 'Currency',
+          itemId: 'divine',
+          targetId: 'exalted',
+          condition: 'gggVolumeChange',
+          value: 100,
+          cooldownMinutes: 720,
+          channels: ['discord'],
+          states: [{
+            league,
+            active: false,
+            lastValue: 18.4,
+            lastCheckedAt: Math.floor(now / HOUR_MS) * HOUR_MS,
+            lastTriggeredAt: null,
+            lastDeliveredAt: null,
+            lastError: null
+          }]
         }
       ]
     },

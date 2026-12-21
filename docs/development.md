@@ -36,6 +36,12 @@ Tests run with Vitest twice, once against SQLite and once against an in-memory P
 TEST_POSTGRES_URL=postgres://poe2:poe2@localhost:5432/poe2 pnpm vitest run tests/postgresIntegration.test.ts
 ```
 
+`pnpm test:alerts` sends sample alert messages to the channels of an alerts config when `TEST_ALERTS_CONFIG` is set (real webhooks, see [Price alerts](alerts.md#sending-a-test-message)); without it the test is skipped:
+
+```bash
+TEST_ALERTS_CONFIG=.data/alerts.json pnpm test:alerts
+```
+
 ## Project structure
 
 ```text

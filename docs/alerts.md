@@ -1,6 +1,6 @@
 # Price alerts
 
-The server can notify you when an exchange rate crosses a threshold or moves by a given percentage. Server alerts are an admin feature: rules and channels live in a JSON file on the server, there is no UI to edit them. Every visitor can additionally set personal [browser alerts](#browser-alerts).
+The server can notify you when an exchange rate crosses a threshold or moves by a given percentage, and when the trading on the GGG Currency Exchange changes: volume jumps, supply runs low or the rate starts to swing. Server alerts are an admin feature: rules and channels live in a JSON file on the server, there is no UI to edit them. Every visitor can additionally set personal [browser alerts](#browser-alerts).
 
 ## Setup
 
@@ -8,9 +8,9 @@ The server can notify you when an exchange rate crosses a threshold or moves by 
 2. Add a channel with your webhook URL and set `"enabled": true` (or remove the field).
 3. Enable or add rules that reference the channel.
 
-Changes apply with the next stored snapshot; no restart needed. Invalid channels and rules are skipped with a warning in the server log. The file contains webhook URLs and tokens, so keep it private. `/server-info` lists rules, channel ids and types and the per-league state, but never URLs or tokens.
+Changes apply with the next check; no restart needed. Invalid channels and rules are skipped with a warning in the server log. The file contains webhook URLs and tokens, so keep it private. `/server-info` lists rules, channel ids and types and the per-league state, but never URLs or tokens.
 
-`POE2_ALERTS_ENABLED=false` disables the feature (no file is created, nothing is evaluated), `POE2_ALERTS_CONFIG` changes the path. Limits: `POE2_ALERTS_MAX_RULES` (default 100) and `POE2_ALERTS_NOTIFY_TIMEOUT_MS` (default 10000), see [Configuration](configuration.md#limits).
+`POE2_ALERTS_ENABLED=false` disables the feature (no file is created, nothing is evaluated), `POE2_ALERTS_CONFIG` changes the path. With `POE2_ALERTS_LINK_BASE_URL` (the public URL of the dashboard, e.g. `https://poe2.example.com`) every message links to the item's detail page. Limits: `POE2_ALERTS_MAX_RULES` (default 100) and `POE2_ALERTS_NOTIFY_TIMEOUT_MS` (default 10000), see [Configuration](configuration.md#limits).
 
 ## File format
 
@@ -42,6 +42,14 @@ Changes apply with the next stored snapshot; no restart needed. Invalid channels
       "value": -10,
       "windowHours": 24,
       "channels": ["phone"]
+    },
+    {
+      "id": "annul-supply-low",
+      "type": "Currency",
+      "itemId": "annul",
+      "condition": "gggStockBelow",
+      "value": 500,
+      "channels": ["discord"]
     }
   ]
 }
@@ -51,12 +59,34 @@ Changes apply with the next stored snapshot; no restart needed. Invalid channels
 
 | Field | Meaning |
 |---|---|
-| `type` | `discord` (Discord webhook, posts `content`), `ntfy` (plain-text POST with `Title`/`Tags` headers) or `generic` (JSON POST, see below). |
+| `type` | `discord` (Discord webhook, posts an embed), `ntfy` (Markdown POST with `Title`/`Tags`/`Icon`/`Click` headers) or `generic` (JSON POST, see below). |
 | `url` | Webhook URL (`http`/`https`). |
 | `token` | Optional, sent as `Authorization: Bearer <token>` (e.g. ntfy access tokens). |
 | `enabled` | `false` skips the channel. |
 
-The `generic` body contains `event` (`poe2-currency-dash.alert`), `ruleId`, `label`, `league`, `type`, `itemId`, `targetId`, `condition`, `threshold`, `windowHours`, `value` (rate or % change), `rate`, `baseline`, `triggeredAt` (epoch ms) and a readable `message`.
+The `generic` body contains `event` (`poe2-currency-dash.alert`), `ruleId`, `label`, `league`, `type`, `itemId`, `itemName`, `itemImage`, `targetId`, `targetName`, `targetImage`, `condition`, `threshold`, `windowHours`, `value` (the value compared with the threshold), `rate`, `baseline`, `ggg` (exchange numbers, see below), `url` (detail page or `null`), `triggeredAt` (epoch ms), a short `headline` and a readable `message`.
+
+### What a message looks like
+
+Names and icons come from the item catalog of the league (the provider's item list), Divine, Exalted and Chaos Orb from built-in data; without a catalog entry the ids are used.
+
+- **Discord**: an embed with the rule label (or item name) as title, the event as headline, the item icon as thumbnail, a green (rising), red (falling) or yellow (exchange supply/swing) side bar, fields with the current rate and the numbers behind the alert, and the comparison currency's icon in the footer. With `POE2_ALERTS_LINK_BASE_URL` the title links to the detail page.
+- **ntfy**: the same headline and fields as Markdown, the item icon as notification icon (`Icon`) and the detail page as tap target (`Click`). Non-ASCII titles are sent RFC 2047 encoded. Item icons from poe.ninja are WebP; ntfy only documents PNG and JPEG icons, so some clients may show their default icon instead.
+- **generic**: the JSON above, including the image URLs.
+
+### Sending a test message
+
+From a checkout of the repository you can send sample alerts to your channels to see how they look. The test only runs when `TEST_ALERTS_CONFIG` is set and really posts to the webhooks:
+
+```bash
+TEST_ALERTS_CONFIG=.data/alerts.json pnpm test:alerts
+```
+
+- `TEST_ALERTS_CHANNELS=discord,phone` limits it to these channel ids (default: every enabled channel of the file).
+- `TEST_ALERTS_SAMPLES` picks the samples: `gggVolumeChange` (default), `above`, `changePercent`, `gggStockBelow` or `all`; one message per sample and channel. The numbers are made up and the titles start with `[Test]`.
+- `TEST_ALERTS_LINK_BASE_URL` (or `POE2_ALERTS_LINK_BASE_URL`) adds the detail page link.
+
+A failed delivery (HTTP error, timeout) fails the test after the usual retry.
 
 ### Rules
 
@@ -66,17 +96,29 @@ The `generic` body contains `event` (`poe2-currency-dash.alert`), `ruleId`, `lab
 | `label` | `itemId / targetId` | Name used in messages. |
 | `league` | all leagues | Only snapshots of this league; without it the rule runs for every league that gets snapshots (state per league). |
 | `type` | `Currency` | Category of the snapshot (`Currency`, `Runes`, `UniqueWeapons`, `TrackedItems`, …). |
-| `itemId`, `targetId` | –, `exalted` | Item ids as in the dashboard URL (`/currency/<id>`). The rate is `targetId` per 1 `itemId`; for non-Currency categories `divine`, `exalted` and `chaos` are available as targets. |
-| `condition` | – | `above` / `below` (rate vs. `value`) or `changePercent` (change of the rate over `windowHours`; negative `value` = drop of at least that much, positive = rise). |
-| `value` | – | Threshold: rate for `above`/`below` (> 0), percent for `changePercent` (non-zero, > -100). |
+| `itemId`, `targetId` | –, `exalted` | Item ids as in the dashboard URL (`/currency/<id>`). The rate is `targetId` per 1 `itemId`; for non-Currency categories `divine`, `exalted` and `chaos` are available as targets. Exchange rules use the target only for the rate shown in the message. |
+| `condition` | – | Price: `above` / `below` (rate vs. `value`) or `changePercent` (change of the rate over `windowHours`; negative `value` = drop of at least that much, positive = rise). GGG Currency Exchange: `gggVolumeChange`, `gggStockBelow`, `gggSwingAbove`, see [Exchange rules](#exchange-rules). |
+| `value` | – | Threshold: rate for `above`/`below` (> 0), percent for `changePercent` and `gggVolumeChange` (non-zero, > -100), units for `gggStockBelow` (> 0), percent for `gggSwingAbove` (> 0). |
 | `windowHours` | `24` | Window for `changePercent`. |
 | `cooldownMinutes` | `60` | Minimum time between two notifications of the rule (per league). |
 | `channels` | – | Channel ids; a rule without a usable channel is skipped. |
 | `enabled` | `true` | `false` skips the rule. |
 
+### Exchange rules
+
+These conditions read the hourly [GGG Currency Exchange](data-providers.md#ggg-currency-exchange) data (`POE2_GGG_EXCHANGE_ENABLED`, on by default) of the recorded league and use the same numbers as the market table columns. They work for items that are traded on the exchange (not for unique categories or `TrackedItems`; such rules are skipped with a warning) and look at the last 24 stored hours:
+
+| Condition | Value | Fires when |
+|---|---|---|
+| `gggVolumeChange` | percent, e.g. `100` = doubled, `-50` = halved | the traded units of the last 24 hours differ from the average day of up to 7 full days before by at least `value` %. Needs at least 3 such days. |
+| `gggStockBelow` | units | the order book supply (median over the hours of the lowest stock offered against Divine, Exalted and Chaos Orb) is below `value`. |
+| `gggSwingAbove` | percent | the median distance of the hourly rate from its 24 hour median is above `value` %. Cheap items swing more: a typical item moves about 10 %, so pick the threshold per item (the market table's "Swing" column shows the current value). Needs at least 6 traded hours. |
+
+They are checked once per stored exchange hour, after the exchange task has caught up (not during the first backfill), and only while that hour is at most 6 hours old. An item that the exchange data cannot match to a dashboard item is skipped with one warning in the log.
+
 ## When an alert fires
 
-Rules are checked every time a snapshot of their category is stored: by the snapshot scheduler, by `/api/exchange` cache refreshes and, for `TrackedItems`, by the tracked items task. So alerts only cover categories and leagues that actually get snapshots (see `POE2_SNAPSHOT_TYPES`/`POE2_SNAPSHOT_LEAGUES`).
+Price rules are checked every time a snapshot of their category is stored: by the snapshot scheduler, by `/api/exchange` cache refreshes and, for `TrackedItems`, by the tracked items task. So they only cover categories and leagues that actually get snapshots (see `POE2_SNAPSHOT_TYPES`/`POE2_SNAPSHOT_LEAGUES`). Exchange rules are checked after every stored exchange hour of the recorded league.
 
 - A rule fires when its condition **starts** to hold. While it keeps holding nothing is sent; it has to stop holding once before it can fire again.
 - `cooldownMinutes` additionally limits how often it fires. If the condition starts to hold during the cooldown, it fires at the first check after the cooldown if it still holds.
