@@ -14,6 +14,7 @@ import {
   autoLoopAmount,
   GOLD_PROFIT_UNIT,
   addArbitrageGold,
+  arbitrageHistoryCell,
   arbitrageBreakEven,
   arbitrageLoopSteps,
   arbitrageMinVolume,
@@ -26,9 +27,10 @@ import {
   newestMainRates,
   parseArbitrageQuery,
   searchArbitrageRows,
+  signedStreak,
   sortArbitrageRows
 } from '~/utils/arbitrage'
-import type { ArbitrageBreakEven, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import type { ArbitrageBreakEven, ArbitrageHistoryCell, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
 import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues, wholeItemFactor } from '~/utils/arbitrageMarket'
 import type { ArbitrageIssue } from '~/utils/arbitrageMarket'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
@@ -150,7 +152,7 @@ function rowAmount(row: ArbitrageRow): number {
 const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, rowAmount), settings.maxGold))
 const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(goldRows.value, settings.query), settings.sort))
 const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
-const notableCount = computed(() => goldRows.value.filter(row => row.streak >= 3).length)
+const notableCount = computed(() => goldRows.value.filter(row => signedStreak(row) >= 3).length)
 
 const baseLabel = computed(() => t(`arbitrage.currency.${settings.base}`))
 const leagueOptions = computed(() => (leaguesQuery.data.value ?? [])
@@ -211,26 +213,16 @@ function points(value: number): string {
 }
 
 function excessClass(value: number): string {
-  if (Math.abs(value) < settings.streakMin) return 'text-muted'
+  if (Math.abs(value) <= settings.streakMin) return 'text-muted'
   return value > 0 ? 'text-success' : 'text-error'
 }
 
-function historyCells(row: ArbitrageRow): Array<'up' | 'down' | 'flat' | 'none'> {
-  const median = row.deviation - row.excess
-  return [...row.history].reverse().map((value) => {
-    if (value === null) return 'none'
-    const excess = value - median
-    if (Math.abs(excess) <= settings.streakMin) return 'flat'
-    return excess > 0 ? 'up' : 'down'
-  })
+function historyCells(row: ArbitrageRow): ArbitrageHistoryCell[] {
+  return row.excessHistory.map(value => arbitrageHistoryCell(value, settings.streakMin)).reverse()
 }
 
-const HISTORY_CLASS = {
-  up: 'bg-success',
-  down: 'bg-error',
-  flat: 'bg-accented',
-  none: 'border border-dashed border-default'
-} as const
+const HISTORY_LEGEND: ArbitrageHistoryCell[] = ['better', 'worse', 'usual', 'none']
+const HISTORY_EXAMPLE: ArbitrageHistoryCell[] = ['usual', 'worse', 'usual', 'better', 'better', 'better']
 
 function currencyName(currency: GggArbitrageCurrency): string {
   return t(`arbitrage.currency.${currency}`)
@@ -443,9 +435,35 @@ useSeoMeta({
               class="flex gap-3"
             >
               <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{{ step }}</span>
-              <span>{{ t(`arbitrage.howTo.step${step}`, { base: baseLabel }) }}</span>
+              <div class="min-w-0">
+                <h3 class="font-medium text-highlighted">
+                  {{ t(`arbitrage.howTo.step${step}Title`) }}
+                </h3>
+                <p>{{ t(`arbitrage.howTo.step${step}`, { base: baseLabel }) }}</p>
+              </div>
             </li>
           </ol>
+          <div class="mt-4 space-y-2 border-t border-default pt-3 text-xs leading-5 text-muted">
+            <p>
+              <span class="font-medium text-highlighted">{{ t('arbitrage.columns.history') }}:</span>
+              {{ t('arbitrage.howTo.history', { hours: settings.window }) }}
+            </p>
+            <ul class="flex flex-wrap gap-x-5 gap-y-1.5">
+              <li
+                v-for="cell in HISTORY_LEGEND"
+                :key="cell"
+                class="flex items-center gap-1.5"
+              >
+                <ArbitrageHistoryBoxes :cells="[cell]" />
+                {{ t(`arbitrage.howTo.cells.${cell}`) }}
+              </li>
+              <li class="flex items-center gap-1.5">
+                <ArbitrageHistoryBoxes :cells="HISTORY_EXAMPLE" />
+                <span class="font-semibold text-highlighted">3×</span>
+                {{ t('arbitrage.howTo.example') }}
+              </li>
+            </ul>
+          </div>
         </section>
 
         <section class="border border-default bg-elevated">
@@ -901,19 +919,12 @@ useSeoMeta({
                     >
                       <div
                         class="flex items-center gap-2"
-                        :aria-label="t('arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
+                        :aria-label="t(row.excess < 0 ? 'arbitrage.historyLabelWorse' : 'arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
                       >
-                        <div class="flex gap-0.5">
-                          <span
-                            v-for="(cell, index) in historyCells(row)"
-                            :key="index"
-                            class="block h-3 w-2 rounded-[1px]"
-                            :class="HISTORY_CLASS[cell]"
-                          />
-                        </div>
+                        <ArbitrageHistoryBoxes :cells="historyCells(row)" />
                         <span
                           class="text-xs tabular-nums"
-                          :class="row.streak >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
+                          :class="signedStreak(row) >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
                         >{{ row.streak ? `${row.streak}×` : '' }}</span>
                       </div>
                     </td>

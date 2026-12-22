@@ -1151,9 +1151,20 @@
     },
     "howTo": {
       "title": "How to read the table",
-      "step1": "Every item has two ways to {base}: trade it directly or over another main currency. The \"Loop\" column shows every step with its amount, starting and ending in {base}. The bars show how easily the market absorbs your amount. Click it for traded volume and supply per step.",
-      "step2": "Almost all items deviate in the same direction; that is the measuring effect from the loop above. What matters is the \"Notability\": how much an item deviates from what is typical right now.",
-      "step3": "The boxes show the last time windows. If an item stays notable several times in a row (green or red), check the real offers on the in-game exchange. Check every step there before the first trade and compare the purchase with the \"Limit\"."
+      "step1Title": "One row is one round trip",
+      "step1": "You start with {base}, buy the item, sell it again and end up with {base}. In between you trade once over another main currency. \"+20 %\" means: on paper you get back 20 % more than you put in.",
+      "step2Title": "Look for green, not for the plus",
+      "step2": "Almost every row shows a plus because only average rates are known. On its own that says little. What counts is the \"Notability\": green = the trade pays more than is usual for other items right now, red = it pays less.",
+      "step3Title": "Check the trade before you start",
+      "step3": "Click the loop to see how much is traded and whether enough is on offer. Then look up the real purchase price in the game. If it is worse than the \"Limit\" shown, you lose money.",
+      "history": "Each box stands for {hours} h, the newest is on the right. At least three green ones in a row are the most interesting: then it is not a one-time outlier.",
+      "cells": {
+        "better": "pays more than usual",
+        "worse": "pays less than usual",
+        "usual": "as usual",
+        "none": "no trades"
+      },
+      "example": "= green three times in a row up to now"
     },
     "base": "Compare in",
     "window": "Time window",
@@ -1171,7 +1182,7 @@
       "maxSpan": "Max. ratio span",
       "maxSpanHint": "Highest ÷ lowest trade ratio in the window. Small values = few outlier orders. 0 = off, 1.5 is strict. Longer time windows have larger spans.",
       "streakMin": "Notable from (pp)",
-      "streakMinHint": "From this notability a time window counts as a green or red box.",
+      "streakMinHint": "From this distance to the usual value a time window turns green or red instead of grey.",
       "maxGold": "Max. gold per cycle",
       "maxGoldHint": "Estimated gold fee for the example amount; 0 = off. Items without a known fee drop out.",
       "minUnits": "Min. units per way",
@@ -1181,7 +1192,7 @@
     },
     "tableTitle": "Items",
     "rowCount": "{count} of {total}",
-    "tableSummary": "{count} items were notable for at least 3 windows in a row · {window}",
+    "tableSummary": "{count} loops paid more than usual for at least 3 windows in a row · {window}",
     "view": {
       "label": "View",
       "simple": "Simple",
@@ -1189,8 +1200,8 @@
     },
     "sort": {
       "label": "Sort",
-      "excess": "Most notable first",
-      "streak": "Longest streak first",
+      "excess": "Best vs. usual first",
+      "streak": "Longest green streak",
       "profit": "Highest loop first",
       "volume": "Most traded first",
       "profitPerGold": "Most profit per gold first",
@@ -1199,14 +1210,14 @@
     "searchPlaceholder": "Search item…",
     "cycleViaDetour": "{base} → {via} → item → {base}",
     "cycleDirect": "{base} → item → {via} → {base}",
-    "historyLabel": "notable for {streak} of {windows} windows in a row",
+    "historyLabel": "paid more than usual for {streak} of {windows} windows in a row",
     "columns": {
       "item": "Item",
       "cycle": "Loop",
       "result": "{amount} {base} becomes",
       "resultHint": "Result of one loop at the average rates of the last hour, without spread. The direction is the more favourable one in the time window; a loss means the difference has turned recently. On paper only.",
       "excess": "Notability",
-      "excessHint": "Deviation of this item minus the typical deviation of all shown items with the same detour (percentage points). Close to 0 = nothing special.",
+      "excessHint": "How much more (green) or less (red) this loop pays than is usual for the shown items with the same detour, in percentage points. Close to 0 = nothing special.",
       "direct": "Direct ({base})",
       "indirect": "Detour ({base})",
       "deviation": "Deviation",
@@ -1216,7 +1227,7 @@
       "span": "Ratio span",
       "spanHint": "Highest ÷ lowest trade ratio in the window: direct way / detour. Large values point to outlier orders.",
       "history": "History",
-      "historyHint": "One box per time window, newest on the right. Green/red = more than {limit} pp notable, grey = not notable, dashed = no trades. The number counts the windows in a row up to now.",
+      "historyHint": "One box per time window, newest on the right. Green = pays more than usual, red = pays less (each by more than {limit} pp), grey = as usual, dashed = no trades. The number counts the windows in a row up to now.",
       "gold": "Gold",
       "goldHint": "Estimated gold fee of the cycle for the example amount (fee per unit of each bought item, from poe2db) and below it the paper profit in {base} per {unit} gold. Profit per gold does not depend on the example amount.",
       "resultAuto": "Start → result ({base})"
@@ -1228,7 +1239,7 @@
     "statusNotRecorded": "This league is not recorded.",
     "statusEmpty": "No recorded exchange hours with comparisons yet.",
     "methodTitle": "How is this calculated?",
-    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window. The bars compare the amount of each step with one hour of trades: up to 10 % busy, up to 50 % moderate, above that little trade; a ban sign means not enough on offer.",
+    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = distance of the deviation from the median of all filtered items with the same detour; positive when that distance favours the direction of the loop. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window. The bars compare the amount of each step with one hour of trades: up to 10 % busy, up to 50 % moderate, above that little trade; a ban sign means not enough on offer.",
     "profitPerGold": "{value} {base} per {unit} gold",
     "autoAmountHint": "Finds per item the smallest whole start amount for which the most valuable step of the loop (the item or the detour currency) comes out in whole units (at most ±{tolerance} off). Gold cost, gold filter and profit then follow each row's amount.",
     "autoAmountActive": "calculated per item",
@@ -1285,7 +1296,8 @@
       "label": "Copy \"{name}\"",
       "done": "Copied",
       "failed": "Copying is not possible"
-    }
+    },
+    "historyLabelWorse": "paid less than usual for {streak} of {windows} windows in a row"
   },
   "goldFee": {
     "label": "Gold fee about {gold}",

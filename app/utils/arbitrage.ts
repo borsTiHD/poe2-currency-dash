@@ -128,8 +128,13 @@ export function arbitrageQuery(settings: ArbitrageSettings): Record<string, stri
 }
 
 export interface ArbitrageRow extends GggArbitrageRow {
-  /** Deviation minus the median deviation of the shown rows on the same detour (percentage points). */
+  /**
+   * Distance of the deviation from the median of the shown rows on the same detour (percentage points), signed in
+   * loop direction: positive = the loop pays more than usual, negative = less.
+   */
   excess: number
+  /** The same for every window of the history (newest first, null without trades), always for the current loop direction. */
+  excessHistory: Array<number | null>
   /** Consecutive windows, newest first, whose excess is beyond the streak limit in the same direction. */
   streak: number
   /** true: buy the item over the detour and sell it directly; false: buy it directly and sell it for the detour currency. Picked from the window rates. */
@@ -200,9 +205,23 @@ export function streakOf(values: Array<number | null>, limit: number): number {
   return streak
 }
 
+export type ArbitrageHistoryCell = 'better' | 'worse' | 'usual' | 'none'
+
+/** How a window compares with what is usual, in loop direction. */
+export function arbitrageHistoryCell(excess: number | null, limit: number): ArbitrageHistoryCell {
+  if (excess === null) return 'none'
+  if (Math.abs(excess) <= limit) return 'usual'
+  return excess > 0 ? 'better' : 'worse'
+}
+
+/** Windows in a row in which the loop paid more than usual, negative for less. */
+export function signedStreak(row: Pick<ArbitrageRow, 'streak' | 'excess'>): number {
+  return row.excess < 0 ? -row.streak : row.streak
+}
+
 /**
  * Adds the derived values: excess over the median of the given rows per detour (so the general bias of the
- * averages drops out), the streak of that excess over the history and the paper result of one cycle. The window
+ * averages drops out) in loop direction, the streak of that excess over the history and the paper result of one cycle. The window
  * decides about notability and direction, the cycle itself is valued at the newest hour.
  */
 export function enrichArbitrageRows(rows: GggArbitrageRow[], streakMin: number): ArbitrageRow[] {
@@ -211,10 +230,13 @@ export function enrichArbitrageRows(rows: GggArbitrageRow[], streakMin: number):
     const median = medians.get(row.via) ?? 0
     const buyViaDetour = buysViaDetour(row)
     const loop = row.latest ?? row
+    const excessOf = (deviation: number) => buyViaDetour ? deviation - median : median - deviation
+    const excessHistory = row.history.map(value => value === null ? null : excessOf(value))
     return {
       ...row,
-      excess: row.deviation - median,
-      streak: streakOf(row.history.map(value => value === null ? null : value - median), streakMin),
+      excess: excessOf(row.deviation),
+      excessHistory,
+      streak: streakOf(excessHistory, streakMin),
       buyViaDetour,
       loopDirect: loop.direct,
       loopIndirect: loop.indirect,
@@ -275,10 +297,10 @@ export function filterArbitrageGold<T extends ArbitrageGold>(rows: T[], maxGold:
 }
 
 const SORT_VALUE: Record<ArbitrageSort, (row: ArbitrageRow & Partial<ArbitrageGold>) => number> = {
-  excess: row => Math.abs(row.excess),
+  excess: row => row.excess,
   profit: row => row.cycleFactor,
   volume: arbitrageMinVolume,
-  streak: row => row.streak * 1000 + Math.abs(row.excess),
+  streak: row => signedStreak(row) * 1000 + row.excess,
   gold: row => row.gold == null ? Number.NEGATIVE_INFINITY : -row.gold,
   profitPerGold: row => row.profitPerGold ?? Number.NEGATIVE_INFINITY
 }

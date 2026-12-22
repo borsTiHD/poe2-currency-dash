@@ -18,7 +18,9 @@ import {
   parseArbitrageQuery,
   searchArbitrageRows,
   sortArbitrageRows,
+  signedStreak,
   streakOf,
+  arbitrageHistoryCell,
   tradesFromSteps
 } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
@@ -90,14 +92,36 @@ describe('arbitrage rows', () => {
     expect(medianOf([3, 1, 2])).toBe(2)
     expect(medianOf([])).toBeNull()
     const enriched = enrichArbitrageRows(rows, 5)
-    expect(enriched.map(r => r.excess)).toEqual([-10, 0, 20, 0])
+    expect(enriched.map(r => r.excess)).toEqual([10, 0, 20, 0])
     expect(enriched.map(r => r.streak)).toEqual([3, 0, 1, 0])
+    expect(enriched.map(r => r.excessHistory)).toEqual([[10, 10, 10], [0, null], [20, 0], [-5]])
     expect(enriched[0]).toMatchObject({ buyViaDetour: false, cycleFactor: 1.25 })
     expect(enriched[2]).toMatchObject({ buyViaDetour: true })
     expect(enriched[2]!.cycleFactor).toBeCloseTo(1.1)
     expect(sortArbitrageRows(enriched, 'excess').map(r => r.name)).toEqual(['C', 'A', 'B', 'D'])
     expect(sortArbitrageRows(enriched, 'streak')[0]!.name).toBe('A')
     expect(sortArbitrageRows(enriched, 'volume').at(-1)!.name).toBe('B')
+  })
+
+  it('signs the notability in loop direction and sorts loops that pay less than usual last', () => {
+    const usual = Array.from({ length: 3 }, (_, index) => row(`U${index}`, { deviation: -10, direct: 9, history: [-10] }))
+    const enriched = enrichArbitrageRows([
+      ...usual,
+      row('direct, less', { deviation: -2, direct: 9.8, history: [-2, -2, -2, -20] }),
+      row('direct, more', { deviation: -30, direct: 7, history: [-30] }),
+      row('detour, more', { deviation: 5, direct: 10.5, history: [5, 5, -30] })
+    ], 5)
+    const byName = new Map(enriched.map(r => [r.name, r]))
+    expect(byName.get('direct, less')).toMatchObject({ buyViaDetour: false, excess: -8, streak: 3 })
+    expect(byName.get('direct, more')).toMatchObject({ buyViaDetour: false, excess: 20 })
+    expect(byName.get('detour, more')).toMatchObject({ buyViaDetour: true, excess: 15, excessHistory: [15, 15, -20], streak: 2 })
+    expect(enriched.map(signedStreak)).toEqual([0, 0, 0, -3, 1, 2])
+    expect(sortArbitrageRows(enriched, 'excess').map(r => r.name)).toEqual(['direct, more', 'detour, more', 'U0', 'U1', 'U2', 'direct, less'])
+    expect(sortArbitrageRows(enriched, 'streak').map(r => r.name)).toEqual(['detour, more', 'direct, more', 'U0', 'U1', 'U2', 'direct, less'])
+  })
+
+  it('rates a history window against the limit', () => {
+    expect([null, 5, -5, 5.1, -5.1].map(value => arbitrageHistoryCell(value, 5))).toEqual(['none', 'usual', 'usual', 'better', 'worse'])
   })
 
   it('counts a streak only in one direction and stops at gaps', () => {
