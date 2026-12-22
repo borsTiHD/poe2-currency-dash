@@ -319,7 +319,8 @@ export function useGggArbitrage(league: Ref<string>, base: Ref<GggArbitrageCurre
     queryKey: computed(() => ['ggg-exchange-arbitrage', league.value, base.value, window.value]),
     queryFn: () => $fetch<GggArbitrageResponse>('/api/ggg-exchange/arbitrage', { query: { league: league.value, base: base.value, window: window.value } }),
     enabled: computed(() => enabled.value && Boolean(league.value)),
-    staleTime: EXCHANGE_STALE_MS
+    staleTime: EXCHANGE_STALE_MS,
+    refetchInterval: EXCHANGE_STALE_MS
   })
   const currentData = computed(() => {
     const data = query.data.value

@@ -97,6 +97,32 @@ describe('readGggArbitrage', () => {
     expect((await readGggArbitrage('Rise', 'exalted', 6, NOW)).status).toBe('disabled')
   })
 
+  it('adds the rates of the newest hour next to the window averages', async () => {
+    const index = await ensureGggItemIndexes([ANNUL, EXALTED, DIVINE, CHAOS])
+    const annul = index.get(ANNUL)!
+    const exalted = index.get(EXALTED)!
+    const divine = index.get(DIVINE)!
+    const chaos = index.get(CHAOS)!
+    await storeGggExchangeHour('Rise', LAST_HOUR - HOUR_MS, [
+      row(divine, exalted, 1, 300),
+      row(chaos, exalted, 10, 3),
+      row(annul, exalted, 1, 20),
+      row(annul, divine, 100, 10),
+      row(annul, chaos, 1, 50)
+    ])
+    await storeGggExchangeHour('Rise', LAST_HOUR, [
+      row(divine, exalted, 1, 400),
+      row(annul, exalted, 1, 30),
+      row(annul, divine, 100, 10)
+    ])
+    const result = await readGggArbitrage('Rise', 'exalted', 3, NOW)
+    expect(result.reference).toMatchObject({ exaltedPerDivine: 350, exaltedPerChaos: 0.3 })
+    expect(result.latestReference).toEqual({ exaltedPerDivine: 400, chaosPerDivine: null, exaltedPerChaos: null })
+    const viaDivine = result.rows.find(entry => entry.via === 'divine')!
+    expect(viaDivine).toMatchObject({ direct: 25, indirect: 35, latest: { direct: 30, indirect: 40 } })
+    expect(result.rows.find(entry => entry.via === 'chaos')!.latest).toBeNull()
+  })
+
   it('reports an empty league', async () => {
     expect((await readGggArbitrage('Rise', 'exalted', 6, NOW)).status).toBe('empty')
   })

@@ -134,12 +134,12 @@ async function readIndexes(): Promise<{ byMetadata: Map<string, number>, byIdx: 
 
 /**
  * Experimental: direct rate against a main currency vs. the detour over the other two for the newest
- * window of the recorded GGG exchange hours, with the deviation of the previous windows. Only stored
- * data; the numbers are volume weighted averages, not executable prices.
+ * window of the recorded GGG exchange hours, with the deviation of the previous windows and the rates of
+ * the newest hour alone. Only stored data; the numbers are volume weighted averages, not executable prices.
  */
 export async function readGggArbitrage(league: string, base: GggArbitrageCurrency, windowHours: GggArbitrageWindow, now = Date.now()): Promise<GggArbitrageResponse> {
   const empty = (status: GggArbitrageResponse['status'], latestHour: number | null = null): GggArbitrageResponse => ({
-    league, status, base, windowHours, latestHour, windowStart: null, windows: 0, reference: null, rows: []
+    league, status, base, windowHours, latestHour, windowStart: null, windows: 0, reference: null, latestReference: null, rows: []
   })
   if (!resolveGggExchangeEnabled()) return empty('disabled')
   const recorded = await resolveRecordedLeagues()
@@ -173,6 +173,12 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
   const latest = windows[0] ?? []
   if (!latest.length) return empty('empty', latestHour)
 
+  const latestBook = windowHours === 1
+    ? books[0]!
+    : buildGggRefBook(hourRows.filter(row => row.hour === latestHour).map(row => row.pairs), refSet)
+  const latestRates = new Map(gggArbitrageObservations(latestBook, refs, base)
+    .map(entry => [`${entry.self}|${entry.via}`, { direct: entry.direct, indirect: entry.indirect }]))
+
   const byKey = windows.map(list => new Map(list.map(entry => [`${entry.self}|${entry.via}`, entry.deviation])))
   const lines = await resolveGggPartnerLines(league, [...new Set(latest.map(entry => byIdx.get(entry.self)).filter((id): id is string => Boolean(id)))], now)
   const rows: GggArbitrageRow[] = []
@@ -197,6 +203,7 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
       }),
       volumeDirect: entry.volumeDirect,
       volumeLeg: entry.volumeLeg,
+      latest: latestRates.get(key) ?? null,
       spanDirect: entry.spanDirect,
       spanLeg: entry.spanLeg
     })
@@ -211,6 +218,7 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
     windowStart: latestHour + GGG_HOUR_MS - windowMs,
     windows: windows.length,
     reference: gggArbitrageReference(books[0]!, refs),
+    latestReference: gggArbitrageReference(latestBook, refs),
     rows
   }
   cache.set(key, response)

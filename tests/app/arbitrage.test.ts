@@ -3,6 +3,7 @@ import type { GggArbitrageRow } from '~~/shared/types/poe'
 import {
   ARBITRAGE_DEFAULTS,
   addArbitrageGold,
+  arbitrageBreakEven,
   filterArbitrageGold,
   arbitrageLoopSteps,
   autoCycleAmount,
@@ -13,6 +14,7 @@ import {
   mainCurrencyCycle,
   mainRate,
   medianOf,
+  newestMainRates,
   parseArbitrageQuery,
   searchArbitrageRows,
   sortArbitrageRows,
@@ -32,6 +34,7 @@ function row(name: string, extra: Partial<GggArbitrageRow> = {}): GggArbitrageRo
     history: [0],
     volumeDirect: 1000,
     volumeLeg: 1000,
+    latest: null,
     spanDirect: 1,
     spanLeg: 1,
     ...extra
@@ -48,14 +51,19 @@ const rows = [
 describe('arbitrage settings', () => {
   it('parses the URL query with defaults and validation', () => {
     expect(parseArbitrageQuery({})).toEqual(ARBITRAGE_DEFAULTS)
-    const parsed = parseArbitrageQuery({ base: 'divine', window: '3', via: 'divine', minVol: '2', streak: 'x', amount: '-1', sort: 'streak', view: 'detail', q: 'orb' })
-    expect(parsed).toMatchObject({ base: 'divine', window: 3, via: 'all', minVolume: 2, streakMin: 5, amount: 100, sort: 'streak', view: 'detail', query: 'orb' })
-    expect(parseArbitrageQuery({ window: '2', base: 'mirror' })).toMatchObject({ window: 6, base: 'exalted' })
+    const parsed = parseArbitrageQuery({ base: 'divine', window: '12', via: 'divine', minVol: '2', streak: 'x', amount: '-1', sort: 'streak', view: 'detail', q: 'orb' })
+    expect(parsed).toMatchObject({ base: 'divine', window: 12, via: 'all', minVolume: 2, streakMin: 5, amount: 100, sort: 'streak', view: 'detail', query: 'orb' })
+    expect(parseArbitrageQuery({ window: '2', base: 'mirror' })).toMatchObject({ window: 3, base: 'exalted' })
   })
 
   it('writes only changed settings into the query', () => {
     expect(arbitrageQuery(ARBITRAGE_DEFAULTS)).toEqual({})
-    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, base: 'chaos', maxSpan: 1.5, query: ' x ' })).toEqual({ base: 'chaos', maxSpan: '1.5', q: 'x' })
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, base: 'chaos', maxSpan: 2, query: ' x ' })).toEqual({ base: 'chaos', maxSpan: '2', q: 'x' })
+  })
+
+  it('keeps a switched off ratio span in the URL query', () => {
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, maxSpan: 0 })).toEqual({ maxSpan: '0' })
+    expect(parseArbitrageQuery({ maxSpan: '0' }).maxSpan).toBe(0)
   })
 })
 
@@ -130,16 +138,46 @@ describe('arbitrage loop steps', () => {
   ], 5)
 
   it('walks base -> detour -> item -> base when the detour is cheaper', () => {
-    const steps = arbitrageLoopSteps(overDetour!, 'exalted', rates, 300)!
+    const steps = arbitrageLoopSteps(overDetour!, 'exalted', { window: rates, latest: null }, 300)!
     expect(steps.map(step => step.kind === 'item' ? 'item' : step.currency)).toEqual(['exalted', 'divine', 'item', 'exalted'])
     expect(steps.map(step => step.amount)).toEqual([300, 1, 50, 400])
   })
 
   it('walks base -> item -> detour -> base when the direct way is cheaper', () => {
-    const steps = arbitrageLoopSteps(direct!, 'exalted', rates, 300)!
+    const steps = arbitrageLoopSteps(direct!, 'exalted', { window: rates, latest: null }, 300)!
     expect(steps.map(step => step.kind === 'item' ? 'item' : step.currency)).toEqual(['exalted', 'item', 'divine', 'exalted'])
     expect(steps.map(step => step.amount)).toEqual([300, 50, expect.closeTo(4 / 3), 400])
-    expect(arbitrageLoopSteps(direct!, 'exalted', null, 300)).toBeNull()
+    expect(arbitrageLoopSteps(direct!, 'exalted', { window: null, latest: rates }, 300)).toBeNull()
+  })
+
+  it('values the loop at the newest hour but keeps notability and direction of the window', () => {
+    const newest = { exaltedPerDivine: 200, chaosPerDivine: 20, exaltedPerChaos: 10 }
+    const [moved, turned] = enrichArbitrageRows([
+      row('Moved', { direct: 8, indirect: 6, deviation: 33, latest: { direct: 8, indirect: 7.5 } }),
+      row('Turned', { direct: 8, indirect: 6, deviation: 33, latest: { direct: 6, indirect: 7.5 } })
+    ], 5)
+    expect(moved).toMatchObject({ usesLatest: true, buyViaDetour: true, excess: 0, deviation: 33, drift: 25 })
+    const steps = arbitrageLoopSteps(moved!, 'exalted', { window: rates, latest: newest }, 300)!
+    expect(steps.map(step => step.amount)).toEqual([300, 1.5, 40, 320])
+    expect(turned).toMatchObject({ buyViaDetour: true, cycleFactor: 0.8 })
+    expect(turned!.drift).toBeCloseTo(-25)
+  })
+
+  it('names the worst purchase that still returns the start amount', () => {
+    const steps = arbitrageLoopSteps(overDetour!, 'exalted', { window: rates, latest: null }, 300)!
+    const limit = arbitrageBreakEven(overDetour!, steps)!
+    expect(limit.currency).toBe('divine')
+    expect(limit.minItems * overDetour!.loopDirect).toBeCloseTo(300)
+    expect(limit.minItems * limit.maxPrice).toBeCloseTo(1)
+    const reverse = arbitrageLoopSteps(direct!, 'exalted', { window: rates, latest: null }, 300)!
+    expect(arbitrageBreakEven(direct!, reverse)).toMatchObject({ currency: 'exalted', minItems: 37.5, maxPrice: 8 })
+  })
+
+  it('uses the newest main currency rates only when all are known', () => {
+    const newest = { exaltedPerDivine: 200, chaosPerDivine: 20, exaltedPerChaos: 10 }
+    expect(newestMainRates({ window: rates, latest: newest })).toBe(newest)
+    expect(newestMainRates({ window: rates, latest: { ...newest, chaosPerDivine: null } })).toBe(rates)
+    expect(newestMainRates({ window: null, latest: null })).toBeNull()
   })
 })
 
@@ -213,14 +251,14 @@ describe('auto loop amount', () => {
 
   it('makes the more valuable step whole: the detour currency', () => {
     const [cheapItem] = enrichArbitrageRows([row('Cheap', { via: 'divine', direct: 2, indirect: 1.9 })], 5)
-    const auto = autoLoopAmount(cheapItem!, 'exalted', rates)!
+    const auto = autoLoopAmount(cheapItem!, 'exalted', { window: rates, latest: null })!
     expect(auto).toMatchObject({ amount: 300, step: 1 })
     expect(auto.units).toBeCloseTo(1)
   })
 
   it('makes the more valuable step whole: the item', () => {
     const [priceyItem] = enrichArbitrageRows([row('Pricey', { via: 'chaos', direct: 450, indirect: 430 })], 5)
-    const auto = autoLoopAmount(priceyItem!, 'exalted', rates)!
+    const auto = autoLoopAmount(priceyItem!, 'exalted', { window: rates, latest: null })!
     expect(auto.step).toBe(2)
     expect(auto.amount).toBe(430)
     expect(auto.units).toBeCloseTo(1)
@@ -228,7 +266,7 @@ describe('auto loop amount', () => {
 
   it('needs the main currency rates', () => {
     const [item] = enrichArbitrageRows([row('X', { via: 'divine', direct: 2, indirect: 1.9 })], 5)
-    expect(autoLoopAmount(item!, 'exalted', null)).toBeNull()
+    expect(autoLoopAmount(item!, 'exalted', { window: null, latest: null })).toBeNull()
   })
 
   it('keeps the auto switch in the URL query', () => {

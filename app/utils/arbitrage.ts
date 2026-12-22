@@ -34,11 +34,11 @@ export interface ArbitrageSettings {
 
 export const ARBITRAGE_DEFAULTS: ArbitrageSettings = {
   base: 'exalted',
-  window: 6,
+  window: 3,
   via: 'all',
   minVolume: 500,
   minPrice: 1,
-  maxSpan: 0,
+  maxSpan: 1.5,
   streakMin: 5,
   amount: 100,
   maxGold: 0,
@@ -117,10 +117,39 @@ export interface ArbitrageRow extends GggArbitrageRow {
   excess: number
   /** Consecutive windows, newest first, whose excess is beyond the streak limit in the same direction. */
   streak: number
-  /** Paper result of one cycle in the more favourable direction, per 1 base currency (1.25 = +25 %). */
-  cycleFactor: number
-  /** true: buy the item over the detour and sell it directly; false: buy it directly and sell it for the detour currency. */
+  /** true: buy the item over the detour and sell it directly; false: buy it directly and sell it for the detour currency. Picked from the window rates. */
   buyViaDetour: boolean
+  /** Rates of the example cycle: the newest hour when both ways were traded in it, else the window averages. */
+  loopDirect: number
+  loopIndirect: number
+  /** The example cycle uses the newest hour. */
+  usesLatest: boolean
+  /** Larger change (percent, signed) of the two rates from the window average to the newest hour, null without newest rates. */
+  drift: number | null
+  /** Paper result of one cycle in the `buyViaDetour` direction, per 1 base currency (1.25 = +25 %, below 1 = loss at the newest rates). */
+  cycleFactor: number
+}
+
+/** Main currency rates of the window and of the newest hour. */
+export interface ArbitrageRates {
+  window: GggArbitrageReferenceRates | null
+  latest: GggArbitrageReferenceRates | null
+}
+
+/** From this change (percent) between window average and newest hour a row is marked as moving. */
+export const ARBITRAGE_DRIFT_LIMIT = 10
+
+function latestDrift(row: GggArbitrageRow): number | null {
+  if (!row.latest) return null
+  const direct = (row.latest.direct / row.direct - 1) * 100
+  const indirect = (row.latest.indirect / row.indirect - 1) * 100
+  return Math.abs(direct) >= Math.abs(indirect) ? direct : indirect
+}
+
+/** Newest main currency rates when all three are known, else the window averages. */
+export function newestMainRates(rates: ArbitrageRates): GggArbitrageReferenceRates | null {
+  const latest = rates.latest
+  return latest && latest.exaltedPerDivine && latest.chaosPerDivine && latest.exaltedPerChaos ? latest : rates.window
 }
 
 export function medianOf(values: number[]): number | null {
@@ -153,19 +182,25 @@ export function streakOf(values: Array<number | null>, limit: number): number {
 
 /**
  * Adds the derived values: excess over the median of the given rows per detour (so the general bias of the
- * averages drops out), the streak of that excess over the history and the paper result of one cycle.
+ * averages drops out), the streak of that excess over the history and the paper result of one cycle. The window
+ * decides about notability and direction, the cycle itself is valued at the newest hour.
  */
 export function enrichArbitrageRows(rows: GggArbitrageRow[], streakMin: number): ArbitrageRow[] {
   const medians = routeMedians(rows)
   return rows.map((row) => {
     const median = medians.get(row.via) ?? 0
-    const ratio = row.direct / row.indirect
+    const buyViaDetour = row.direct >= row.indirect
+    const loop = row.latest ?? row
     return {
       ...row,
       excess: row.deviation - median,
       streak: streakOf(row.history.map(value => value === null ? null : value - median), streakMin),
-      cycleFactor: Math.max(ratio, 1 / ratio),
-      buyViaDetour: ratio >= 1
+      buyViaDetour,
+      loopDirect: loop.direct,
+      loopIndirect: loop.indirect,
+      usesLatest: row.latest !== null,
+      drift: latestDrift(row),
+      cycleFactor: buyViaDetour ? loop.direct / loop.indirect : loop.indirect / loop.direct
     }
   })
 }
@@ -287,27 +322,47 @@ export type ArbitrageLoopStep
 /**
  * The full loop of a row for `amount` of the base currency, in the row's favourable direction:
  * base -> detour -> item -> base (buy over the detour) or base -> item -> detour -> base (buy directly).
- * Uses the window's main currency rate for base <-> detour; null without it.
+ * Uses the main currency rate of the same period as the row's cycle rates for base <-> detour; null without it.
  */
-export function arbitrageLoopSteps(row: ArbitrageRow, base: GggArbitrageCurrency, rates: GggArbitrageReferenceRates | null, amount: number): ArbitrageLoopStep[] | null {
-  const detourPerBase = rates ? mainRate(rates, base, row.via) : null
-  if (!detourPerBase || !(row.direct > 0) || !(row.indirect > 0)) return null
+export function arbitrageLoopSteps(row: ArbitrageRow, base: GggArbitrageCurrency, rates: ArbitrageRates, amount: number): ArbitrageLoopStep[] | null {
+  const mainRates = row.usesLatest ? rates.latest : rates.window
+  const detourPerBase = mainRates ? mainRate(mainRates, base, row.via) : null
+  const { loopDirect: direct, loopIndirect: indirect } = row
+  if (!detourPerBase || !(direct > 0) || !(indirect > 0)) return null
   if (row.buyViaDetour) {
-    const items = amount / row.indirect
+    const items = amount / indirect
     return [
       { kind: 'currency', currency: base, amount },
       { kind: 'currency', currency: row.via, amount: amount * detourPerBase },
       { kind: 'item', amount: items },
-      { kind: 'currency', currency: base, amount: items * row.direct }
+      { kind: 'currency', currency: base, amount: items * direct }
     ]
   }
-  const items = amount / row.direct
+  const items = amount / direct
   return [
     { kind: 'currency', currency: base, amount },
     { kind: 'item', amount: items },
-    { kind: 'currency', currency: row.via, amount: items * row.indirect * detourPerBase },
-    { kind: 'currency', currency: base, amount: items * row.indirect }
+    { kind: 'currency', currency: row.via, amount: items * indirect * detourPerBase },
+    { kind: 'currency', currency: base, amount: items * indirect }
   ]
+}
+
+export interface ArbitrageBreakEven {
+  /** Items the purchase has to give at least for the amount paid in the loop. */
+  minItems: number
+  /** The same limit as the highest price per item, in the currency the item is bought with. */
+  maxPrice: number
+  currency: GggArbitrageCurrency
+}
+
+/** Worst purchase for which the loop does not end below its start (the other rates unchanged, without gold). */
+export function arbitrageBreakEven(row: ArbitrageRow, steps: ArbitrageLoopStep[]): ArbitrageBreakEven | null {
+  const index = steps.findIndex(step => step.kind === 'item')
+  const item = steps[index]
+  const paid = steps[index - 1]
+  if (!item || paid?.kind !== 'currency' || !(item.amount > 0) || !(row.cycleFactor > 0)) return null
+  const minItems = item.amount / row.cycleFactor
+  return { minItems, maxPrice: paid.amount / minItems, currency: paid.currency }
 }
 
 /** Largest distance from a whole number the target currency may have in both loop directions. */
@@ -376,7 +431,7 @@ export interface AutoLoopAmount {
  * detour currency, whichever is worth more per unit) comes out as whole units (within `AUTO_AMOUNT_TOLERANCE`).
  * Tries 1 to `AUTO_AMOUNT_MAX_TARGET_UNITS` units; falls back to the closest amount found.
  */
-export function autoLoopAmount(row: ArbitrageRow, base: GggArbitrageCurrency, rates: GggArbitrageReferenceRates | null): AutoLoopAmount | null {
+export function autoLoopAmount(row: ArbitrageRow, base: GggArbitrageCurrency, rates: ArbitrageRates): AutoLoopAmount | null {
   const steps = arbitrageLoopSteps(row, base, rates, 1)
   if (!steps) return null
   const step: 1 | 2 = steps[1]!.amount <= steps[2]!.amount ? 1 : 2

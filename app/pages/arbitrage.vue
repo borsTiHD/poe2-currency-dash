@@ -7,12 +7,14 @@ import { useGggArbitrage, useLeagues } from '~/composables/usePoeApi'
 import {
   ARBITRAGE_CURRENCIES,
   ARBITRAGE_DEFAULTS,
+  ARBITRAGE_DRIFT_LIMIT,
   ARBITRAGE_PAGE_SIZE,
   ARBITRAGE_WINDOWS,
   AUTO_AMOUNT_TOLERANCE,
   autoLoopAmount,
   GOLD_PROFIT_UNIT,
   addArbitrageGold,
+  arbitrageBreakEven,
   arbitrageLoopSteps,
   arbitrageMinVolume,
   arbitrageQuery,
@@ -21,11 +23,12 @@ import {
   filterArbitrageGold,
   filterArbitrageRows,
   mainRate,
+  newestMainRates,
   parseArbitrageQuery,
   searchArbitrageRows,
   sortArbitrageRows
 } from '~/utils/arbitrage'
-import type { ArbitrageLoopStep, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import type { ArbitrageBreakEven, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
 import { ARBITRAGE_AUTO_AMOUNT_WIDTH, ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
@@ -85,9 +88,11 @@ const enabled = computed(() => queryApplied.value && gggExchangeEnabled.value &&
 const arbitrageQueryState = useGggArbitrage(league, base, windowHours, enabled)
 const data = computed(() => arbitrageQueryState.currentData.value)
 const loading = computed(() => !data.value && !arbitrageQueryState.error.value)
-const lastRates = ref(data.value?.reference ?? null)
-watch(data, (value) => {
-  if (value?.reference) lastRates.value = value.reference
+const rates = computed<ArbitrageRates>(() => ({ window: data.value?.reference ?? null, latest: data.value?.latestReference ?? null }))
+const lastRates = ref(newestMainRates(rates.value))
+watch(rates, (value) => {
+  const newest = newestMainRates(value)
+  if (newest) lastRates.value = newest
 })
 
 function niceNumber(value: number): number {
@@ -108,9 +113,8 @@ const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, setti
 const autoAmounts = computed(() => {
   const out = new Map<string, number>()
   if (!settings.autoAmount) return out
-  const rates = data.value?.reference ?? null
   for (const row of enrichedRows.value) {
-    const auto = autoLoopAmount(row, settings.base, rates)
+    const auto = autoLoopAmount(row, settings.base, rates.value)
     if (auto) out.set(rowKey(row), auto.amount)
   }
   return out
@@ -168,6 +172,13 @@ const windowLabel = computed(() => {
   return t('arbitrage.windowRange', { from: formatTime(value.windowStart), to: formatTime(value.latestHour + 3_600_000), hours: value.windowHours })
 })
 
+const latestLabel = computed(() => {
+  const hour = data.value?.latestHour
+  if (hour === null || hour === undefined) return '–'
+  return t('arbitrage.latestRange', { from: formatTime(hour), to: new Date(hour + 3_600_000).toLocaleTimeString(locale.value, { timeStyle: 'short' }) })
+})
+const mainRatesLabel = computed(() => newestMainRates(rates.value) === rates.value.latest ? latestLabel.value : windowLabel.value)
+
 function amount(value: number): string {
   return formatArbitrageAmount(value, locale.value)
 }
@@ -213,7 +224,7 @@ function cycleText(row: ArbitrageRow): string {
 }
 
 function loopSteps(row: ArbitrageRow): ArbitrageLoopStep[] | null {
-  return arbitrageLoopSteps(row, settings.base, data.value?.reference ?? null, rowAmount(row))
+  return arbitrageLoopSteps(row, settings.base, rates.value, rowAmount(row))
 }
 
 function stepImage(step: ArbitrageLoopStep, row: ArbitrageRow): string | undefined {
@@ -247,12 +258,42 @@ function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
   }).join('\n')
 }
 
+function isMoving(row: ArbitrageRow): boolean {
+  return row.drift !== null && Math.abs(row.drift) > ARBITRAGE_DRIFT_LIMIT
+}
+
+/** Whole items are compared by count, less than one item by its price. */
+function breakEvenText(limit: ArbitrageBreakEven): string {
+  return limit.minItems >= 1
+    ? t('arbitrage.breakEvenItems', { amount: amount(limit.minItems) })
+    : t('arbitrage.breakEvenPrice', { price: amount(limit.maxPrice), currency: currencyName(limit.currency) })
+}
+
+function rateNotes(row: ArbitrageRow, limit: ArbitrageBreakEven | null): string[] {
+  const notes: string[] = []
+  if (limit) {
+    notes.push(t('arbitrage.breakEvenHint', { price: amount(limit.maxPrice), currency: currencyName(limit.currency), item: row.name }))
+  }
+  if (!row.usesLatest) notes.push(t('arbitrage.windowRateHint', { hours: settings.window }))
+  else if (isMoving(row)) {
+    notes.push(t('arbitrage.driftHint', {
+      hours: settings.window,
+      direct: percent((row.loopDirect / row.direct - 1) * 100),
+      indirect: percent((row.loopIndirect / row.indirect - 1) * 100)
+    }))
+  }
+  return notes
+}
+
 function loopView(row: ArbitrageRow) {
   const steps = loopSteps(row)
+  const limit = steps ? arbitrageBreakEven(row, steps) : null
   return {
     steps: steps?.map(step => ({ name: stepName(step, row), image: stepImage(step, row), amount: amount(step.amount), isItem: step.kind === 'item' })) ?? null,
-    tooltip: steps ? loopTooltip(row, steps) : '',
-    text: cycleText(row)
+    tooltip: steps ? [loopTooltip(row, steps), ...rateNotes(row, limit)].join('\n\n') : '',
+    text: limit ? breakEvenText(limit) : cycleText(row),
+    ...(isMoving(row) ? { warning: percent(row.drift) } : {}),
+    ...(row.usesLatest ? {} : { note: t('arbitrage.windowRate', { hours: settings.window }) })
   }
 }
 
@@ -350,7 +391,7 @@ useSeoMeta({
       <template v-else>
         <ArbitrageMainCycle
           :rates="lastRates"
-          :window-label="windowLabel"
+          :window-label="mainRatesLabel"
         />
 
         <section class="layout-hint border border-default bg-elevated px-4 py-4 sm:px-5">
@@ -492,6 +533,16 @@ useSeoMeta({
                 <span class="text-xs text-dimmed">{{ t('arbitrage.rowCount', { count: tableRows.length, total: data?.rows.length ?? 0 }) }}</span>
               </div>
               <span class="text-xs text-muted">{{ t('arbitrage.tableSummary', { count: notableCount, window: windowLabel }) }}</span>
+              <span
+                v-if="data"
+                class="flex items-center gap-1 text-xs text-muted"
+              >
+                <UIcon
+                  name="i-lucide-clock"
+                  class="size-3 shrink-0"
+                />
+                {{ t('arbitrage.latestSummary', { time: latestLabel }) }}
+              </span>
             </div>
             <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
               <USelect
@@ -691,8 +742,8 @@ useSeoMeta({
                       >{{ amount(rowAmount(row)) }} →</span>
                       <span class="text-highlighted">{{ amount(rowAmount(row) * row.cycleFactor) }}</span>
                       <span
-                        class="text-xs text-dimmed"
-                        :class="compact ? 'block' : 'ml-1'"
+                        class="text-xs"
+                        :class="[compact ? 'block' : 'ml-1', row.cycleFactor < 1 ? 'text-error' : 'text-dimmed']"
                       >{{ percent((row.cycleFactor - 1) * 100) }}</span>
                     </td>
                     <td
@@ -726,6 +777,10 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums"
                     >
                       {{ amount(row.direct) }}
+                      <span
+                        v-if="row.usesLatest && settings.window > 1"
+                        class="block text-[11px] text-dimmed"
+                      >{{ t('arbitrage.latestRate', { value: amount(row.loopDirect) }) }}</span>
                     </td>
                     <td
                       v-if="shows('indirect')"
@@ -733,6 +788,10 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums text-muted"
                     >
                       {{ amount(row.indirect) }}
+                      <span
+                        v-if="row.usesLatest && settings.window > 1"
+                        class="block text-[11px] text-dimmed"
+                      >{{ t('arbitrage.latestRate', { value: amount(row.loopIndirect) }) }}</span>
                     </td>
                     <td
                       v-if="shows('deviation')"

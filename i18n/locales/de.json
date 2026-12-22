@@ -1143,7 +1143,7 @@
       "amount": "Startbetrag",
       "start": "Startwährung",
       "rate": "× {rate}",
-      "unavailable": "Für dieses Zeitfenster fehlen Kurse zwischen den Hauptwährungen.",
+      "unavailable": "Es fehlen Kurse zwischen den Hauptwährungen.",
       "explain": "Wäre dieser Kreislauf wirklich so handelbar, würden ihn alle nutzen, und der Unterschied wäre sofort weg. Er bleibt aber tagelang bestehen. Die Prozentzahl zeigt also, wie weit Durchschnittskurse von echten Kauf- und Verkaufspreisen entfernt sind. Abweichungen in dieser Größe sind bei den Items unten normal und kein Gewinn.",
       "auto": "Auto",
       "autoHint": "Sucht den kleinsten ganzen Startbetrag, bei dem die wertvollste Zwischenwährung in beiden Richtungen in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Wird mit neuen Kursen und bei anderer Startwährung neu berechnet; Tippen eines Betrags schaltet Auto aus.",
@@ -1153,7 +1153,7 @@
       "title": "So liest du die Tabelle",
       "step1": "Für jedes Item gibt es zwei Wege zu {base}: direkt tauschen oder über eine andere Hauptwährung. Die Spalte „Kreislauf“ zeigt jeden Schritt mit Menge, beginnend und endend in {base}. Fahr mit der Maus darüber für die Schritte in Worten.",
       "step2": "Fast alle Items weichen in dieselbe Richtung ab, das ist der Messeffekt aus dem Kreislauf oben. Wichtig ist nur die „Auffälligkeit“: wie stark ein Item davon abweicht, was gerade typisch ist.",
-      "step3": "Die Kästchen zeigen die letzten Zeitfenster. Bleibt ein Item mehrmals in Folge auffällig (grün oder rot), lohnt ein Blick in die echten Angebote der Börse im Spiel."
+      "step3": "Die Kästchen zeigen die letzten Zeitfenster. Bleibt ein Item mehrmals in Folge auffällig (grün oder rot), lohnt ein Blick in die echten Angebote der Börse im Spiel. Prüfe dort alle Schritte vor dem ersten Tausch und vergleiche beim Kauf mit der „Grenze“."
     },
     "base": "Vergleichen in",
     "window": "Zeitfenster",
@@ -1169,7 +1169,7 @@
       "minPrice": "Min. Preis ({base})",
       "minPriceHint": "Billige Items haben große Rundungssprünge. 0 = aus.",
       "maxSpan": "Max. Ratio-Spanne",
-      "maxSpanHint": "Höchstes ÷ niedrigstes Tauschverhältnis im Fenster. Kleine Werte = wenig Ausreißer-Orders. 0 = aus, 1,5 ist streng.",
+      "maxSpanHint": "Höchstes ÷ niedrigstes Tauschverhältnis im Fenster. Kleine Werte = wenig Ausreißer-Orders. 0 = aus, 1,5 ist streng. Längere Zeitfenster haben größere Spannen.",
       "streakMin": "Auffällig ab (Pp.)",
       "streakMinHint": "Ab dieser Auffälligkeit zählt ein Zeitfenster als grünes oder rotes Kästchen.",
       "maxGold": "Max. Gold je Kreislauf",
@@ -1200,7 +1200,7 @@
       "item": "Item",
       "cycle": "Kreislauf",
       "result": "Aus {amount} {base} werden",
-      "resultHint": "Ergebnis eines Kreislaufs in der günstigeren Richtung, zu Durchschnittskursen und ohne Spread. Nur auf dem Papier.",
+      "resultHint": "Ergebnis eines Kreislaufs zu den Durchschnittskursen der letzten Stunde, ohne Spread. Die Richtung ist die im Zeitfenster günstigere; ein Minus heißt, dass sich der Unterschied zuletzt gedreht hat. Nur auf dem Papier.",
       "excess": "Auffälligkeit",
       "excessHint": "Abweichung dieses Items minus der typischen Abweichung aller angezeigten Items mit demselben Umweg (Prozentpunkte). Nahe 0 = nichts Besonderes.",
       "direct": "Direkt ({base})",
@@ -1224,7 +1224,7 @@
     "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
     "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
     "methodTitle": "Wie wird gerechnet?",
-    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Kreislauf = Betrag × größeres von Direkt ÷ Umweg und Umweg ÷ Direkt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters.",
+    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters.",
     "loop": {
       "exchange": "{index}. Umtauschen: {from} → {to}",
       "buy": "{index}. Kaufen: {from} → {to}",
@@ -1232,7 +1232,16 @@
     },
     "profitPerGold": "{value} {base} je {unit} Gold",
     "autoAmountHint": "Berechnet pro Item den kleinsten ganzen Startbetrag, bei dem der wertvollste Schritt im Kreislauf (das Item oder die Umweg-Währung) in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Gold-Kosten, Gold-Filter und Gewinn folgen dann dem Betrag der jeweiligen Zeile.",
-    "autoAmountActive": "pro Item berechnet"
+    "autoAmountActive": "pro Item berechnet",
+    "latestRange": "{from} bis {to}",
+    "latestSummary": "Kreislauf mit Kursen von {time} (letzte abgeschlossene Stunde, keine Live-Kurse)",
+    "latestRate": "1 h: {value}",
+    "breakEvenHint": "Grenze: Zahlst du beim Kauf mehr als {price} {currency} pro {item}, endet der Kreislauf im Minus (bei sonst gleichen Kursen, ohne Gold).",
+    "windowRate": "Ø {hours} h",
+    "windowRateHint": "In der letzten Stunde gab es nicht auf beiden Wegen Handel. Gerechnet ist mit dem Durchschnitt der letzten {hours} h.",
+    "driftHint": "Kurs in Bewegung: Die letzte Stunde weicht vom Durchschnitt der letzten {hours} h ab (direkt {direct}, Umweg {indirect}).",
+    "breakEvenItems": "Grenze: mind. {amount} Stück",
+    "breakEvenPrice": "Grenze: max. {price} {currency}/Stück"
   },
   "goldFee": {
     "label": "Gold-Gebühr etwa {gold}",

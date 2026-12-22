@@ -1143,7 +1143,7 @@
       "amount": "Start amount",
       "start": "Start currency",
       "rate": "× {rate}",
-      "unavailable": "Rates between the main currencies are missing for this window.",
+      "unavailable": "Rates between the main currencies are missing.",
       "explain": "If this loop really worked at these rates, everyone would use it and the difference would be gone at once. It stays for days, though. So the percentage shows how far average rates are from real buy and sell prices. Deviations of this size are normal for the items below and no profit.",
       "auto": "Auto",
       "autoHint": "Finds the smallest whole start amount for which the most valuable intermediate currency comes out in whole units in both directions (at most ±{tolerance} off). Recalculated with new rates and another start currency; typing an amount turns auto off.",
@@ -1153,7 +1153,7 @@
       "title": "How to read the table",
       "step1": "Every item has two ways to {base}: trade it directly or over another main currency. The \"Loop\" column shows every step with its amount, starting and ending in {base}. Hover it for the steps in words.",
       "step2": "Almost all items deviate in the same direction; that is the measuring effect from the loop above. What matters is the \"Notability\": how much an item deviates from what is typical right now.",
-      "step3": "The boxes show the last time windows. If an item stays notable several times in a row (green or red), check the real offers on the in-game exchange."
+      "step3": "The boxes show the last time windows. If an item stays notable several times in a row (green or red), check the real offers on the in-game exchange. Check every step there before the first trade and compare the purchase with the \"Limit\"."
     },
     "base": "Compare in",
     "window": "Time window",
@@ -1169,7 +1169,7 @@
       "minPrice": "Min. price ({base})",
       "minPriceHint": "Cheap items have large rounding steps. 0 = off.",
       "maxSpan": "Max. ratio span",
-      "maxSpanHint": "Highest ÷ lowest trade ratio in the window. Small values = few outlier orders. 0 = off, 1.5 is strict.",
+      "maxSpanHint": "Highest ÷ lowest trade ratio in the window. Small values = few outlier orders. 0 = off, 1.5 is strict. Longer time windows have larger spans.",
       "streakMin": "Notable from (pp)",
       "streakMinHint": "From this notability a time window counts as a green or red box.",
       "maxGold": "Max. gold per cycle",
@@ -1200,7 +1200,7 @@
       "item": "Item",
       "cycle": "Loop",
       "result": "{amount} {base} becomes",
-      "resultHint": "Result of one loop in the more favourable direction, at average rates and without spread. On paper only.",
+      "resultHint": "Result of one loop at the average rates of the last hour, without spread. The direction is the more favourable one in the time window; a loss means the difference has turned recently. On paper only.",
       "excess": "Notability",
       "excessHint": "Deviation of this item minus the typical deviation of all shown items with the same detour (percentage points). Close to 0 = nothing special.",
       "direct": "Direct ({base})",
@@ -1224,7 +1224,7 @@
     "statusNotRecorded": "This league is not recorded.",
     "statusEmpty": "No recorded exchange hours with comparisons yet.",
     "methodTitle": "How is this calculated?",
-    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. Loop = amount × the larger of direct ÷ detour and detour ÷ direct. The history shows the notability of the last 6 windows, each against the median of the current window.",
+    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window.",
     "loop": {
       "exchange": "{index}. Exchange: {from} → {to}",
       "buy": "{index}. Buy: {from} → {to}",
@@ -1232,7 +1232,16 @@
     },
     "profitPerGold": "{value} {base} per {unit} gold",
     "autoAmountHint": "Finds per item the smallest whole start amount for which the most valuable step of the loop (the item or the detour currency) comes out in whole units (at most ±{tolerance} off). Gold cost, gold filter and profit then follow each row's amount.",
-    "autoAmountActive": "calculated per item"
+    "autoAmountActive": "calculated per item",
+    "latestRange": "{from} to {to}",
+    "latestSummary": "Loop at rates from {time} (last completed hour, no live rates)",
+    "latestRate": "1 h: {value}",
+    "breakEvenHint": "Limit: if you pay more than {price} {currency} per {item}, the loop ends in a loss (other rates unchanged, without gold).",
+    "windowRate": "avg {hours} h",
+    "windowRateHint": "Not both ways were traded in the last hour. Calculated with the average of the last {hours} h.",
+    "driftHint": "Rate on the move: the last hour differs from the average of the last {hours} h (direct {direct}, detour {indirect}).",
+    "breakEvenItems": "Limit: at least {amount} pcs",
+    "breakEvenPrice": "Limit: max. {price} {currency} each"
   },
   "goldFee": {
     "label": "Gold fee about {gold}",

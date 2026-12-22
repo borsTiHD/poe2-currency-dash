@@ -481,6 +481,8 @@ export interface GggArbitrageRow {
   history: Array<number | null>
   volumeDirect: number
   volumeLeg: number
+  /** `direct` and `indirect` of the newest stored hour alone, null when one of the two ways had no trades in it. */
+  latest: { direct: number, indirect: number } | null
   /** Highest / lowest order ratio within the window, per leg (1 = all trades at one ratio). */
   spanDirect: number | null
   spanLeg: number | null
@@ -503,6 +505,8 @@ export interface GggArbitrageResponse {
   /** Windows with data (newest included), the length of every row's `history`. */
   windows: number
   reference: GggArbitrageReferenceRates | null
+  /** Main currency rates of the newest stored hour alone. */
+  latestReference: GggArbitrageReferenceRates | null
   rows: GggArbitrageRow[]
 }
 
