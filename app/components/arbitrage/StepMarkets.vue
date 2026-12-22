@@ -30,6 +30,11 @@ function nameOf(step: ArbitrageLoopStep): string {
   return step.kind === 'item' ? props.item.name : t(`arbitrage.currency.${step.currency}`)
 }
 
+/** Name to search for on the in-game exchange. */
+function fullNameOf(step: ArbitrageLoopStep): string {
+  return step.kind === 'item' ? props.item.name : TYPICAL_CURRENCY_META[step.currency].name
+}
+
 function imageOf(step: ArbitrageLoopStep): string | undefined {
   return step.kind === 'item' ? props.item.image : TYPICAL_CURRENCY_META[step.currency].image
 }
@@ -99,19 +104,11 @@ function stockText(market: ArbitrageStepMarket): string {
               name="i-lucide-arrow-right"
               class="size-3.5 shrink-0 text-dimmed"
             />
-            <span class="inline-flex items-center gap-1 text-highlighted">
-              <img
-                v-if="imageOf(step)"
-                :src="imageOf(step)"
-                :alt="nameOf(step)"
-                class="size-5 object-contain"
-              >
-              {{ amount(step.amount) }}
-              <span
-                v-if="!imageOf(step)"
-                class="text-xs text-muted"
-              >{{ nameOf(step) }}</span>
-            </span>
+            <ArbitrageCopyName
+              :name="fullNameOf(step)"
+              :image="imageOf(step)"
+              :amount="amount(step.amount)"
+            />
           </template>
         </div>
         <div class="space-y-1">
@@ -158,6 +155,9 @@ function stockText(market: ArbitrageStepMarket): string {
     </ol>
 
     <div class="space-y-1 text-xs leading-5 text-muted">
+      <p class="layout-hint">
+        {{ t('arbitrage.liquidity.legend') }}
+      </p>
       <p v-if="wholeItem">
         {{ t('arbitrage.liquidity.wholeItem') }}
       </p>

@@ -1267,8 +1267,8 @@
       "level1": "Wenig Handel",
       "level2": "Mäßiger Handel",
       "level3": "Viel Handel",
-      "share": "Dein Betrag: {percent} % vom Handel einer Stunde",
-      "shareHours": "Dein Betrag: so viel wie in {hours} Stunden gehandelt wird",
+      "share": "Dein Betrag entspricht {percent} % dessen, was hier pro Stunde gehandelt wird",
+      "shareHours": "Dein Betrag entspricht dem Handel von {hours} Stunden",
       "noTrades": "Kein Handel im Zeitfenster",
       "traded": "Gehandelt",
       "perHour": "{amount} Stück/h",
@@ -1278,7 +1278,13 @@
       "pieces": "Stück",
       "active": "Aktiv",
       "activeHours": "{hours} von {total} h",
-      "wholeItem": "Gerechnet für 1 ganzes Stück, weil die Börse keine Bruchteile handelt. Dein Beispielbetrag reicht dafür nicht."
+      "wholeItem": "Gerechnet für 1 ganzes Stück, weil die Börse keine Bruchteile handelt. Dein Beispielbetrag reicht dafür nicht.",
+      "legend": "Balken: dein Betrag im Verhältnis zum Handel einer Stunde, voll = eine ganze Stunde oder mehr. Grün = bis 10 %, geht leicht. Gelb = mehr oder zeitweise zu wenig Angebot, kann dauern oder den Kurs verschieben. Rot = kein Handel oder zu wenig Angebot. Ein Klick auf einen Namen kopiert ihn für die Suche im Spiel."
+    },
+    "copy": {
+      "label": "„{name}“ kopieren",
+      "done": "Kopiert",
+      "failed": "Kopieren nicht möglich"
     }
   },
   "goldFee": {

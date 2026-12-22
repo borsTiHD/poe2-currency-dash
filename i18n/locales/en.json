@@ -1267,8 +1267,8 @@
       "level1": "Little trade",
       "level2": "Moderate trade",
       "level3": "Busy",
-      "share": "Your amount: {percent} % of one hour of trades",
-      "shareHours": "Your amount: as much as is traded in {hours} hours",
+      "share": "Your amount equals {percent} % of what is traded here per hour",
+      "shareHours": "Your amount equals {hours} hours of trades",
       "noTrades": "No trades in the time window",
       "traded": "Traded",
       "perHour": "{amount} pcs/h",
@@ -1278,7 +1278,13 @@
       "pieces": "pcs",
       "active": "Active",
       "activeHours": "{hours} of {total} h",
-      "wholeItem": "Calculated for 1 whole item because the exchange does not trade fractions. Your example amount is not enough for it."
+      "wholeItem": "Calculated for 1 whole item because the exchange does not trade fractions. Your example amount is not enough for it.",
+      "legend": "Bar: your amount compared with one hour of trades, full = a whole hour or more. Green = up to 10 %, easy. Yellow = more, or at times too little on offer; may take a while or move the rate. Red = no trades or not enough on offer. Click a name to copy it for the search in the game."
+    },
+    "copy": {
+      "label": "Copy \"{name}\"",
+      "done": "Copied",
+      "failed": "Copying is not possible"
     }
   },
   "goldFee": {
