@@ -6,11 +6,9 @@ import {
   arbitrageBreakEven,
   filterArbitrageGold,
   arbitrageLoopSteps,
-  autoCycleAmount,
   arbitrageQuery,
   enrichArbitrageRows,
   filterArbitrageRows,
-  mainCurrencyCycle,
   mainRate,
   medianOf,
   newestMainRates,
@@ -19,10 +17,9 @@ import {
   sortArbitrageRows,
   signedStreak,
   streakOf,
-  arbitrageHistoryCell,
-  tradesFromSteps
+  arbitrageHistoryCell
 } from '~/utils/arbitrage'
-import { arbitrageTrades, planArbitrageRows, planTrades } from '~/utils/arbitragePlan'
+import { arbitrageTrades, autoLoopPlan, mainLoopRates, planArbitrageRows, planTrades } from '~/utils/arbitragePlan'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
 const leg = { units: 1000, hours: 24, itemStock: [500, 600] as [number, number], currencyStock: [5000, 6000] as [number, number], rateChange: 0 }
@@ -142,14 +139,12 @@ describe('main currency loop', () => {
     expect(mainRate({ ...rates, exaltedPerChaos: null }, 'exalted', 'chaos')).toBeNull()
   })
 
-  it('walks Ex -> Divine -> Chaos -> Ex and back the other way', () => {
-    const forward = mainCurrencyCycle(rates, ['exalted', 'divine', 'chaos'], 3000)!
-    expect(forward.steps.map(step => step.currency)).toEqual(['exalted', 'divine', 'chaos', 'exalted'])
-    expect(forward.steps.map(step => step.amount)).toEqual([3000, 10, 200, 3200])
-    expect(forward.change).toBeCloseTo(6.667, 2)
-    const backward = mainCurrencyCycle(rates, ['exalted', 'chaos', 'divine'], 3200)!
-    expect(backward.steps.at(-1)!.amount).toBeCloseTo(3000)
-    expect(mainCurrencyCycle({ ...rates, chaosPerDivine: null }, ['exalted', 'divine', 'chaos'], 1)).toBeNull()
+  it('turns a path through the main currencies into loop rates', () => {
+    const forward = mainLoopRates(rates, ['exalted', 'divine', 'chaos', 'exalted'])!
+    expect(forward).toEqual([expect.closeTo(1 / 300), 20, 16])
+    expect(mainLoopRates(rates, ['exalted', 'chaos', 'divine', 'exalted'])).toEqual([1 / 16, 1 / 20, 300])
+    expect(mainLoopRates({ ...rates, chaosPerDivine: null }, ['exalted', 'divine', 'chaos', 'exalted'])).toBeNull()
+    expect(autoLoopPlan(forward)!.trades.map(trade => [trade.give, trade.get])).toEqual([[300, 1], [1, 20], [20, 320]])
   })
 
   it('formats amounts and percentages', () => {
@@ -211,37 +206,6 @@ describe('arbitrage loop steps', () => {
     expect(newestMainRates({ window: rates, latest: newest })).toBe(newest)
     expect(newestMainRates({ window: rates, latest: { ...newest, chaosPerDivine: null } })).toBe(rates)
     expect(newestMainRates({ window: null, latest: null })).toBeNull()
-  })
-})
-
-describe('auto loop amount', () => {
-  it('finds the smallest whole start amount with whole units of the most valuable currency in both directions', () => {
-    const rates = { exaltedPerDivine: 300, chaosPerDivine: 20, exaltedPerChaos: 16 }
-    const result = autoCycleAmount(rates, 'exalted')!
-    expect(result.target).toBe('divine')
-    expect(result.error).toBeLessThanOrEqual(0.05)
-    expect(result.amount).toBe(304)
-    expect(result.targetAmounts.map(Math.round)).toEqual([1, 1])
-    expect(autoCycleAmount(rates, 'exalted')).toEqual(result)
-  })
-
-  it('uses the next valuable currency when the start is the most valuable one', () => {
-    const result = autoCycleAmount({ exaltedPerDivine: 300, chaosPerDivine: 25, exaltedPerChaos: 12 }, 'divine')!
-    expect(result).toMatchObject({ target: 'chaos', amount: 1 })
-    expect(result.targetAmounts).toEqual([25, 25])
-  })
-
-  it('needs all main currency rates', () => {
-    expect(autoCycleAmount({ exaltedPerDivine: 300, chaosPerDivine: null, exaltedPerChaos: 12 }, 'exalted')).toBeNull()
-  })
-})
-
-describe('trades from steps', () => {
-  it('pairs consecutive steps as give/get trades', () => {
-    expect(tradesFromSteps([{ name: 'A', amount: 1 }, { name: 'B', amount: 2 }, { name: 'C', amount: 3 }])).toEqual([
-      { give: { name: 'A', amount: 1 }, get: { name: 'B', amount: 2 } },
-      { give: { name: 'B', amount: 2 }, get: { name: 'C', amount: 3 } }
-    ])
   })
 })
 

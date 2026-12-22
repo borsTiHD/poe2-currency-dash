@@ -1,5 +1,5 @@
-import type { GggArbitrageCurrency } from '~~/shared/types/poe'
-import { arbitrageLoopSteps } from '~/utils/arbitrage'
+import type { GggArbitrageCurrency, GggArbitrageReferenceRates } from '~~/shared/types/poe'
+import { arbitrageLoopSteps, mainRate } from '~/utils/arbitrage'
 import type { ArbitrageLoopStep, ArbitrageRates, ArbitrageRow } from '~/utils/arbitrage'
 
 /** Units received per 1 unit given for the three trades of a loop. */
@@ -186,13 +186,45 @@ export function planArbitrageRows(rows: ArbitrageRow[], base: GggArbitrageCurren
 }
 
 /** What a visitor changed for a single loop. */
-export interface CustomLoop {
-  /** Loop direction the values were entered for; they do not fit the other one. */
-  buyViaDetour: boolean
+export interface LoopChange {
   amount: number | null
   rates: [number | null, number | null, number | null]
 }
 
-export function customLoopRates(rates: LoopRates, custom: CustomLoop | undefined): LoopRates {
-  return custom ? rates.map((rate, index) => custom.rates[index] ?? rate) as LoopRates : rates
+export interface CustomLoop extends LoopChange {
+  /** Loop direction the values were entered for; they do not fit the other one. */
+  buyViaDetour: boolean
+}
+
+/** The change with `next` applied, null when nothing differs from the averages any more. */
+export function changeLoop(current: LoopChange | undefined, next: Partial<LoopChange>): LoopChange | null {
+  const change: LoopChange = { amount: current?.amount ?? null, rates: current?.rates ?? [null, null, null], ...next }
+  return change.amount === null && change.rates.every(rate => rate === null) ? null : change
+}
+
+export function customLoopRates(rates: LoopRates, change: LoopChange | undefined): LoopRates {
+  return change ? rates.map((rate, index) => change.rates[index] ?? rate) as LoopRates : rates
+}
+
+export interface ResolvedLoop {
+  rates: LoopRates
+  /** Plan for the amount, null when it is too small for whole units. */
+  plan: LoopPlan | null
+  /** Always a plan in whole units if the rates allow one; falls back to the automatic amount. */
+  detail: LoopPlan | null
+}
+
+/** Plan of a loop for the visitor's change, one example amount or (`null`) the best fitting amount. */
+export function resolveLoop(average: LoopRates, change: LoopChange | undefined, amount: number | null): ResolvedLoop {
+  const rates = customLoopRates(average, change)
+  const typed = change?.amount ?? null
+  const plan = typed !== null ? loopPlanFor(rates, typed) : amount === null ? autoLoopPlan(rates) : wholeLoopPlan(rates, amount)
+  const detail = plan ?? autoLoopPlan(rates)
+  return { rates, plan: change ? detail : plan, detail }
+}
+
+/** Rates of the loop start -> second -> third -> start between the main currencies, null when one is missing. */
+export function mainLoopRates(rates: GggArbitrageReferenceRates, path: readonly [GggArbitrageCurrency, GggArbitrageCurrency, GggArbitrageCurrency, GggArbitrageCurrency]): LoopRates | null {
+  const values = path.slice(1).map((to, index) => mainRate(rates, path[index]!, to))
+  return values.every(value => value !== null) ? values as LoopRates : null
 }

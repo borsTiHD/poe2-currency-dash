@@ -1146,8 +1146,9 @@
       "unavailable": "Rates between the main currencies are missing.",
       "explain": "If this loop really worked at these rates, everyone would use it and the difference would be gone at once. It stays for days, though. So the percentage shows how far average rates are from real buy and sell prices. Deviations of this size are normal for the items below and no profit.",
       "auto": "Auto",
-      "autoHint": "Finds the smallest whole start amount for which the most valuable intermediate currency comes out in whole units in both directions (at most ±{tolerance} off). Recalculated with new rates and another start currency; typing an amount turns auto off.",
-      "autoResult": "Auto: {amount} {start} give {first} or {second} {target}, so almost whole {target} in both directions."
+      "autoHint": "Finds for each direction the smallest start amount for which all three trades work in whole units and at most {tolerance} percentage points of the exact result are lost. Without one it takes the best amount found. Off = your own amount for both directions.",
+      "rateInverse": "÷ {rate}",
+      "adjust": "Adjust"
     },
     "howTo": {
       "title": "How to read the table",

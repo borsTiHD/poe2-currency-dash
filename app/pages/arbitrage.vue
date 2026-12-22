@@ -31,15 +31,13 @@ import type { ArbitrageBreakEven, ArbitrageGold, ArbitrageHistoryCell, Arbitrage
 import {
   LOOP_PLAN_TOLERANCE,
   arbitrageTrades,
-  autoLoopPlan,
-  customLoopRates,
-  loopPlanFor,
+  changeLoop,
   nextLoopPlan,
   planArbitrageRows,
   planTrades,
-  wholeLoopPlan
+  resolveLoop
 } from '~/utils/arbitragePlan'
-import type { ArbitrageTrade, CustomLoop, LoopPlan, LoopRates, PlannedArbitrageRow } from '~/utils/arbitragePlan'
+import type { ArbitrageTrade, CustomLoop, LoopChange, LoopPlan, LoopRates, PlannedArbitrageRow } from '~/utils/arbitragePlan'
 import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues } from '~/utils/arbitrageMarket'
 import type { ArbitrageIssue } from '~/utils/arbitrageMarket'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
@@ -273,21 +271,17 @@ function customOf(row: ArbitrageRow): CustomLoop | undefined {
 
 function shownLoop(row: ArbitrageGoldPlannedRow): ShownLoop {
   const custom = customOf(row)
-  const loopRates = row.loopRates ? customLoopRates(row.loopRates, custom) : null
-  let plan = row.plan
-  if (custom && loopRates) {
-    const amounted = custom.amount ?? (settings.autoAmount ? null : settings.amount)
-    plan = (amounted === null ? null : custom.amount === null ? wholeLoopPlan(loopRates, amounted) : loopPlanFor(loopRates, amounted)) ?? autoLoopPlan(loopRates)
-  }
+  const loop = row.loopRates ? resolveLoop(row.loopRates, custom, settings.autoAmount ? null : settings.amount) : null
+  const plan = loop?.plan ?? null
   const trades = rowTrades(row, plan)
   const start = plan?.start ?? row.startAmount
   const factor = plan ? plan.end / plan.start : row.cycleFactor
   const gold = custom ? tradesGold(row, trades) : row.gold
   return {
     custom,
-    rates: loopRates,
+    rates: loop?.rates ?? null,
     plan,
-    detail: plan ?? (loopRates ? autoLoopPlan(loopRates) : null),
+    detail: loop?.detail ?? null,
     trades,
     start,
     factor,
@@ -299,11 +293,10 @@ function shownLoop(row: ArbitrageGoldPlannedRow): ShownLoop {
 
 const shownRows = computed(() => visibleRows.value.map(row => ({ row, loop: shownLoop(row) })))
 
-function customize(row: PlannedArbitrageRow, change: Partial<Pick<CustomLoop, 'amount' | 'rates'>>) {
-  const current = customOf(row) ?? { buyViaDetour: row.buyViaDetour, amount: null, rates: [null, null, null] }
-  const next = { ...current, ...change }
-  if (next.amount === null && next.rates.every(rate => rate === null)) customLoops.value.delete(rowKey(row))
-  else customLoops.value.set(rowKey(row), next)
+function customize(row: PlannedArbitrageRow, change: Partial<LoopChange>) {
+  const next = changeLoop(customOf(row), change)
+  if (next) customLoops.value.set(rowKey(row), { ...next, buyViaDetour: row.buyViaDetour })
+  else customLoops.value.delete(rowKey(row))
 }
 
 function setOwnRate(row: PlannedArbitrageRow, index: number, value: number | null) {
@@ -505,6 +498,7 @@ useSeoMeta({
 
       <template v-else>
         <ArbitrageMainCycle
+          v-model:exact="settings.showExact"
           :rates="lastRates"
           :window-label="mainRatesLabel"
         />

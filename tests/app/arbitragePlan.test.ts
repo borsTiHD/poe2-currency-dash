@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   LOOP_PLAN_TOLERANCE,
   autoLoopPlan,
+  changeLoop,
   customLoopRates,
   loopPlanFor,
   loopPlanLoss,
   nextLoopPlan,
+  resolveLoop,
   wholeLoopPlan
 } from '~/utils/arbitragePlan'
 import type { LoopRates } from '~/utils/arbitragePlan'
@@ -110,7 +112,24 @@ describe('changing the amount', () => {
   })
 
   it('replaces only the rates a visitor entered', () => {
-    expect(customLoopRates(RUNE, { buyViaDetour: false, amount: null, rates: [null, 6, null] })).toEqual([1 / 1200, 6, 308])
+    expect(customLoopRates(RUNE, { amount: null, rates: [null, 6, null] })).toEqual([1 / 1200, 6, 308])
     expect(customLoopRates(RUNE, undefined)).toBe(RUNE)
+  })
+  it('resolves a loop for the automatic, one example and a changed amount', () => {
+    const auto = autoLoopPlan(RUNE)!
+    expect(resolveLoop(RUNE, undefined, null)).toEqual({ rates: RUNE, plan: auto, detail: auto })
+    expect(resolveLoop(RUNE, undefined, 100)).toEqual({ rates: RUNE, plan: null, detail: auto })
+    expect(resolveLoop(RUNE, { amount: 100, rates: [null, null, null] }, null).plan!.start).toBe(1200)
+    const own = resolveLoop(RUNE, { amount: null, rates: [null, 6, null] }, 100)
+    expect(own.rates[1]).toBe(6)
+    expect(own.plan).toEqual(own.detail)
+    expect(own.plan!.trades[1]).toMatchObject({ give: 1, get: 6 })
+  })
+
+  it('drops a change that no longer differs', () => {
+    const change = changeLoop(undefined, { amount: 5 })
+    expect(change).toEqual({ amount: 5, rates: [null, null, null] })
+    expect(changeLoop(change!, { rates: [null, 2, null] })).toEqual({ amount: 5, rates: [null, 2, null] })
+    expect(changeLoop(change!, { amount: null })).toBeNull()
   })
 })

@@ -324,19 +324,6 @@ export function sortArbitrageRows<T extends SortableArbitrageRow>(rows: T[], sor
   })
 }
 
-export interface ArbitrageCycleStep {
-  currency: GggArbitrageCurrency
-  amount: number
-  /** Rate used to get here from the previous step (this currency per 1 previous), null for the start. */
-  rate: number | null
-}
-
-export interface ArbitrageCycle {
-  steps: ArbitrageCycleStep[]
-  /** End amount / start amount - 1, in percent. */
-  change: number
-}
-
 const FORWARD_RATES: Record<string, keyof GggArbitrageReferenceRates> = {
   'divine>exalted': 'exaltedPerDivine',
   'divine>chaos': 'chaosPerDivine',
@@ -351,18 +338,6 @@ export function mainRate(rates: GggArbitrageReferenceRates, from: GggArbitrageCu
   const reverse = FORWARD_RATES[`${to}>${from}`]
   const value = reverse ? rates[reverse] : null
   return value ? 1 / value : null
-}
-
-/** Start currency -> the two others in the given order -> back to the start, at the window's average rates. */
-export function mainCurrencyCycle(rates: GggArbitrageReferenceRates, path: readonly [GggArbitrageCurrency, GggArbitrageCurrency, GggArbitrageCurrency], amount: number): ArbitrageCycle | null {
-  const steps: ArbitrageCycleStep[] = [{ currency: path[0], amount, rate: null }]
-  for (const currency of [path[1], path[2], path[0]]) {
-    const previous = steps.at(-1)!
-    const rate = mainRate(rates, previous.currency, currency)
-    if (rate === null) return null
-    steps.push({ currency, amount: previous.amount * rate, rate })
-  }
-  return { steps, change: (steps.at(-1)!.amount / amount - 1) * 100 }
 }
 
 export type ArbitrageLoopStep
@@ -413,54 +388,4 @@ export function arbitrageBreakEven(trades: Array<{ from: ArbitrageLoopStep, to: 
   if (purchase?.from.kind !== 'currency' || !(purchase.to.amount > 0) || !(start > 0) || !(end > 0)) return null
   const maxPrice = purchase.from.amount / purchase.to.amount * (end / start)
   return { maxPrice, minItems: 1 / maxPrice, currency: purchase.from.currency }
-}
-
-/** Largest distance from a whole number the target currency may have in both loop directions. */
-export const AUTO_AMOUNT_TOLERANCE = 0.05
-/** Upper bound of whole target units the search looks at. */
-const AUTO_AMOUNT_MAX_TARGET_UNITS = 200
-
-export interface AutoCycleAmount {
-  /** Whole start amount. */
-  amount: number
-  /** Most valuable of the two currencies the loops pass through. */
-  target: GggArbitrageCurrency
-  /** Target amount in both loop directions (start -> target first, start -> other -> target). */
-  targetAmounts: [number, number]
-  /** Largest distance of the target amounts from a whole number. */
-  error: number
-}
-
-/**
- * Smallest whole start amount for which the most valuable intermediate currency comes out as whole units
- * (at least 1, within `AUTO_AMOUNT_TOLERANCE`) in both loop directions. Falls back to the best amount found.
- */
-export function autoCycleAmount(rates: GggArbitrageReferenceRates, start: GggArbitrageCurrency): AutoCycleAmount | null {
-  const [first, second] = ARBITRAGE_CURRENCIES.filter(currency => currency !== start) as [GggArbitrageCurrency, GggArbitrageCurrency]
-  const valueFirst = mainRate(rates, first, 'exalted')
-  const valueSecond = mainRate(rates, second, 'exalted')
-  if (!valueFirst || !valueSecond) return null
-  const target = valueFirst >= valueSecond ? first : second
-  const other = target === first ? second : first
-  const direct = mainRate(rates, start, target)
-  const toOther = mainRate(rates, start, other)
-  const otherToTarget = mainRate(rates, other, target)
-  if (!direct || !toOther || !otherToTarget) return null
-  const viaOther = toOther * otherToTarget
-  const maxAmount = Math.ceil(AUTO_AMOUNT_MAX_TARGET_UNITS / Math.min(direct, viaOther))
-  let best: AutoCycleAmount | null = null
-  for (let amount = Math.max(1, Math.floor(1 / Math.max(direct, viaOther))); amount <= maxAmount; amount++) {
-    const a = amount * direct
-    const b = amount * viaOther
-    if (a < 1 - AUTO_AMOUNT_TOLERANCE || b < 1 - AUTO_AMOUNT_TOLERANCE) continue
-    const error = Math.max(Math.abs(a - Math.round(a)), Math.abs(b - Math.round(b)))
-    if (!best || error < best.error) best = { amount, target, targetAmounts: [a, b], error }
-    if (error <= AUTO_AMOUNT_TOLERANCE) return best
-  }
-  return best
-}
-
-/** Consecutive steps as exchange trades (give the previous step, get the next one), for the gold fee estimate. */
-export function tradesFromSteps(steps: Array<{ name: string, amount: number }>): Array<{ give: { name: string, amount: number }, get: { name: string, amount: number } }> {
-  return steps.slice(1).map((step, index) => ({ give: steps[index]!, get: step }))
 }
