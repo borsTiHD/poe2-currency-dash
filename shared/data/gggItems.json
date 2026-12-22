@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T14:48:54.548Z",
+  "generatedAt": "2026-12-22T21:45:00.217Z",
   "source": {
     "baseItems": "https://repoe-fork.github.io/poe2/base_items.min.json",
     "firstExchangeHour": 1797688800,
-    "lastExchangeHour": 1797771600
+    "lastExchangeHour": 1797969600
   },
   "items": {
     "Metadata/Items/Currency/Abyss/AbyssPinnacleKey": {
@@ -1243,6 +1243,10 @@
       "name": "Omen of Dextral Coronation",
       "art": "2DItems/Currency/Omens/VoodooOmens2Red"
     },
+    "Metadata/Items/Currency/OmenOnVaalRemoveDoNothingOutcome": {
+      "name": "Omen of Corruption",
+      "art": "2DItems/Currency/Omens/VoodooOmens3Red"
+    },
     "Metadata/Items/Currency/OmenRogueExileSummonsPartyMember": {
       "name": "Omen of Reinforcements",
       "art": "2DItems/Currency/Omens/VoodooOmens4Purple"
@@ -1350,6 +1354,10 @@
     "Metadata/Items/Gem/SupportGemBreachlordsRift": {
       "name": "Breachlord's Rift",
       "art": "2DItems/Gems/New/NewSupport/Lineage/BreachlordsRemorse"
+    },
+    "Metadata/Items/Gem/SupportGemCathasBrilliance": {
+      "name": "Catha's Brilliance",
+      "art": "2DItems/Gems/New/NewSupport/Lineage/CathasBrilliance"
     },
     "Metadata/Items/Gem/SupportGemCombatReload": {
       "name": "Ratha's Assault",
@@ -1927,6 +1935,22 @@
       "name": "Origin Spark",
       "art": "2DItems/Currency/PrecursorSeed"
     },
+    "Metadata/Items/Pinnacle/PinnacleKey1": {
+      "name": "Ancient Crisis Fragment",
+      "art": "2DItems/QuestItems/PinnacleKey1"
+    },
+    "Metadata/Items/Pinnacle/PinnacleKey2": {
+      "name": "Faded Crisis Fragment",
+      "art": "2DItems/QuestItems/PinnacleKey2"
+    },
+    "Metadata/Items/Pinnacle/PinnacleKey3": {
+      "name": "Weathered Crisis Fragment",
+      "art": "2DItems/QuestItems/PinnacleKey3"
+    },
+    "Metadata/Items/Pinnacle/PinnacleKeyUber2": {
+      "name": "Secondary Calamity Fragment",
+      "art": "2DItems/QuestItems/UberPinnacleKey2"
+    },
     "Metadata/Items/Pinnacle/RitualPinnacleEffigyPiece": {
       "name": "Call of the Shadows",
       "art": "2DItems/Currency/Ritual/RitualEffigyPieces"
@@ -2034,6 +2058,10 @@
     "Metadata/Items/SoulCores/RuneAccuracyGreater": {
       "name": "Greater Vision Rune",
       "art": "2DItems/Currency/Runes/AccuracyRuneTier2"
+    },
+    "Metadata/Items/SoulCores/RuneAccuracyLesser": {
+      "name": "Lesser Vision Rune",
+      "art": "2DItems/Currency/Runes/AccuracyRuneTier1"
     },
     "Metadata/Items/SoulCores/RuneAccuracyPerfect": {
       "name": "Perfect Vision Rune",
