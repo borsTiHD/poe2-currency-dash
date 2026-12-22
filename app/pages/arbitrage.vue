@@ -7,29 +7,45 @@ import { useGggArbitrage, useLeagues } from '~/composables/usePoeApi'
 import {
   ARBITRAGE_CURRENCIES,
   ARBITRAGE_DEFAULTS,
+  ARBITRAGE_DRIFT_LIMIT,
   ARBITRAGE_PAGE_SIZE,
   ARBITRAGE_WINDOWS,
-  AUTO_AMOUNT_TOLERANCE,
-  autoLoopAmount,
   GOLD_PROFIT_UNIT,
   addArbitrageGold,
-  arbitrageLoopSteps,
+  arbitrageHistoryCell,
+  arbitrageBreakEven,
   arbitrageMinVolume,
   arbitrageQuery,
-  tradesFromSteps,
   enrichArbitrageRows,
   filterArbitrageGold,
   filterArbitrageRows,
   mainRate,
+  newestMainRates,
   parseArbitrageQuery,
+  profitPerGold,
   searchArbitrageRows,
+  signedStreak,
   sortArbitrageRows
 } from '~/utils/arbitrage'
-import type { ArbitrageLoopStep, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import type { ArbitrageBreakEven, ArbitrageGold, ArbitrageHistoryCell, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import {
+  LOOP_PLAN_TOLERANCE,
+  arbitrageTrades,
+  changeLoop,
+  nextLoopPlan,
+  planArbitrageRows,
+  planTrades,
+  resolveLoop
+} from '~/utils/arbitragePlan'
+import type { ArbitrageTrade, CustomLoop, LoopChange, LoopPlan, LoopRates, PlannedArbitrageRow } from '~/utils/arbitragePlan'
+import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues } from '~/utils/arbitrageMarket'
+import type { ArbitrageIssue } from '~/utils/arbitrageMarket'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
-import { ARBITRAGE_AUTO_AMOUNT_WIDTH, ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
+import { ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
 import { compareText } from '~/utils/sort'
+
+type ArbitrageGoldPlannedRow = PlannedArbitrageRow & ArbitrageGold
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -52,6 +68,8 @@ function applyQuery() {
     || settings.maxSpan !== ARBITRAGE_DEFAULTS.maxSpan
     || settings.streakMin !== ARBITRAGE_DEFAULTS.streakMin
     || settings.maxGold !== ARBITRAGE_DEFAULTS.maxGold
+    || settings.minUnits !== ARBITRAGE_DEFAULTS.minUnits
+    || settings.minHours !== ARBITRAGE_DEFAULTS.minHours
 }
 
 // First for the server render and hydration, then again over the stored settings.
@@ -85,9 +103,11 @@ const enabled = computed(() => queryApplied.value && gggExchangeEnabled.value &&
 const arbitrageQueryState = useGggArbitrage(league, base, windowHours, enabled)
 const data = computed(() => arbitrageQueryState.currentData.value)
 const loading = computed(() => !data.value && !arbitrageQueryState.error.value)
-const lastRates = ref(data.value?.reference ?? null)
-watch(data, (value) => {
-  if (value?.reference) lastRates.value = value.reference
+const rates = computed<ArbitrageRates>(() => ({ window: data.value?.reference ?? null, latest: data.value?.latestReference ?? null }))
+const lastRates = ref(newestMainRates(rates.value))
+watch(rates, (value) => {
+  const newest = newestMainRates(value)
+  if (newest) lastRates.value = newest
 })
 
 function niceNumber(value: number): number {
@@ -104,30 +124,36 @@ watch(() => settings.base, (next, previous) => {
 })
 
 const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], settings))
-const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, settings.streakMin))
-const autoAmounts = computed(() => {
-  const out = new Map<string, number>()
-  if (!settings.autoAmount) return out
-  const rates = data.value?.reference ?? null
-  for (const row of enrichedRows.value) {
-    const auto = autoLoopAmount(row, settings.base, rates)
-    if (auto) out.set(rowKey(row), auto.amount)
-  }
-  return out
-})
+const issuesByRow = computed(() => new Map(qualityRows.value.map(row => [rowKey(row), arbitrageIssues(row, settings, data.value?.statsHours ?? 0)])))
+const implausible = computed(() => [...issuesByRow.value.values()].filter(issues => issues.length))
+const implausibleReasons = computed(() => countArbitrageIssues(implausible.value))
+const plausibleRows = computed(() => settings.plausibleOnly ? qualityRows.value.filter(row => !rowIssues(row).length) : qualityRows.value)
+const enrichedRows = computed(() => enrichArbitrageRows(plausibleRows.value, settings.streakMin))
+const plannedRows = computed(() => planArbitrageRows(enrichedRows.value, settings.base, rates.value, settings.autoAmount ? null : settings.amount))
 
-function rowKey(row: ArbitrageRow): string {
+function rowKey(row: Pick<ArbitrageRow, 'metadataId' | 'via'>): string {
   return `${row.metadataId}|${row.via}`
 }
 
-function rowAmount(row: ArbitrageRow): number {
-  return autoAmounts.value.get(rowKey(row)) ?? settings.amount
+function rowIssues(row: Pick<ArbitrageRow, 'metadataId' | 'via'>): ArbitrageIssue[] {
+  return issuesByRow.value.get(rowKey(row)) ?? []
 }
 
-const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, rowAmount), settings.maxGold))
+const expandedRows = ref(new Set<string>())
+
+function toggleRow(row: ArbitrageRow) {
+  const key = rowKey(row)
+  if (!expandedRows.value.delete(key)) expandedRows.value.add(key)
+}
+
+/** Changes a visitor made to single loops; kept only until the page, league or base currency changes. */
+const customLoops = ref(new Map<string, CustomLoop>())
+watch([league, () => settings.base], () => customLoops.value.clear())
+
+const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(plannedRows.value, row => tradesGold(row, rowTrades(row, row.plan)), row => row.startAmount * (row.resultFactor - 1)), settings.maxGold))
 const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(goldRows.value, settings.query), settings.sort))
 const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
-const notableCount = computed(() => goldRows.value.filter(row => row.streak >= 3).length)
+const notableCount = computed(() => goldRows.value.filter(row => signedStreak(row) >= 3).length)
 
 const baseLabel = computed(() => t(`arbitrage.currency.${settings.base}`))
 const leagueOptions = computed(() => (leaguesQuery.data.value ?? [])
@@ -168,6 +194,13 @@ const windowLabel = computed(() => {
   return t('arbitrage.windowRange', { from: formatTime(value.windowStart), to: formatTime(value.latestHour + 3_600_000), hours: value.windowHours })
 })
 
+const latestLabel = computed(() => {
+  const hour = data.value?.latestHour
+  if (hour === null || hour === undefined) return '–'
+  return t('arbitrage.latestRange', { from: formatTime(hour), to: new Date(hour + 3_600_000).toLocaleTimeString(locale.value, { timeStyle: 'short' }) })
+})
+const mainRatesLabel = computed(() => newestMainRates(rates.value) === rates.value.latest ? latestLabel.value : windowLabel.value)
+
 function amount(value: number): string {
   return formatArbitrageAmount(value, locale.value)
 }
@@ -181,26 +214,16 @@ function points(value: number): string {
 }
 
 function excessClass(value: number): string {
-  if (Math.abs(value) < settings.streakMin) return 'text-muted'
+  if (Math.abs(value) <= settings.streakMin) return 'text-muted'
   return value > 0 ? 'text-success' : 'text-error'
 }
 
-function historyCells(row: ArbitrageRow): Array<'up' | 'down' | 'flat' | 'none'> {
-  const median = row.deviation - row.excess
-  return [...row.history].reverse().map((value) => {
-    if (value === null) return 'none'
-    const excess = value - median
-    if (Math.abs(excess) <= settings.streakMin) return 'flat'
-    return excess > 0 ? 'up' : 'down'
-  })
+function historyCells(row: ArbitrageRow): ArbitrageHistoryCell[] {
+  return row.excessHistory.map(value => arbitrageHistoryCell(value, settings.streakMin)).reverse()
 }
 
-const HISTORY_CLASS = {
-  up: 'bg-success',
-  down: 'bg-error',
-  flat: 'bg-accented',
-  none: 'border border-dashed border-default'
-} as const
+const HISTORY_LEGEND: ArbitrageHistoryCell[] = ['better', 'worse', 'usual', 'none']
+const HISTORY_EXAMPLE: ArbitrageHistoryCell[] = ['usual', 'worse', 'usual', 'better', 'better', 'better']
 
 function currencyName(currency: GggArbitrageCurrency): string {
   return t(`arbitrage.currency.${currency}`)
@@ -212,8 +235,79 @@ function cycleText(row: ArbitrageRow): string {
     : t('arbitrage.cycleDirect', { via: currencyName(row.via), base: baseLabel.value })
 }
 
-function loopSteps(row: ArbitrageRow): ArbitrageLoopStep[] | null {
-  return arbitrageLoopSteps(row, settings.base, data.value?.reference ?? null, rowAmount(row))
+function rowTrades(row: PlannedArbitrageRow, plan: LoopPlan | null): ArbitrageTrade[] {
+  if (!row.unitSteps) return []
+  return plan ? planTrades(row.unitSteps, plan) : arbitrageTrades(row.unitSteps.map(step => ({ ...step, amount: step.amount * row.startAmount })))
+}
+
+function goldTrades(row: PlannedArbitrageRow, trades: ArbitrageTrade[]) {
+  const entry = (step: ArbitrageLoopStep) => ({ name: step.kind === 'item' ? row.name : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })
+  return trades.map(({ from, to }) => ({ give: entry(from), get: entry(to) }))
+}
+
+function tradesGold(row: PlannedArbitrageRow, trades: ArbitrageTrade[]): number | null {
+  return trades.length ? sumGoldFees(goldTrades(row, trades).map(knownTradeGoldFee)).byReceived : null
+}
+
+interface ShownLoop {
+  custom: CustomLoop | undefined
+  rates: LoopRates | null
+  /** Plan of the row, null when its amount is too small for whole units. */
+  plan: LoopPlan | null
+  /** Plan of the detail row, always in whole units. */
+  detail: LoopPlan | null
+  trades: ArbitrageTrade[]
+  start: number
+  factor: number
+  exactFactor: number
+  gold: number | null
+  profitPerGold: number | null
+}
+
+function customOf(row: ArbitrageRow): CustomLoop | undefined {
+  const custom = customLoops.value.get(rowKey(row))
+  return custom?.buyViaDetour === row.buyViaDetour ? custom : undefined
+}
+
+function shownLoop(row: ArbitrageGoldPlannedRow): ShownLoop {
+  const custom = customOf(row)
+  const loop = row.loopRates ? resolveLoop(row.loopRates, custom, settings.autoAmount ? null : settings.amount) : null
+  const plan = loop?.plan ?? null
+  const trades = rowTrades(row, plan)
+  const start = plan?.start ?? row.startAmount
+  const factor = plan ? plan.end / plan.start : row.cycleFactor
+  const gold = custom ? tradesGold(row, trades) : row.gold
+  return {
+    custom,
+    rates: loop?.rates ?? null,
+    plan,
+    detail: loop?.detail ?? null,
+    trades,
+    start,
+    factor,
+    exactFactor: plan ? plan.exactGain + 1 : row.cycleFactor,
+    gold,
+    profitPerGold: custom ? profitPerGold(start * (factor - 1), gold) : row.profitPerGold
+  }
+}
+
+const shownRows = computed(() => visibleRows.value.map(row => ({ row, loop: shownLoop(row) })))
+
+function customize(row: PlannedArbitrageRow, change: Partial<LoopChange>) {
+  const next = changeLoop(customOf(row), change)
+  if (next) customLoops.value.set(rowKey(row), { ...next, buyViaDetour: row.buyViaDetour })
+  else customLoops.value.delete(rowKey(row))
+}
+
+function setOwnRate(row: PlannedArbitrageRow, index: number, value: number | null) {
+  const rates = [...customOf(row)?.rates ?? [null, null, null]] as CustomLoop['rates']
+  rates[index] = value
+  customize(row, { rates })
+}
+
+function stepAmount(row: PlannedArbitrageRow, loop: ShownLoop, direction: 1 | -1) {
+  const next = loop.rates && loop.detail ? nextLoopPlan(loop.rates, loop.detail.start, direction) : null
+  if (next) customize(row, { amount: next.start })
 }
 
 function stepImage(step: ArbitrageLoopStep, row: ArbitrageRow): string | undefined {
@@ -224,35 +318,90 @@ function stepName(step: ArbitrageLoopStep, row: ArbitrageRow): string {
   return step.kind === 'item' ? row.name : currencyName(step.currency)
 }
 
-function loopTrades(row: ArbitrageRow) {
-  const steps = loopSteps(row)
-  if (!steps) return []
-  return tradesFromSteps(steps.map(step => ({ name: step.kind === 'item' ? row.name : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })))
+function detailId(row: ArbitrageRow): string {
+  return `loop-${rowKey(row).replace(/[^\w-]+/g, '-')}`
 }
 
-function loopGold(row: ArbitrageRow): number | null {
-  const trades = loopTrades(row)
-  return trades.length ? sumGoldFees(trades.map(knownTradeGoldFee)).byReceived : null
+function isMoving(row: ArbitrageRow): boolean {
+  return row.drift !== null && Math.abs(row.drift) > ARBITRAGE_DRIFT_LIMIT
 }
 
-function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
-  return steps.slice(1).map((step, index) => {
-    const previous = steps[index]!
-    const verb = previous.kind === 'item' ? 'sell' : step.kind === 'item' ? 'buy' : 'exchange'
-    return t(`arbitrage.loop.${verb}`, {
-      index: index + 1,
-      from: `${amount(previous.amount)} ${stepName(previous, row)}`,
-      to: `${amount(step.amount)} ${stepName(step, row)}`
-    })
-  }).join('\n')
+/** A price per item, or for cheap items how many of them one unit of the currency has to buy. */
+function breakEvenText(limit: ArbitrageBreakEven): string {
+  return limit.maxPrice < 1
+    ? t('arbitrage.breakEvenItems', { amount: amount(limit.minItems), currency: currencyName(limit.currency) })
+    : t('arbitrage.breakEvenPrice', { price: amount(limit.maxPrice), currency: currencyName(limit.currency) })
 }
 
-function loopView(row: ArbitrageRow) {
-  const steps = loopSteps(row)
+function rateNotes(row: ArbitrageRow, limit: ArbitrageBreakEven | null): string[] {
+  const notes: string[] = []
+  if (limit) {
+    notes.push(t('arbitrage.breakEvenHint', { price: amount(limit.maxPrice), currency: currencyName(limit.currency), item: row.name }))
+  }
+  if (!row.usesLatest) notes.push(t('arbitrage.windowRateHint', { hours: settings.window }))
+  else if (isMoving(row)) {
+    notes.push(t('arbitrage.driftHint', {
+      hours: settings.window,
+      direct: percent((row.loopDirect / row.direct - 1) * 100),
+      indirect: percent((row.loopIndirect / row.indirect - 1) * 100)
+    }))
+  }
+  return notes
+}
+
+function stepMarkets(row: ArbitrageRow, trades: ArbitrageTrade[]) {
+  const value = data.value
+  if (!value) return []
+  return arbitrageStepMarkets(row, trades, settings.base, value, value.reference ? mainRate(value.reference, row.via, settings.base) : null)
+}
+
+function warningText(row: ArbitrageRow): string | undefined {
+  const issues = rowIssues(row)
+  if (issues.length) return `${t(`arbitrage.issues.${issues[0]}`)}${issues.length > 1 ? ` +${issues.length - 1}` : ''}`
+  return isMoving(row) ? percent(row.drift) : undefined
+}
+
+function detailView(row: ArbitrageGoldPlannedRow, loop: ShownLoop) {
+  if (!loop.detail || !loop.rates || !row.loopRates) return null
+  const trades = rowTrades(row, loop.detail)
   return {
-    steps: steps?.map(step => ({ name: stepName(step, row), image: stepImage(step, row), amount: amount(step.amount), isItem: step.kind === 'item' })) ?? null,
-    tooltip: steps ? loopTooltip(row, steps) : '',
-    text: cycleText(row)
+    markets: stepMarkets(row, trades),
+    item: { name: row.name, image: row.image },
+    base: settings.base,
+    statsHours: data.value?.statsHours ?? 0,
+    issues: rowIssues(row),
+    notes: rateNotes(row, arbitrageBreakEven(trades)),
+    plan: loop.detail,
+    averageRates: row.loopRates,
+    ownRates: loop.custom?.rates ?? [null, null, null],
+    customized: loop.custom !== undefined,
+    raised: loop.plan === null,
+    canDecrease: nextLoopPlan(loop.rates, loop.detail.start, -1) !== null,
+    canIncrease: nextLoopPlan(loop.rates, loop.detail.start, 1) !== null
+  }
+}
+
+function loopView(row: ArbitrageRow, loop: ShownLoop) {
+  const { trades, plan, detail } = loop
+  const limit = arbitrageBreakEven(trades)
+  const notes = [
+    ...(row.usesLatest ? [] : [t('arbitrage.windowRate', { hours: settings.window })]),
+    ...(trades.length && !plan ? [t('arbitrage.plan.tooSmall')] : [])
+  ]
+  const steps = trades.length ? [trades[0]!.from, ...trades.map(trade => trade.to)] : null
+  return {
+    steps: steps?.map((step, index) => {
+      const shown = amount(step.amount)
+      const exact = settings.showExact && plan && index > 0 ? amount(plan.trades[index - 1]!.exact) : shown
+      return { name: stepName(step, row), image: stepImage(step, row), amount: shown, isItem: step.kind === 'item', ...(exact === shown ? {} : { exact }) }
+    }) ?? null,
+    levels: detail ? stepMarkets(row, planTrades(steps!, detail)).map(market => market.level) : [],
+    expanded: expandedRows.value.has(rowKey(row)),
+    controls: detailId(row),
+    text: limit ? breakEvenText(limit) : cycleText(row),
+    warning: warningText(row),
+    customized: loop.custom !== undefined,
+    ...(notes.length ? { note: notes.join(' · ') } : {})
   }
 }
 
@@ -261,7 +410,7 @@ const DETAIL_COLUMNS: ArbitrageColumnId[] = ['item', 'cycle', 'result', 'gold', 
 const tableContainer = useTemplateRef<HTMLElement>('tableContainer')
 const tableWidth = useElementWidth(tableContainer)
 const columnIds = computed(() => settings.view === 'detail' ? DETAIL_COLUMNS : SIMPLE_COLUMNS)
-const fitted = computed(() => fitColumns(columnIds.value, tableWidth.value, ARBITRAGE_TABLE_FIT, settings.autoAmount ? ARBITRAGE_AUTO_AMOUNT_WIDTH : 0))
+const fitted = computed(() => fitColumns(columnIds.value, tableWidth.value, ARBITRAGE_TABLE_FIT))
 const compact = computed(() => fitted.value.compact)
 const visibleColumns = computed(() => new Set(columnIds.value.filter(id => !fitted.value.dropped.includes(id))))
 const shows = (id: ArbitrageColumnId) => visibleColumns.value.has(id)
@@ -349,8 +498,9 @@ useSeoMeta({
 
       <template v-else>
         <ArbitrageMainCycle
+          v-model:exact="settings.showExact"
           :rates="lastRates"
-          :window-label="windowLabel"
+          :window-label="mainRatesLabel"
         />
 
         <section class="layout-hint border border-default bg-elevated px-4 py-4 sm:px-5">
@@ -364,9 +514,35 @@ useSeoMeta({
               class="flex gap-3"
             >
               <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{{ step }}</span>
-              <span>{{ t(`arbitrage.howTo.step${step}`, { base: baseLabel }) }}</span>
+              <div class="min-w-0">
+                <h3 class="font-medium text-highlighted">
+                  {{ t(`arbitrage.howTo.step${step}Title`) }}
+                </h3>
+                <p>{{ t(`arbitrage.howTo.step${step}`, { base: baseLabel }) }}</p>
+              </div>
             </li>
           </ol>
+          <div class="mt-4 space-y-2 border-t border-default pt-3 text-xs leading-5 text-muted">
+            <p>
+              <span class="font-medium text-highlighted">{{ t('arbitrage.columns.history') }}:</span>
+              {{ t('arbitrage.howTo.history', { hours: settings.window }) }}
+            </p>
+            <ul class="flex flex-wrap gap-x-5 gap-y-1.5">
+              <li
+                v-for="cell in HISTORY_LEGEND"
+                :key="cell"
+                class="flex items-center gap-1.5"
+              >
+                <ArbitrageHistoryBoxes :cells="[cell]" />
+                {{ t(`arbitrage.howTo.cells.${cell}`) }}
+              </li>
+              <li class="flex items-center gap-1.5">
+                <ArbitrageHistoryBoxes :cells="HISTORY_EXAMPLE" />
+                <span class="font-semibold text-highlighted">3×</span>
+                {{ t('arbitrage.howTo.example') }}
+              </li>
+            </ul>
+          </div>
         </section>
 
         <section class="border border-default bg-elevated">
@@ -407,7 +583,7 @@ useSeoMeta({
             <div>
               <label :class="fieldLabel">{{ t('arbitrage.amount', { base: baseLabel }) }}</label>
               <UFieldGroup class="w-full">
-                <UTooltip :text="t('arbitrage.autoAmountHint', { tolerance: AUTO_AMOUNT_TOLERANCE.toLocaleString(locale) })">
+                <UTooltip :text="t('arbitrage.autoAmountHint', { tolerance: LOOP_PLAN_TOLERANCE * 100 })">
                   <UButton
                     :color="settings.autoAmount ? 'primary' : 'neutral'"
                     :variant="settings.autoAmount ? 'soft' : 'outline'"
@@ -462,7 +638,7 @@ useSeoMeta({
             class="grid gap-x-6 gap-y-4 border-t border-default px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4"
           >
             <div
-              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'streakMin', 'maxGold'] as const)"
+              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'minUnits', 'minHours', 'streakMin', 'maxGold'] as const)"
               :key="field"
             >
               <label :class="fieldLabel">{{ t(`arbitrage.filters.${field}`, { base: baseLabel }) }}</label>
@@ -483,8 +659,8 @@ useSeoMeta({
         </section>
 
         <section class="min-w-0 border border-default bg-elevated">
-          <header class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-default px-4 py-3 sm:px-5">
-            <div class="flex min-w-0 flex-col gap-0.5">
+          <header class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:gap-6">
+            <div class="flex min-w-0 flex-col gap-0.5 lg:flex-1">
               <div class="flex flex-wrap items-baseline gap-x-2">
                 <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                   {{ t('arbitrage.tableTitle') }}
@@ -492,31 +668,94 @@ useSeoMeta({
                 <span class="text-xs text-dimmed">{{ t('arbitrage.rowCount', { count: tableRows.length, total: data?.rows.length ?? 0 }) }}</span>
               </div>
               <span class="text-xs text-muted">{{ t('arbitrage.tableSummary', { count: notableCount, window: windowLabel }) }}</span>
+              <span
+                v-if="data"
+                class="flex items-center gap-1 text-xs text-muted"
+              >
+                <UIcon
+                  name="i-lucide-clock"
+                  class="size-3 shrink-0"
+                />
+                {{ t('arbitrage.latestSummary', { time: latestLabel }) }}
+              </span>
             </div>
-            <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
-              <USelect
-                v-model="settings.view"
-                :items="viewOptions"
-                size="sm"
-                class="w-32"
-                :aria-label="t('arbitrage.view.label')"
-              />
-              <USelect
-                v-model="settings.sort"
-                :items="sortOptions"
-                size="sm"
-                class="w-48"
-                :aria-label="t('arbitrage.sort.label')"
-              />
-              <UInput
-                v-model="settings.query"
-                icon="i-lucide-search"
-                :placeholder="t('arbitrage.searchPlaceholder')"
-                size="sm"
-                class="w-full sm:w-56"
-              />
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 lg:shrink-0 lg:flex-col lg:items-end">
+              <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                <USelect
+                  v-model="settings.view"
+                  :items="viewOptions"
+                  size="sm"
+                  class="w-32"
+                  :aria-label="t('arbitrage.view.label')"
+                />
+                <USelect
+                  v-model="settings.sort"
+                  :items="sortOptions"
+                  size="sm"
+                  class="w-48"
+                  :aria-label="t('arbitrage.sort.label')"
+                />
+                <UInput
+                  v-model="settings.query"
+                  icon="i-lucide-search"
+                  :placeholder="t('arbitrage.searchPlaceholder')"
+                  size="sm"
+                  class="w-full sm:w-56"
+                />
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <UTooltip
+                  :text="t('arbitrage.plausibleHint')"
+                  :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+                >
+                  <USwitch
+                    v-model="settings.plausibleOnly"
+                    size="sm"
+                    :label="t('arbitrage.plausibleOnly')"
+                  />
+                </UTooltip>
+                <UTooltip
+                  :text="t('arbitrage.plan.showExactHint')"
+                  :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+                >
+                  <USwitch
+                    v-model="settings.showExact"
+                    size="sm"
+                    :label="t('arbitrage.plan.showExact')"
+                  />
+                </UTooltip>
+              </div>
             </div>
           </header>
+
+          <div
+            v-if="implausible.length"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-default px-4 py-2 text-xs text-muted sm:px-5"
+          >
+            <UIcon
+              :name="settings.plausibleOnly ? 'i-lucide-shield-check' : 'i-lucide-triangle-alert'"
+              class="size-3.5 shrink-0"
+              :class="settings.plausibleOnly ? 'text-success' : 'text-warning'"
+            />
+            <span>{{ t(settings.plausibleOnly ? 'arbitrage.implausibleHidden' : 'arbitrage.implausibleShown', { count: implausible.length }) }}</span>
+            <UTooltip
+              v-for="reason in implausibleReasons"
+              :key="reason.issue"
+              :text="t(`arbitrage.issues.${reason.issue}Hint`)"
+              :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+            >
+              <span class="cursor-help rounded-xs border border-default px-1.5 py-0.5 text-[11px] tabular-nums">{{ t(`arbitrage.issues.${reason.issue}`) }} · {{ reason.count }}</span>
+            </UTooltip>
+            <UButton
+              color="neutral"
+              variant="link"
+              size="xs"
+              class="px-0"
+              @click="settings.plausibleOnly = !settings.plausibleOnly"
+            >
+              {{ t(settings.plausibleOnly ? 'arbitrage.implausibleShow' : 'arbitrage.implausibleHide') }}
+            </UButton>
+          </div>
 
           <div
             v-if="loading"
@@ -562,7 +801,7 @@ useSeoMeta({
                     class="py-2 text-right font-semibold"
                   >
                     <UTooltip :text="t('arbitrage.columns.resultHint')">
-                      <span class="cursor-help">{{ settings.autoAmount ? t('arbitrage.columns.resultAuto', { base: baseLabel }) : t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
+                      <span class="cursor-help">{{ t('arbitrage.columns.result', { base: baseLabel }) }}</span>
                     </UTooltip>
                   </th>
                   <th
@@ -636,7 +875,7 @@ useSeoMeta({
               </thead>
               <tbody class="divide-y divide-default">
                 <template
-                  v-for="row in visibleRows"
+                  v-for="{ row, loop } in shownRows"
                   :key="rowKey(row)"
                 >
                   <tr
@@ -678,22 +917,29 @@ useSeoMeta({
                       :class="cellPadding"
                       class="py-2 text-xs text-muted"
                     >
-                      <ArbitrageLoopSteps v-bind="loopView(row)" />
+                      <ArbitrageLoopSteps
+                        v-bind="loopView(row, loop)"
+                        @toggle="toggleRow(row)"
+                      />
                     </td>
                     <td
                       :class="cellPadding"
                       class="py-2 text-right tabular-nums"
                     >
                       <span
-                        v-if="settings.autoAmount"
                         class="text-xs text-muted"
                         :class="compact ? 'block' : 'mr-1'"
-                      >{{ amount(rowAmount(row)) }} →</span>
-                      <span class="text-highlighted">{{ amount(rowAmount(row) * row.cycleFactor) }}</span>
+                      >{{ amount(loop.start) }} →</span>
+                      <span class="text-highlighted">{{ amount(loop.start * loop.factor) }}</span>
                       <span
-                        class="text-xs text-dimmed"
-                        :class="compact ? 'block' : 'ml-1'"
-                      >{{ percent((row.cycleFactor - 1) * 100) }}</span>
+                        class="text-xs"
+                        :class="[compact ? 'block' : 'ml-1', loop.factor < 1 ? 'text-error' : 'text-dimmed']"
+                      >{{ percent((loop.factor - 1) * 100) }}</span>
+                      <span
+                        v-if="settings.showExact && loop.plan"
+                        class="block text-[11px] text-dimmed"
+                        :class="compact ? 'whitespace-normal' : ''"
+                      >{{ t('arbitrage.plan.exactShort', { value: percent((loop.exactFactor - 1) * 100) }) }}</span>
                     </td>
                     <td
                       v-if="shows('gold')"
@@ -701,8 +947,8 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums"
                     >
                       <GoldFee
-                        v-if="row.gold !== null"
-                        :trades="loopTrades(row)"
+                        v-if="loop.gold !== null"
+                        :trades="goldTrades(row, loop.trades)"
                         show-total
                       />
                       <span
@@ -710,9 +956,9 @@ useSeoMeta({
                         class="text-dimmed"
                       >–</span>
                       <span
-                        v-if="row.profitPerGold !== null"
+                        v-if="loop.profitPerGold !== null"
                         class="block text-[11px] text-dimmed"
-                      >{{ t('arbitrage.profitPerGold', { value: amount(row.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
+                      >{{ t('arbitrage.profitPerGold', { value: amount(loop.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
                     </td>
                     <td
                       class="py-2 text-right font-medium tabular-nums"
@@ -726,6 +972,10 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums"
                     >
                       {{ amount(row.direct) }}
+                      <span
+                        v-if="row.usesLatest && settings.window > 1"
+                        class="block text-[11px] text-dimmed"
+                      >{{ t('arbitrage.latestRate', { value: amount(row.loopDirect) }) }}</span>
                     </td>
                     <td
                       v-if="shows('indirect')"
@@ -733,6 +983,10 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums text-muted"
                     >
                       {{ amount(row.indirect) }}
+                      <span
+                        v-if="row.usesLatest && settings.window > 1"
+                        class="block text-[11px] text-dimmed"
+                      >{{ t('arbitrage.latestRate', { value: amount(row.loopIndirect) }) }}</span>
                     </td>
                     <td
                       v-if="shows('deviation')"
@@ -762,19 +1016,12 @@ useSeoMeta({
                     >
                       <div
                         class="flex items-center gap-2"
-                        :aria-label="t('arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
+                        :aria-label="t(row.excess < 0 ? 'arbitrage.historyLabelWorse' : 'arbitrage.historyLabel', { streak: row.streak, windows: row.history.length })"
                       >
-                        <div class="flex gap-0.5">
-                          <span
-                            v-for="(cell, index) in historyCells(row)"
-                            :key="index"
-                            class="block h-3 w-2 rounded-[1px]"
-                            :class="HISTORY_CLASS[cell]"
-                          />
-                        </div>
+                        <ArbitrageHistoryBoxes :cells="historyCells(row)" />
                         <span
                           class="text-xs tabular-nums"
-                          :class="row.streak >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
+                          :class="signedStreak(row) >= 3 ? 'font-semibold text-highlighted' : 'text-dimmed'"
                         >{{ row.streak ? `${row.streak}×` : '' }}</span>
                       </div>
                     </td>
@@ -789,8 +1036,29 @@ useSeoMeta({
                       :class="compact ? 'px-3' : 'px-4'"
                     >
                       <ArbitrageLoopSteps
-                        v-bind="loopView(row)"
+                        v-bind="loopView(row, loop)"
                         wrap
+                        @toggle="toggleRow(row)"
+                      />
+                    </td>
+                  </tr>
+                  <tr
+                    v-if="expandedRows.has(rowKey(row)) && detailView(row, loop)"
+                    :id="detailId(row)"
+                    class="border-t-0"
+                  >
+                    <td
+                      :colspan="visibleColumns.size"
+                      class="bg-accented/20 py-3"
+                      :class="compact ? 'px-3' : 'px-4'"
+                    >
+                      <ArbitrageStepMarkets
+                        v-bind="detailView(row, loop)!"
+                        v-model:exact="settings.showExact"
+                        @amount="customize(row, { amount: $event })"
+                        @step="stepAmount(row, loop, $event)"
+                        @rate="(index, value) => setOwnRate(row, index, value)"
+                        @reset="customLoops.delete(rowKey(row))"
                       />
                     </td>
                   </tr>

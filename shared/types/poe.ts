@@ -463,6 +463,20 @@ export interface GggItemExchangePartner {
 export type GggArbitrageCurrency = 'exalted' | 'divine' | 'chaos'
 export type GggArbitrageWindow = 1 | 3 | 6 | 12 | 24
 
+/** Activity of one way: an item (or main currency) traded against a main currency. */
+export interface GggArbitrageLeg {
+  /** Units of the item traded in the window. */
+  units: number
+  /** Hours with trades within the last `statsHours` stored hours. */
+  hours: number
+  /** Lowest/highest units of the item on offer in the newest hour of the window, null without data. */
+  itemStock: [number, number] | null
+  /** Lowest/highest units of the main currency on offer (buyers of the item) in the newest hour of the window. */
+  currencyStock: [number, number] | null
+  /** Newest hourly rate against the median of the last `statsHours` hours in percent, null with too few hours. */
+  rateChange: number | null
+}
+
 export interface GggArbitrageRow {
   metadataId: string
   name: string
@@ -481,6 +495,10 @@ export interface GggArbitrageRow {
   history: Array<number | null>
   volumeDirect: number
   volumeLeg: number
+  /** `direct` and `indirect` of the newest stored hour alone, null when one of the two ways had no trades in it. */
+  latest: { direct: number, indirect: number } | null
+  /** Activity of the item against the base (`direct`) and against the detour currency (`detour`). */
+  legs: { direct: GggArbitrageLeg, detour: GggArbitrageLeg }
   /** Highest / lowest order ratio within the window, per leg (1 = all trades at one ratio). */
   spanDirect: number | null
   spanLeg: number | null
@@ -503,6 +521,12 @@ export interface GggArbitrageResponse {
   /** Windows with data (newest included), the length of every row's `history`. */
   windows: number
   reference: GggArbitrageReferenceRates | null
+  /** Main currency rates of the newest stored hour alone. */
+  latestReference: GggArbitrageReferenceRates | null
+  /** Activity of each detour currency against the base currency. */
+  mainLegs: Partial<Record<GggArbitrageCurrency, GggArbitrageLeg>>
+  /** Stored hours behind `hours` and `rateChange` of the legs (up to 24, fewer right after a league start). */
+  statsHours: number
   rows: GggArbitrageRow[]
 }
 

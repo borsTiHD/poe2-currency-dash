@@ -1,6 +1,7 @@
 import type { GggArbitrageCurrency, GggArbitrageReferenceRates, GggArbitrageResponse, GggArbitrageRow, GggArbitrageWindow } from '~~/shared/types/poe'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
 import { useDb } from '~~/server/utils/db'
+import { GGG_LEG_STATS_HOURS, collectGggArbitrageLegs } from '~~/server/utils/gggArbitrageLegs'
 import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
 import { readGggHourRows } from '~~/server/utils/gggExchangeDays'
 import { readGggLeagueCursor } from '~~/server/utils/gggExchangeStore'
@@ -134,12 +135,12 @@ async function readIndexes(): Promise<{ byMetadata: Map<string, number>, byIdx: 
 
 /**
  * Experimental: direct rate against a main currency vs. the detour over the other two for the newest
- * window of the recorded GGG exchange hours, with the deviation of the previous windows. Only stored
- * data; the numbers are volume weighted averages, not executable prices.
+ * window of the recorded GGG exchange hours, with the deviation of the previous windows and the rates of
+ * the newest hour alone. Only stored data; the numbers are volume weighted averages, not executable prices.
  */
 export async function readGggArbitrage(league: string, base: GggArbitrageCurrency, windowHours: GggArbitrageWindow, now = Date.now()): Promise<GggArbitrageResponse> {
   const empty = (status: GggArbitrageResponse['status'], latestHour: number | null = null): GggArbitrageResponse => ({
-    league, status, base, windowHours, latestHour, windowStart: null, windows: 0, reference: null, rows: []
+    league, status, base, windowHours, latestHour, windowStart: null, windows: 0, reference: null, latestReference: null, mainLegs: {}, statsHours: 0, rows: []
   })
   if (!resolveGggExchangeEnabled()) return empty('disabled')
   const recorded = await resolveRecordedLeagues()
@@ -159,7 +160,7 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
   const refSet = new Set([exalted, divine, chaos])
 
   const windowMs = windowHours * GGG_HOUR_MS
-  const hourRows = await readGggHourRows(league, latestHour + GGG_HOUR_MS - (GGG_ARBITRAGE_LOOKBACK + 1) * windowMs)
+  const hourRows = await readGggHourRows(league, latestHour + GGG_HOUR_MS - Math.max((GGG_ARBITRAGE_LOOKBACK + 1) * windowMs, GGG_LEG_STATS_HOURS * GGG_HOUR_MS))
   const books: GggRefBook[] = []
   const windows: GggArbitrageObservation[][] = []
   for (let index = 0; index <= GGG_ARBITRAGE_LOOKBACK; index++) {
@@ -173,12 +174,24 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
   const latest = windows[0] ?? []
   if (!latest.length) return empty('empty', latestHour)
 
+  const latestBook = windowHours === 1
+    ? books[0]!
+    : buildGggRefBook(hourRows.filter(row => row.hour === latestHour).map(row => row.pairs), refSet)
+  const latestRates = new Map(gggArbitrageObservations(latestBook, refs, base)
+    .map(entry => [`${entry.self}|${entry.via}`, { direct: entry.direct, indirect: entry.indirect }]))
+
+  const statsRows = hourRows.filter(row => row.hour > latestHour - GGG_LEG_STATS_HOURS * GGG_HOUR_MS)
+  const legs = collectGggArbitrageLegs(statsRows, refSet, latestHour + GGG_HOUR_MS - windowMs)
+
   const byKey = windows.map(list => new Map(list.map(entry => [`${entry.self}|${entry.via}`, entry.deviation])))
   const lines = await resolveGggPartnerLines(league, [...new Set(latest.map(entry => byIdx.get(entry.self)).filter((id): id is string => Boolean(id)))], now)
   const rows: GggArbitrageRow[] = []
   for (const entry of latest) {
     const metadataId = byIdx.get(entry.self)
     if (!metadataId) continue
+    const direct = legs.get(entry.self)?.get(refs[base])
+    const detour = legs.get(entry.self)?.get(refs[entry.via])
+    if (!direct || !detour) continue
     const line = lines.get(metadataId)
     const key = `${entry.self}|${entry.via}`
     rows.push({
@@ -197,6 +210,8 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
       }),
       volumeDirect: entry.volumeDirect,
       volumeLeg: entry.volumeLeg,
+      latest: latestRates.get(key) ?? null,
+      legs: { direct, detour },
       spanDirect: entry.spanDirect,
       spanLeg: entry.spanLeg
     })
@@ -211,6 +226,12 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
     windowStart: latestHour + GGG_HOUR_MS - windowMs,
     windows: windows.length,
     reference: gggArbitrageReference(books[0]!, refs),
+    latestReference: gggArbitrageReference(latestBook, refs),
+    mainLegs: Object.fromEntries(GGG_ARBITRAGE_CURRENCIES.flatMap((currency) => {
+      const leg = currency === base ? undefined : legs.get(refs[currency])?.get(refs[base])
+      return leg ? [[currency, leg]] : []
+    })),
+    statsHours: statsRows.length,
     rows
   }
   cache.set(key, response)

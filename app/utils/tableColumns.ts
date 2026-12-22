@@ -33,12 +33,9 @@ export type ArbitrageColumnId = 'item' | 'cycle' | 'result' | 'gold' | 'excess' 
 
 /** `cycle` moves into a line below the row when it does not fit. */
 export const ARBITRAGE_TABLE_FIT: TableFit<ArbitrageColumnId> = {
-  widths: { item: 250, cycle: 262, result: 122, gold: 162, excess: 108, direct: 80, indirect: 80, deviation: 96, volume: 80, span: 110, history: 108 },
+  widths: { item: 250, cycle: 280, result: 182, gold: 162, excess: 108, direct: 80, indirect: 80, deviation: 96, volume: 80, span: 110, history: 108 },
   dropOrder: ['span', 'indirect', 'volume', 'deviation', 'direct', 'cycle', 'history', 'gold']
 }
-
-/** Start amount shown in the result column of the arbitrage table when it is picked per row. */
-export const ARBITRAGE_AUTO_AMOUNT_WIDTH = 60
 
 /** Space of the sparkline in a change column. */
 export const SPARKLINE_COLUMN_WIDTH = 115
