@@ -52,7 +52,7 @@ const route = useRoute()
 const router = useRouter()
 const { league, settingsLoaded } = useDashboardSettings()
 const { gggExchangeEnabled, loaded: featuresLoaded } = useAppFeatures()
-const { demoBuild } = useDemoMode()
+const demoBuild = useDemoBuild()
 const leaguesQuery = useLeagues()
 
 const settings = reactive<ArbitrageSettings>({ ...ARBITRAGE_DEFAULTS })
@@ -99,7 +99,7 @@ watch([league, () => settings.base, () => settings.window, () => settings.via, (
 
 const base = computed(() => settings.base)
 const windowHours = computed(() => settings.window)
-const enabled = computed(() => queryApplied.value && gggExchangeEnabled.value && !demoBuild)
+const enabled = computed(() => queryApplied.value && gggExchangeEnabled.value)
 const arbitrageQueryState = useGggArbitrage(league, base, windowHours, enabled)
 const data = computed(() => arbitrageQueryState.currentData.value)
 const loading = computed(() => !data.value && !arbitrageQueryState.error.value)
@@ -435,7 +435,7 @@ function resetSettings() {
 }
 
 const statusText = computed(() => {
-  if (featuresLoaded.value && (!gggExchangeEnabled.value || demoBuild)) return t('arbitrage.statusDisabled')
+  if (featuresLoaded.value && !gggExchangeEnabled.value) return t('arbitrage.statusDisabled')
   const status = data.value?.status
   if (status === 'disabled') return t('arbitrage.statusDisabled')
   if (status === 'notRecorded') return t('arbitrage.statusNotRecorded')
@@ -489,6 +489,14 @@ useSeoMeta({
     </section>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
+      <UAlert
+        v-if="demoBuild"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-flask-conical"
+        :title="t('demoBuild.arbitrageTitle')"
+        :description="t('demoBuild.arbitrageDescription')"
+      />
       <p
         v-if="statusText"
         class="border border-default bg-elevated px-4 py-6 text-center text-sm text-muted"

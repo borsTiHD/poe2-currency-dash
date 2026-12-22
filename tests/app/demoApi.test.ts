@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import type { AppConfigResponse, ExchangeApiResponse, HistoryApiResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
+import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
 import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 import { DemoApiError, handleDemoApiRequest } from '~/demo/demoApi'
 import { demoFixtureIndex, loadDemoFixtureCategory } from '~/demo/fixture'
+import { ARBITRAGE_CURRENCIES, ARBITRAGE_DEFAULTS, filterArbitrageRows, mainRate } from '~/utils/arbitrage'
+import { arbitrageIssues } from '~/utils/arbitrageMarket'
 
 const CTX = { seed: 1234, appVersion: '1.2.3' }
 
 describe('demo build api', () => {
   it('reports a demo-only feature config and the fixture league', async () => {
     const config = await handleDemoApiRequest('config', new URLSearchParams(), CTX) as AppConfigResponse
-    expect(config).toMatchObject({ demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: true, serverInfoEnabled: true })
+    expect(config).toMatchObject({ demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: true, serverInfoEnabled: true, gggExchangeEnabled: true })
     const leagues = await handleDemoApiRequest('leagues', new URLSearchParams(), CTX) as PoeLeague[]
     expect(leagues).toEqual([demoFixtureIndex.league])
   })
@@ -54,6 +56,30 @@ describe('demo build api', () => {
     expect(market.items.some(item => item.startValue !== undefined)).toBe(true)
     expect(market.references.Currency?.end.divine).toBeGreaterThan(0)
     await expect(handleDemoApiRequest('market', new URLSearchParams({ league, range: '1y' }), CTX)).rejects.toBeInstanceOf(DemoApiError)
+  })
+
+  it('serves made-up exchange hours for the arbitrage page', async () => {
+    const league = demoFixtureIndex.league.id
+    const load = async (params: Record<string, string>, seed = 1234) => await handleDemoApiRequest('ggg-exchange/arbitrage', new URLSearchParams({ league, ...params }), { ...CTX, seed }) as GggArbitrageResponse
+    for (const base of ARBITRAGE_CURRENCIES) {
+      const result = await load({ base, window: '3' })
+      expect(result).toMatchObject({ status: 'ok', base, windowHours: 3, windows: 6, statsHours: 24 })
+      expect(result.rows.every(row => row.direct > 0 && row.indirect > 0 && row.id && row.type)).toBe(true)
+      const unit = base === 'exalted' ? 1 : mainRate(result.reference!, 'exalted', base)!
+      const rows = filterArbitrageRows(result.rows, { ...ARBITRAGE_DEFAULTS, minVolume: 500 * unit, minPrice: unit })
+      const plausible = rows.filter(row => !arbitrageIssues(row, ARBITRAGE_DEFAULTS, result.statsHours).length)
+      expect(plausible.length, base).toBeGreaterThan(30)
+      expect(plausible.length, base).toBeLessThan(rows.length)
+      const gains = plausible.map(row => Math.abs(row.deviation)).sort((a, b) => a - b)
+      expect(gains[gains.length >> 1], base).toBeLessThan(30)
+    }
+    const digest = (result: GggArbitrageResponse) => result.rows.reduce((sum, row) => sum + row.deviation, 0)
+    const first = digest(await load({ window: '3' }))
+    await load({ window: '24' })
+    expect(digest(await load({ window: '3' }))).toBe(first)
+    expect(digest(await load({ window: '3' }, 99))).not.toBe(first)
+    await expect(load({ base: 'mirror' })).rejects.toMatchObject({ statusCode: 400 })
+    await expect(load({ window: '5' })).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('rejects unknown leagues, categories and routes', async () => {

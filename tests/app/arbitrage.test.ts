@@ -60,7 +60,7 @@ describe('arbitrage settings', () => {
 
   it('writes only changed settings into the query', () => {
     expect(arbitrageQuery(ARBITRAGE_DEFAULTS)).toEqual({})
-    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, base: 'chaos', maxSpan: 2, query: ' x ' })).toEqual({ base: 'chaos', maxSpan: '2', q: 'x' })
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, base: 'chaos', maxSpan: 3, query: ' x ' })).toEqual({ base: 'chaos', maxSpan: '3', q: 'x' })
   })
 
   it('keeps the plausibility settings in the URL query', () => {

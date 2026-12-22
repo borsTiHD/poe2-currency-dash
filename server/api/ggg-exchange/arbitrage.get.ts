@@ -1,5 +1,6 @@
 import type { GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow } from '~~/shared/types/poe'
-import { GGG_ARBITRAGE_CURRENCIES, GGG_ARBITRAGE_WINDOWS, readGggArbitrage } from '~~/server/utils/gggArbitrage'
+import { GGG_ARBITRAGE_CURRENCIES, GGG_ARBITRAGE_WINDOWS } from '~~/shared/utils/gggArbitrage'
+import { readGggArbitrage } from '~~/server/utils/gggArbitrage'
 import { assertKnownLeague } from '~~/server/utils/leagues'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'

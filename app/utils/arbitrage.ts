@@ -46,7 +46,7 @@ export const ARBITRAGE_DEFAULTS: ArbitrageSettings = {
   via: 'all',
   minVolume: 500,
   minPrice: 1,
-  maxSpan: 1.5,
+  maxSpan: 2,
   plausibleOnly: true,
   minUnits: 3,
   minHours: 12,

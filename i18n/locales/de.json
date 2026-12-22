@@ -927,7 +927,9 @@
     "tradeDisclaimer": "Demo: Es wird keine Anfrage an GGG Trade gesendet. Das Ergebnis ist ein in deinem Browser erzeugter Pseudo-Preis (Uniques aus den Demodaten behalten ihren Demo-Preis und ihr Icon). „Auf GGG Trade öffnen“ öffnet die passende echte Suche auf der offiziellen Trade-Seite.",
     "serverInfoTitle": "Demo-Werte",
     "serverInfoDescription": "Diese statische Demo hat keinen Server und keinen Scheduler. Konfiguration, Läufe, Retry-Queue und Timeline unten sind erfundene Beispielwerte, die zeigen, was eine selbst gehostete Instanz anzeigt.",
-    "helpLiveTracked": "Pseudo-Trade-Preise für die Demo-Profile, in deinem Browser erzeugt. Es werden keine GGG-Trade-Anfragen gestellt."
+    "helpLiveTracked": "Pseudo-Trade-Preise für die Demo-Profile, in deinem Browser erzeugt. Es werden keine GGG-Trade-Anfragen gestellt.",
+    "arbitrageTitle": "Erfundene Kreisläufe",
+    "arbitrageDescription": "Preise und Handelsmengen sind für die Demo aus den Item-Preisen erzeugt und bei jedem Aufruf anders. Mit einer eigenen Installation rechnet die Seite mit den echten Stunden der GGG Currency Exchange."
   },
   "portfolio": {
     "title": "Portfolio",
