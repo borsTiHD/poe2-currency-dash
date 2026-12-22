@@ -141,7 +141,8 @@ export function useMarketMap() {
     range: range.value,
     invert: invertRate.value,
     sizeSource: sizeSource.value,
-    gggUnits: gggUnits.value
+    gggUnits: gggUnits.value,
+    gggStats: gggVolumesQuery.currentData.value?.stats
   }))
   const changeCap = computed(() => MARKET_MAP_CHANGE_CAP[range.value])
   const breadth = computed(() => marketMapBreadth(data.value.items, changeCap.value))

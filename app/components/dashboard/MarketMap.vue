@@ -2,7 +2,7 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
-import { formatChange, formatRateDisplay } from '~/utils/rates'
+import { formatChange, formatRateDisplay, formatSwing } from '~/utils/rates'
 import {
   MARKET_MAP_COLORS,
   MARKET_MAP_GROUP_HEADER,
@@ -296,6 +296,22 @@ const legendSteps = computed(() => {
                 </dt>
                 <dd class="text-right text-toned tabular-nums">
                   {{ sizeLabel(hovered.item) }}
+                </dd>
+              </template>
+              <template v-if="hovered.item.gggStock !== undefined">
+                <dt class="text-muted">
+                  {{ t('marketMap.cardGggStock') }}
+                </dt>
+                <dd class="text-right text-toned tabular-nums">
+                  {{ t('marketMap.gggStockValue', { value: compact.format(hovered.item.gggStock) }) }}
+                </dd>
+              </template>
+              <template v-if="hovered.item.gggSwing !== undefined">
+                <dt class="text-muted">
+                  {{ t('marketMap.cardGggSwing') }}
+                </dt>
+                <dd class="text-right text-toned tabular-nums">
+                  {{ formatSwing(hovered.item.gggSwing) }}
                 </dd>
               </template>
               <dt class="text-muted">

@@ -1,6 +1,6 @@
 # GGG Trade integration
 
-The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Item search** page. It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and a descriptive User-Agent (`POE2_TRADE_USER_AGENT`).
+The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Item search** page. It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
 
 > [!WARNING]
 > The Trade website API is not a documented public developer-platform API and has no stability guarantee. Keep usage conservative.

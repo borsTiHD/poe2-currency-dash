@@ -374,7 +374,7 @@ const cellPadding = computed(() => compact.value
         v-model:page="page"
         :total="total"
         :items-per-page="pageSize"
-        :sibling-count="1"
+        :sibling-count="width > 0 && width < 400 ? 0 : 1"
         size="xs"
         show-edges
         class="sm:ml-auto"

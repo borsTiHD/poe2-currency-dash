@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { buildGggItemMap, collectExchangeItemIds, completedExchangeHours } from '../shared/utils/gggItems.ts'
+import { buildUserAgent, parseContact } from '../shared/utils/userAgent.ts'
 
 const DEFAULT_BASE_ITEMS = 'https://repoe-fork.github.io/poe2/base_items.min.json'
 const DEFAULT_EXCHANGE_URL = 'https://web.poecdn.com/api/currency-exchange/poe2'
@@ -35,7 +36,7 @@ Commit the result.`)
 
 function userAgent() {
   const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'))
-  return `poe2-currency-dash/${pkg.version ?? '0.0.0'} (ggg-item-map script)`
+  return buildUserAgent({ version: pkg.version, contact: parseContact(process.env.POE2_CONTACT).contact })
 }
 
 async function fetchJson(url, headers) {

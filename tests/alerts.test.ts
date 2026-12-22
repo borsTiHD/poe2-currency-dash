@@ -7,6 +7,7 @@ import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 const db = useTempDatabase('alerts')
 const configPath = join(db.dir, 'alerts.json')
 const runtime = {
+  contact: 'operator@example.com',
   snapshot: { intervalMinutes: 60, retentionDays: 125 },
   alerts: { enabled: true as unknown, config: configPath, maxRules: 100, notifyTimeoutMs: 2000 }
 }
@@ -175,6 +176,8 @@ describe('alert evaluation', () => {
     await flushAlertDeliveries()
     const [, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit]
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tk')
+    expect((init.headers as Record<string, string>)['User-Agent']).toMatch(/^poe2-currency-dash\//)
+    expect(JSON.stringify(init)).not.toContain('operator@example.com')
     expect(JSON.parse(String(init.body))).toMatchObject({ event: 'poe2-currency-dash.alert', ruleId: 'rune-drop', league: 'P', type: 'Runes', baseline: 10 })
   })
 

@@ -711,6 +711,16 @@
         "withoutLine": "Known, but without a price in the recorded categories: {count}",
         "more": "and {count} more"
       }
+    },
+    "contact": {
+      "label": "Contact for providers",
+      "set": "Set",
+      "missing": "Missing",
+      "invalid": "Invalid",
+      "missingTitle": "No contact for the data providers configured",
+      "missingDescription": "Set POE2_CONTACT to a mail address, URL or name. poe.ninja, poe2scout and GGG see it with every request and can reach out about problems instead of blocking the server.",
+      "invalidTitle": "The configured contact is not sent",
+      "invalidDescription": "POE2_CONTACT may have up to 100 characters, plain ASCII only, without parentheses or backslashes."
     }
   },
   "recommendation": {
@@ -826,7 +836,10 @@
     "sourceLabel": "Size source",
     "sourceGgg": "GGG exchange 24 h",
     "sourceSizeGgg": "Tile size: volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange), valued at the current price.",
-    "cardGggVolume": "GGG volume 24 h"
+    "cardGggVolume": "GGG volume 24 h",
+    "cardGggStock": "GGG supply",
+    "cardGggSwing": "Swing 24 h",
+    "gggStockValue": "{value} units"
   },
   "marketTable": {
     "title": "Market table",

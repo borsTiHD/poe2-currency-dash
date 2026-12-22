@@ -41,6 +41,9 @@ services:
       # such a file exists; "false" = no hint. Safe to leave on: later starts skip it.
       # POE2_DATABASE_IMPORT_SQLITE: "true"
 
+      # [recommended] Contact for the data providers and GGG, see docker-compose.example.yml.
+      # POE2_CONTACT: you@example.com
+
       # [recommended] See docker-compose.example.yml for all other options.
       POE2_SNAPSHOT_LEAGUES: ""
       POE2_SNAPSHOT_TYPES: Currency

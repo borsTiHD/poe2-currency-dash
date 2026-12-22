@@ -177,7 +177,7 @@ function ntfyBody(message: AlertMessage): string {
 
 function buildRequest(channel: AlertChannel, trigger: AlertTrigger): { headers: Record<string, string>, body: string } {
   const message = buildAlertMessage(trigger)
-  const headers: Record<string, string> = { 'User-Agent': resolveAppUserAgent() }
+  const headers: Record<string, string> = { 'User-Agent': resolveAppUserAgent({ contact: false }) }
   if (channel.token) headers.Authorization = `Bearer ${channel.token}`
   if (channel.type === 'discord') {
     headers['Content-Type'] = 'application/json'

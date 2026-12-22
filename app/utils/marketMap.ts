@@ -1,4 +1,4 @@
-import type { ExchangeApiResponse, MoversApiResponse } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, GggItemStats, MoversApiResponse } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { lineRangeChange } from '~/utils/movers'
@@ -49,6 +49,10 @@ export interface MarketMapItem {
   size: number
   rate: number | null
   change?: number
+  /** Typical units on offer at the GGG exchange. */
+  gggStock?: number
+  /** Typical distance (percent) of the hourly GGG rate from its median. */
+  gggSwing?: number
 }
 
 export interface MarketMapData {
@@ -111,7 +115,7 @@ function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric, gggUnits?: Reco
 export function buildMarketMapData(
   exchange: ExchangeApiResponse | undefined,
   movers: Pick<MoversApiResponse, 'start' | 'end'> | undefined,
-  options: { targetId: string, range: ChangeRangeMode, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number> }
+  options: { targetId: string, range: ChangeRangeMode, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number>, gggStats?: Record<string, GggItemStats> }
 ): MarketMapData {
   if (!exchange) return { items: [], metric: 'none', groups: [] }
   const lines = resolveLines(exchange)
@@ -125,6 +129,7 @@ export function buildMarketMapData(
     if (target && line.id === target.id) continue
     const group = marketMapGroupLabel(line.category ?? '')
     groups.add(group)
+    const stats = options.gggStats?.[`${line.type}:${line.id}`]
     const item: MarketMapItem = {
       id: line.id,
       name: line.name,
@@ -132,7 +137,9 @@ export function buildMarketMapData(
       hint: line.baseType,
       group,
       size: sizeOf(line, metric, gggUnits),
-      rate: null
+      rate: null,
+      gggStock: stats?.stock ?? undefined,
+      gggSwing: stats?.swing ?? undefined
     }
     if (target) {
       const rate = toTarget(line.primaryValue, target.primaryValue)

@@ -11,7 +11,6 @@ import {
   type TradePriceMethod
 } from '~~/shared/types/constants'
 import { serverLog } from '~~/server/utils/serverLog'
-import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
@@ -71,14 +70,6 @@ export function resolveTradeMinListingAgeSeconds(): number {
   if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed)
   if (raw !== undefined && raw !== '') serverLog.warn(`[trade] invalid POE2_TRADE_MIN_LISTING_AGE_SECONDS "${String(raw)}", using ${DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS}`)
   return DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS
-}
-
-export function resolveTradeUserAgent(): string {
-  const raw: unknown = useRuntimeConfig().trade.userAgent
-  if (typeof raw === 'string' && raw.trim()) return raw.trim()
-  const env = process.env.NUXT_TRADE_USER_AGENT?.trim()
-  if (env) return env
-  return resolveAppUserAgent()
 }
 
 export function resolveTrackedItemsConfigPath(): string {

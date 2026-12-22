@@ -203,6 +203,14 @@ describe('buildMarketMapData', () => {
     expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, gggUnits }).metric).toBe('volume')
   })
 
+  it('adds the GGG supply and rate swing independent of the size source', () => {
+    const gggStats = { 'Currency:exalted': { stock: 1200, tradedHours: 24, swing: 2.5 }, 'Currency:mirror': { stock: null, tradedHours: 1, swing: null } }
+    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, gggStats })
+    expect(data.metric).toBe('volume')
+    expect(data.items.find(entry => entry.id === 'exalted')).toMatchObject({ gggStock: 1200, gggSwing: 2.5 })
+    expect(data.items.find(entry => entry.id === 'mirror')).toMatchObject({ gggStock: undefined, gggSwing: undefined })
+  })
+
   it('follows the inverted display direction', () => {
     const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: true })
     const exalted = data.items.find(entry => entry.id === 'exalted')!

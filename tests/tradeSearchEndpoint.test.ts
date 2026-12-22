@@ -29,7 +29,7 @@ interface FakeEvent {
 }
 
 let query: Record<string, unknown> = {}
-const runtime: { trade: { enabled: boolean, searchEnabled: boolean, userAgent: string }, trustProxy: boolean | string } = { trade: { enabled: true, searchEnabled: true, userAgent: 'test' }, trustProxy: false }
+const runtime: { trade: { enabled: boolean, searchEnabled: boolean }, trustProxy: boolean | string } = { trade: { enabled: true, searchEnabled: true }, trustProxy: false }
 installNitroGlobals(runtime, () => query)
 const globals = globalThis as unknown as Record<string, unknown>
 globals.getRequestIP = (event: FakeEvent) => event.ip
