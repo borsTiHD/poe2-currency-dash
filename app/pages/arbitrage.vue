@@ -29,6 +29,8 @@ import {
   sortArbitrageRows
 } from '~/utils/arbitrage'
 import type { ArbitrageBreakEven, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues, wholeItemFactor } from '~/utils/arbitrageMarket'
+import type { ArbitrageIssue } from '~/utils/arbitrageMarket'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
 import { ARBITRAGE_AUTO_AMOUNT_WIDTH, ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
@@ -55,6 +57,8 @@ function applyQuery() {
     || settings.maxSpan !== ARBITRAGE_DEFAULTS.maxSpan
     || settings.streakMin !== ARBITRAGE_DEFAULTS.streakMin
     || settings.maxGold !== ARBITRAGE_DEFAULTS.maxGold
+    || settings.minUnits !== ARBITRAGE_DEFAULTS.minUnits
+    || settings.minHours !== ARBITRAGE_DEFAULTS.minHours
 }
 
 // First for the server render and hydration, then again over the stored settings.
@@ -109,7 +113,11 @@ watch(() => settings.base, (next, previous) => {
 })
 
 const qualityRows = computed(() => filterArbitrageRows(data.value?.rows ?? [], settings))
-const enrichedRows = computed(() => enrichArbitrageRows(qualityRows.value, settings.streakMin))
+const issuesByRow = computed(() => new Map(qualityRows.value.map(row => [rowKey(row), arbitrageIssues(row, settings, data.value?.statsHours ?? 0)])))
+const implausible = computed(() => [...issuesByRow.value.values()].filter(issues => issues.length))
+const implausibleReasons = computed(() => countArbitrageIssues(implausible.value))
+const plausibleRows = computed(() => settings.plausibleOnly ? qualityRows.value.filter(row => !rowIssues(row).length) : qualityRows.value)
+const enrichedRows = computed(() => enrichArbitrageRows(plausibleRows.value, settings.streakMin))
 const autoAmounts = computed(() => {
   const out = new Map<string, number>()
   if (!settings.autoAmount) return out
@@ -120,8 +128,19 @@ const autoAmounts = computed(() => {
   return out
 })
 
-function rowKey(row: ArbitrageRow): string {
+function rowKey(row: Pick<ArbitrageRow, 'metadataId' | 'via'>): string {
   return `${row.metadataId}|${row.via}`
+}
+
+function rowIssues(row: Pick<ArbitrageRow, 'metadataId' | 'via'>): ArbitrageIssue[] {
+  return issuesByRow.value.get(rowKey(row)) ?? []
+}
+
+const expandedRows = ref(new Set<string>())
+
+function toggleRow(row: ArbitrageRow) {
+  const key = rowKey(row)
+  if (!expandedRows.value.delete(key)) expandedRows.value.add(key)
 }
 
 function rowAmount(row: ArbitrageRow): number {
@@ -246,16 +265,8 @@ function loopGold(row: ArbitrageRow): number | null {
   return trades.length ? sumGoldFees(trades.map(knownTradeGoldFee)).byReceived : null
 }
 
-function loopTooltip(row: ArbitrageRow, steps: ArbitrageLoopStep[]): string {
-  return steps.slice(1).map((step, index) => {
-    const previous = steps[index]!
-    const verb = previous.kind === 'item' ? 'sell' : step.kind === 'item' ? 'buy' : 'exchange'
-    return t(`arbitrage.loop.${verb}`, {
-      index: index + 1,
-      from: `${amount(previous.amount)} ${stepName(previous, row)}`,
-      to: `${amount(step.amount)} ${stepName(step, row)}`
-    })
-  }).join('\n')
+function detailId(row: ArbitrageRow): string {
+  return `loop-${rowKey(row).replace(/[^\w-]+/g, '-')}`
 }
 
 function isMoving(row: ArbitrageRow): boolean {
@@ -285,14 +296,41 @@ function rateNotes(row: ArbitrageRow, limit: ArbitrageBreakEven | null): string[
   return notes
 }
 
+function stepMarkets(row: ArbitrageRow, steps: ArbitrageLoopStep[]) {
+  const value = data.value
+  if (!value) return []
+  return arbitrageStepMarkets(row, steps, settings.base, value, value.reference ? mainRate(value.reference, row.via, settings.base) : null)
+}
+
+function warningText(row: ArbitrageRow): string | undefined {
+  const issues = rowIssues(row)
+  if (issues.length) return `${t(`arbitrage.issues.${issues[0]}`)}${issues.length > 1 ? ` +${issues.length - 1}` : ''}`
+  return isMoving(row) ? percent(row.drift) : undefined
+}
+
+function detailView(row: ArbitrageRow) {
+  const steps = loopSteps(row)
+  return {
+    markets: steps ? stepMarkets(row, steps) : [],
+    item: { name: row.name, image: row.image },
+    base: settings.base,
+    statsHours: data.value?.statsHours ?? 0,
+    issues: rowIssues(row),
+    notes: rateNotes(row, steps ? arbitrageBreakEven(row, steps) : null),
+    wholeItem: steps ? wholeItemFactor(steps) * (1 - AUTO_AMOUNT_TOLERANCE) > 1 : false
+  }
+}
+
 function loopView(row: ArbitrageRow) {
   const steps = loopSteps(row)
   const limit = steps ? arbitrageBreakEven(row, steps) : null
   return {
     steps: steps?.map(step => ({ name: stepName(step, row), image: stepImage(step, row), amount: amount(step.amount), isItem: step.kind === 'item' })) ?? null,
-    tooltip: steps ? [loopTooltip(row, steps), ...rateNotes(row, limit)].join('\n\n') : '',
+    levels: steps ? stepMarkets(row, steps).map(market => market.level) : [],
+    expanded: expandedRows.value.has(rowKey(row)),
+    controls: detailId(row),
     text: limit ? breakEvenText(limit) : cycleText(row),
-    ...(isMoving(row) ? { warning: percent(row.drift) } : {}),
+    warning: warningText(row),
     ...(row.usesLatest ? {} : { note: t('arbitrage.windowRate', { hours: settings.window }) })
   }
 }
@@ -503,7 +541,7 @@ useSeoMeta({
             class="grid gap-x-6 gap-y-4 border-t border-default px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4"
           >
             <div
-              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'streakMin', 'maxGold'] as const)"
+              v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'minUnits', 'minHours', 'streakMin', 'maxGold'] as const)"
               :key="field"
             >
               <label :class="fieldLabel">{{ t(`arbitrage.filters.${field}`, { base: baseLabel }) }}</label>
@@ -545,6 +583,16 @@ useSeoMeta({
               </span>
             </div>
             <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
+              <UTooltip
+                :text="t('arbitrage.plausibleHint')"
+                :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+              >
+                <USwitch
+                  v-model="settings.plausibleOnly"
+                  size="sm"
+                  :label="t('arbitrage.plausibleOnly')"
+                />
+              </UTooltip>
               <USelect
                 v-model="settings.view"
                 :items="viewOptions"
@@ -568,6 +616,35 @@ useSeoMeta({
               />
             </div>
           </header>
+
+          <div
+            v-if="implausible.length"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-default px-4 py-2 text-xs text-muted sm:px-5"
+          >
+            <UIcon
+              :name="settings.plausibleOnly ? 'i-lucide-shield-check' : 'i-lucide-triangle-alert'"
+              class="size-3.5 shrink-0"
+              :class="settings.plausibleOnly ? 'text-success' : 'text-warning'"
+            />
+            <span>{{ t(settings.plausibleOnly ? 'arbitrage.implausibleHidden' : 'arbitrage.implausibleShown', { count: implausible.length }) }}</span>
+            <UTooltip
+              v-for="reason in implausibleReasons"
+              :key="reason.issue"
+              :text="t(`arbitrage.issues.${reason.issue}Hint`)"
+              :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+            >
+              <span class="cursor-help rounded-xs border border-default px-1.5 py-0.5 text-[11px] tabular-nums">{{ t(`arbitrage.issues.${reason.issue}`) }} · {{ reason.count }}</span>
+            </UTooltip>
+            <UButton
+              color="neutral"
+              variant="link"
+              size="xs"
+              class="px-0"
+              @click="settings.plausibleOnly = !settings.plausibleOnly"
+            >
+              {{ t(settings.plausibleOnly ? 'arbitrage.implausibleShow' : 'arbitrage.implausibleHide') }}
+            </UButton>
+          </div>
 
           <div
             v-if="loading"
@@ -729,7 +806,10 @@ useSeoMeta({
                       :class="cellPadding"
                       class="py-2 text-xs text-muted"
                     >
-                      <ArbitrageLoopSteps v-bind="loopView(row)" />
+                      <ArbitrageLoopSteps
+                        v-bind="loopView(row)"
+                        @toggle="toggleRow(row)"
+                      />
                     </td>
                     <td
                       :class="cellPadding"
@@ -850,7 +930,21 @@ useSeoMeta({
                       <ArbitrageLoopSteps
                         v-bind="loopView(row)"
                         wrap
+                        @toggle="toggleRow(row)"
                       />
+                    </td>
+                  </tr>
+                  <tr
+                    v-if="expandedRows.has(rowKey(row))"
+                    :id="detailId(row)"
+                    class="border-t-0"
+                  >
+                    <td
+                      :colspan="visibleColumns.size"
+                      class="bg-accented/20 py-3"
+                      :class="compact ? 'px-3' : 'px-4'"
+                    >
+                      <ArbitrageStepMarkets v-bind="detailView(row)" />
                     </td>
                   </tr>
                 </template>

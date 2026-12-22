@@ -11,6 +11,7 @@ const runtime = {
 installNitroGlobals(runtime)
 
 const { buildGggRefBook, gggArbitrageObservations, gggArbitrageReference, readGggArbitrage, resetGggArbitrageCacheForTests } = await import('~~/server/utils/gggArbitrage')
+const { collectGggArbitrageLegs } = await import('~~/server/utils/gggArbitrageLegs')
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
@@ -51,6 +52,19 @@ describe('arbitrage math', () => {
     expect(inDivine.map(entry => entry.via)).toEqual(['exalted'])
     expect(inDivine.find(entry => entry.via === 'exalted')!.indirect).toBeCloseTo(8 / 300)
     expect(gggArbitrageReference(book, REFS)).toEqual({ exaltedPerDivine: 300, chaosPerDivine: null, exaltedPerChaos: 0.3 })
+  })
+})
+
+describe('collectGggArbitrageLegs', () => {
+  it('sums the window, keeps the newest order book and compares the newest rate with the usual one', () => {
+    const hours = Array.from({ length: 8 }, (_, hour) => ({
+      hour,
+      pairs: [[10, 1, 2, hour === 7 ? 40 : 20, 1, 1, 1, 1, hour, 100, hour + 5, 200]]
+    }))
+    const leg = collectGggArbitrageLegs(hours, new Set([1]), 5).get(10)!.get(1)!
+    expect(leg).toEqual({ units: 6, hours: 8, itemStock: [7, 12], currencyStock: [100, 200], rateChange: 100 })
+    const open = collectGggArbitrageLegs([{ hour: 0, pairs: [[1, 10, 0, 0, 1, 1, 1, 1, 30, 4, 60, 9]] }], new Set([1]), 0).get(10)!.get(1)!
+    expect(open).toEqual({ units: 0, hours: 0, itemStock: [4, 9], currencyStock: [30, 60], rateChange: null })
   })
 })
 
@@ -121,6 +135,10 @@ describe('readGggArbitrage', () => {
     const viaDivine = result.rows.find(entry => entry.via === 'divine')!
     expect(viaDivine).toMatchObject({ direct: 25, indirect: 35, latest: { direct: 30, indirect: 40 } })
     expect(result.rows.find(entry => entry.via === 'chaos')!.latest).toBeNull()
+    expect(result.statsHours).toBe(2)
+    expect(viaDivine.legs.direct).toEqual({ units: 2, hours: 2, itemStock: [0, 0], currencyStock: [0, 0], rateChange: null })
+    expect(result.mainLegs.divine).toMatchObject({ units: 2, hours: 2 })
+    expect(result.mainLegs.exalted).toBeUndefined()
   })
 
   it('reports an empty league', async () => {

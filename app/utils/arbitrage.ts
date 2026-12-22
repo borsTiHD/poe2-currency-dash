@@ -19,6 +19,12 @@ export interface ArbitrageSettings {
   minPrice: number
   /** Maximum order ratio span on both legs (0 = off; legs without span never pass an active limit). */
   maxSpan: number
+  /** Hide loops that probably cannot be repeated (see `arbitrageIssues`); otherwise they are only marked. */
+  plausibleOnly: boolean
+  /** Units each way must have traded in the window to count as plausible. */
+  minUnits: number
+  /** Hours of a day each way must have been traded in to count as plausible. */
+  minHours: number
   /** Deviation from the typical value (percentage points) a window needs to count towards the streak. */
   streakMin: number
   /** Amount of the base currency used for the example cycles. */
@@ -39,6 +45,9 @@ export const ARBITRAGE_DEFAULTS: ArbitrageSettings = {
   minVolume: 500,
   minPrice: 1,
   maxSpan: 1.5,
+  plausibleOnly: true,
+  minUnits: 3,
+  minHours: 12,
   streakMin: 5,
   amount: 100,
   maxGold: 0,
@@ -77,6 +86,9 @@ export function parseArbitrageQuery(query: Record<string, QueryValue>): Arbitrag
     minVolume: finiteIn(query.minVol, 0, 1e9) ?? ARBITRAGE_DEFAULTS.minVolume,
     minPrice: finiteIn(query.minPrice, 0, 1e9) ?? ARBITRAGE_DEFAULTS.minPrice,
     maxSpan: finiteIn(query.maxSpan, 0, 1000) ?? ARBITRAGE_DEFAULTS.maxSpan,
+    plausibleOnly: single(query.plausible) !== '0',
+    minUnits: finiteIn(query.minUnits, 0, 1e9) ?? ARBITRAGE_DEFAULTS.minUnits,
+    minHours: finiteIn(query.minHours, 0, 24) ?? ARBITRAGE_DEFAULTS.minHours,
     streakMin: finiteIn(query.streak, 0, 100) ?? ARBITRAGE_DEFAULTS.streakMin,
     amount: finiteIn(query.amount, 0.01, 1e9) ?? ARBITRAGE_DEFAULTS.amount,
     maxGold: finiteIn(query.maxGold, 0, 1e12) ?? ARBITRAGE_DEFAULTS.maxGold,
@@ -87,13 +99,15 @@ export function parseArbitrageQuery(query: Record<string, QueryValue>): Arbitrag
   }
 }
 
-const QUERY_KEYS: Record<Exclude<keyof ArbitrageSettings, 'query' | 'autoAmount'>, string> = {
+const QUERY_KEYS: Record<Exclude<keyof ArbitrageSettings, 'query' | 'autoAmount' | 'plausibleOnly'>, string> = {
   base: 'base',
   window: 'window',
   via: 'via',
   minVolume: 'minVol',
   minPrice: 'minPrice',
   maxSpan: 'maxSpan',
+  minUnits: 'minUnits',
+  minHours: 'minHours',
   streakMin: 'streak',
   amount: 'amount',
   maxGold: 'maxGold',
@@ -108,6 +122,7 @@ export function arbitrageQuery(settings: ArbitrageSettings): Record<string, stri
     if (settings[key] !== ARBITRAGE_DEFAULTS[key]) out[name] = String(settings[key])
   }
   if (settings.autoAmount) out.auto = '1'
+  if (!settings.plausibleOnly) out.plausible = '0'
   if (settings.query.trim()) out.q = settings.query.trim()
   return out
 }
@@ -152,6 +167,11 @@ export function newestMainRates(rates: ArbitrageRates): GggArbitrageReferenceRat
   return latest && latest.exaltedPerDivine && latest.chaosPerDivine && latest.exaltedPerChaos ? latest : rates.window
 }
 
+/** Direction of a row's loop, picked from the window rates. */
+export function buysViaDetour(row: Pick<GggArbitrageRow, 'direct' | 'indirect'>): boolean {
+  return row.direct >= row.indirect
+}
+
 export function medianOf(values: number[]): number | null {
   if (!values.length) return null
   const sorted = [...values].sort((a, b) => a - b)
@@ -189,7 +209,7 @@ export function enrichArbitrageRows(rows: GggArbitrageRow[], streakMin: number):
   const medians = routeMedians(rows)
   return rows.map((row) => {
     const median = medians.get(row.via) ?? 0
-    const buyViaDetour = row.direct >= row.indirect
+    const buyViaDetour = buysViaDetour(row)
     const loop = row.latest ?? row
     return {
       ...row,

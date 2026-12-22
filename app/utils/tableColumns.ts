@@ -33,7 +33,7 @@ export type ArbitrageColumnId = 'item' | 'cycle' | 'result' | 'gold' | 'excess' 
 
 /** `cycle` moves into a line below the row when it does not fit. */
 export const ARBITRAGE_TABLE_FIT: TableFit<ArbitrageColumnId> = {
-  widths: { item: 250, cycle: 262, result: 122, gold: 162, excess: 108, direct: 80, indirect: 80, deviation: 96, volume: 80, span: 110, history: 108 },
+  widths: { item: 250, cycle: 280, result: 122, gold: 162, excess: 108, direct: 80, indirect: 80, deviation: 96, volume: 80, span: 110, history: 108 },
   dropOrder: ['span', 'indirect', 'volume', 'deviation', 'direct', 'cycle', 'history', 'gold']
 }
 

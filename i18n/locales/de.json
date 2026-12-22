@@ -1151,7 +1151,7 @@
     },
     "howTo": {
       "title": "So liest du die Tabelle",
-      "step1": "Für jedes Item gibt es zwei Wege zu {base}: direkt tauschen oder über eine andere Hauptwährung. Die Spalte „Kreislauf“ zeigt jeden Schritt mit Menge, beginnend und endend in {base}. Fahr mit der Maus darüber für die Schritte in Worten.",
+      "step1": "Für jedes Item gibt es zwei Wege zu {base}: direkt tauschen oder über eine andere Hauptwährung. Die Spalte „Kreislauf“ zeigt jeden Schritt mit Menge, beginnend und endend in {base}. Die Balken zeigen, wie gut der Markt deinen Betrag verkraftet. Ein Klick zeigt Handelsvolumen und Angebot je Schritt.",
       "step2": "Fast alle Items weichen in dieselbe Richtung ab, das ist der Messeffekt aus dem Kreislauf oben. Wichtig ist nur die „Auffälligkeit“: wie stark ein Item davon abweicht, was gerade typisch ist.",
       "step3": "Die Kästchen zeigen die letzten Zeitfenster. Bleibt ein Item mehrmals in Folge auffällig (grün oder rot), lohnt ein Blick in die echten Angebote der Börse im Spiel. Prüfe dort alle Schritte vor dem ersten Tausch und vergleiche beim Kauf mit der „Grenze“."
     },
@@ -1173,7 +1173,11 @@
       "streakMin": "Auffällig ab (Pp.)",
       "streakMinHint": "Ab dieser Auffälligkeit zählt ein Zeitfenster als grünes oder rotes Kästchen.",
       "maxGold": "Max. Gold je Kreislauf",
-      "maxGoldHint": "Geschätzte Gold-Gebühr für den Beispielbetrag; 0 = aus. Items ohne bekannte Gebühr fallen dann raus."
+      "maxGoldHint": "Geschätzte Gold-Gebühr für den Beispielbetrag; 0 = aus. Items ohne bekannte Gebühr fallen dann raus.",
+      "minUnits": "Min. Stück je Weg",
+      "minUnitsHint": "So viele Stück müssen im Zeitfenster auf beiden Wegen gehandelt worden sein, sonst gilt der Kreislauf als unplausibel. 0 = aus.",
+      "minHours": "Min. Handelsstunden",
+      "minHoursHint": "In so vielen der letzten 24 Stunden müssen beide Wege genutzt worden sein, sonst gilt der Kreislauf als unplausibel. 0 = aus."
     },
     "tableTitle": "Items",
     "rowCount": "{count} von {total}",
@@ -1224,12 +1228,7 @@
     "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
     "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
     "methodTitle": "Wie wird gerechnet?",
-    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters.",
-    "loop": {
-      "exchange": "{index}. Umtauschen: {from} → {to}",
-      "buy": "{index}. Kaufen: {from} → {to}",
-      "sell": "{index}. Verkaufen: {from} → {to}"
-    },
+    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abweichung minus Median der Abweichung aller gefilterten Items mit demselben Umweg. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters. Die Balken vergleichen den Betrag jedes Schritts mit dem Handel einer Stunde: bis 10 % viel Handel, bis 50 % mäßig, darüber wenig; fehlt das Angebot, steht dort ein Verbotszeichen.",
     "profitPerGold": "{value} {base} je {unit} Gold",
     "autoAmountHint": "Berechnet pro Item den kleinsten ganzen Startbetrag, bei dem der wertvollste Schritt im Kreislauf (das Item oder die Umweg-Währung) in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Gold-Kosten, Gold-Filter und Gewinn folgen dann dem Betrag der jeweiligen Zeile.",
     "autoAmountActive": "pro Item berechnet",
@@ -1241,7 +1240,46 @@
     "windowRateHint": "In der letzten Stunde gab es nicht auf beiden Wegen Handel. Gerechnet ist mit dem Durchschnitt der letzten {hours} h.",
     "driftHint": "Kurs in Bewegung: Die letzte Stunde weicht vom Durchschnitt der letzten {hours} h ab (direkt {direct}, Umweg {indirect}).",
     "breakEvenItems": "Grenze: mind. {amount} Stück",
-    "breakEvenPrice": "Grenze: max. {price} {currency}/Stück"
+    "breakEvenPrice": "Grenze: max. {price} {currency}/Stück",
+    "plausibleOnly": "Nur plausible Trades",
+    "plausibleHint": "Blendet Kreisläufe aus, die sich wahrscheinlich nicht nachstellen lassen: kein Angebot, keine Käufer, Einzelverkäufe, selten gehandelt oder Kurssprung. Die Grenzen stehen unter „Weitere Filter“.",
+    "implausibleHidden": "{count} Kreisläufe ausgeblendet, weil sie sich wahrscheinlich nicht nachstellen lassen:",
+    "implausibleShown": "{count} Kreisläufe lassen sich wahrscheinlich nicht nachstellen:",
+    "implausibleShow": "Trotzdem anzeigen",
+    "implausibleHide": "Ausblenden",
+    "issues": {
+      "noSupply": "Kein Angebot",
+      "noSupplyHint": "Auf dem Kaufweg bot in der letzten Stunde zeitweise niemand das Item an. Die gezeigten Käufe waren vermutlich Verkäufe an niedrige Gebote.",
+      "noBuyers": "Keine Käufer",
+      "noBuyersHint": "Auf dem Verkaufsweg lag in der letzten Stunde zeitweise kein Kaufgebot vor.",
+      "fewTrades": "Einzelverkäufe",
+      "fewTradesHint": "Im Zeitfenster wechselten auf einem der Wege nur wenige Stück den Besitzer. Ein einzelner Handel sagt nichts über den Kurs aus.",
+      "rareTrades": "Selten gehandelt",
+      "rareTradesHint": "Einer der Wege wurde in den letzten 24 Stunden nur in wenigen Stunden genutzt.",
+      "rateJump": "Kurssprung",
+      "rateJumpHint": "Der neueste Kurs eines Weges weicht stark von seinem üblichen Kurs der letzten 24 Stunden ab (Faktor 1,5 oder mehr)."
+    },
+    "liquidity": {
+      "exchange": "Umtauschen",
+      "buy": "Kaufen",
+      "sell": "Verkaufen",
+      "level0": "Zu wenig da",
+      "level1": "Wenig Handel",
+      "level2": "Mäßiger Handel",
+      "level3": "Viel Handel",
+      "share": "Dein Betrag: {percent} % vom Handel einer Stunde",
+      "shareHours": "Dein Betrag: so viel wie in {hours} Stunden gehandelt wird",
+      "noTrades": "Kein Handel im Zeitfenster",
+      "traded": "Gehandelt",
+      "perHour": "{amount} Stück/h",
+      "value": "≈ {amount} {base}/h",
+      "supply": "Im Angebot",
+      "demand": "Kaufgebote",
+      "pieces": "Stück",
+      "active": "Aktiv",
+      "activeHours": "{hours} von {total} h",
+      "wholeItem": "Gerechnet für 1 ganzes Stück, weil die Börse keine Bruchteile handelt. Dein Beispielbetrag reicht dafür nicht."
+    }
   },
   "goldFee": {
     "label": "Gold-Gebühr etwa {gold}",

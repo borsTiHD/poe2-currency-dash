@@ -23,6 +23,8 @@ import {
 } from '~/utils/arbitrage'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 
+const leg = { units: 1000, hours: 24, itemStock: [500, 600] as [number, number], currencyStock: [5000, 6000] as [number, number], rateChange: 0 }
+
 function row(name: string, extra: Partial<GggArbitrageRow> = {}): GggArbitrageRow {
   return {
     metadataId: name,
@@ -35,6 +37,7 @@ function row(name: string, extra: Partial<GggArbitrageRow> = {}): GggArbitrageRo
     volumeDirect: 1000,
     volumeLeg: 1000,
     latest: null,
+    legs: { direct: leg, detour: leg },
     spanDirect: 1,
     spanLeg: 1,
     ...extra
@@ -59,6 +62,11 @@ describe('arbitrage settings', () => {
   it('writes only changed settings into the query', () => {
     expect(arbitrageQuery(ARBITRAGE_DEFAULTS)).toEqual({})
     expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, base: 'chaos', maxSpan: 2, query: ' x ' })).toEqual({ base: 'chaos', maxSpan: '2', q: 'x' })
+  })
+
+  it('keeps the plausibility settings in the URL query', () => {
+    expect(arbitrageQuery({ ...ARBITRAGE_DEFAULTS, plausibleOnly: false, minUnits: 5, minHours: 0 })).toEqual({ plausible: '0', minUnits: '5', minHours: '0' })
+    expect(parseArbitrageQuery({ plausible: '0', minUnits: '5', minHours: '25' })).toMatchObject({ plausibleOnly: false, minUnits: 5, minHours: 12 })
   })
 
   it('keeps a switched off ratio span in the URL query', () => {

@@ -1151,7 +1151,7 @@
     },
     "howTo": {
       "title": "How to read the table",
-      "step1": "Every item has two ways to {base}: trade it directly or over another main currency. The \"Loop\" column shows every step with its amount, starting and ending in {base}. Hover it for the steps in words.",
+      "step1": "Every item has two ways to {base}: trade it directly or over another main currency. The \"Loop\" column shows every step with its amount, starting and ending in {base}. The bars show how easily the market absorbs your amount. Click it for traded volume and supply per step.",
       "step2": "Almost all items deviate in the same direction; that is the measuring effect from the loop above. What matters is the \"Notability\": how much an item deviates from what is typical right now.",
       "step3": "The boxes show the last time windows. If an item stays notable several times in a row (green or red), check the real offers on the in-game exchange. Check every step there before the first trade and compare the purchase with the \"Limit\"."
     },
@@ -1173,7 +1173,11 @@
       "streakMin": "Notable from (pp)",
       "streakMinHint": "From this notability a time window counts as a green or red box.",
       "maxGold": "Max. gold per cycle",
-      "maxGoldHint": "Estimated gold fee for the example amount; 0 = off. Items without a known fee drop out."
+      "maxGoldHint": "Estimated gold fee for the example amount; 0 = off. Items without a known fee drop out.",
+      "minUnits": "Min. units per way",
+      "minUnitsHint": "Units both ways must have traded in the time window, else the loop counts as implausible. 0 = off.",
+      "minHours": "Min. trading hours",
+      "minHoursHint": "Of the last 24 hours, both ways must have been used in this many, else the loop counts as implausible. 0 = off."
     },
     "tableTitle": "Items",
     "rowCount": "{count} of {total}",
@@ -1224,12 +1228,7 @@
     "statusNotRecorded": "This league is not recorded.",
     "statusEmpty": "No recorded exchange hours with comparisons yet.",
     "methodTitle": "How is this calculated?",
-    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window.",
-    "loop": {
-      "exchange": "{index}. Exchange: {from} → {to}",
-      "buy": "{index}. Buy: {from} → {to}",
-      "sell": "{index}. Sell: {from} → {to}"
-    },
+    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = deviation minus the median deviation of all filtered items with the same detour. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window. The bars compare the amount of each step with one hour of trades: up to 10 % busy, up to 50 % moderate, above that little trade; a ban sign means not enough on offer.",
     "profitPerGold": "{value} {base} per {unit} gold",
     "autoAmountHint": "Finds per item the smallest whole start amount for which the most valuable step of the loop (the item or the detour currency) comes out in whole units (at most ±{tolerance} off). Gold cost, gold filter and profit then follow each row's amount.",
     "autoAmountActive": "calculated per item",
@@ -1241,7 +1240,46 @@
     "windowRateHint": "Not both ways were traded in the last hour. Calculated with the average of the last {hours} h.",
     "driftHint": "Rate on the move: the last hour differs from the average of the last {hours} h (direct {direct}, detour {indirect}).",
     "breakEvenItems": "Limit: at least {amount} pcs",
-    "breakEvenPrice": "Limit: max. {price} {currency} each"
+    "breakEvenPrice": "Limit: max. {price} {currency} each",
+    "plausibleOnly": "Plausible trades only",
+    "plausibleHint": "Hides loops that probably cannot be repeated: nothing on offer, no buyers, single sales, rarely traded or a rate jump. The limits are under \"More filters\".",
+    "implausibleHidden": "{count} loops hidden because they probably cannot be repeated:",
+    "implausibleShown": "{count} loops probably cannot be repeated:",
+    "implausibleShow": "Show anyway",
+    "implausibleHide": "Hide",
+    "issues": {
+      "noSupply": "Nothing on offer",
+      "noSupplyHint": "At times in the last hour nobody offered the item where the loop buys it. The trades shown were probably sales to low bids.",
+      "noBuyers": "No buyers",
+      "noBuyersHint": "At times in the last hour there was no bid where the loop sells the item.",
+      "fewTrades": "Single sales",
+      "fewTradesHint": "Only a few units changed hands on one of the ways in the time window. A single trade says nothing about the rate.",
+      "rareTrades": "Rarely traded",
+      "rareTradesHint": "One of the ways was used in only a few of the last 24 hours.",
+      "rateJump": "Rate jump",
+      "rateJumpHint": "The newest rate of one way is far from its usual rate of the last 24 hours (factor 1.5 or more)."
+    },
+    "liquidity": {
+      "exchange": "Exchange",
+      "buy": "Buy",
+      "sell": "Sell",
+      "level0": "Not enough",
+      "level1": "Little trade",
+      "level2": "Moderate trade",
+      "level3": "Busy",
+      "share": "Your amount: {percent} % of one hour of trades",
+      "shareHours": "Your amount: as much as is traded in {hours} hours",
+      "noTrades": "No trades in the time window",
+      "traded": "Traded",
+      "perHour": "{amount} pcs/h",
+      "value": "≈ {amount} {base}/h",
+      "supply": "On offer",
+      "demand": "Bids",
+      "pieces": "pcs",
+      "active": "Active",
+      "activeHours": "{hours} of {total} h",
+      "wholeItem": "Calculated for 1 whole item because the exchange does not trade fractions. Your example amount is not enough for it."
+    }
   },
   "goldFee": {
     "label": "Gold fee about {gold}",
