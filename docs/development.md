@@ -92,7 +92,9 @@ All UI strings use `@nuxtjs/i18n`. New strings must be added to both `i18n/local
 - `pnpm ggg:item-map` reads the item ids from the last completed hours of `https://web.poecdn.com/api/currency-exchange/poe2` (all leagues, never the running hour, 2s between requests, ~3 MB per hour) and the names from the community RePoE PoE2 export (`https://repoe-fork.github.io/poe2/base_items.min.json`). Options: `--hours <1-48>` (default 6), `--exchange <file,...>` (local exchange responses instead of the API), `--base-items <url|file>`, `--out`, `--fresh` (drop entries of the existing map).
 - `pnpm ggg:gold-fees` reads the Currency Exchange gold fee per unit from `https://poe2db.tw/Currency_Exchange` (one request, the page lists every exchange category) and writes `shared/data/gggGoldFees.json`, keyed by normalized item name. GGG's API has no fee data. Options: `--page <url|file>`, `--out`, `--fresh`. Run it once per patch and commit the result.
 - Existing entries are kept, so ids that only show up now and then stay mapped. Ids without a name in the export are listed as warnings and left out.
-- Refresh it after a new league or patch and commit the result.
+- Both scripts only write their file when items or fees changed; `--report <file>` appends the changes as Markdown.
+- `pnpm ggg:changelog` lists versions of the [GGG developer changelog](https://www.pathofexile.com/developer/docs/changelog) that are not in `.github/ggg-changelog-known.json`.
+- The `ggg-data` workflow runs all three every week (see [CI/CD](#cicd--releases)); run it by hand after a new league or patch.
 
 ## Static demo (GitHub Pages)
 
@@ -107,6 +109,7 @@ A server-less demo SPA can be built from a committed fixture of real prices; his
 
 - **CI** (`.github/workflows/ci.yml`): runs on branch pushes and pull requests. Lint, typecheck and tests must pass before the Docker image build check (`push: false`) runs.
 - **Release** (`.github/workflows/release.yml`): triggered by pushing a semantic-version tag (`X.Y.Z` or `vX.Y.Z`) on the current commit of the default branch (`main`). The workflow validates the tag, runs lint/typecheck/tests, bumps `package.json` to the tag version and commits it (`chore(release): vX.Y.Z`), builds and publishes the Docker image and finally creates a GitHub release with auto-generated notes and the `docker pull` command (an existing release for the tag is left untouched on reruns). If the default branch advances before the bump job starts, the release fails instead of rewriting history.
+- **GGG data** (`.github/workflows/ggg-data.yml`): every Monday or manually via **Run workflow**. Changed items or gold fees end up in a pull request from the branch `automation/ggg-data` (overwritten by every run, do not commit there); typecheck and tests run inside the workflow, because pull requests of the built-in token do not start the CI. New versions in the GGG developer changelog open an issue labelled `ggg-changelog` with a checklist; every version is reported once, keep the label and the hidden marker in the issue text. The run fails when a source cannot be read. Requires **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. GitHub pauses scheduled workflows after 60 days without repository activity.
 - **Published image**: `ghcr.io/borstihd/poe2-currency-dash` with tags `latest`, `1`, `1.0`, `1.0.0` for release `1.0.0` (a `v` prefix is stripped).
 - The release workflow uses the built-in `GITHUB_TOKEN` and needs workflow permissions `contents: write` and `packages: write`. The version commit created with that token does not trigger another workflow run; the release workflow builds the image itself.
 
