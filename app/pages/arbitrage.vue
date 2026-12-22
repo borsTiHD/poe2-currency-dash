@@ -659,8 +659,8 @@ useSeoMeta({
         </section>
 
         <section class="min-w-0 border border-default bg-elevated">
-          <header class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-default px-4 py-3 sm:px-5">
-            <div class="flex min-w-0 flex-col gap-0.5">
+          <header class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:gap-6">
+            <div class="flex min-w-0 flex-col gap-0.5 lg:flex-1">
               <div class="flex flex-wrap items-baseline gap-x-2">
                 <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
                   {{ t('arbitrage.tableTitle') }}
@@ -679,48 +679,52 @@ useSeoMeta({
                 {{ t('arbitrage.latestSummary', { time: latestLabel }) }}
               </span>
             </div>
-            <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
-              <UTooltip
-                :text="t('arbitrage.plausibleHint')"
-                :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
-              >
-                <USwitch
-                  v-model="settings.plausibleOnly"
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 lg:shrink-0 lg:flex-col lg:items-end">
+              <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                <USelect
+                  v-model="settings.view"
+                  :items="viewOptions"
                   size="sm"
-                  :label="t('arbitrage.plausibleOnly')"
+                  class="w-32"
+                  :aria-label="t('arbitrage.view.label')"
                 />
-              </UTooltip>
-              <UTooltip
-                :text="t('arbitrage.plan.showExactHint')"
-                :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
-              >
-                <USwitch
-                  v-model="settings.showExact"
+                <USelect
+                  v-model="settings.sort"
+                  :items="sortOptions"
                   size="sm"
-                  :label="t('arbitrage.plan.showExact')"
+                  class="w-48"
+                  :aria-label="t('arbitrage.sort.label')"
                 />
-              </UTooltip>
-              <USelect
-                v-model="settings.view"
-                :items="viewOptions"
-                size="sm"
-                class="w-32"
-                :aria-label="t('arbitrage.view.label')"
-              />
-              <USelect
-                v-model="settings.sort"
-                :items="sortOptions"
-                size="sm"
-                class="w-48"
-                :aria-label="t('arbitrage.sort.label')"
-              />
-              <UInput
-                v-model="settings.query"
-                icon="i-lucide-search"
-                :placeholder="t('arbitrage.searchPlaceholder')"
-                size="sm"
-                class="w-full sm:w-56"
-              />
+                <UInput
+                  v-model="settings.query"
+                  icon="i-lucide-search"
+                  :placeholder="t('arbitrage.searchPlaceholder')"
+                  size="sm"
+                  class="w-full sm:w-56"
+                />
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <UTooltip
+                  :text="t('arbitrage.plausibleHint')"
+                  :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+                >
+                  <USwitch
+                    v-model="settings.plausibleOnly"
+                    size="sm"
+                    :label="t('arbitrage.plausibleOnly')"
+                  />
+                </UTooltip>
+                <UTooltip
+                  :text="t('arbitrage.plan.showExactHint')"
+                  :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+                >
+                  <USwitch
+                    v-model="settings.showExact"
+                    size="sm"
+                    :label="t('arbitrage.plan.showExact')"
+                  />
+                </UTooltip>
+              </div>
             </div>
           </header>
 
