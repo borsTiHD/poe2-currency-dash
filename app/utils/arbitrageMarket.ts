@@ -1,6 +1,7 @@
 import type { GggArbitrageCurrency, GggArbitrageLeg, GggArbitrageResponse, GggArbitrageRow } from '~~/shared/types/poe'
 import type { ArbitrageLoopStep, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
 import { buysViaDetour } from '~/utils/arbitrage'
+import type { ArbitrageTrade } from '~/utils/arbitragePlan'
 
 /** Reasons why a loop probably cannot be repeated, most serious first. */
 export const ARBITRAGE_ISSUES = ['noSupply', 'noBuyers', 'fewTrades', 'rareTrades', 'rateJump'] as const
@@ -69,36 +70,28 @@ function liquidity(share: number | null, needed: number, stock: [number, number]
   return share > SHARE_MEDIUM ? 2 : 3
 }
 
-/** Factor that raises a loop with less than one item to one whole item, the smallest amount the exchange trades. */
-export function wholeItemFactor(steps: ArbitrageLoopStep[]): number {
-  const items = steps.find(step => step.kind === 'item')?.amount ?? 1
-  return items > 0 && items < 1 ? 1 / items : 1
-}
+const NO_TRADES: GggArbitrageLeg = { units: 0, hours: 0, itemStock: null, currencyStock: null, rateChange: null }
 
-/** The three trades of a loop with the activity of the way each of them uses, for at least one whole item. */
+/** The trades of a loop with the activity of the way each of them uses. */
 export function arbitrageStepMarkets(
   row: ArbitrageRow,
-  steps: ArbitrageLoopStep[],
+  trades: ArbitrageTrade[],
   base: GggArbitrageCurrency,
   data: Pick<GggArbitrageResponse, 'mainLegs' | 'windowHours'>,
   basePerVia: number | null
 ): ArbitrageStepMarket[] {
-  const factor = wholeItemFactor(steps)
-  const scaled = steps.map(step => ({ ...step, amount: step.amount * factor }))
   const windowHours = data.windowHours
-  return scaled.slice(1).flatMap((to, index) => {
-    const from = scaled[index]!
+  return trades.map(({ from, to }) => {
     const item = from.kind === 'item' ? from : to.kind === 'item' ? to : null
     const currency = from.kind === 'item' ? to : from
     const isBase = currency.kind === 'currency' && currency.currency === base
-    const leg = item ? (isBase ? row.legs.direct : row.legs.detour) : data.mainLegs[row.via]
-    if (!leg) return []
+    const leg = item ? (isBase ? row.legs.direct : row.legs.detour) : data.mainLegs[row.via] ?? NO_TRADES
     const self = item ?? (from.kind === 'currency' && from.currency === row.via ? from : to)
     const unitsPerHour = leg.units / windowHours
     const share = unitsPerHour > 0 ? self.amount / unitsPerHour : null
     const stock = to === self ? leg.itemStock : leg.currencyStock
     const volume = item ? (isBase ? row.volumeDirect : row.volumeLeg) / windowHours : basePerVia === null ? null : unitsPerHour * basePerVia
-    return [{
+    return {
       kind: from.kind === 'item' ? 'sell' : to.kind === 'item' ? 'buy' : 'exchange',
       from,
       to,
@@ -108,6 +101,6 @@ export function arbitrageStepMarkets(
       basePerHour: volume,
       stock,
       hours: leg.hours
-    } satisfies ArbitrageStepMarket]
+    }
   })
 }

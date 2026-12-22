@@ -2,7 +2,8 @@
 import type { ArbitrageLiquidity } from '~/utils/arbitrageMarket'
 
 defineProps<{
-  steps: Array<{ name: string, image?: string, amount: string, isItem: boolean }> | null
+  /** `exact` is the amount before rounding to whole units, shown below it. */
+  steps: Array<{ name: string, image?: string, amount: string, exact?: string, isItem: boolean }> | null
   /** How easily the market absorbs each trade between two steps. */
   levels: ArbitrageLiquidity[]
   text: string
@@ -10,6 +11,8 @@ defineProps<{
   warning?: string
   /** Short remark about the rates used. */
   note?: string
+  /** The visitor changed the amount or the rates of this loop. */
+  customized?: boolean
   /** Break the steps over several lines instead of keeping them on one. */
   wrap?: boolean
   expanded: boolean
@@ -65,7 +68,13 @@ const { t } = useI18n()
             v-else
             class="max-w-16 truncate"
           >{{ step.name }}</span>
-          {{ step.amount }}
+          <span class="flex flex-col leading-tight">
+            {{ step.amount }}
+            <span
+              v-if="step.exact"
+              class="text-[10px] text-dimmed"
+            >{{ step.exact }}</span>
+          </span>
         </span>
       </template>
       <UIcon
@@ -87,6 +96,16 @@ const { t } = useI18n()
         {{ warning }}
       </span>
       <span v-if="note">{{ note }}</span>
+      <span
+        v-if="customized"
+        class="inline-flex items-center gap-0.5 text-primary"
+      >
+        <UIcon
+          name="i-lucide-pencil"
+          class="size-3 shrink-0"
+        />
+        {{ t('arbitrage.plan.customized') }}
+      </span>
     </span>
   </button>
   <span v-else>{{ text }}</span>

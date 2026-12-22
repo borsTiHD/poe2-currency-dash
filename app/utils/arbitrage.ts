@@ -31,8 +31,10 @@ export interface ArbitrageSettings {
   amount: number
   /** Maximum estimated gold fee of one example cycle (0 = off; rows without a known fee never pass an active limit). */
   maxGold: number
-  /** Per row the smallest whole start amount for which the most valuable step of the loop comes out in whole units. */
+  /** Per row the smallest start amount whose loop works in whole units without losing much (see `autoLoopPlan`). */
   autoAmount: boolean
+  /** Show the exact values next to the whole units. */
+  showExact: boolean
   sort: ArbitrageSort
   view: ArbitrageView
   query: string
@@ -51,7 +53,8 @@ export const ARBITRAGE_DEFAULTS: ArbitrageSettings = {
   streakMin: 5,
   amount: 100,
   maxGold: 0,
-  autoAmount: false,
+  autoAmount: true,
+  showExact: false,
   sort: 'excess',
   view: 'simple',
   query: ''
@@ -92,14 +95,15 @@ export function parseArbitrageQuery(query: Record<string, QueryValue>): Arbitrag
     streakMin: finiteIn(query.streak, 0, 100) ?? ARBITRAGE_DEFAULTS.streakMin,
     amount: finiteIn(query.amount, 0.01, 1e9) ?? ARBITRAGE_DEFAULTS.amount,
     maxGold: finiteIn(query.maxGold, 0, 1e12) ?? ARBITRAGE_DEFAULTS.maxGold,
-    autoAmount: single(query.auto) === '1',
+    autoAmount: single(query.auto) !== '0',
+    showExact: single(query.exact) === '1',
     sort: oneOf(query.sort, ARBITRAGE_SORTS) ?? ARBITRAGE_DEFAULTS.sort,
     view: oneOf(query.view, ARBITRAGE_VIEWS) ?? ARBITRAGE_DEFAULTS.view,
     query: single(query.q) ?? ''
   }
 }
 
-const QUERY_KEYS: Record<Exclude<keyof ArbitrageSettings, 'query' | 'autoAmount' | 'plausibleOnly'>, string> = {
+const QUERY_KEYS: Record<Exclude<keyof ArbitrageSettings, 'query' | 'autoAmount' | 'plausibleOnly' | 'showExact'>, string> = {
   base: 'base',
   window: 'window',
   via: 'via',
@@ -121,7 +125,8 @@ export function arbitrageQuery(settings: ArbitrageSettings): Record<string, stri
   for (const [key, name] of Object.entries(QUERY_KEYS) as Array<[keyof typeof QUERY_KEYS, string]>) {
     if (settings[key] !== ARBITRAGE_DEFAULTS[key]) out[name] = String(settings[key])
   }
-  if (settings.autoAmount) out.auto = '1'
+  if (!settings.autoAmount) out.auto = '0'
+  if (settings.showExact) out.exact = '1'
   if (!settings.plausibleOnly) out.plausible = '0'
   if (settings.query.trim()) out.q = settings.query.trim()
   return out
@@ -280,14 +285,15 @@ export interface ArbitrageGold {
   profitPerGold: number | null
 }
 
-export type ArbitrageGoldRow = ArbitrageRow & ArbitrageGold
+export function profitPerGold(profit: number, gold: number | null): number | null {
+  return gold !== null && gold > 0 ? profit / gold * GOLD_PROFIT_UNIT : null
+}
 
-/** Adds the gold fee of the example cycle (both profit and fee scale with the amount, so the ratio does not depend on it). */
-export function addArbitrageGold(rows: ArbitrageRow[], goldOf: (row: ArbitrageRow) => number | null, amount: number | ((row: ArbitrageRow) => number)): ArbitrageGoldRow[] {
+/** Adds the gold fee of the example cycle and its paper profit per gold. */
+export function addArbitrageGold<T extends ArbitrageRow>(rows: T[], goldOf: (row: T) => number | null, profitOf: (row: T) => number): Array<T & ArbitrageGold> {
   return rows.map((row) => {
     const gold = goldOf(row)
-    const profit = (typeof amount === 'number' ? amount : amount(row)) * (row.cycleFactor - 1)
-    return { ...row, gold, profitPerGold: gold !== null && gold > 0 ? profit / gold * GOLD_PROFIT_UNIT : null }
+    return { ...row, gold, profitPerGold: profitPerGold(profitOf(row), gold) }
   })
 }
 
@@ -296,9 +302,11 @@ export function filterArbitrageGold<T extends ArbitrageGold>(rows: T[], maxGold:
   return rows.filter(row => row.gold !== null && row.gold <= maxGold)
 }
 
-const SORT_VALUE: Record<ArbitrageSort, (row: ArbitrageRow & Partial<ArbitrageGold>) => number> = {
+type SortableArbitrageRow = ArbitrageRow & Partial<ArbitrageGold> & { resultFactor?: number }
+
+const SORT_VALUE: Record<ArbitrageSort, (row: SortableArbitrageRow) => number> = {
   excess: row => row.excess,
-  profit: row => row.cycleFactor,
+  profit: row => row.resultFactor ?? row.cycleFactor,
   volume: arbitrageMinVolume,
   streak: row => signedStreak(row) * 1000 + row.excess,
   gold: row => row.gold == null ? Number.NEGATIVE_INFINITY : -row.gold,
@@ -306,7 +314,7 @@ const SORT_VALUE: Record<ArbitrageSort, (row: ArbitrageRow & Partial<ArbitrageGo
 }
 
 /** Largest value first (for `gold`: cheapest first), rows without a value last; ties by name. */
-export function sortArbitrageRows<T extends ArbitrageRow & Partial<ArbitrageGold>>(rows: T[], sort: ArbitrageSort): T[] {
+export function sortArbitrageRows<T extends SortableArbitrageRow>(rows: T[], sort: ArbitrageSort): T[] {
   const value = SORT_VALUE[sort]
   return [...rows].sort((a, b) => {
     const va = value(a)
@@ -390,21 +398,21 @@ export function arbitrageLoopSteps(row: ArbitrageRow, base: GggArbitrageCurrency
 }
 
 export interface ArbitrageBreakEven {
-  /** Items the purchase has to give at least for the amount paid in the loop. */
-  minItems: number
-  /** The same limit as the highest price per item, in the currency the item is bought with. */
+  /** Highest price per item for which the loop does not end below its start, in the currency the item is bought with. */
   maxPrice: number
+  /** The same limit as items per 1 of that currency. */
+  minItems: number
   currency: GggArbitrageCurrency
 }
 
-/** Worst purchase for which the loop does not end below its start (the other rates unchanged, without gold). */
-export function arbitrageBreakEven(row: ArbitrageRow, steps: ArbitrageLoopStep[]): ArbitrageBreakEven | null {
-  const index = steps.findIndex(step => step.kind === 'item')
-  const item = steps[index]
-  const paid = steps[index - 1]
-  if (!item || paid?.kind !== 'currency' || !(item.amount > 0) || !(row.cycleFactor > 0)) return null
-  const minItems = item.amount / row.cycleFactor
-  return { minItems, maxPrice: paid.amount / minItems, currency: paid.currency }
+/** Worst purchase for which the loop still returns its start (the other rates unchanged, without gold). */
+export function arbitrageBreakEven(trades: Array<{ from: ArbitrageLoopStep, to: ArbitrageLoopStep }>): ArbitrageBreakEven | null {
+  const purchase = trades.find(trade => trade.to.kind === 'item')
+  const start = trades[0]?.from.amount ?? 0
+  const end = trades.at(-1)?.to.amount ?? 0
+  if (purchase?.from.kind !== 'currency' || !(purchase.to.amount > 0) || !(start > 0) || !(end > 0)) return null
+  const maxPrice = purchase.from.amount / purchase.to.amount * (end / start)
+  return { maxPrice, minItems: 1 / maxPrice, currency: purchase.from.currency }
 }
 
 /** Largest distance from a whole number the target currency may have in both loop directions. */
@@ -455,41 +463,4 @@ export function autoCycleAmount(rates: GggArbitrageReferenceRates, start: GggArb
 /** Consecutive steps as exchange trades (give the previous step, get the next one), for the gold fee estimate. */
 export function tradesFromSteps(steps: Array<{ name: string, amount: number }>): Array<{ give: { name: string, amount: number }, get: { name: string, amount: number } }> {
   return steps.slice(1).map((step, index) => ({ give: steps[index]!, get: step }))
-}
-
-export interface AutoLoopAmount {
-  /** Whole start amount in the base currency. */
-  amount: number
-  /** Index of the loop step that comes out in whole units (1 or 2: the more valuable of item and detour currency). */
-  step: 1 | 2
-  /** Units of that step for `amount`. */
-  units: number
-  /** Distance of `units` from a whole number. */
-  error: number
-}
-
-/**
- * Smallest whole start amount for which the more valuable intermediate step of the row's loop (the item or the
- * detour currency, whichever is worth more per unit) comes out as whole units (within `AUTO_AMOUNT_TOLERANCE`).
- * Tries 1 to `AUTO_AMOUNT_MAX_TARGET_UNITS` units; falls back to the closest amount found.
- */
-export function autoLoopAmount(row: ArbitrageRow, base: GggArbitrageCurrency, rates: ArbitrageRates): AutoLoopAmount | null {
-  const steps = arbitrageLoopSteps(row, base, rates, 1)
-  if (!steps) return null
-  const step: 1 | 2 = steps[1]!.amount <= steps[2]!.amount ? 1 : 2
-  const perBase = steps[step]!.amount
-  if (!(perBase > 0)) return null
-  let best: AutoLoopAmount | null = null
-  let lastAmount = 0
-  for (let target = 1; target <= AUTO_AMOUNT_MAX_TARGET_UNITS; target++) {
-    const amount = Math.max(1, Math.round(target / perBase))
-    if (amount === lastAmount) continue
-    lastAmount = amount
-    const units = amount * perBase
-    if (units < 1 - AUTO_AMOUNT_TOLERANCE) continue
-    const error = Math.abs(units - Math.round(units))
-    if (!best || error < best.error) best = { amount, step, units, error }
-    if (error <= AUTO_AMOUNT_TOLERANCE) return best
-  }
-  return best
 }

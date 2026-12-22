@@ -10,33 +10,44 @@ import {
   ARBITRAGE_DRIFT_LIMIT,
   ARBITRAGE_PAGE_SIZE,
   ARBITRAGE_WINDOWS,
-  AUTO_AMOUNT_TOLERANCE,
-  autoLoopAmount,
   GOLD_PROFIT_UNIT,
   addArbitrageGold,
   arbitrageHistoryCell,
   arbitrageBreakEven,
-  arbitrageLoopSteps,
   arbitrageMinVolume,
   arbitrageQuery,
-  tradesFromSteps,
   enrichArbitrageRows,
   filterArbitrageGold,
   filterArbitrageRows,
   mainRate,
   newestMainRates,
   parseArbitrageQuery,
+  profitPerGold,
   searchArbitrageRows,
   signedStreak,
   sortArbitrageRows
 } from '~/utils/arbitrage'
-import type { ArbitrageBreakEven, ArbitrageHistoryCell, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
-import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues, wholeItemFactor } from '~/utils/arbitrageMarket'
+import type { ArbitrageBreakEven, ArbitrageGold, ArbitrageHistoryCell, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow, ArbitrageSettings } from '~/utils/arbitrage'
+import {
+  LOOP_PLAN_TOLERANCE,
+  arbitrageTrades,
+  autoLoopPlan,
+  customLoopRates,
+  loopPlanFor,
+  nextLoopPlan,
+  planArbitrageRows,
+  planTrades,
+  wholeLoopPlan
+} from '~/utils/arbitragePlan'
+import type { ArbitrageTrade, CustomLoop, LoopPlan, LoopRates, PlannedArbitrageRow } from '~/utils/arbitragePlan'
+import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues } from '~/utils/arbitrageMarket'
 import type { ArbitrageIssue } from '~/utils/arbitrageMarket'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
-import { ARBITRAGE_AUTO_AMOUNT_WIDTH, ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
+import { ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
 import { compareText } from '~/utils/sort'
+
+type ArbitrageGoldPlannedRow = PlannedArbitrageRow & ArbitrageGold
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -120,15 +131,7 @@ const implausible = computed(() => [...issuesByRow.value.values()].filter(issues
 const implausibleReasons = computed(() => countArbitrageIssues(implausible.value))
 const plausibleRows = computed(() => settings.plausibleOnly ? qualityRows.value.filter(row => !rowIssues(row).length) : qualityRows.value)
 const enrichedRows = computed(() => enrichArbitrageRows(plausibleRows.value, settings.streakMin))
-const autoAmounts = computed(() => {
-  const out = new Map<string, number>()
-  if (!settings.autoAmount) return out
-  for (const row of enrichedRows.value) {
-    const auto = autoLoopAmount(row, settings.base, rates.value)
-    if (auto) out.set(rowKey(row), auto.amount)
-  }
-  return out
-})
+const plannedRows = computed(() => planArbitrageRows(enrichedRows.value, settings.base, rates.value, settings.autoAmount ? null : settings.amount))
 
 function rowKey(row: Pick<ArbitrageRow, 'metadataId' | 'via'>): string {
   return `${row.metadataId}|${row.via}`
@@ -145,11 +148,11 @@ function toggleRow(row: ArbitrageRow) {
   if (!expandedRows.value.delete(key)) expandedRows.value.add(key)
 }
 
-function rowAmount(row: ArbitrageRow): number {
-  return autoAmounts.value.get(rowKey(row)) ?? settings.amount
-}
+/** Changes a visitor made to single loops; kept only until the page, league or base currency changes. */
+const customLoops = ref(new Map<string, CustomLoop>())
+watch([league, () => settings.base], () => customLoops.value.clear())
 
-const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(enrichedRows.value, loopGold, rowAmount), settings.maxGold))
+const goldRows = computed(() => filterArbitrageGold(addArbitrageGold(plannedRows.value, row => tradesGold(row, rowTrades(row, row.plan)), row => row.startAmount * (row.resultFactor - 1)), settings.maxGold))
 const tableRows = computed(() => sortArbitrageRows(searchArbitrageRows(goldRows.value, settings.query), settings.sort))
 const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
 const notableCount = computed(() => goldRows.value.filter(row => signedStreak(row) >= 3).length)
@@ -234,8 +237,84 @@ function cycleText(row: ArbitrageRow): string {
     : t('arbitrage.cycleDirect', { via: currencyName(row.via), base: baseLabel.value })
 }
 
-function loopSteps(row: ArbitrageRow): ArbitrageLoopStep[] | null {
-  return arbitrageLoopSteps(row, settings.base, rates.value, rowAmount(row))
+function rowTrades(row: PlannedArbitrageRow, plan: LoopPlan | null): ArbitrageTrade[] {
+  if (!row.unitSteps) return []
+  return plan ? planTrades(row.unitSteps, plan) : arbitrageTrades(row.unitSteps.map(step => ({ ...step, amount: step.amount * row.startAmount })))
+}
+
+function goldTrades(row: PlannedArbitrageRow, trades: ArbitrageTrade[]) {
+  const entry = (step: ArbitrageLoopStep) => ({ name: step.kind === 'item' ? row.name : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })
+  return trades.map(({ from, to }) => ({ give: entry(from), get: entry(to) }))
+}
+
+function tradesGold(row: PlannedArbitrageRow, trades: ArbitrageTrade[]): number | null {
+  return trades.length ? sumGoldFees(goldTrades(row, trades).map(knownTradeGoldFee)).byReceived : null
+}
+
+interface ShownLoop {
+  custom: CustomLoop | undefined
+  rates: LoopRates | null
+  /** Plan of the row, null when its amount is too small for whole units. */
+  plan: LoopPlan | null
+  /** Plan of the detail row, always in whole units. */
+  detail: LoopPlan | null
+  trades: ArbitrageTrade[]
+  start: number
+  factor: number
+  exactFactor: number
+  gold: number | null
+  profitPerGold: number | null
+}
+
+function customOf(row: ArbitrageRow): CustomLoop | undefined {
+  const custom = customLoops.value.get(rowKey(row))
+  return custom?.buyViaDetour === row.buyViaDetour ? custom : undefined
+}
+
+function shownLoop(row: ArbitrageGoldPlannedRow): ShownLoop {
+  const custom = customOf(row)
+  const loopRates = row.loopRates ? customLoopRates(row.loopRates, custom) : null
+  let plan = row.plan
+  if (custom && loopRates) {
+    const amounted = custom.amount ?? (settings.autoAmount ? null : settings.amount)
+    plan = (amounted === null ? null : custom.amount === null ? wholeLoopPlan(loopRates, amounted) : loopPlanFor(loopRates, amounted)) ?? autoLoopPlan(loopRates)
+  }
+  const trades = rowTrades(row, plan)
+  const start = plan?.start ?? row.startAmount
+  const factor = plan ? plan.end / plan.start : row.cycleFactor
+  const gold = custom ? tradesGold(row, trades) : row.gold
+  return {
+    custom,
+    rates: loopRates,
+    plan,
+    detail: plan ?? (loopRates ? autoLoopPlan(loopRates) : null),
+    trades,
+    start,
+    factor,
+    exactFactor: plan ? plan.exactGain + 1 : row.cycleFactor,
+    gold,
+    profitPerGold: custom ? profitPerGold(start * (factor - 1), gold) : row.profitPerGold
+  }
+}
+
+const shownRows = computed(() => visibleRows.value.map(row => ({ row, loop: shownLoop(row) })))
+
+function customize(row: PlannedArbitrageRow, change: Partial<Pick<CustomLoop, 'amount' | 'rates'>>) {
+  const current = customOf(row) ?? { buyViaDetour: row.buyViaDetour, amount: null, rates: [null, null, null] }
+  const next = { ...current, ...change }
+  if (next.amount === null && next.rates.every(rate => rate === null)) customLoops.value.delete(rowKey(row))
+  else customLoops.value.set(rowKey(row), next)
+}
+
+function setOwnRate(row: PlannedArbitrageRow, index: number, value: number | null) {
+  const rates = [...customOf(row)?.rates ?? [null, null, null]] as CustomLoop['rates']
+  rates[index] = value
+  customize(row, { rates })
+}
+
+function stepAmount(row: PlannedArbitrageRow, loop: ShownLoop, direction: 1 | -1) {
+  const next = loop.rates && loop.detail ? nextLoopPlan(loop.rates, loop.detail.start, direction) : null
+  if (next) customize(row, { amount: next.start })
 }
 
 function stepImage(step: ArbitrageLoopStep, row: ArbitrageRow): string | undefined {
@@ -246,17 +325,6 @@ function stepName(step: ArbitrageLoopStep, row: ArbitrageRow): string {
   return step.kind === 'item' ? row.name : currencyName(step.currency)
 }
 
-function loopTrades(row: ArbitrageRow) {
-  const steps = loopSteps(row)
-  if (!steps) return []
-  return tradesFromSteps(steps.map(step => ({ name: step.kind === 'item' ? row.name : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })))
-}
-
-function loopGold(row: ArbitrageRow): number | null {
-  const trades = loopTrades(row)
-  return trades.length ? sumGoldFees(trades.map(knownTradeGoldFee)).byReceived : null
-}
-
 function detailId(row: ArbitrageRow): string {
   return `loop-${rowKey(row).replace(/[^\w-]+/g, '-')}`
 }
@@ -265,10 +333,10 @@ function isMoving(row: ArbitrageRow): boolean {
   return row.drift !== null && Math.abs(row.drift) > ARBITRAGE_DRIFT_LIMIT
 }
 
-/** Whole items are compared by count, less than one item by its price. */
+/** A price per item, or for cheap items how many of them one unit of the currency has to buy. */
 function breakEvenText(limit: ArbitrageBreakEven): string {
-  return limit.minItems >= 1
-    ? t('arbitrage.breakEvenItems', { amount: amount(limit.minItems) })
+  return limit.maxPrice < 1
+    ? t('arbitrage.breakEvenItems', { amount: amount(limit.minItems), currency: currencyName(limit.currency) })
     : t('arbitrage.breakEvenPrice', { price: amount(limit.maxPrice), currency: currencyName(limit.currency) })
 }
 
@@ -288,10 +356,10 @@ function rateNotes(row: ArbitrageRow, limit: ArbitrageBreakEven | null): string[
   return notes
 }
 
-function stepMarkets(row: ArbitrageRow, steps: ArbitrageLoopStep[]) {
+function stepMarkets(row: ArbitrageRow, trades: ArbitrageTrade[]) {
   const value = data.value
   if (!value) return []
-  return arbitrageStepMarkets(row, steps, settings.base, value, value.reference ? mainRate(value.reference, row.via, settings.base) : null)
+  return arbitrageStepMarkets(row, trades, settings.base, value, value.reference ? mainRate(value.reference, row.via, settings.base) : null)
 }
 
 function warningText(row: ArbitrageRow): string | undefined {
@@ -300,30 +368,47 @@ function warningText(row: ArbitrageRow): string | undefined {
   return isMoving(row) ? percent(row.drift) : undefined
 }
 
-function detailView(row: ArbitrageRow) {
-  const steps = loopSteps(row)
+function detailView(row: ArbitrageGoldPlannedRow, loop: ShownLoop) {
+  if (!loop.detail || !loop.rates || !row.loopRates) return null
+  const trades = rowTrades(row, loop.detail)
   return {
-    markets: steps ? stepMarkets(row, steps) : [],
+    markets: stepMarkets(row, trades),
     item: { name: row.name, image: row.image },
     base: settings.base,
     statsHours: data.value?.statsHours ?? 0,
     issues: rowIssues(row),
-    notes: rateNotes(row, steps ? arbitrageBreakEven(row, steps) : null),
-    wholeItem: steps ? wholeItemFactor(steps) * (1 - AUTO_AMOUNT_TOLERANCE) > 1 : false
+    notes: rateNotes(row, arbitrageBreakEven(trades)),
+    plan: loop.detail,
+    averageRates: row.loopRates,
+    ownRates: loop.custom?.rates ?? [null, null, null],
+    customized: loop.custom !== undefined,
+    raised: loop.plan === null,
+    canDecrease: nextLoopPlan(loop.rates, loop.detail.start, -1) !== null,
+    canIncrease: nextLoopPlan(loop.rates, loop.detail.start, 1) !== null
   }
 }
 
-function loopView(row: ArbitrageRow) {
-  const steps = loopSteps(row)
-  const limit = steps ? arbitrageBreakEven(row, steps) : null
+function loopView(row: ArbitrageRow, loop: ShownLoop) {
+  const { trades, plan, detail } = loop
+  const limit = arbitrageBreakEven(trades)
+  const notes = [
+    ...(row.usesLatest ? [] : [t('arbitrage.windowRate', { hours: settings.window })]),
+    ...(trades.length && !plan ? [t('arbitrage.plan.tooSmall')] : [])
+  ]
+  const steps = trades.length ? [trades[0]!.from, ...trades.map(trade => trade.to)] : null
   return {
-    steps: steps?.map(step => ({ name: stepName(step, row), image: stepImage(step, row), amount: amount(step.amount), isItem: step.kind === 'item' })) ?? null,
-    levels: steps ? stepMarkets(row, steps).map(market => market.level) : [],
+    steps: steps?.map((step, index) => {
+      const shown = amount(step.amount)
+      const exact = settings.showExact && plan && index > 0 ? amount(plan.trades[index - 1]!.exact) : shown
+      return { name: stepName(step, row), image: stepImage(step, row), amount: shown, isItem: step.kind === 'item', ...(exact === shown ? {} : { exact }) }
+    }) ?? null,
+    levels: detail ? stepMarkets(row, planTrades(steps!, detail)).map(market => market.level) : [],
     expanded: expandedRows.value.has(rowKey(row)),
     controls: detailId(row),
     text: limit ? breakEvenText(limit) : cycleText(row),
     warning: warningText(row),
-    ...(row.usesLatest ? {} : { note: t('arbitrage.windowRate', { hours: settings.window }) })
+    customized: loop.custom !== undefined,
+    ...(notes.length ? { note: notes.join(' · ') } : {})
   }
 }
 
@@ -332,7 +417,7 @@ const DETAIL_COLUMNS: ArbitrageColumnId[] = ['item', 'cycle', 'result', 'gold', 
 const tableContainer = useTemplateRef<HTMLElement>('tableContainer')
 const tableWidth = useElementWidth(tableContainer)
 const columnIds = computed(() => settings.view === 'detail' ? DETAIL_COLUMNS : SIMPLE_COLUMNS)
-const fitted = computed(() => fitColumns(columnIds.value, tableWidth.value, ARBITRAGE_TABLE_FIT, settings.autoAmount ? ARBITRAGE_AUTO_AMOUNT_WIDTH : 0))
+const fitted = computed(() => fitColumns(columnIds.value, tableWidth.value, ARBITRAGE_TABLE_FIT))
 const compact = computed(() => fitted.value.compact)
 const visibleColumns = computed(() => new Set(columnIds.value.filter(id => !fitted.value.dropped.includes(id))))
 const shows = (id: ArbitrageColumnId) => visibleColumns.value.has(id)
@@ -504,7 +589,7 @@ useSeoMeta({
             <div>
               <label :class="fieldLabel">{{ t('arbitrage.amount', { base: baseLabel }) }}</label>
               <UFieldGroup class="w-full">
-                <UTooltip :text="t('arbitrage.autoAmountHint', { tolerance: AUTO_AMOUNT_TOLERANCE.toLocaleString(locale) })">
+                <UTooltip :text="t('arbitrage.autoAmountHint', { tolerance: LOOP_PLAN_TOLERANCE * 100 })">
                   <UButton
                     :color="settings.autoAmount ? 'primary' : 'neutral'"
                     :variant="settings.autoAmount ? 'soft' : 'outline'"
@@ -611,6 +696,16 @@ useSeoMeta({
                   :label="t('arbitrage.plausibleOnly')"
                 />
               </UTooltip>
+              <UTooltip
+                :text="t('arbitrage.plan.showExactHint')"
+                :ui="{ content: 'h-auto max-w-sm', text: 'whitespace-normal' }"
+              >
+                <USwitch
+                  v-model="settings.showExact"
+                  size="sm"
+                  :label="t('arbitrage.plan.showExact')"
+                />
+              </UTooltip>
               <USelect
                 v-model="settings.view"
                 :items="viewOptions"
@@ -708,7 +803,7 @@ useSeoMeta({
                     class="py-2 text-right font-semibold"
                   >
                     <UTooltip :text="t('arbitrage.columns.resultHint')">
-                      <span class="cursor-help">{{ settings.autoAmount ? t('arbitrage.columns.resultAuto', { base: baseLabel }) : t('arbitrage.columns.result', { amount: amount(settings.amount), base: baseLabel }) }}</span>
+                      <span class="cursor-help">{{ t('arbitrage.columns.result', { base: baseLabel }) }}</span>
                     </UTooltip>
                   </th>
                   <th
@@ -782,7 +877,7 @@ useSeoMeta({
               </thead>
               <tbody class="divide-y divide-default">
                 <template
-                  v-for="row in visibleRows"
+                  v-for="{ row, loop } in shownRows"
                   :key="rowKey(row)"
                 >
                   <tr
@@ -825,7 +920,7 @@ useSeoMeta({
                       class="py-2 text-xs text-muted"
                     >
                       <ArbitrageLoopSteps
-                        v-bind="loopView(row)"
+                        v-bind="loopView(row, loop)"
                         @toggle="toggleRow(row)"
                       />
                     </td>
@@ -834,15 +929,19 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums"
                     >
                       <span
-                        v-if="settings.autoAmount"
                         class="text-xs text-muted"
                         :class="compact ? 'block' : 'mr-1'"
-                      >{{ amount(rowAmount(row)) }} →</span>
-                      <span class="text-highlighted">{{ amount(rowAmount(row) * row.cycleFactor) }}</span>
+                      >{{ amount(loop.start) }} →</span>
+                      <span class="text-highlighted">{{ amount(loop.start * loop.factor) }}</span>
                       <span
                         class="text-xs"
-                        :class="[compact ? 'block' : 'ml-1', row.cycleFactor < 1 ? 'text-error' : 'text-dimmed']"
-                      >{{ percent((row.cycleFactor - 1) * 100) }}</span>
+                        :class="[compact ? 'block' : 'ml-1', loop.factor < 1 ? 'text-error' : 'text-dimmed']"
+                      >{{ percent((loop.factor - 1) * 100) }}</span>
+                      <span
+                        v-if="settings.showExact && loop.plan"
+                        class="block text-[11px] text-dimmed"
+                        :class="compact ? 'whitespace-normal' : ''"
+                      >{{ t('arbitrage.plan.exactShort', { value: percent((loop.exactFactor - 1) * 100) }) }}</span>
                     </td>
                     <td
                       v-if="shows('gold')"
@@ -850,8 +949,8 @@ useSeoMeta({
                       class="py-2 text-right tabular-nums"
                     >
                       <GoldFee
-                        v-if="row.gold !== null"
-                        :trades="loopTrades(row)"
+                        v-if="loop.gold !== null"
+                        :trades="goldTrades(row, loop.trades)"
                         show-total
                       />
                       <span
@@ -859,9 +958,9 @@ useSeoMeta({
                         class="text-dimmed"
                       >–</span>
                       <span
-                        v-if="row.profitPerGold !== null"
+                        v-if="loop.profitPerGold !== null"
                         class="block text-[11px] text-dimmed"
-                      >{{ t('arbitrage.profitPerGold', { value: amount(row.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
+                      >{{ t('arbitrage.profitPerGold', { value: amount(loop.profitPerGold), base: baseLabel, unit: amount(GOLD_PROFIT_UNIT) }) }}</span>
                     </td>
                     <td
                       class="py-2 text-right font-medium tabular-nums"
@@ -939,14 +1038,14 @@ useSeoMeta({
                       :class="compact ? 'px-3' : 'px-4'"
                     >
                       <ArbitrageLoopSteps
-                        v-bind="loopView(row)"
+                        v-bind="loopView(row, loop)"
                         wrap
                         @toggle="toggleRow(row)"
                       />
                     </td>
                   </tr>
                   <tr
-                    v-if="expandedRows.has(rowKey(row))"
+                    v-if="expandedRows.has(rowKey(row)) && detailView(row, loop)"
                     :id="detailId(row)"
                     class="border-t-0"
                   >
@@ -955,7 +1054,14 @@ useSeoMeta({
                       class="bg-accented/20 py-3"
                       :class="compact ? 'px-3' : 'px-4'"
                     >
-                      <ArbitrageStepMarkets v-bind="detailView(row)" />
+                      <ArbitrageStepMarkets
+                        v-bind="detailView(row, loop)!"
+                        v-model:exact="settings.showExact"
+                        @amount="customize(row, { amount: $event })"
+                        @step="stepAmount(row, loop, $event)"
+                        @rate="(index, value) => setOwnRate(row, index, value)"
+                        @reset="customLoops.delete(rowKey(row))"
+                      />
                     </td>
                   </tr>
                 </template>

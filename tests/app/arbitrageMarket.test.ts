@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { GggArbitrageLeg, GggArbitrageRow } from '~~/shared/types/poe'
 import { arbitrageLoopSteps, enrichArbitrageRows } from '~/utils/arbitrage'
-import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues, wholeItemFactor } from '~/utils/arbitrageMarket'
+import { arbitrageTrades } from '~/utils/arbitragePlan'
+import { arbitrageIssues, arbitrageStepMarkets, countArbitrageIssues } from '~/utils/arbitrageMarket'
 
 function leg(extra: Partial<GggArbitrageLeg> = {}): GggArbitrageLeg {
   return { units: 300, hours: 24, itemStock: [50, 80], currencyStock: [1000, 2000], rateChange: 5, ...extra }
@@ -68,7 +69,7 @@ describe('arbitrageStepMarkets', () => {
   function markets(source: GggArbitrageRow, amount: number) {
     const [enriched] = enrichArbitrageRows([source], 5)
     const steps = arbitrageLoopSteps(enriched!, 'exalted', { window: rates, latest: null }, amount)!
-    return arbitrageStepMarkets(enriched!, steps, 'exalted', data, 300)
+    return arbitrageStepMarkets(enriched!, arbitrageTrades(steps), 'exalted', data, 300)
   }
 
   it('matches every step with the way it uses', () => {
@@ -94,10 +95,11 @@ describe('arbitrageStepMarkets', () => {
     expect(markets(row(8, 6, { detour: leg({ units: 0 }) }), 90)[1]).toMatchObject({ level: 0, share: null })
   })
 
-  it('checks at least one whole item', () => {
-    const result = markets(row(800, 600), 300)
-    expect(result.map(entry => entry.to.amount)).toEqual([2, 1, 800])
-    expect(wholeItemFactor([{ kind: 'item', amount: 0.5 }])).toBe(2)
-    expect(wholeItemFactor([{ kind: 'item', amount: 3 }])).toBe(1)
+  it('rates a missing main currency market as no trades', () => {
+    const [enriched] = enrichArbitrageRows([row(8, 6)], 5)
+    const steps = arbitrageLoopSteps(enriched!, 'exalted', { window: rates, latest: null }, 300)!
+    const result = arbitrageStepMarkets(enriched!, arbitrageTrades(steps), 'exalted', { windowHours: 3, mainLegs: {} }, 300)
+    expect(result).toHaveLength(3)
+    expect(result[0]).toMatchObject({ level: 0, share: null, stock: null })
   })
 })

@@ -1156,7 +1156,7 @@
       "step2Title": "Achte auf Grün, nicht auf das Plus",
       "step2": "Fast jede Zeile zeigt ein Plus, weil es nur Durchschnittskurse gibt. Das allein sagt also wenig. Entscheidend ist die „Auffälligkeit“: Grün = der Tausch bringt mehr als bei anderen Items gerade üblich, Rot = er bringt weniger.",
       "step3Title": "Prüfe den Tausch, bevor du startest",
-      "step3": "Klick auf den Kreislauf: Dort siehst du, wie viel gehandelt wird und ob genug angeboten wird. Schau dann im Spiel nach dem echten Kaufpreis. Ist er schlechter als die angezeigte „Grenze“, machst du Verlust.",
+      "step3": "Klick auf den Kreislauf: Dort siehst du, ob genug gehandelt und angeboten wird. Trag dann die Kurse ein, die du im Spiel siehst, und passe den Einsatz an. Das Ergebnis zeigt sofort, ob sich der Tausch noch lohnt.",
       "history": "Jedes Kästchen steht für {hours} h, das neueste ist rechts. Am interessantesten sind mindestens drei grüne in Folge: Dann ist es kein einmaliger Ausreißer.",
       "cells": {
         "better": "lohnender als üblich",
@@ -1214,8 +1214,8 @@
     "columns": {
       "item": "Item",
       "cycle": "Kreislauf",
-      "result": "Aus {amount} {base} werden",
-      "resultHint": "Ergebnis eines Kreislaufs zu den Durchschnittskursen der letzten Stunde, ohne Spread. Die Richtung ist die im Zeitfenster günstigere; ein Minus heißt, dass sich der Unterschied zuletzt gedreht hat. Nur auf dem Papier.",
+      "result": "Einsatz → Ergebnis ({base})",
+      "resultHint": "Ergebnis eines Kreislaufs in ganzen Stück zu den Durchschnittskursen der letzten Stunde, ohne Spread. Jeder Schritt ist abgerundet. Die Richtung ist die im Zeitfenster günstigere; ein Minus heißt, dass sich der Unterschied zuletzt gedreht hat. Nur auf dem Papier.",
       "excess": "Auffälligkeit",
       "excessHint": "Wie viel mehr (grün) oder weniger (rot) dieser Kreislauf bringt als bei den angezeigten Items mit demselben Umweg üblich, in Prozentpunkten. Nahe 0 = nichts Besonderes.",
       "direct": "Direkt ({base})",
@@ -1229,8 +1229,7 @@
       "history": "Verlauf",
       "historyHint": "Ein Kästchen pro Zeitfenster, das neueste rechts. Grün = lohnender als üblich, rot = weniger lohnend (jeweils mehr als {limit} Pp.), grau = wie üblich, gestrichelt = kein Handel. Die Zahl zählt die Fenster in Folge bis jetzt.",
       "gold": "Gold",
-      "goldHint": "Geschätzte Gold-Gebühr des Kreislaufs mit dem Beispielbetrag (Gebühr pro Stück des jeweils gekauften Items laut poe2db) und darunter der Papier-Gewinn in {base} je {unit} Gold. Der Gewinn je Gold hängt nicht vom Beispielbetrag ab.",
-      "resultAuto": "Start → Ergebnis ({base})"
+      "goldHint": "Geschätzte Gold-Gebühr des Kreislaufs mit dem Beispielbetrag (Gebühr pro Stück des jeweils gekauften Items laut poe2db) und darunter der Papier-Gewinn in {base} je {unit} Gold."
     },
     "loadError": "Die Arbitrage-Prüfung konnte nicht geladen werden.",
     "noRows": "Keine Items passen zu den Filtern.",
@@ -1239,9 +1238,9 @@
     "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
     "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
     "methodTitle": "Wie wird gerechnet?",
-    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abstand der Abweichung vom Median aller gefilterten Items mit demselben Umweg; positiv, wenn der Abstand in Richtung des Kreislaufs günstig ist. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters. Die Balken vergleichen den Betrag jedes Schritts mit dem Handel einer Stunde: bis 10 % viel Handel, bis 50 % mäßig, darüber wenig; fehlt das Angebot, steht dort ein Verbotszeichen.",
+    "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abstand der Abweichung vom Median aller gefilterten Items mit demselben Umweg; positiv, wenn der Abstand in Richtung des Kreislaufs günstig ist. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Alle Mengen sind ganze Stück, weil die Börse nur diese handelt: Jeder Schritt wird abgerundet, übrige Stück zählen nicht zum Ergebnis. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters. Die Balken vergleichen den Betrag jedes Schritts mit dem Handel einer Stunde: bis 10 % viel Handel, bis 50 % mäßig, darüber wenig; fehlt das Angebot, steht dort ein Verbotszeichen.",
     "profitPerGold": "{value} {base} je {unit} Gold",
-    "autoAmountHint": "Berechnet pro Item den kleinsten ganzen Startbetrag, bei dem der wertvollste Schritt im Kreislauf (das Item oder die Umweg-Währung) in ganzen Stück herauskommt (höchstens ±{tolerance} daneben). Gold-Kosten, Gold-Filter und Gewinn folgen dann dem Betrag der jeweiligen Zeile.",
+    "autoAmountHint": "Sucht pro Item den kleinsten Einsatz, bei dem alle Schritte in ganzen Stück aufgehen und dabei höchstens {tolerance} Prozentpunkte vom genauen Ergebnis verloren gehen. Gibt es keinen, nimmt es den besten gefundenen. Gold-Kosten, Gold-Filter und Gewinn folgen dem Einsatz der Zeile.",
     "autoAmountActive": "pro Item berechnet",
     "latestRange": "{from} bis {to}",
     "latestSummary": "Kreislauf mit Kursen von {time} (letzte abgeschlossene Stunde, keine Live-Kurse)",
@@ -1250,7 +1249,7 @@
     "windowRate": "Ø {hours} h",
     "windowRateHint": "In der letzten Stunde gab es nicht auf beiden Wegen Handel. Gerechnet ist mit dem Durchschnitt der letzten {hours} h.",
     "driftHint": "Kurs in Bewegung: Die letzte Stunde weicht vom Durchschnitt der letzten {hours} h ab (direkt {direct}, Umweg {indirect}).",
-    "breakEvenItems": "Grenze: mind. {amount} Stück",
+    "breakEvenItems": "Grenze: mind. {amount} Stück je {currency}",
     "breakEvenPrice": "Grenze: max. {price} {currency}/Stück",
     "plausibleOnly": "Nur plausible Trades",
     "plausibleHint": "Blendet Kreisläufe aus, die sich wahrscheinlich nicht nachstellen lassen: kein Angebot, keine Käufer, Einzelverkäufe, selten gehandelt oder Kurssprung. Die Grenzen stehen unter „Weitere Filter“.",
@@ -1289,7 +1288,6 @@
       "pieces": "Stück",
       "active": "Aktiv",
       "activeHours": "{hours} von {total} h",
-      "wholeItem": "Gerechnet für 1 ganzes Stück, weil die Börse keine Bruchteile handelt. Dein Beispielbetrag reicht dafür nicht.",
       "legend": "Balken: dein Betrag im Verhältnis zum Handel einer Stunde, voll = eine ganze Stunde oder mehr. Grün = bis 10 %, geht leicht. Gelb = mehr oder zeitweise zu wenig Angebot, kann dauern oder den Kurs verschieben. Rot = kein Handel oder zu wenig Angebot. Ein Klick auf einen Namen kopiert ihn für die Suche im Spiel."
     },
     "copy": {
@@ -1297,7 +1295,32 @@
       "done": "Kopiert",
       "failed": "Kopieren nicht möglich"
     },
-    "historyLabelWorse": "{streak} von {windows} Fenstern in Folge weniger lohnend als üblich"
+    "historyLabelWorse": "{streak} von {windows} Fenstern in Folge weniger lohnend als üblich",
+    "plan": {
+      "amount": "Einsatz",
+      "amountLabel": "Einsatz in {base}",
+      "less": "Nächster kleinerer Betrag, der gut aufgeht",
+      "more": "Nächster größerer Betrag, der gut aufgeht",
+      "rateAverage": "Ø-Kurs",
+      "rateOwn": "Dein Kurs",
+      "rateLabel": "Kurs: {other} für 1 {one}",
+      "averageWas": "Durchschnitt {value} ({change})",
+      "rateReset": "Zurück zum Durchschnitt",
+      "showExact": "Genaue Werte",
+      "showExactHint": "Zeigt neben den ganzen Stück auch die rechnerisch genauen Mengen, Kurse und Ergebnisse mit der Abweichung.",
+      "exactAmount": "Genau",
+      "wholeRate": "Kurs in ganzen Stück",
+      "exactShort": "genau {value}",
+      "exactResult": "Genau {exact}, durch ganze Stück {loss}",
+      "result": "Ergebnis",
+      "rests": "Übrig: {items} (≈ {value} {base}, nicht mitgerechnet)",
+      "enterRates": "Trag oben die Kurse aus dem Spiel ein",
+      "worthIt": "Lohnt sich vor Gold ({count} von 3 Kursen von dir)",
+      "notWorthIt": "Lohnt sich nicht ({count} von 3 Kursen von dir)",
+      "customized": "angepasst",
+      "tooSmall": "Betrag zu klein für ganze Stück",
+      "raised": "Dein Beispielbetrag ist zu klein für ganze Stück. Gezeigt ist der kleinste Betrag, der gut aufgeht."
+    }
   },
   "goldFee": {
     "label": "Gold-Gebühr etwa {gold}",

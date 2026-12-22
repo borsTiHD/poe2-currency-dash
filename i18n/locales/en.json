@@ -1156,7 +1156,7 @@
       "step2Title": "Look for green, not for the plus",
       "step2": "Almost every row shows a plus because only average rates are known. On its own that says little. What counts is the \"Notability\": green = the trade pays more than is usual for other items right now, red = it pays less.",
       "step3Title": "Check the trade before you start",
-      "step3": "Click the loop to see how much is traded and whether enough is on offer. Then look up the real purchase price in the game. If it is worse than the \"Limit\" shown, you lose money.",
+      "step3": "Click the loop to see whether enough is traded and on offer. Then enter the rates you see in the game and adjust the start amount. The result shows at once whether the trade is still worth it.",
       "history": "Each box stands for {hours} h, the newest is on the right. At least three green ones in a row are the most interesting: then it is not a one-time outlier.",
       "cells": {
         "better": "pays more than usual",
@@ -1214,8 +1214,8 @@
     "columns": {
       "item": "Item",
       "cycle": "Loop",
-      "result": "{amount} {base} becomes",
-      "resultHint": "Result of one loop at the average rates of the last hour, without spread. The direction is the more favourable one in the time window; a loss means the difference has turned recently. On paper only.",
+      "result": "Start → result ({base})",
+      "resultHint": "Result of one loop in whole units at the average rates of the last hour, without spread. Every step is rounded down. The direction is the more favourable one in the time window; a loss means the difference has turned recently. On paper only.",
       "excess": "Notability",
       "excessHint": "How much more (green) or less (red) this loop pays than is usual for the shown items with the same detour, in percentage points. Close to 0 = nothing special.",
       "direct": "Direct ({base})",
@@ -1229,8 +1229,7 @@
       "history": "History",
       "historyHint": "One box per time window, newest on the right. Green = pays more than usual, red = pays less (each by more than {limit} pp), grey = as usual, dashed = no trades. The number counts the windows in a row up to now.",
       "gold": "Gold",
-      "goldHint": "Estimated gold fee of the cycle for the example amount (fee per unit of each bought item, from poe2db) and below it the paper profit in {base} per {unit} gold. Profit per gold does not depend on the example amount.",
-      "resultAuto": "Start → result ({base})"
+      "goldHint": "Estimated gold fee of the cycle for the example amount (fee per unit of each bought item, from poe2db) and below it the paper profit in {base} per {unit} gold."
     },
     "loadError": "The arbitrage check could not be loaded.",
     "noRows": "No items match the filters.",
@@ -1239,9 +1238,9 @@
     "statusNotRecorded": "This league is not recorded.",
     "statusEmpty": "No recorded exchange hours with comparisons yet.",
     "methodTitle": "How is this calculated?",
-    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = distance of the deviation from the median of all filtered items with the same detour; positive when that distance favours the direction of the loop. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window. The bars compare the amount of each step with one hour of trades: up to 10 % busy, up to 50 % moderate, above that little trade; a ban sign means not enough on offer.",
+    "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = distance of the deviation from the median of all filtered items with the same detour; positive when that distance favours the direction of the loop. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. All amounts are whole units because the exchange trades nothing else: every step is rounded down, left over units do not count towards the result. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window. The bars compare the amount of each step with one hour of trades: up to 10 % busy, up to 50 % moderate, above that little trade; a ban sign means not enough on offer.",
     "profitPerGold": "{value} {base} per {unit} gold",
-    "autoAmountHint": "Finds per item the smallest whole start amount for which the most valuable step of the loop (the item or the detour currency) comes out in whole units (at most ±{tolerance} off). Gold cost, gold filter and profit then follow each row's amount.",
+    "autoAmountHint": "Finds per item the smallest start amount for which every step works in whole units and at most {tolerance} percentage points of the exact result are lost. Without one it takes the best amount found. Gold cost, gold filter and profit follow the amount of the row.",
     "autoAmountActive": "calculated per item",
     "latestRange": "{from} to {to}",
     "latestSummary": "Loop at rates from {time} (last completed hour, no live rates)",
@@ -1250,7 +1249,7 @@
     "windowRate": "avg {hours} h",
     "windowRateHint": "Not both ways were traded in the last hour. Calculated with the average of the last {hours} h.",
     "driftHint": "Rate on the move: the last hour differs from the average of the last {hours} h (direct {direct}, detour {indirect}).",
-    "breakEvenItems": "Limit: at least {amount} pcs",
+    "breakEvenItems": "Limit: at least {amount} pcs per {currency}",
     "breakEvenPrice": "Limit: max. {price} {currency} each",
     "plausibleOnly": "Plausible trades only",
     "plausibleHint": "Hides loops that probably cannot be repeated: nothing on offer, no buyers, single sales, rarely traded or a rate jump. The limits are under \"More filters\".",
@@ -1289,7 +1288,6 @@
       "pieces": "pcs",
       "active": "Active",
       "activeHours": "{hours} of {total} h",
-      "wholeItem": "Calculated for 1 whole item because the exchange does not trade fractions. Your example amount is not enough for it.",
       "legend": "Bar: your amount compared with one hour of trades, full = a whole hour or more. Green = up to 10 %, easy. Yellow = more, or at times too little on offer; may take a while or move the rate. Red = no trades or not enough on offer. Click a name to copy it for the search in the game."
     },
     "copy": {
@@ -1297,7 +1295,32 @@
       "done": "Copied",
       "failed": "Copying is not possible"
     },
-    "historyLabelWorse": "paid less than usual for {streak} of {windows} windows in a row"
+    "historyLabelWorse": "paid less than usual for {streak} of {windows} windows in a row",
+    "plan": {
+      "amount": "Start",
+      "amountLabel": "Start amount in {base}",
+      "less": "Next smaller amount that works out well",
+      "more": "Next larger amount that works out well",
+      "rateAverage": "Avg. rate",
+      "rateOwn": "Your rate",
+      "rateLabel": "Rate: {other} for 1 {one}",
+      "averageWas": "Average {value} ({change})",
+      "rateReset": "Back to the average",
+      "showExact": "Exact values",
+      "showExactHint": "Shows the exact amounts, rates and results with the difference next to the whole units.",
+      "exactAmount": "Exact",
+      "wholeRate": "Rate in whole units",
+      "exactShort": "exact {value}",
+      "exactResult": "Exact {exact}, whole units {loss}",
+      "result": "Result",
+      "rests": "Left over: {items} (≈ {value} {base}, not counted)",
+      "enterRates": "Enter the rates from the game above",
+      "worthIt": "Worth it before gold ({count} of 3 rates are yours)",
+      "notWorthIt": "Not worth it ({count} of 3 rates are yours)",
+      "customized": "adjusted",
+      "tooSmall": "amount too small for whole units",
+      "raised": "Your example amount is too small for whole units. Shown is the smallest amount that works out well."
+    }
   },
   "goldFee": {
     "label": "Gold fee about {gold}",
