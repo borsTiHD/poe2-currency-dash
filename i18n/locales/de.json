@@ -826,7 +826,10 @@
     "sourceLabel": "Größenquelle",
     "sourceGgg": "GGG-Börse 24 h",
     "sourceSizeGgg": "Kachelgröße: in den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange), zum aktuellen Preis bewertet.",
-    "cardGggVolume": "GGG-Volumen 24 h"
+    "cardGggVolume": "GGG-Volumen 24 h",
+    "cardGggStock": "GGG-Angebot",
+    "cardGggSwing": "Schwankung 24 h",
+    "gggStockValue": "{value} Stück"
   },
   "marketTable": {
     "title": "Markt-Tabelle",
