@@ -1,5 +1,5 @@
-import type { GggArbitrageLeg } from '~~/shared/types/poe'
-import type { GggHourRow } from '~~/server/utils/gggExchangeDays'
+import type { GggArbitrageLeg } from '../types/poe'
+import type { GggHourRow } from './gggItemSeries'
 
 /** Hours looked at for how regularly a way is traded and for its usual rate. */
 export const GGG_LEG_STATS_HOURS = 24

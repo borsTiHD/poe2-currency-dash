@@ -3,7 +3,7 @@ import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
 import { readGggHourRows } from '~~/server/utils/gggExchangeDays'
 import { readGggItemIndexes, readGggLeagueCursor } from '~~/server/utils/gggExchangeStore'
 import { gggReferenceIndexes, readGggCatalogMatches } from '~~/server/utils/gggItemLookup'
-import { GGG_HOUR_MS, gggPairSides } from '~~/server/utils/gggItemSeries'
+import { GGG_HOUR_MS, gggPairSides } from '~~/shared/utils/gggItemSeries'
 import { collectGggItemStats } from '~~/server/utils/gggItemStats'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 

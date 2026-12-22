@@ -13,7 +13,7 @@ import {
   partnerTotalsFromRow,
   utcDayStart,
   type GggPartnerTotals
-} from '~~/server/utils/gggItemSeries'
+} from '~~/shared/utils/gggItemSeries'
 import { gggItemStatsOf } from '~~/server/utils/gggItemStats'
 import { useDb } from '~~/server/utils/db'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'

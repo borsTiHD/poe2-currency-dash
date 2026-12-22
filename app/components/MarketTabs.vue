@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { MARKET_NAV_LINKS, isNavLinkActive } from '~/utils/navigation'
-import { visibleNavLinks } from '~/utils/layoutSections'
+import { isNavLinkActive } from '~/utils/navigation'
 
 const { t } = useI18n()
 const route = useRoute()
+const { marketLinks } = useNavLinks()
 
-const { hiddenNav } = useLayoutPreferences()
-
-const tabs = computed(() => visibleNavLinks(MARKET_NAV_LINKS, hiddenNav.value, link => isNavLinkActive(link, route.path)).map(link => ({
+const tabs = computed(() => marketLinks.value.map(link => ({
   ...link,
   label: t(link.shortLabelKey ?? link.labelKey),
   title: t(link.labelKey),
@@ -33,7 +31,7 @@ const tabs = computed(() => visibleNavLinks(MARKET_NAV_LINKS, hiddenNav.value, l
         >
           <UIcon
             :name="tab.icon"
-            class="size-4"
+            class="size-4 max-[26rem]:hidden"
             :class="tab.active ? 'text-primary' : ''"
           />
           <span>{{ tab.label }}</span>

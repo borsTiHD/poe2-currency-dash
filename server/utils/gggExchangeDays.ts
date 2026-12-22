@@ -8,14 +8,9 @@ import {
   partnerTotalsFromRow,
   partnerTotalsToRow,
   utcDayStart
-} from '~~/server/utils/gggItemSeries'
+} from '~~/shared/utils/gggItemSeries'
 
 const INSERT_CHUNK = 200
-
-export interface GggHourRow {
-  hour: number
-  pairs: number[][]
-}
 
 /** Stored hours of a league in `[fromMs, toMs)` (epoch ms), oldest first. */
 export async function readGggHourRows(league: string, fromMs: number, toMs = Number.MAX_SAFE_INTEGER): Promise<GggHourRow[]> {

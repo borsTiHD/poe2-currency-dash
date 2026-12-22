@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, GGG_EXCHANGE_SOURCE_NAME, GGG_EXCHANGE_SOURCE_URL, GOLD_FEE_SOURCE_NAME, GOLD_FEE_SOURCE_PAGE_URL, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
-import { MARKET_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
-import { HIDE_HINTS_CLASS, visibleNavLinks } from '~/utils/layoutSections'
+import { activeMarketLink } from '~/utils/navigation'
+import { HIDE_HINTS_CLASS } from '~/utils/layoutSections'
 
 const { t, locale } = useI18n()
 const runtimeConfig = useRuntimeConfig()
@@ -11,7 +11,7 @@ const demoBuild = useDemoBuild()
 const repositoryUrl = runtimeConfig.public.repositoryUrl
 const demoFixture = useDemoFixtureInfo()
 
-const { showHints, hiddenNav } = useLayoutPreferences()
+const { showHints } = useLayoutPreferences()
 
 useHead(() => ({
   meta: [
@@ -53,9 +53,10 @@ const serverButtonLabel = computed(() => serverInfoEnabled.value
   : serverStatusLabel.value)
 
 const { navStyle, rememberMarketView } = useNavPreferences()
+const { marketLinks } = useNavLinks()
 const showMarketTabs = computed(() => navStyle.value === 'tabs'
   && Boolean(activeMarketLink(route.path))
-  && visibleNavLinks(MARKET_NAV_LINKS, hiddenNav.value, link => isNavLinkActive(link, route.path)).length > 1)
+  && marketLinks.value.length > 1)
 
 watch(() => route.path, (path) => {
   const view = activeMarketLink(path)

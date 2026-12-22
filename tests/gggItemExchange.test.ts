@@ -10,7 +10,7 @@ const runtime = {
 }
 installNitroGlobals(runtime)
 
-const { gggPairSides, aggregateGggHours, itemHourTotals } = await import('~~/server/utils/gggItemSeries')
+const { gggPairSides, aggregateGggHours, itemHourTotals } = await import('~~/shared/utils/gggItemSeries')
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { rollupGggDays, readGggDayCursor, readGggDayBytes, pruneGggItemDays } = await import('~~/server/utils/gggExchangeDays')
 const { readGggItemExchange, resetGggItemExchangeCacheForTests } = await import('~~/server/utils/gggItemExchange')

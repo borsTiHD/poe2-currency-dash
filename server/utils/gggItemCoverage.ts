@@ -2,7 +2,7 @@ import type { GggItemCoverage } from '~~/shared/types/poe'
 import { readGggHourRows } from '~~/server/utils/gggExchangeDays'
 import { readGggItemIndexes, readGggLeagueCursor } from '~~/server/utils/gggExchangeStore'
 import { gggItemName, readGggCatalogMatches } from '~~/server/utils/gggItemLookup'
-import { GGG_HOUR_MS } from '~~/server/utils/gggItemSeries'
+import { GGG_HOUR_MS } from '~~/shared/utils/gggItemSeries'
 
 export const GGG_COVERAGE_WINDOW_HOURS = 24
 /** Listed items per reason in the server info; the counts are always complete. */

@@ -30,6 +30,7 @@ import {
   demoBaseFromExchange,
   demoHistoryWindow
 } from '~~/shared/utils/demoHistory'
+import { demoArbitrage } from './demoArbitrage'
 import { DemoApiError } from './errors'
 import { demoRateLimits, demoServerInfo } from './demoServerInfo'
 import { demoTrackedItems, demoTrackedItemsExchange, demoTradeSearch } from './demoTrade'
@@ -50,7 +51,7 @@ export function demoAppConfig(): AppConfigResponse {
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
     tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
     serverInfoEnabled: true,
-    gggExchangeEnabled: false,
+    gggExchangeEnabled: true,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
     recording: {
       leagues: [demoFixtureIndex.league.name],
@@ -208,6 +209,8 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoMovers(query, seed)
     case 'market':
       return await demoMarket(query, seed)
+    case 'ggg-exchange/arbitrage':
+      return await demoArbitrage(query, seed)
     case 'tracked-items':
       return await demoTrackedItems()
     case 'trade/search':

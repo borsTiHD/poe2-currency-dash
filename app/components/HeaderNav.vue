@@ -1,28 +1,21 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, isNavLinkActive } from '~/utils/navigation'
-import { visibleNavLinks } from '~/utils/layoutSections'
+import { activeMarketLink, isNavLinkActive } from '~/utils/navigation'
 
 const { t } = useI18n()
 const route = useRoute()
-const { navStyle, marketTarget } = useNavPreferences()
-const { hiddenNav } = useLayoutPreferences()
-
-function visible<T extends { to: string }>(links: T[]): T[] {
-  return visibleNavLinks(links, hiddenNav.value, link => isNavLinkActive(link, route.path))
-}
-
-const marketLink = computed(() => hiddenNav.value.includes(marketTarget.value) ? '/' : marketTarget.value)
+const { navStyle } = useNavPreferences()
+const { marketLinks, primaryLinks: toolLinks, marketLink } = useNavLinks()
 
 const marketActive = computed(() => Boolean(activeMarketLink(route.path)))
-const marketItems = computed<DropdownMenuItem[]>(() => visible(MARKET_NAV_LINKS).map(link => ({
+const marketItems = computed<DropdownMenuItem[]>(() => marketLinks.value.map(link => ({
   label: t(link.labelKey),
   description: link.descriptionKey ? t(link.descriptionKey) : undefined,
   icon: link.icon,
   to: link.to,
   active: isNavLinkActive(link, route.path)
 })))
-const primaryLinks = computed(() => visible(PRIMARY_NAV_LINKS).map(link => ({
+const primaryLinks = computed(() => toolLinks.value.map(link => ({
   ...link,
   label: t(link.labelKey),
   active: isNavLinkActive(link, route.path)

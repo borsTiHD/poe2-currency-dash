@@ -1,6 +1,12 @@
 export const GGG_HOUR_MS = 3_600_000
 export const GGG_DAY_MS = 24 * GGG_HOUR_MS
 
+/** Stored pair rows of one hour (epoch ms). */
+export interface GggHourRow {
+  hour: number
+  pairs: number[][]
+}
+
 /**
  * One side of a stored pair row, seen from `self`: `volSelf` units of self were traded for `volPartner`
  * units of the partner, at `low`..`high` partner units per 1 self (from the integer order ratios).

@@ -10,8 +10,9 @@ const runtime = {
 }
 installNitroGlobals(runtime)
 
-const { buildGggRefBook, gggArbitrageObservations, gggArbitrageReference, readGggArbitrage, resetGggArbitrageCacheForTests } = await import('~~/server/utils/gggArbitrage')
-const { collectGggArbitrageLegs } = await import('~~/server/utils/gggArbitrageLegs')
+const { buildGggRefBook, gggArbitrageObservations, gggArbitrageReference } = await import('~~/shared/utils/gggArbitrage')
+const { readGggArbitrage, resetGggArbitrageCacheForTests } = await import('~~/server/utils/gggArbitrage')
+const { collectGggArbitrageLegs } = await import('~~/shared/utils/gggArbitrageLegs')
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')

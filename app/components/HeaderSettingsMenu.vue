@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import { MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, type NavStyle } from '~/utils/navigation'
+import type { NavStyle } from '~/utils/navigation'
 import { isNavPathHideable } from '~/utils/layoutSections'
 
 const { t, locale, setLocale } = useI18n()
@@ -8,7 +8,8 @@ const colorMode = useColorMode()
 const { navStyle } = useNavPreferences()
 const { showHints, hiddenNav, setNavHidden } = useLayoutPreferences()
 
-const hideableLinks = [...MARKET_NAV_LINKS, ...PRIMARY_NAV_LINKS].filter(link => isNavPathHideable(link.to))
+const { availableLinks } = useNavLinks()
+const hideableLinks = computed(() => availableLinks.value.filter(link => isNavPathHideable(link.to)))
 
 type ColorPreference = 'system' | 'light' | 'dark'
 
@@ -83,7 +84,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
       children: [
         [
           { type: 'label', label: t('layout.menuItemsHint') },
-          ...hideableLinks.map(link => ({
+          ...hideableLinks.value.map(link => ({
             label: t(link.labelKey),
             icon: link.icon,
             type: 'checkbox' as const,
