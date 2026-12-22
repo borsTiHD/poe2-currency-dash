@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { diffRecords, hasDiff, itemMapReport } from '../shared/utils/gggDataReport.ts'
 import { buildGggItemMap, collectExchangeItemIds, completedExchangeHours } from '../shared/utils/gggItems.ts'
 import { buildUserAgent, parseContact } from '../shared/utils/userAgent.ts'
 
@@ -24,13 +25,14 @@ function parseArgs(argv) {
 }
 
 function usage() {
-  console.log(`Usage: pnpm ggg:item-map [--hours ${DEFAULT_HOURS}] [--base-items <url|file>] [--exchange <file,...>] [--out ${DEFAULT_OUT}] [--fresh]
+  console.log(`Usage: pnpm ggg:item-map [--hours ${DEFAULT_HOURS}] [--base-items <url|file>] [--exchange <file,...>] [--out ${DEFAULT_OUT}] [--report <file>] [--fresh]
 
 Builds the GGG Currency Exchange item map (metadata id -> name/art path).
 Item ids come from the last completed hours of the public GGG Currency Exchange
 (realm poe2, all leagues; never the running hour) or from local --exchange files.
 Names come from the RePoE PoE2 base_items export. Entries of the existing map are
 kept (ids only seen in older hours stay mapped) unless --fresh is given.
+The file is only written when items changed; --report appends the changes as Markdown.
 Commit the result.`)
 }
 
@@ -94,9 +96,10 @@ async function main() {
 
   console.log(`Loading base items from ${baseItemsSource}`)
   const baseItems = await loadJson(baseItemsSource, headers)
-  const previous = args.fresh === undefined && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null
+  const existing = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null
+  const previous = args.fresh === undefined ? existing : null
 
-  const { map, added, unnamed } = buildGggItemMap({
+  const { map, unnamed } = buildGggItemMap({
     baseItems,
     exchangeIds,
     previous,
@@ -105,9 +108,15 @@ async function main() {
     generatedAt: new Date().toISOString()
   })
 
-  mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, `${JSON.stringify(map, null, 2)}\n`)
-  console.log(`Wrote ${Object.keys(map.items).length} items to ${out} (${added.length} new, ${exchangeIds.size} ids in this run)`)
+  const diff = diffRecords(existing?.items ?? {}, map.items)
+  if (existing && !hasDiff(diff)) {
+    console.log(`No changes (${Object.keys(map.items).length} items, ${exchangeIds.size} ids in this run)`)
+  } else {
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, `${JSON.stringify(map, null, 2)}\n`)
+    console.log(`Wrote ${Object.keys(map.items).length} items to ${out} (${diff.added.length} new, ${diff.changed.length} changed, ${diff.removed.length} removed, ${exchangeIds.size} ids in this run)`)
+  }
+  if (args.report) appendFileSync(resolve(process.cwd(), args.report), `${itemMapReport(existing?.items ?? {}, map.items, unnamed)}\n`)
   if (unnamed.length) {
     console.warn(`${unnamed.length} ids without a name in the base items export:`)
     for (const id of unnamed) console.warn(`  ${id}`)

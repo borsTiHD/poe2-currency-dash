@@ -1,0 +1,136 @@
+name: ggg-data
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ggg-data
+  cancel-in-progress: false
+
+jobs:
+  items:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    env:
+      BRANCH: automation/ggg-data
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Refresh item map
+        id: items
+        continue-on-error: true
+        run: node scripts/ggg-item-map.mjs --hours 24 --report "$RUNNER_TEMP/report.md"
+
+      - name: Refresh gold fees
+        id: fees
+        continue-on-error: true
+        run: node scripts/ggg-gold-fees.mjs --report "$RUNNER_TEMP/report.md"
+
+      - name: Check for changes
+        id: changes
+        run: |
+          if [ -f "$RUNNER_TEMP/report.md" ]; then cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          if git diff --quiet -- shared/data; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.changes.outputs.changed == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          pnpm run typecheck
+          pnpm test
+
+      - name: Create or update the pull request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Refreshed by the weekly \`ggg-data\` workflow. Typecheck and tests passed in [this run]($RUN_URL); the normal CI does not start for pull requests of the workflow token."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add shared/data
+          git commit -m "chore(ggg): refresh item map and gold fees"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          elif ! gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BRANCH" --title "chore(ggg): refresh item map and gold fees" --body-file "$RUNNER_TEMP/body.md"; then
+            echo "::error::Could not create the pull request. Is 'Allow GitHub Actions to create and approve pull requests' enabled under Settings > Actions > General?"
+            exit 1
+          fi
+
+      - name: Report failed sources
+        if: steps.items.outcome == 'failure' || steps.fees.outcome == 'failure'
+        env:
+          ITEMS: ${{ steps.items.outcome }}
+          FEES: ${{ steps.fees.outcome }}
+        run: |
+          echo "::error::Refresh incomplete (item map: $ITEMS, gold fees: $FEES)"
+          exit 1
+
+  changelog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Install node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Report new changelog versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create ggg-changelog --repo "$GITHUB_REPOSITORY" --description "New versions in the GGG developer changelog" --color C5A44E --force
+          gh issue list --repo "$GITHUB_REPOSITORY" --label ggg-changelog --state all --limit 500 --json body > "$RUNNER_TEMP/issues.json"
+          node scripts/ggg-changelog.mjs --issues "$RUNNER_TEMP/issues.json" --out "$RUNNER_TEMP/issue.json"
+          if [ -f "$RUNNER_TEMP/issue.json" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues" --input "$RUNNER_TEMP/issue.json" --jq .html_url
+          fi
