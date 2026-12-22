@@ -9,8 +9,7 @@ import {
   resolveTradeItemIntervalMinutes,
   resolveTradeMinListingAgeSeconds,
   resolveTradePriceMethod,
-  resolveTradePriceSampleSize,
-  resolveTradeUserAgent
+  resolveTradePriceSampleSize
 } from '~~/server/utils/tradeConfig'
 
 const tempDirs: string[] = []
@@ -20,7 +19,6 @@ const ENV_KEYS = [
   'NUXT_TRADE_BASES_CONFIG',
   'NUXT_TRADE_ITEM_INTERVAL_MINUTES',
   'NUXT_TRADE_BASE_INTERVAL_MINUTES',
-  'NUXT_TRADE_USER_AGENT',
   'NUXT_TRADE_PRICE_SAMPLE_SIZE',
   'NUXT_TRADE_PRICE_METHOD',
   'NUXT_TRADE_MIN_LISTING_AGE_SECONDS'
@@ -41,7 +39,6 @@ function installRuntime(trade: Record<string, unknown> = {}) {
       searchEnabled: true,
       itemIntervalMinutes: 120,
       itemsConfig: '',
-      userAgent: 'poe2-test-agent/1.0',
       ...trade
     }
   }
@@ -193,9 +190,5 @@ describe('tracked items config', () => {
     expect(resolveTradePriceMethod()).toBe('min')
     process.env.NUXT_TRADE_PRICE_METHOD = 'average'
     expect(resolveTradePriceMethod()).toBe('trimmed')
-  })
-
-  it('resolves the user agent from runtime config', () => {
-    expect(resolveTradeUserAgent()).toBe('poe2-test-agent/1.0')
   })
 })

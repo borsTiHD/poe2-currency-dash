@@ -46,7 +46,7 @@ describe('poe.ninja provider', () => {
     await expect(poeNinjaProvider.fetchLeagues()).resolves.toEqual([
       { id: 'abyss', name: 'Rise of the Abyssal', url: 'abyss', realm: 'poe2' }
     ])
-    expect(fetchUpstreamJson.mock.calls[0]?.[1]).toEqual({ userAgent: 'poe2-currency-dash/2.3.4 (self-hosted dashboard)' })
+    expect(fetchUpstreamJson.mock.calls[0]?.[1]).toEqual({ userAgent: 'poe2-currency-dash/2.3.4 (self-hosted dashboard; +https://github.com/borsTiHD/poe2-currency-dash)' })
   })
 
   it('passes exchange overviews through and encodes the league', async () => {

@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { pickClientAddress, resolveTrustedProxyHops, resolveTrustProxy } from '~~/server/utils/trustProxy'
 import { createRateLimiter } from '~~/server/utils/rateLimit'
-import { resolveAppUserAgent } from '~~/server/utils/userAgent'
+import { serverLog } from '~~/server/utils/serverLog'
+import { resolveAppUserAgent, resolveContactStatus, warnAboutContact } from '~~/server/utils/userAgent'
+import { APP_REPOSITORY_URL, parseContact } from '~~/shared/utils/userAgent'
+import packageInfo from '~~/package.json'
 
 const globals = globalThis as unknown as Record<string, unknown>
 const originalRuntime = globals.useRuntimeConfig
@@ -59,10 +62,40 @@ describe('server flags', () => {
     expect(limiter.size()).toBeLessThanOrEqual(3)
   })
 
-  it('builds the upstream user agent from the app version', () => {
-    setRuntime({ public: { appVersion: '1.2.3' } })
-    expect(resolveAppUserAgent()).toBe('poe2-currency-dash/1.2.3 (self-hosted dashboard)')
+  it('builds one user agent with the repository and an optional contact', () => {
+    const base = 'self-hosted dashboard; +https://github.com/borsTiHD/poe2-currency-dash'
+    setRuntime({ public: { appVersion: '1.2.3' }, contact: '  me@example.com ' })
+    expect(resolveAppUserAgent()).toBe(`poe2-currency-dash/1.2.3 (${base}; contact: me@example.com)`)
+    expect(resolveAppUserAgent({ contact: false })).toBe(`poe2-currency-dash/1.2.3 (${base})`)
     setRuntime({ public: {} })
-    expect(resolveAppUserAgent()).toBe('poe2-currency-dash/0.0.0 (self-hosted dashboard)')
+    expect(resolveAppUserAgent()).toBe(`poe2-currency-dash/0.0.0 (${base})`)
+    expect(`git+${APP_REPOSITORY_URL}.git`).toBe(packageInfo.repository.url)
+  })
+
+  it('never sends an invalid contact', () => {
+    for (const contact of ['a\nb', 'a\r\nX-Evil: 1', 'me (home)', 'back\\slash', 'Jürgen', 'x'.repeat(101)]) {
+      setRuntime({ public: { appVersion: '1.2.3' }, contact })
+      expect(resolveContactStatus(), contact).toBe('invalid')
+      expect(resolveAppUserAgent()).not.toContain('contact')
+    }
+    expect(parseContact(12345)).toEqual({ status: 'set', contact: '12345' })
+    expect(parseContact('  ')).toEqual({ status: 'missing', contact: null })
+  })
+
+  it('warns about a missing contact and the old variable without logging values', () => {
+    const warn = vi.spyOn(serverLog, 'warn').mockImplementation(() => {})
+    process.env.NUXT_TRADE_USER_AGENT = 'secret@example.com'
+    setRuntime({ public: {} })
+    warnAboutContact()
+    expect(warn.mock.calls.map(call => String(call[0]))).toEqual([expect.stringContaining('POE2_TRADE_USER_AGENT'), expect.stringContaining('POE2_CONTACT is not set')])
+    delete process.env.NUXT_TRADE_USER_AGENT
+    warn.mockClear()
+    setRuntime({ public: {}, contact: 'bad (value)' })
+    warnAboutContact()
+    setRuntime({ public: {}, contact: 'me@example.com' })
+    warnAboutContact()
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0]![0])).not.toContain('bad')
+    warn.mockRestore()
   })
 })

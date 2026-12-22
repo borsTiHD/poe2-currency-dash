@@ -29,8 +29,7 @@ beforeAll(async () => {
       enabled: true,
       searchEnabled: true,
       itemIntervalMinutes: 120,
-      itemsConfig: '',
-      userAgent: 'poe2-test-agent/1.0'
+      itemsConfig: ''
     }
   }
   const globals = globalThis as unknown as Record<string, unknown>

@@ -350,6 +350,8 @@ export interface GggExchangeStatus {
 export interface ServerInfoResponse {
   version: string
   provider: ExchangeProviderName
+  /** Whether POE2_CONTACT is usable; the value itself is never exposed. */
+  contact: 'set' | 'missing' | 'invalid'
   database: DatabaseDialectName | null
   databaseSize: DatabaseSizeInfo | null
   demoEnabled: boolean

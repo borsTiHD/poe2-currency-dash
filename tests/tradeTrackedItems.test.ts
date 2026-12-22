@@ -28,7 +28,7 @@ const db = useTempDatabase('trade-tracked')
 const configPath = join(db.dir, 'tracked-items.json')
 const runtime = {
   snapshot: { leagues: 'Rise', types: 'Currency', intervalMinutes: 60, retentionDays: 125 },
-  trade: { enabled: true, searchEnabled: true, itemIntervalMinutes: 120, itemsConfig: configPath, userAgent: 'test' }
+  trade: { enabled: true, searchEnabled: true, itemIntervalMinutes: 120, itemsConfig: configPath }
 }
 installNitroGlobals(runtime)
 

@@ -163,6 +163,15 @@ const healthBorder: Record<ServerHealth, string> = {
 
 <template>
   <div class="space-y-6">
+    <UAlert
+      v-if="info.contact !== 'set'"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-at-sign"
+      :title="t(`serverInfo.contact.${info.contact}Title`)"
+      :description="t(`serverInfo.contact.${info.contact}Description`)"
+    />
+
     <section :aria-label="t('serverInfo.overview.statusTitle')">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <button
@@ -238,6 +247,20 @@ const healthBorder: Record<ServerHealth, string> = {
             </dt>
             <dd class="font-medium text-highlighted">
               {{ info.provider }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4 py-2.5">
+            <dt class="text-muted">
+              {{ t('serverInfo.contact.label') }}
+            </dt>
+            <dd>
+              <UBadge
+                :color="info.contact === 'set' ? 'success' : 'warning'"
+                variant="subtle"
+                size="sm"
+              >
+                {{ t(`serverInfo.contact.${info.contact}`) }}
+              </UBadge>
             </dd>
           </div>
           <div class="flex items-center justify-between gap-4 py-2.5">

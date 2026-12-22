@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib'
 import { incCounter, readCounterTotal } from '~~/server/utils/metrics'
 import { recordRateLimitActivity } from '~~/server/utils/rateLimitActivity'
 import type { TradeRateLimitRule } from '~~/shared/types/poe'
-import { resolveTradeUserAgent } from '~~/server/utils/tradeConfig'
+import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveTradeApiLimits } from '~~/server/utils/limits'
 import { buildTradeSearchBody, type TradeQueryParams } from '~~/shared/utils/tradeQuery'
@@ -254,7 +254,7 @@ async function tradeRequestJson<T>(
         redirect: 'follow',
         headers: {
           'Accept': 'application/json',
-          'User-Agent': resolveTradeUserAgent(),
+          'User-Agent': resolveAppUserAgent(),
           ...(init.body ? { 'Content-Type': 'application/json' } : {}),
           ...(init.headers ?? {})
         },

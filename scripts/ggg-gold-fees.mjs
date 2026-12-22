@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { GOLD_FEE_SOURCE_URL, buildGoldFeeTable, parseGoldFeePage } from '../shared/utils/goldFees.ts'
+import { buildUserAgent, parseContact } from '../shared/utils/userAgent.ts'
 
 const DEFAULT_OUT = 'shared/data/gggGoldFees.json'
 const REQUEST_TIMEOUT_MS = 60 * 1000
@@ -29,7 +30,7 @@ Commit the result.`)
 
 function userAgent() {
   const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'))
-  return `poe2-currency-dash/${pkg.version ?? '0.0.0'} (ggg-gold-fees script)`
+  return buildUserAgent({ version: pkg.version, contact: parseContact(process.env.POE2_CONTACT).contact })
 }
 
 async function loadPage(source) {

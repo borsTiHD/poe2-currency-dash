@@ -20,6 +20,7 @@ import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
 import { buildSnapshotBudget, parseSnapshotList, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
+import { resolveContactStatus } from '~~/server/utils/userAgent'
 import { readGggExchangeStatus } from '~~/server/utils/gggExchangeStatus'
 
 function resolveDatabaseDialect(): ServerInfoResponse['database'] {
@@ -83,6 +84,7 @@ export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
   return {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
+    contact: resolveContactStatus(),
     database: resolveDatabaseDialect(),
     databaseSize,
     demoEnabled: resolveDemoEnabled(),

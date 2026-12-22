@@ -9,6 +9,7 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | Variable | Default | Purpose |
 |---|---|---|
 | `POE2_EXCHANGE_PROVIDER` | `poe.ninja` | Exchange data provider: `poe.ninja` or `poe2scout`, see [Data providers](data-providers.md). |
+| `POE2_CONTACT` | empty | Strongly recommended: how the data providers and GGG can reach you, see [Contact](#contact). |
 | `POE2_DATABASE_PATH` | `.data/snapshots.sqlite` | SQLite database file (absolute or relative to the project root). |
 | `POE2_DATABASE_URL` | – | `postgres://…` switches to PostgreSQL, see [Deployment](deployment.md#postgresql-instead-of-sqlite). |
 | `POE2_SNAPSHOT_LEAGUES` | current non-hardcore league | Comma-separated leagues for the snapshot scheduler. |
@@ -22,7 +23,6 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_TRADE_PRICE_SAMPLE_SIZE` | `20` | Cheapest listings used for a price estimate (1–50). |
 | `POE2_TRADE_PRICE_METHOD` | `trimmed` | `trimmed` (interquartile mean), `median` or `min`. |
 | `POE2_TRADE_MIN_LISTING_AGE_SECONDS` | `30` | Listings indexed more recently are ignored for price estimates (`0` = off). |
-| `POE2_TRADE_USER_AGENT` | `poe2-currency-dash/<version>` | User-Agent for GGG Trade requests. |
 | `POE2_ALERTS_ENABLED` | `true` | Price alerts from the alerts config, see [Price alerts](alerts.md). |
 | `POE2_ALERTS_CONFIG` | `alerts.json` next to the database | Alert rules and webhook channels (keep private). |
 | `POE2_ALERTS_LINK_BASE_URL` | empty | Public URL of the dashboard (incl. base path); alert messages then link to the item's detail page. |
@@ -36,6 +36,20 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_TRUST_PROXY` | `false` | `true` (1 hop) or hop count behind reverse proxies, see [Deployment](deployment.md#public-deployments). |
 | `POE2_SECURITY_FRAME_ANCESTORS` | `self` | CSP `frame-ancestors` (`none`, `*` or origins). |
 | `POE2_SERVER_LOG_LEVEL` | `warn` | Server log verbosity, see below. |
+
+### Contact
+
+Every request to poe.ninja, poe2scout and GGG carries the same User-Agent, so the operators of these services can see which app is calling:
+
+```
+poe2-currency-dash/<version> (self-hosted dashboard; +https://github.com/borsTiHD/poe2-currency-dash; contact: you@example.com)
+```
+
+`POE2_CONTACT` adds the last part: a mail address, a URL or a name (e.g. on Discord). It is strongly recommended, because the services can then write to you about a problem instead of blocking your server. Up to 100 plain ASCII characters without parentheses or backslashes; anything else is not sent.
+
+- Without a valid contact the app works normally, but logs a warning on start and shows a notice on the server info page.
+- The contact is only sent to these services. It is not part of alert webhooks, API responses, metrics or logs.
+- `POE2_TRADE_USER_AGENT` from older versions no longer has an effect; move the contact from it to `POE2_CONTACT`.
 
 ### Snapshot category presets
 

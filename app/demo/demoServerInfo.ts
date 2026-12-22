@@ -122,6 +122,7 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
   return {
     version,
     provider: demoFixtureIndex.provider,
+    contact: 'set',
     database: 'sqlite',
     databaseSize: { totalBytes: 48_234_496, walBytes: 4_120_032, freeBytes: 1_048_576, tables: [], snapshotCount: 6_480, projectedBytes: 231_735_296, retentionDays: 125 },
     demoEnabled: true,

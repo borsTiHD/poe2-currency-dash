@@ -57,6 +57,7 @@ export default defineNuxtConfig({
     // POE2_TRADE_PRICE_METHOD=trimmed | median | min (default trimmed = mean of the middle 50%)
     // POE2_TRADE_MIN_LISTING_AGE_SECONDS=30 (listings indexed more recently are ignored; 0 = off)
     // POE2_TRADE_ITEMS_CONFIG=/data/tracked-items.json (default: tracked-items.json next to the SQLite DB)
+    // POE2_CONTACT= (recommended: mail address, URL or name of the operator, sent in the User-Agent to the data providers and GGG)
     // POE2_SERVER_LOG_LEVEL=silent | error | warn | info | debug (default: warn)
     // POE2_TRUST_PROXY=false | true | <hops> (default false; true = 1 reverse proxy; trusted X-Forwarded-For hops for client IPs)
     // POE2_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
@@ -73,6 +74,7 @@ export default defineNuxtConfig({
     // POE2_GGG_EXCHANGE_ENABLED=true | false (default true; hourly pair data from the public GGG Currency Exchange)
     // POE2_GGG_EXCHANGE_PAIRS=reference | traded | all (default reference; which pairs are stored)
     // POE2_GGG_EXCHANGE_BACKFILL=true | false (default true; load the recorded league's history from its start)
+    contact: '',
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
     trustProxy: false,
@@ -97,7 +99,6 @@ export default defineNuxtConfig({
       priceMethod: 'trimmed',
       minListingAgeSeconds: 30,
       itemsConfig: '',
-      userAgent: `poe2-currency-dash/${packageInfo.version ?? '0.0.0'} (self-hosted dashboard)`,
       requestSpacingMs: 750,
       requestTimeoutMs: 15000,
       searchCooldownSeconds: 10,

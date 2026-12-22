@@ -7,11 +7,12 @@ import { trackedItemsTemplateIds } from './helpers/trackedItemsTemplate'
 const db = useTempDatabase('info-endpoints')
 const runtime = {
   public: { appVersion: '9.8.7' },
+  contact: 'operator@example.com',
   exchangeProvider: 'poe2scout',
   demo: { enabled: true as unknown },
   serverInfo: { enabled: true as unknown },
   snapshot: { leagues: 'Rise, Standard', types: 'Currency,Bogus,Runes', intervalMinutes: 30, retentionDays: 90 },
-  trade: { enabled: true as unknown, searchEnabled: 'false' as unknown, itemIntervalMinutes: 120, itemsConfig: join(db.dir, 'tracked-items.json'), userAgent: 'test' }
+  trade: { enabled: true as unknown, searchEnabled: 'false' as unknown, itemIntervalMinutes: 120, itemsConfig: join(db.dir, 'tracked-items.json') }
 }
 installNitroGlobals(runtime)
 
@@ -62,8 +63,10 @@ describe('GET /api/server-info', () => {
 
   it('summarizes config, tracked items, diagnostics and next runs', async () => {
     const info = await serverInfo()
+    expect(JSON.stringify(info)).not.toContain('operator@example.com')
     expect(info).toMatchObject({
       version: '9.8.7',
+      contact: 'set',
       provider: 'poe2scout',
       demoEnabled: true,
       tradeEnabled: true,

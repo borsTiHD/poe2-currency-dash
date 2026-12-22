@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installNitroGlobals, jsonResponse, settleWithTimers } from './helpers/nitro'
 
-installNitroGlobals({ trade: { userAgent: 'test-trade-agent/1.0' }, public: { appVersion: '1.0.0' } })
+installNitroGlobals({ trade: {}, contact: 'trade@example.com', public: { appVersion: '1.0.0' } })
 
 const {
   getTradePriceEstimate,
@@ -63,7 +63,7 @@ describe('getTradePriceEstimate', () => {
     expect(searchUrl).toBe('https://www.pathofexile.com/api/trade2/search/poe2/Rise%20League')
     expect(searchInit?.method).toBe('POST')
     expect(JSON.parse(String(searchInit?.body))).toMatchObject({ query: { type: 'Heavy Belt' }, sort: { price: 'asc' } })
-    expect(searchInit?.headers).toMatchObject({ 'User-Agent': 'test-trade-agent/1.0', 'Content-Type': 'application/json' })
+    expect(searchInit?.headers).toMatchObject({ 'User-Agent': 'poe2-currency-dash/1.0.0 (self-hosted dashboard; +https://github.com/borsTiHD/poe2-currency-dash; contact: trade@example.com)', 'Content-Type': 'application/json' })
 
     const [fetchUrl] = fetchMock.mock.calls[1]!
     expect(fetchUrl).toBe('https://www.pathofexile.com/api/trade2/fetch/a,b,c?query=query-1&realm=poe2')

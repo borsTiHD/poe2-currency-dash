@@ -42,6 +42,11 @@ services:
       # ---------------------------------------------------------------------
       # Data source
       # ---------------------------------------------------------------------
+      # [recommended] How poe.ninja, poe2scout and GGG can reach you about problems with your
+      # requests, instead of blocking the server. Sent in the User-Agent, never shown in the app.
+      # Mail address, URL or name (up to 100 plain ASCII characters, no parentheses).
+      # POE2_CONTACT: you@example.com
+
       # [optional] Exchange data provider: "poe.ninja" or "poe2scout".
       # POE2_EXCHANGE_PROVIDER: poe.ninja
 
@@ -172,10 +177,6 @@ services:
       # POE2_GGG_EXCHANGE_PAIRS: reference
       # [optional] Backfill the recorded league from its start (within the retention). Default "true".
       # POE2_GGG_EXCHANGE_BACKFILL: "true"
-
-      # [recommended] User-Agent for GGG trade requests; add contact info so GGG can
-      # reach you instead of blocking. Default "poe2-currency-dash/<version> (self-hosted dashboard)".
-      # POE2_TRADE_USER_AGENT: "poe2-currency-dash (self-hosted; contact: you@example.com)"
 
       # ---------------------------------------------------------------------
       # Public deployment / security
