@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_NAV_STYLE, MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, isNavLinkActive, isNavStyle, marketLinkTarget } from '~/utils/navigation'
+import { DEFAULT_NAV_STYLE, MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, availableNavLinks, isNavLinkActive, isNavStyle, marketLinkTarget } from '~/utils/navigation'
 
 describe('navigation', () => {
   it('marks the market overview active on the dashboard and detail pages', () => {
@@ -21,6 +21,12 @@ describe('navigation', () => {
 
   it('describes every market view and has a short tab label', () => {
     expect(MARKET_NAV_LINKS.every(link => link.descriptionKey && link.shortLabelKey)).toBe(true)
+  })
+
+  it('offers the arbitrage page as a market view while the GGG exchange is recorded', () => {
+    expect(activeMarketLink('/arbitrage')?.to).toBe('/arbitrage')
+    expect(availableNavLinks(MARKET_NAV_LINKS, { gggExchange: true })).toEqual(MARKET_NAV_LINKS)
+    expect(availableNavLinks(MARKET_NAV_LINKS, { gggExchange: false }).map(link => link.to)).toEqual(['/', '/market', '/market-map'])
   })
 
   it('defaults to market tabs', () => {

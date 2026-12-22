@@ -4,7 +4,11 @@ export interface NavLink {
   shortLabelKey?: string
   descriptionKey?: string
   icon: string
+  /** Only shown while this server feature is on. */
+  feature?: NavFeature
 }
+
+export type NavFeature = 'gggExchange'
 
 export const NAV_STYLES = ['dropdown', 'tabs'] as const
 export type NavStyle = typeof NAV_STYLES[number]
@@ -17,7 +21,8 @@ export const PREFERENCE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
 export const MARKET_NAV_LINKS: NavLink[] = [
   { to: '/', labelKey: 'header.marketOverview', shortLabelKey: 'header.marketOverviewShort', descriptionKey: 'header.marketOverviewDescription', icon: 'i-lucide-layout-grid' },
   { to: '/market', labelKey: 'header.marketTable', shortLabelKey: 'header.marketTableShort', descriptionKey: 'header.marketTableDescription', icon: 'i-lucide-table-2' },
-  { to: '/market-map', labelKey: 'header.marketMap', shortLabelKey: 'header.marketMapShort', descriptionKey: 'header.marketMapDescription', icon: 'i-lucide-layout-panel-left' }
+  { to: '/market-map', labelKey: 'header.marketMap', shortLabelKey: 'header.marketMapShort', descriptionKey: 'header.marketMapDescription', icon: 'i-lucide-layout-panel-left' },
+  { to: '/arbitrage', labelKey: 'header.arbitrage', shortLabelKey: 'header.arbitrageShort', descriptionKey: 'header.arbitrageDescription', icon: 'i-lucide-repeat', feature: 'gggExchange' }
 ]
 
 export const PRIMARY_NAV_LINKS: NavLink[] = [
@@ -27,6 +32,10 @@ export const PRIMARY_NAV_LINKS: NavLink[] = [
 ]
 
 export const SERVER_INFO_NAV_LINK: NavLink = { to: '/server-info', labelKey: 'header.serverInfo', icon: 'i-lucide-server' }
+
+export function availableNavLinks(links: NavLink[], features: Record<NavFeature, boolean>): NavLink[] {
+  return links.filter(link => !link.feature || features[link.feature])
+}
 
 /** Detail pages belong to the market overview. */
 export function isNavLinkActive(link: Pick<NavLink, 'to'>, path: string): boolean {

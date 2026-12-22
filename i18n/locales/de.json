@@ -64,7 +64,10 @@
     "marketNavigation": "Marktnavigation",
     "navStyleDropdown": "Dropdown im Header",
     "navStyleTabs": "Reiter unter dem Header",
-    "display": "Anzeige"
+    "display": "Anzeige",
+    "arbitrage": "Arbitrage-Prüfung",
+    "arbitrageShort": "Arbitrage",
+    "arbitrageDescription": "Direkt tauschen oder über eine andere Währung? Experimentell"
   },
   "footer": {
     "dataFrom": "Daten von",

@@ -64,7 +64,10 @@
     "marketNavigation": "Market navigation",
     "navStyleDropdown": "Dropdown in the header",
     "navStyleTabs": "Tabs below the header",
-    "display": "Display"
+    "display": "Display",
+    "arbitrage": "Arbitrage check",
+    "arbitrageShort": "Arbitrage",
+    "arbitrageDescription": "Trade directly or over another currency? Experimental"
   },
   "footer": {
     "dataFrom": "Data from",

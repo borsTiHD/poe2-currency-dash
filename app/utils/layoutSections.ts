@@ -89,7 +89,7 @@ export const HINTS_HIDDEN_VALUE = 'hidden'
 export const HIDE_HINTS_CLASS = 'hide-hints'
 
 /** Header navigation entries a user can hide; the market overview always stays. */
-export const HIDEABLE_NAV_PATHS = ['/market', '/market-map', '/watchlist', '/portfolio', '/item-search'] as const
+export const HIDEABLE_NAV_PATHS = ['/market', '/market-map', '/arbitrage', '/watchlist', '/portfolio', '/item-search'] as const
 export const HIDDEN_NAV_COOKIE = 'poe2-dashboard:hidden-nav'
 const HIDEABLE_NAV_SET: ReadonlySet<string> = new Set(HIDEABLE_NAV_PATHS)
 

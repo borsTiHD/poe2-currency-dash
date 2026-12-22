@@ -25,6 +25,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Market table** (`/market`): the whole market in one sortable, paginated table, one category live or all server-tracked categories at once from own snapshots
 - **Market map** (`/market-map`): treemap of a whole category, tile size by traded volume (or listing count), color by price change in the selected range
+- **Arbitrage check** (`/arbitrage`, experimental): compares trading an item directly with the detour over another main currency, from the recorded hours of the GGG Currency Exchange
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
 - **Mini view** (`/mini`): compact auto-refreshing rate list for a second screen or an OBS browser source; installable as an app (web app manifest)
 - **Portfolio** value calculator with value history, per league, stored in the browser (JSON import/export)
