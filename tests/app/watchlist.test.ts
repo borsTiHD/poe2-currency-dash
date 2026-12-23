@@ -89,7 +89,7 @@ describe('buildWatchlistRows', () => {
       Currency: { exchange: currency, loading: false, error: false },
       Runes: {
         exchange: runes,
-        movers: { league: 'L', type: 'Runes', range: '24h', start: { t: 1, rates: { rune: 0.01, exalted: 0.004 } }, end: { t: 2, rates: { rune: 0.02, exalted: 0.004 } } },
+        movers: { league: 'L', type: 'Runes', range: '24h', start: { t: 1, rates: { rune: 0.01, exalted: 0.004 } }, end: { t: 2, rates: { rune: 0.02, exalted: 0.004 } }, unsettled: { start: [], end: [] } },
         loading: false,
         error: false
       },

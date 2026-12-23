@@ -1,6 +1,7 @@
 import type { MoversApiResponse, MoversSnapshot, SnapshotRecord } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, isChangeRangeMode, rangeModeToMs } from '~~/shared/types/constants'
 import { readLatestSnapshot } from '~~/server/utils/snapshotStore'
+import { readUnsettledIds } from '~~/server/utils/settledRates'
 import { readRangeStartSnapshot } from '~~/server/utils/rangeStart'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
@@ -12,9 +13,9 @@ const MAX_PARAM_LENGTH = 200
  * Returns the first snapshot inside the requested range (for short ranges with
  * no older snapshot inside, the one just before; see `readRangeStartSnapshot`)
  * and the latest snapshot of a league+type (raw primaryValue rates of all ids). The client converts both
- * into the selected target currency and ranks the strongest movers, so only two
- * rows are read regardless of the category size. Shares the per-client budget
- * of /api/history.
+ * into the selected target currency and ranks the strongest movers. `unsettled`
+ * names the ids whose price in one of the two snapshots is not backed by its
+ * neighbours (`readUnsettledIds`). Shares the per-client budget of /api/history.
  *
  * Query: league (required), type (default Currency), range (1h|6h|24h|3d|7d|30d|90d|all, default 24h)
  */
@@ -47,7 +48,11 @@ export default defineEventHandler(async (event): Promise<MoversApiResponse> => {
     type: exchangeType,
     range,
     start: hasRange ? toMoversSnapshot(first!) : null,
-    end: hasRange ? toMoversSnapshot(latest!) : null
+    end: hasRange ? toMoversSnapshot(latest!) : null,
+    unsettled: {
+      start: hasRange ? await readUnsettledIds(league, exchangeType, first!) : [],
+      end: hasRange ? await readUnsettledIds(league, exchangeType, latest!) : []
+    }
   }
 })
 

@@ -690,6 +690,8 @@ export interface MoversApiResponse {
   range: ChangeRangeMode
   start: MoversSnapshot | null
   end: MoversSnapshot | null
+  /** Ids whose price in that snapshot is not backed by the snapshots around it (brief outliers). */
+  unsettled: { start: string[], end: string[] }
 }
 
 /** `ok` = tracked with a fresh snapshot, `stale` = tracked but the latest snapshot is too old. */
@@ -737,6 +739,8 @@ export interface MarketApiItem {
   startValue?: number
   volume?: number
   listingCount?: number
+  /** Start or latest price is not backed by the snapshots around it (brief outlier). */
+  unsettled?: true
 }
 
 export interface MarketApiResponse {

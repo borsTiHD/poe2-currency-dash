@@ -36,6 +36,8 @@ export interface MarketRow {
   listings?: number
   sparkline: Array<number | null>
   tradeUrl?: string
+  /** Start or latest price is a brief outlier (`/api/market`), not ranked in the movers. */
+  unsettled?: boolean
 }
 
 export interface MarketRowOptions {
@@ -132,7 +134,8 @@ export function buildMarketRowsFromOverview(
       group: marketMapGroupLabel(item.category ?? ''),
       rate: null,
       listings: isFinitePositive(item.listingCount) ? item.listingCount : undefined,
-      sparkline: []
+      sparkline: [],
+      unsettled: item.unsettled
     }
     if (isFinitePositive(targetEnd)) {
       const rate = toTarget(item.value, targetEnd)
@@ -206,7 +209,7 @@ export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions
  * exchange data exists, leaves out items that are not traded there (uniques, tracked items): their prices are
  * estimated from few listings and would fill the whole list.
  */
-export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boolean, hint?: (row: MarketRow) => string | undefined }): MoversResult {
+export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boolean, showOutliers?: boolean, hint?: (row: MarketRow) => string | undefined }): MoversResult {
   const hasChange = (row: MarketRow) => row.change !== undefined && Number.isFinite(row.change)
   const exchangeOnly = options.liquidOnly && rows.some(row => row.gggLiquidity !== undefined)
   const kept = filterMarketRows(rows, { query: '', liquidOnly: options.liquidOnly }).rows
@@ -218,9 +221,10 @@ export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boole
     image: row.image,
     hint: options.hint?.(row) ?? row.hint,
     change: row.change!,
-    rate: row.rate
+    rate: row.rate,
+    unsettled: row.unsettled
   }))
-  return rankMoverEntries(entries, rows.filter(hasChange).length - kept.length)
+  return rankMoverEntries(entries, { hiddenIlliquid: rows.filter(hasChange).length - kept.length, showOutliers: options.showOutliers })
 }
 
 export function availableMarketCategories(categories: MarketCategoryInfo[] | undefined): MarketCategoryInfo[] {

@@ -11,6 +11,8 @@ const props = defineProps<{
   type: ExchangeType
   /** Movers of all recorded categories, always from own snapshots. */
   allCategories?: boolean
+  /** Recorded snapshots exist to recognise brief outliers. */
+  outlierCheck?: boolean
   invertRate: boolean
   targetName: string
   targetAmount?: number
@@ -22,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const liquidOnly = defineModel<boolean>('liquidOnly', { required: true })
+const hideOutliers = defineModel<boolean>('hideOutliers', { required: true })
 
 const { t, locale } = useI18n()
 
@@ -45,6 +48,15 @@ const columns = computed(() => [
   { key: 'rising', title: t('movers.rising'), icon: 'i-lucide-trending-up', iconClass: 'text-success', entries: props.movers?.rising ?? [] },
   { key: 'falling', title: t('movers.falling'), icon: 'i-lucide-trending-down', iconClass: 'text-error', entries: props.movers?.falling ?? [] }
 ])
+
+const MAX_UNSETTLED_NAMES = 3
+const unsettledText = computed(() => {
+  const entries = props.movers?.unsettled ?? []
+  if (!entries.length || !hideOutliers.value) return null
+  const names = entries.slice(0, MAX_UNSETTLED_NAMES).map(entry => `${entry.name} (${formatChange(entry.change)})`).join(', ')
+  const more = entries.length - MAX_UNSETTLED_NAMES
+  return t('movers.unsettled', { names: more > 0 ? t('portfolio.namesMore', { names, more }) : names })
+})
 
 function changeClass(entry: MoverEntry): string {
   return entry.change > 0 ? 'text-success' : 'text-error'
@@ -88,6 +100,9 @@ function changeClass(entry: MoverEntry): string {
               <p class="text-muted">
                 {{ t('movers.liquidityHelp') }}
               </p>
+              <p class="text-muted">
+                {{ t('movers.unsettledHelp') }}
+              </p>
               <p class="text-dimmed">
                 {{ t('recommendation.disclaimer') }}
               </p>
@@ -96,18 +111,37 @@ function changeClass(entry: MoverEntry): string {
         </UPopover>
       </div>
       <span class="min-w-0 truncate text-xs text-muted">{{ unitLabel }}</span>
-      <USwitch
-        v-model="liquidOnly"
-        size="sm"
-        class="sm:ml-auto"
-        :label="t('movers.liquidOnly')"
-      />
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto">
+        <USwitch
+          v-model="liquidOnly"
+          size="sm"
+          :label="t('movers.liquidOnly')"
+        />
+        <USwitch
+          v-if="outlierCheck"
+          v-model="hideOutliers"
+          size="sm"
+          :label="t('movers.hideOutliers')"
+        />
+      </div>
       <LayoutHideButton
         v-if="layoutPage"
         :page="layoutPage"
         section="movers"
       />
     </div>
+
+    <UAlert
+      v-if="outlierCheck && !hideOutliers"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      :title="t('movers.outliersShownTitle')"
+      :description="t('movers.outliersShown')"
+      :actions="[{ label: t('movers.outliersHide'), color: 'neutral', variant: 'outline', onClick: () => { hideOutliers = true } }]"
+      :ui="{ title: 'text-highlighted', description: 'text-toned' }"
+      class="rounded-none border-b border-default"
+    />
 
     <div
       v-if="loading && !movers"
@@ -187,6 +221,16 @@ function changeClass(entry: MoverEntry): string {
                   v-if="entry.hint"
                   class="block truncate text-xs text-dimmed"
                 >{{ entry.hint }}</span>
+                <span
+                  v-if="entry.unsettled"
+                  class="flex items-center gap-1 text-xs font-medium text-warning-700 dark:text-warning"
+                >
+                  <UIcon
+                    name="i-lucide-triangle-alert"
+                    class="size-3 shrink-0"
+                  />
+                  {{ t('movers.outlier') }}
+                </span>
               </span>
               <span class="shrink-0 text-sm text-toned tabular-nums">{{ formatRateDisplay(entry.rate) }}</span>
               <span
@@ -207,6 +251,20 @@ function changeClass(entry: MoverEntry): string {
       </div>
     </div>
 
+    <div
+      v-if="unsettledText"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-default px-4 py-2 text-xs text-muted"
+    >
+      <span>{{ unsettledText }}</span>
+      <UButton
+        color="neutral"
+        variant="link"
+        size="xs"
+        class="p-0"
+        :label="t('movers.outliersShow')"
+        @click="hideOutliers = false"
+      />
+    </div>
     <p
       v-if="movers && movers.hiddenIlliquid > 0"
       class="border-t border-default px-4 py-2 text-xs text-dimmed"

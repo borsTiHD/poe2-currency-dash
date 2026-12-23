@@ -3,6 +3,7 @@ import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, rangeModeToMs, type ChangeRangeMode
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { readLatestSnapshot, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { readRangeStartSnapshot, snapshotCadenceMinutes } from '~~/server/utils/rangeStart'
+import { readUnsettledIds } from '~~/server/utils/settledRates'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveRecordedTypes } from '~~/server/utils/recording'
 import { readItemCatalog, upsertItemCatalog } from '~~/server/utils/itemCatalog'
@@ -57,6 +58,9 @@ async function buildCategoryItems(
 ): Promise<MarketApiItem[]> {
   let catalog = await readItemCatalog(league, type)
   if (!catalog.size && type !== TRACKED_ITEMS_TYPE) catalog = await backfillCatalogFromCache(league, type, catalog)
+  const unsettled = first
+    ? new Set([...await readUnsettledIds(league, type, first), ...await readUnsettledIds(league, type, latest)])
+    : new Set<string>()
   const items: MarketApiItem[] = []
   for (const [id, value] of Object.entries(latest.rates)) {
     if (!isPositive(value)) continue
@@ -72,7 +76,8 @@ async function buildCategoryItems(
       ...(meta?.image ? { image: meta.image } : {}),
       ...(meta?.category ? { category: meta.category } : {}),
       ...(meta?.baseType ? { baseType: meta.baseType } : {}),
-      ...(isPositive(startValue) ? { startValue } : {})
+      ...(isPositive(startValue) ? { startValue } : {}),
+      ...(isPositive(startValue) && unsettled.has(id) ? { unsettled: true as const } : {})
     }
     if (type === TRACKED_ITEMS_TYPE) {
       const listings = isPositive(rawVolume) ? rawVolume : meta?.listingCount

@@ -89,6 +89,32 @@ describe('rankMovers', () => {
     expect(result.hiddenIlliquid).toBe(0)
   })
 
+  it('replaces entries without a settled price and names only those that would have been listed', () => {
+    const result = rankMovers([
+      candidate('spike', 900),
+      candidate('b', 20),
+      candidate('c', 10),
+      candidate('d', 5),
+      candidate('small', 1),
+      candidate('drop', -90),
+      candidate('e', -5)
+    ], { liquidOnly: false, limit: 2, unsettledIds: new Set(['spike', 'small', 'drop']) })
+    expect(result.rising.map(e => e.id)).toEqual(['b', 'c'])
+    expect(result.falling.map(e => e.id)).toEqual(['e'])
+    expect(result.unsettled.map(e => e.id)).toEqual(['spike', 'drop'])
+  })
+
+  it('lists outliers marked when they are shown', () => {
+    const result = rankMovers([candidate('spike', 900), candidate('b', 20), candidate('c', 10)], {
+      liquidOnly: false,
+      limit: 2,
+      unsettledIds: new Set(['spike']),
+      showOutliers: true
+    })
+    expect(result.rising.map(e => [e.id, Boolean(e.unsettled)])).toEqual([['spike', true], ['b', false]])
+    expect(result.unsettled.map(e => e.id)).toEqual(['spike'])
+  })
+
   it('excludes the target and hides illiquid entries when requested', () => {
     const candidates = [
       candidate('target', 50, { volumePrimaryValue: 100 }),

@@ -27,6 +27,7 @@ export interface MoverEntry {
   hint?: string
   change: number
   rate: number | null
+  unsettled?: boolean
 }
 
 export interface MoversResult {
@@ -34,6 +35,8 @@ export interface MoversResult {
   falling: MoverEntry[]
   ranked: number
   hiddenIlliquid: number
+  /** Strong enough for the lists, but a price of theirs only showed up briefly; left out unless outliers are shown. */
+  unsettled: MoverEntry[]
 }
 
 /**
@@ -137,7 +140,7 @@ export function illiquidFlags(lines: Array<{ ggg: number | undefined, provider: 
 
 export function rankMovers(
   candidates: MoverCandidate[],
-  options: { excludeId?: string, liquidOnly: boolean, limit?: number, ggg?: GggLiquidityData }
+  options: { excludeId?: string, liquidOnly: boolean, limit?: number, ggg?: GggLiquidityData, unsettledIds?: ReadonlySet<string>, showOutliers?: boolean }
 ): MoversResult {
   const limit = options.limit ?? MOVERS_LIMIT
   const illiquid = options.liquidOnly
@@ -156,22 +159,33 @@ export function rankMovers(
       hiddenIlliquid++
       continue
     }
-    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate })
+    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate, unsettled: options.unsettledIds?.has(line.id) })
   }
 
-  return rankMoverEntries(entries, hiddenIlliquid, limit)
+  return rankMoverEntries(entries, { hiddenIlliquid, limit, showOutliers: options.showOutliers })
 }
 
-export function rankMoverEntries(entries: MoverEntry[], hiddenIlliquid: number, limit = MOVERS_LIMIT): MoversResult {
+/** Strongest entries per direction. Brief outliers only make it into `unsettled`, or into both with `showOutliers`. */
+export function rankMoverEntries(
+  entries: MoverEntry[],
+  options: { hiddenIlliquid: number, limit?: number, showOutliers?: boolean }
+): MoversResult {
+  const limit = options.limit ?? MOVERS_LIMIT
   const byName = (a: MoverEntry, b: MoverEntry) => a.name.localeCompare(b.name)
   const rising = entries
     .filter(entry => entry.change > 0)
     .sort((a, b) => b.change - a.change || byName(a, b))
-    .slice(0, limit)
   const falling = entries
     .filter(entry => entry.change < 0)
     .sort((a, b) => a.change - b.change || byName(a, b))
-    .slice(0, limit)
+  const listed = (list: MoverEntry[]) => list.filter(entry => options.showOutliers || !entry.unsettled).slice(0, limit)
+  const outliers = (list: MoverEntry[]) => list.slice(0, limit).filter(entry => entry.unsettled)
 
-  return { rising, falling, ranked: entries.length, hiddenIlliquid }
+  return {
+    rising: listed(rising),
+    falling: listed(falling),
+    ranked: entries.length,
+    hiddenIlliquid: options.hiddenIlliquid,
+    unsettled: [...outliers(rising), ...outliers(falling)]
+  }
 }

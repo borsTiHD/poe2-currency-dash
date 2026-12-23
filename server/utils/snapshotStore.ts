@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, lt, lte, max, min } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, gte, lt, lte, max, min } from 'drizzle-orm'
 import type { CurrencyPoint, ExchangeItem, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { readJsonKeys, selectJsonColumn, selectJsonKeys, useDb, type DatabaseHandle } from '~~/server/utils/db'
@@ -132,6 +132,32 @@ export async function readSnapshotBefore(
     .orderBy(desc(snapshots.t))
     .limit(1)
   return row ? toRecord(row as SnapshotRow) : undefined
+}
+
+/** Rates of up to `limit` snapshots before and after `t` each, not further away than `windowMs`. */
+export async function readRatesAround(
+  league: string,
+  type: ExchangeType,
+  t: number,
+  windowMs: number,
+  limit: number
+): Promise<Array<Record<string, number>>> {
+  const { db, dialect, tables: { snapshots } } = await useDb()
+  const columns = { rates: selectJsonColumn(dialect, snapshots.rates) }
+  const pair = [eq(snapshots.league, league), eq(snapshots.type, type)]
+  const before = await db
+    .select(columns)
+    .from(snapshots)
+    .where(and(...pair, lt(snapshots.t, t), gte(snapshots.t, t - windowMs)))
+    .orderBy(desc(snapshots.t))
+    .limit(limit)
+  const after = await db
+    .select(columns)
+    .from(snapshots)
+    .where(and(...pair, gt(snapshots.t, t), lte(snapshots.t, t + windowMs)))
+    .orderBy(asc(snapshots.t))
+    .limit(limit)
+  return [...before, ...after].map(row => normalizeRates(row.rates))
 }
 
 export interface ReadSnapshotsOptions {

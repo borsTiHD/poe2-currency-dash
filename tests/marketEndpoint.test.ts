@@ -152,6 +152,22 @@ describe('GET /api/market', () => {
     }
   })
 
+  it('marks items whose start or latest price is a brief outlier', async () => {
+    const league = 'Backfill-League'
+    for (const hours of [5, 4, 3, 2, 1, 0]) {
+      await appendSnapshot({
+        t: NOW - hours * HOUR_MS,
+        league,
+        type: 'Essences',
+        rates: { divine: 1, late: hours ? 0.1 : 9, early: hours === 5 ? 9 : 0.1, calm: 0.1 + hours / 100 }
+      })
+    }
+    query = { league, range: '24h' }
+    const { items } = await handler({})
+    expect(items.filter(item => item.unsettled).map(item => item.id).sort()).toEqual(['early', 'late'])
+    expect(items.find(item => item.id === 'calm')).not.toHaveProperty('unsettled')
+  })
+
   it('validates league and range', async () => {
     query = { range: '24h' }
     await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
