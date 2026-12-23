@@ -23,6 +23,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Own snapshot history** beyond the provider's 7 days (24h up to "all collected"), stored in SQLite or PostgreSQL
 - **Tracked items & item search** with price estimates from the official GGG Trade site
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
+- **Value stable** ranking on the dashboard: items from all categories that kept their value best over the last three days, from the trades on the GGG Currency Exchange
 - **Market table** (`/market`): the whole market in one sortable, paginated table, one category live or all server-tracked categories at once from own snapshots
 - **Market map** (`/market-map`): treemap of a whole category, tile size by traded volume (or listing count), color by price change in the selected range
 - **Arbitrage check** (`/arbitrage`, experimental): compares trading an item directly with the detour over another main currency, from the recorded hours of the GGG Currency Exchange

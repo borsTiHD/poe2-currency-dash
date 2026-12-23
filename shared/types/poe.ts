@@ -542,6 +542,53 @@ export interface GggItemStats {
   swing: number | null
 }
 
+/** How well a price held up over the window, all values as positive or signed percent. */
+export interface GggStabilityMetrics {
+  /** Largest fall from a previous high (0-100). */
+  drawdown: number
+  /** Largest fall within 24 hours (0-100). */
+  worstDay: number
+  /** Signed change from the first to the last price of the window. */
+  change: number
+}
+
+export interface GggStabilityRow extends GggStabilityMetrics {
+  name: string
+  /** Provider line of the item, missing when no recorded category carries it. */
+  id?: string
+  type?: ExchangeType
+  image?: string
+  /** Current price in Divine Orbs. */
+  price: number
+  /** Average traded value per day against the main currencies, in Divine Orbs. */
+  turnover: number
+  /** Typical units on offer over the last 24 stored hours, null without data. */
+  stock: number | null
+  /** Prices in Divine Orbs per bucket, oldest first; null without trades. */
+  prices: Array<number | null>
+}
+
+/** Main currency for comparison, measured in `against` (Divine itself is measured in Chaos). */
+export interface GggStabilityReference extends GggStabilityMetrics {
+  id: GggArbitrageCurrency
+  against: GggArbitrageCurrency
+}
+
+/** Items that kept their value best in Divine Orbs over the recorded GGG exchange hours. */
+export interface GggStabilityResponse {
+  league: string
+  status: 'ok' | 'disabled' | 'notRecorded' | 'empty' | 'tooShort'
+  /** Newest stored exchange hour (epoch ms). */
+  latestHour: number | null
+  /** Stored hours behind the ranking and the minimum needed for one. */
+  coveredHours: number
+  minHours: number
+  /** Items that passed the trading and turnover filters. */
+  ranked: number
+  rows: GggStabilityRow[]
+  references: GggStabilityReference[]
+}
+
 /** GGG exchange volume of every matched line of a league over the last stored hours. */
 export interface GggVolumesResponse {
   league: string

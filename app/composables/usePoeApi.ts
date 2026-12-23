@@ -1,5 +1,5 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggVolumesResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggStabilityResponse, GggVolumesResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
@@ -309,6 +309,21 @@ export function useGggVolumes(league: Ref<string>, enabled: Ref<boolean>) {
   const currentData = computed(() => {
     const data = query.data.value
     return data && data.league === league.value && data.status === 'ok' ? data : undefined
+  })
+  return { ...query, currentData }
+}
+
+/** Items that kept their value best in Divine Orbs over the last days (`/api/ggg-exchange/stability`). */
+export function useGggStability(league: Ref<string>, enabled: Ref<boolean>) {
+  const query = useQuery({
+    queryKey: computed(() => ['ggg-exchange-stability', league.value]),
+    queryFn: () => $fetch<GggStabilityResponse>('/api/ggg-exchange/stability', { query: { league: league.value } }),
+    enabled: computed(() => enabled.value && Boolean(league.value)),
+    staleTime: EXCHANGE_STALE_MS
+  })
+  const currentData = computed(() => {
+    const data = query.data.value
+    return data && data.league === league.value ? data : undefined
   })
   return { ...query, currentData }
 }

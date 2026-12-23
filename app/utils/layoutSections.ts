@@ -13,6 +13,7 @@ export const LAYOUT_SECTIONS: Record<LayoutPage, LayoutSection[]> = {
   dashboard: [
     { id: 'stats', labelKey: 'layout.sections.stats', descriptionKey: 'layout.sections.statsDescription', icon: 'i-lucide-layout-dashboard' },
     { id: 'recommendation', labelKey: 'layout.sections.recommendation', descriptionKey: 'layout.sections.recommendationDescription', icon: 'i-lucide-telescope' },
+    { id: 'stability', labelKey: 'layout.sections.stability', descriptionKey: 'layout.sections.stabilityDescription', icon: 'i-lucide-shield-check' },
     { id: 'movers', labelKey: 'layout.sections.movers', descriptionKey: 'layout.sections.moversDescription', icon: 'i-lucide-activity' },
     { id: 'volume', labelKey: 'layout.sections.volume', descriptionKey: 'layout.sections.volumeDescription', icon: 'i-lucide-chart-column' },
     { id: 'table', labelKey: 'layout.sections.table', descriptionKey: 'layout.sections.tableDescription', icon: 'i-lucide-table-2' }
