@@ -115,11 +115,11 @@ function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric, gggUnits?: Reco
 export function buildMarketMapData(
   exchange: ExchangeApiResponse | undefined,
   movers: Pick<MoversApiResponse, 'start' | 'end'> | undefined,
-  options: { targetId: string, range: ChangeRangeMode, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number>, gggStats?: Record<string, GggItemStats> }
+  options: { targetId: string, range: ChangeRangeMode, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number>, gggStats?: Record<string, GggItemStats>, currency?: ExchangeApiResponse }
 ): MarketMapData {
   if (!exchange) return { items: [], metric: 'none', groups: [] }
-  const lines = resolveLines(exchange)
-  const target = findTarget(lines, resolveTypicalCurrencyLines(exchange), options.targetId)
+  const lines = resolveLines(exchange, options.currency)
+  const target = findTarget(lines, resolveTypicalCurrencyLines(exchange, options.currency), options.targetId)
   const gggUnits = options.gggUnits
   const useGgg = options.sizeSource === 'ggg' && lines.some(line => isFinitePositive(gggUnits?.[`${line.type}:${line.id}`]))
   const metric = useGgg ? 'ggg' : sizeMetricFor(lines)

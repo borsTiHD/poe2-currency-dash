@@ -124,14 +124,14 @@ export function findTarget(lines: ResolvedLine[], typicalLines: ResolvedLine[], 
 export function buildWatchlistRows(
   entries: WatchlistEntry[],
   categories: Partial<Record<ExchangeType, WatchlistCategoryState>>,
-  options: { targetId: string, range: ChangeRangeMode, invert: boolean }
+  options: { targetId: string, range: ChangeRangeMode, invert: boolean, currency?: ExchangeApiResponse }
 ): WatchlistRow[] {
   const resolved = new Map<ExchangeType, { lines: ResolvedLine[], target?: ResolvedLine }>()
   const resolveCategory = (type: ExchangeType, exchange: ExchangeApiResponse) => {
     const cached = resolved.get(type)
     if (cached) return cached
-    const lines = resolveLines(exchange)
-    const value = { lines, target: findTarget(lines, resolveTypicalCurrencyLines(exchange), options.targetId) }
+    const lines = resolveLines(exchange, options.currency)
+    const value = { lines, target: findTarget(lines, resolveTypicalCurrencyLines(exchange, options.currency), options.targetId) }
     resolved.set(type, value)
     return value
   }

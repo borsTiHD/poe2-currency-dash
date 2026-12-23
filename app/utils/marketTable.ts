@@ -46,6 +46,8 @@ export interface MarketRowOptions {
   gggUnits?: Record<string, number>
   /** GGG exchange supply and rate swing per line (same response). */
   gggStats?: GggLiquidityData
+  /** `Currency` exchange of the league, converts the provider sparklines of other categories. */
+  currency?: ExchangeApiResponse
 }
 
 function gggVolumeOf(options: Pick<MarketRowOptions, 'gggUnits'>, key: string, rate: number | null): number | undefined {
@@ -75,8 +77,8 @@ export function buildMarketRowsFromExchange(
   options: MarketRowOptions
 ): MarketRow[] {
   if (!exchange) return []
-  const lines = resolveLines(exchange)
-  const target = findTarget(lines, resolveTypicalCurrencyLines(exchange), options.targetId)
+  const lines = resolveLines(exchange, options.currency)
+  const target = findTarget(lines, resolveTypicalCurrencyLines(exchange, options.currency), options.targetId)
   const rows: MarketRow[] = []
   for (const line of lines) {
     if (target && line.id === target.id) continue

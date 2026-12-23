@@ -22,8 +22,13 @@ export interface ResolvedLine {
   sparkline: Array<number | null>
 }
 
-export function resolveTypicalCurrencyLines(data: ExchangeApiResponse | undefined): ResolvedLine[] {
+/**
+ * Divine, Exalted and Chaos Orb priced in the reference currency of `data`. With the `Currency` exchange of the
+ * same league they also carry its 7 day trend; without it they count as stable.
+ */
+export function resolveTypicalCurrencyLines(data: ExchangeApiResponse | undefined, currency?: ExchangeApiResponse): ResolvedLine[] {
   if (!data) return []
+  const trends = new Map((currency && sharesReference(data, currency) ? resolveLines(currency) : []).map(line => [line.id, line]))
   const values = resolveTypicalCurrencyPrimaryValues(data.core)
   const out: ResolvedLine[] = []
   for (const id of TYPICAL_CURRENCY_IDS) {
@@ -37,7 +42,8 @@ export function resolveTypicalCurrencyLines(data: ExchangeApiResponse | undefine
       category: 'Currency',
       type: 'Currency',
       primaryValue: value,
-      sparkline: []
+      sparklineTotalChange: trends.get(id)?.sparklineTotalChange,
+      sparkline: trends.get(id)?.sparkline ?? []
     })
   }
   return out
@@ -85,6 +91,10 @@ export function buildTargetOptionGroups(options: {
   return groups
 }
 
+function sharesReference(data: ExchangeApiResponse, currency: ExchangeApiResponse): boolean {
+  return data.league === currency.league && Boolean(data.core?.primary) && data.core.primary === currency.core?.primary
+}
+
 /**
  * poe.ninja sparklines follow the price in the currency an item is traded most against (`maxVolumeCurrency`),
  * not in the reference currency of `primaryValue`. Returns the change of a line against the reference currency,
@@ -130,7 +140,7 @@ export function resolveLines(data: ExchangeApiResponse, currency?: ExchangeApiRe
 
   const source = data.type === 'Currency' ? data : currency
   const primary = data.core?.primary
-  const convertible = source && primary && source.core?.primary === primary
+  const convertible = source && primary && sharesReference(data, source)
   const currencies = new Map((convertible ? source.lines ?? [] : []).map(line => [line.id, line]))
   return (data.lines ?? []).map((line) => {
     const sparkline = convertible ? sparklineAgainstPrimary(line, primary, currencies) : null

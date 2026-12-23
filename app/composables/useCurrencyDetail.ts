@@ -129,7 +129,8 @@ export function useCurrencyDetail() {
   const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
   const isTrackedType = computed(() => type.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
-  const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value) : [])
+  const currencyReference = useCurrencyReference(league, type, range)
+  const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value, currencyReference.value) : [])
 
   const lineById = computed(() => {
     const map = new Map<string, ResolvedLine>()
@@ -141,7 +142,7 @@ export function useCurrencyDetail() {
   const referenceLines = computed(() => {
     const data = exchangeData.value
     if (!data || data.type !== type.value || data.league !== league.value) return []
-    return resolveTypicalCurrencyLines(data)
+    return resolveTypicalCurrencyLines(data, currencyReference.value)
   })
   const referenceLineById = computed(() => {
     const map = new Map<string, ResolvedLine>()

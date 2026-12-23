@@ -2,7 +2,7 @@ import type { ExchangeType, MarketCategoryInfo } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import demoFixtureIndex from '~/demo/fixture/index.json'
-import { useExchange, useGggVolumes, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
+import { useCurrencyReference, useExchange, useGggVolumes, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -142,6 +142,7 @@ export function useMarketTablePage() {
     const data = exchangeQuery.data.value
     return data && data.league === league.value && data.type === singleType.value ? data : undefined
   })
+  const currencyReference = useCurrencyReference(league, singleType, range, computed(() => !allMode.value && queryApplied.value))
   const externalSparkline = computed(() => !allMode.value && usesExternalSparkline(range.value, singleType.value))
   const moversQuery = useMovers({
     league,
@@ -168,7 +169,8 @@ export function useMarketTablePage() {
       range: range.value,
       invert: invertRate.value,
       gggUnits: gggUnits.value,
-      gggStats: gggVolumesQuery.currentData.value
+      gggStats: gggVolumesQuery.currentData.value,
+      currency: currencyReference.value
     })
   })
 

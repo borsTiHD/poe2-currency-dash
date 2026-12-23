@@ -32,7 +32,7 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 
 After `/api/exchange` and `/api/history` arrive, the dashboard derives display data in the browser:
 
-- `resolveLines()` turns exchange lines/items into `ResolvedLine[]`. poe.ninja sparklines follow the price in the currency an item is traded most against (`maxVolumeCurrency`); with the `Currency` exchange at hand they are converted to the reference currency first.
+- `resolveLines()` turns exchange lines/items into `ResolvedLine[]`. poe.ninja sparklines follow the price in the currency an item is traded most against (`maxVolumeCurrency`); they are converted to the reference currency first. For the `7d` range of another category every view therefore also loads the `Currency` exchange (`useCurrencyReference`, same cached `/api/exchange` response); prices do not wait for it.
 - With the category "All" the dashboard loads one `/api/exchange` (and for snapshot ranges one `/api/history`) per category with selected items, at most 6 categories, and takes the movers from `/api/market`.
 - `displaySeries` combines the exchange data (current values and API sparkline) with the snapshot points returned by the server for the selected range, reconstructs cross-rate sparkline values, and applies inversion client-side.
 - For aggregated history points, inversion reciprocates values and swaps high/low (`invertHistoryPoint`); the range change uses the first point's open and the last point's close, while mini sparklines use close values.
