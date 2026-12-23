@@ -2,6 +2,7 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { ALL_CATEGORIES, type DashboardScope } from '~/utils/dashboardItems'
 
 interface SelectOption {
   label: string
@@ -14,7 +15,7 @@ interface SelectOption {
 
 interface TypeOption {
   label: string
-  value?: ExchangeType
+  value?: DashboardScope
   type?: 'label' | 'separator'
 }
 
@@ -43,7 +44,7 @@ const recording = useRecording()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
 const league = defineModel<string>('league', { required: true })
-const type = defineModel<ExchangeType>('type', { required: true })
+const type = defineModel<DashboardScope>('type', { required: true })
 const targetId = defineModel<string>('targetId', { required: true })
 const targetAmount = defineModel<number>('targetAmount', { default: 1 })
 const range = defineModel<RangeMode>('range', { required: true })
@@ -53,19 +54,25 @@ const demoMode = defineModel<boolean>('demoMode', { default: false })
 const selectedTarget = computed(() => props.targetOptions.flat().find(o => o.value && o.value === targetId.value))
 
 const darkScope = 'dark'
-const PRIMARY_TYPES = new Set<string>(['Currency', TRACKED_ITEMS_TYPE])
+const PRIMARY_TYPES = new Set<string>([ALL_CATEGORIES, 'Currency', TRACKED_ITEMS_TYPE])
 
-const typeItems = computed(() => props.typeOptions.flat().filter((o): o is TypeOption & { value: ExchangeType } => Boolean(o.value)))
+const typeItems = computed(() => props.typeOptions.flat().filter((o): o is TypeOption & { value: DashboardScope } => Boolean(o.value)))
 const primaryTypes = computed(() => typeItems.value.filter(o => PRIMARY_TYPES.has(o.value)))
 const otherTypes = computed(() => typeItems.value.filter(o => !PRIMARY_TYPES.has(o.value)))
 const tracked = computed(() => type.value === TRACKED_ITEMS_TYPE)
 const otherActive = computed(() => !PRIMARY_TYPES.has(type.value))
-const otherType = computed<ExchangeType | undefined>({
+/** With all categories the currency category stands for the recording state. */
+const sourceType = computed<ExchangeType>(() => type.value === ALL_CATEGORIES ? 'Currency' : type.value)
+const otherType = computed<DashboardScope | undefined>({
   get: () => otherActive.value ? type.value : undefined,
   set: (value) => {
     if (value) type.value = value
   }
 })
+
+function isRecorded(value: DashboardScope): boolean {
+  return value !== ALL_CATEGORIES && recording.isRecordedType(value)
+}
 
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 </script>
@@ -126,7 +133,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
               >
                 {{ option.label }}
                 <UIcon
-                  v-if="!demoBuild && recording.isRecordedType(option.value)"
+                  v-if="!demoBuild && isRecorded(option.value)"
                   name="i-lucide-database"
                   class="ml-1 size-3 align-[-1px]"
                   :aria-label="t('recording.recordedCategory')"
@@ -145,7 +152,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             >
               <template #item-trailing="{ item }">
                 <UIcon
-                  v-if="!demoBuild && recording.isRecordedType(item.value)"
+                  v-if="!demoBuild && isRecorded(item.value)"
                   name="i-lucide-database"
                   class="size-3.5 text-primary"
                   :aria-label="t('recording.recordedCategory')"
@@ -200,7 +207,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :tracked="tracked"
             :pending="historyPending"
             :league="league"
-            :type="type"
+            :type="sourceType"
           />
         </div>
       </div>

@@ -1,20 +1,17 @@
-import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse, ItemListEntry } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, RANGE_MODES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
+import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
+import { RANGE_MODES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
-import { useExchange, useExchanges, useGggDrops, useHistories, useItemList, useLeagues } from '~/composables/usePoeApi'
+import { useExchanges, useGggDrops, useHistories, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
+import { useItemPicker } from '~/composables/useItemPicker'
 import { usePortfolio } from '~/composables/usePortfolio'
-import demoFixtureIndex from '~/demo/fixture/index.json'
-import { resolveLines } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import {
   buildPortfolioHistory,
   findPortfolioDrops,
-  itemRarity,
   portfolioChange,
-  portfolioKey,
   portfolioTypes,
   sortPortfolioRows,
   valuePortfolio,
@@ -23,8 +20,6 @@ import {
 } from '~/utils/portfolio'
 
 const HOUR_MINUTES = 60
-
-type PickerType = ExchangeType | 'all'
 
 function resolutionFor(range: RangeMode): number {
   if (range === '24h' || range === '3d' || range === '7d') return HOUR_MINUTES
@@ -37,7 +32,6 @@ export function usePortfolioPage() {
   const { league, typicalTargetId, settingsLoaded } = useDashboardSettings()
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
   const { tradeEnabled, gggExchangeEnabled } = useAppFeatures()
-  const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
   const portfolio = usePortfolio(league)
   const leaguesQuery = useLeagues()
   const range = ref<RangeMode>('7d')
@@ -132,57 +126,7 @@ export function usePortfolioPage() {
   }))
   const historyChange = computed(() => portfolioChange(history.value.points))
 
-  const allowedTypes = computed(() => {
-    return EXCHANGE_TYPES.filter(type => type === TRACKED_ITEMS_TYPE ? tradeEnabled.value : !demoTypes || demoTypes.has(type))
-  })
-  // Picker: searches the stored item list of all recorded categories, loaded on first use. A single category uses
-  // the live exchange data instead (same cache key as everywhere else), which also covers unrecorded categories.
-  const pickerType = ref<PickerType>('all')
-  const pickerUsed = ref(false)
-  const pickerAll = computed(() => pickerType.value === 'all')
-  const itemListQuery = useItemList(league, computed(() => pickerAll.value && pickerUsed.value))
-  const pickerCategory = computed<ExchangeType>(() => pickerType.value === 'all' ? 'Currency' : pickerType.value)
-  const pickerExchange = useExchange(league, pickerCategory, computed(() => !pickerAll.value))
-  const pickerItems = computed<ItemListEntry[]>(() => {
-    if (pickerAll.value) {
-      const allowed = new Set(allowedTypes.value)
-      return (itemListQuery.currentData.value?.items ?? []).filter(item => allowed.has(item.type))
-    }
-    const data = pickerExchange.data.value
-    if (!data || data.league !== league.value || data.type !== pickerType.value) return []
-    return resolveLines(data).map(line => ({ type: line.type, id: line.id, name: line.name, image: line.image, baseType: line.baseType }))
-  })
-  const pickerOptions = computed(() => pickerItems.value
-    .map(item => ({
-      label: item.name,
-      value: portfolioKey(item),
-      itemType: item.type,
-      itemId: item.id,
-      description: [
-        pickerAll.value ? t(`categories.${item.type}`) : null,
-        item.baseType !== item.name ? item.baseType : null,
-        rarityLabel(item)
-      ].filter(Boolean).join(' · ') || undefined,
-      image: item.image,
-      avatar: item.image ? { src: item.image, alt: item.name, loading: 'lazy' as const } : undefined
-    }))
-    .sort((a, b) => compareText(a.label, b.label) || compareText(a.description ?? '', b.description ?? '')))
-  /** Categories the search over all categories cannot find, because this server does not record them. */
-  const unsearchableTypes = computed<ExchangeType[]>(() => {
-    const items = itemListQuery.currentData.value?.items
-    if (!pickerAll.value || !items) return []
-    const known = new Set(items.map(item => item.type))
-    return allowedTypes.value.filter(type => type !== TRACKED_ITEMS_TYPE && !known.has(type))
-  })
-  const categoryOptions = computed(() => [
-    { label: t('portfolio.allCategories'), value: 'all' as PickerType },
-    ...allowedTypes.value.map(type => ({ label: t(`categories.${type}`), value: type as PickerType }))
-  ])
-
-  function rarityLabel(item: { type: ExchangeType, id: string }): string | null {
-    const rarity = itemRarity(item.type, item.id)
-    return rarity ? t(`portfolio.rarity.${rarity}`) : null
-  }
+  const picker = useItemPicker(league)
 
   const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
   const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)
@@ -221,14 +165,14 @@ export function usePortfolioPage() {
     historyChange,
     historyLoading,
     historyError,
-    pickerType,
-    pickerOptions,
-    pickerUsed,
-    pickerLoading: computed(() => pickerAll.value ? itemListQuery.isLoading.value : pickerExchange.isLoading.value),
-    pickerError: computed(() => pickerAll.value ? itemListQuery.isError.value : pickerExchange.isError.value),
-    unsearchableTypes,
-    rarityLabel,
-    categoryOptions,
+    pickerType: picker.type,
+    pickerOptions: picker.options,
+    pickerUsed: picker.used,
+    pickerLoading: picker.loading,
+    pickerError: picker.error,
+    unsearchableTypes: picker.unsearchableTypes,
+    rarityLabel: picker.rarityLabel,
+    categoryOptions: picker.categoryOptions,
     targetName,
     targetImage,
     targetOptions,

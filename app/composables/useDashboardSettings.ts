@@ -3,6 +3,7 @@ import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, isChangeRangeM
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { normalizeTargetAmount } from '~/utils/rates'
+import { DEFAULT_DASHBOARD_CARDS, DEFAULT_DASHBOARD_ITEMS, parseDashboardItems, type DashboardItem } from '~/utils/dashboardItems'
 
 export type { ChangeRangeMode, RangeMode }
 
@@ -14,8 +15,13 @@ type ExchangeTypeMap<T> = Partial<Record<ExchangeType, T>>
 export interface DashboardSettings {
   league: string
   type: ExchangeType
+  /** Dashboard only: free selection over all categories (`allSelection`, `allCards`) instead of `type`. */
+  allCategories: boolean
+  allSelection: DashboardItem[]
+  allCards: DashboardItem[]
   range: ChangeRangeMode
   logScale: boolean
+  percentView: boolean
   invertRate: boolean
   chartInterval: ChartIntervalSetting
   typicalTargetId: TypicalCurrencyId
@@ -96,8 +102,14 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
     const out: Partial<DashboardSettings> = {}
     if (typeof s.league === 'string') out.league = s.league
     if (typeof s.type === 'string' && isExchangeType(s.type)) out.type = s.type
+    if (typeof s.allCategories === 'boolean') out.allCategories = s.allCategories
+    const allSelection = parseDashboardItems(s.allSelection)
+    if (allSelection) out.allSelection = allSelection
+    const allCards = parseDashboardItems(s.allCards)
+    if (allCards) out.allCards = allCards
     if (isChangeRangeMode(s.range)) out.range = s.range
     if (typeof s.logScale === 'boolean') out.logScale = s.logScale
+    if (typeof s.percentView === 'boolean') out.percentView = s.percentView
     if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
     if (isChartIntervalSetting(s.chartInterval)) out.chartInterval = s.chartInterval
     if (isTypicalCurrencyId(s.typicalTargetId)) out.typicalTargetId = s.typicalTargetId
@@ -176,8 +188,12 @@ export function chartRangeOf(range: ChangeRangeMode): RangeMode {
 export function useDashboardSettings(options?: { leagueOverride?: string }) {
   const league = ref<string>(options?.leagueOverride || '')
   const type = ref<ExchangeType>('Currency')
+  const allCategories = ref(true)
+  const allSelection = ref<DashboardItem[]>([...DEFAULT_DASHBOARD_ITEMS])
+  const allCards = ref<DashboardItem[]>([...DEFAULT_DASHBOARD_CARDS])
   const range = ref<ChangeRangeMode>('7d')
   const logScale = ref(false)
+  const percentView = ref(false)
   const invertRate = ref(false)
   const chartInterval = ref<ChartIntervalSetting>('auto')
   const typicalTargetId = ref<TypicalCurrencyId>(DEFAULT_TYPICAL_TARGET_ID)
@@ -233,8 +249,12 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
       const payload: DashboardSettings = {
         league: league.value,
         type: type.value,
+        allCategories: allCategories.value,
+        allSelection: allSelection.value,
+        allCards: allCards.value,
         range: range.value,
         logScale: logScale.value,
+        percentView: percentView.value,
         invertRate: invertRate.value,
         chartInterval: chartInterval.value,
         typicalTargetId: typicalTargetId.value,
@@ -254,8 +274,13 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     if (options?.leagueOverride) league.value = options.leagueOverride
     else if (saved.league !== undefined) league.value = saved.league
     if (saved.type !== undefined) type.value = saved.type
+    // New visitors start with all categories, settings from before this option keep their category.
+    allCategories.value = saved.allCategories ?? saved.type === undefined
+    if (saved.allSelection !== undefined) allSelection.value = saved.allSelection
+    if (saved.allCards !== undefined) allCards.value = saved.allCards
     if (saved.range !== undefined) range.value = saved.range
     if (saved.logScale !== undefined) logScale.value = saved.logScale
+    if (saved.percentView !== undefined) percentView.value = saved.percentView
     if (saved.invertRate !== undefined) invertRate.value = saved.invertRate
     if (saved.chartInterval !== undefined) chartInterval.value = saved.chartInterval
     if (saved.typicalTargetId !== undefined) typicalTargetId.value = saved.typicalTargetId
@@ -271,7 +296,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     saveSettings()
   })
 
-  watch([league, type, range, logScale, invertRate, chartInterval, typicalTargetId, targetAmount, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
+  watch([league, type, allCategories, allSelection, allCards, range, logScale, percentView, invertRate, chartInterval, typicalTargetId, targetAmount, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
     if (!settingsLoaded.value) return
     saveSettings()
   }, { deep: true })
@@ -279,10 +304,14 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
   return {
     league,
     type,
+    allCategories,
+    allSelection,
+    allCards,
     targetId,
     selectedIds,
     range,
     logScale,
+    percentView,
     invertRate,
     chartInterval,
     statCurrencyIds,

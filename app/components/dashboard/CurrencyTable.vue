@@ -15,6 +15,8 @@ const props = defineProps<{
   target?: { id: string, name: string, image?: string }
   volumeUnit?: string | null
   loading?: boolean
+  /** Names the category of each item (selection over all categories). */
+  showCategory?: boolean
   linkFor: (id: string) => { path: string, query: Record<string, string> }
 }>()
 
@@ -51,6 +53,11 @@ const RIGHT_ALIGNED = new Set(['price', 'change', 'volume'])
 function changeClass(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
   return value > 0 ? 'text-success' : 'text-error'
+}
+
+function subtitle(row: CurrencyTableRow): string {
+  if (!props.showCategory) return row.baseType ?? row.id
+  return [t(`categories.${row.type}`), row.baseType !== row.name ? row.baseType : null].filter(Boolean).join(' · ')
 }
 
 function unitsFor(row: CurrencyTableRow) {
@@ -244,9 +251,9 @@ function conversionPair(row: CurrencyTableRow) {
                     </NuxtLink>
                     <p
                       class="truncate text-[11px] text-dimmed"
-                      :class="row.original.baseType ? '' : 'font-mono'"
+                      :class="row.original.baseType || showCategory ? '' : 'font-mono'"
                     >
-                      {{ row.original.baseType ?? row.original.id }}
+                      {{ subtitle(row.original) }}
                     </p>
                   </div>
                   <DashboardWatchlistToggle

@@ -5,7 +5,7 @@ This document describes what happens when a user changes selections in the front
 ## Core principles
 
 - The browser **never calls poe.ninja or poe2scout directly**. All data requests go to local Nuxt routes under `/api/*`.
-- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `range`, `logScale`, `invertRate`, plus per-category maps `targetIdByType`, `selectedIdsByType`, and `statCurrencyIdsByType` (currency selection, target, and market cards are stored independently per category). They are per browser and are not stored on the server.
+- UI preferences live in the browser's `localStorage` (key `poe2-dashboard:settings:v1`): `league`, `type`, `range`, `logScale`, `invertRate`, plus per-category maps `targetIdByType`, `selectedIdsByType`, and `statCurrencyIdsByType` (currency selection, target, and market cards are stored independently per category). The category "All" (`allCategories`) has its own lists `allSelection` and `allCards` with items of any category. They are per browser and are not stored on the server.
 - Hidden page sections ("Customize view" on the dashboard and detail page) are stored in the cookie `poe2-dashboard:hidden-sections` (comma-separated `page.section` keys), so the server renders the reduced layout without a flash. A hidden section is not rendered and does not load its data (hidden movers skip `/api/movers`); a notice at the end of the page lists hidden sections and shows them again.
 - Further layout cookies: `poe2-dashboard:hints` (explanatory texts hidden via the settings menu or "Customize view"), `poe2-dashboard:hidden-nav` (header entries hidden via the settings menu; the entry of the open page stays visible) and `poe2-dashboard:hidden-columns` (columns hidden via the "Columns" menu of the dashboard and market tables).
 - The currency detail route (`/currency/:id?league=…&type=…&target=…&range=…`) keeps `league`, `type`, `target`, and `range` in the URL query string. Changing the comparison currency or range updates the URL with `router.replace`. The detail chart's invert toggle is local UI state.
@@ -23,7 +23,7 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 | Selected currencies change | `GET /api/history` | `ids` in the history query changes. No new exchange request. |
 | Time range change | `GET /api/history` | Sends `metaOnly=1` for `7d`; sends `since=<now − range>` and `resolution=auto` for snapshot ranges (`24h`, `3d`, `30d`, `90d`); `all` sends `resolution=auto` without `since`. |
 | Stat card currencies change | `GET /api/history` | Configured stat card IDs are included in the history request IDs. Settings are also persisted to `localStorage`. |
-| Invert rate, log scale, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
+| Invert rate, log scale, percent view, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
 | Click a currency row or market card | navigation to `/currency/:id?league=…&type=…&target=…&range=…` plus `GET /api/history` if needed | Exchange data can be reused from the client query cache; detail history uses `[currencyId, targetId]`. |
 | Change comparison currency/range on detail page | URL update and `GET /api/history` | `target` and `range` are written to the URL query. |
 | Invert chart on detail page | none | Local state applied to the detail series and chart. |
@@ -32,7 +32,8 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 
 After `/api/exchange` and `/api/history` arrive, the dashboard derives display data in the browser:
 
-- `resolveLines()` turns exchange lines/items into `ResolvedLine[]`.
+- `resolveLines()` turns exchange lines/items into `ResolvedLine[]`. poe.ninja sparklines follow the price in the currency an item is traded most against (`maxVolumeCurrency`); with the `Currency` exchange at hand they are converted to the reference currency first.
+- With the category "All" the dashboard loads one `/api/exchange` (and for snapshot ranges one `/api/history`) per category with selected items, at most 6 categories, and takes the movers from `/api/market`.
 - `displaySeries` combines the exchange data (current values and API sparkline) with the snapshot points returned by the server for the selected range, reconstructs cross-rate sparkline values, and applies inversion client-side.
 - For aggregated history points, inversion reciprocates values and swaps high/low (`invertHistoryPoint`); the range change uses the first point's open and the last point's close, while mini sparklines use close values.
 - Chart, table, stat cards, range labels, and tooltips are computed from these client-side series.

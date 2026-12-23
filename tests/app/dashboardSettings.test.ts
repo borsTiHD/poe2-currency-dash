@@ -53,6 +53,16 @@ describe('dashboard settings parsing', () => {
     expect(parsed.statCurrencyIdsByType).toEqual({ Currency: ['divine'], Abyss: [] })
   })
 
+  it('keeps the selection over all categories next to the per-category maps', () => {
+    const parsed = parseDashboardSettings(JSON.stringify({
+      allCategories: true,
+      percentView: true,
+      allSelection: [{ type: 'Runes', id: 'iron', name: 'Iron Rune' }, { type: 'Invalid', id: 'x' }],
+      allCards: 'broken'
+    }))
+    expect(parsed).toEqual({ allCategories: true, percentView: true, allSelection: [{ type: 'Runes', id: 'iron', name: 'Iron Rune' }] })
+  })
+
   it('keeps a valid target amount and drops invalid ones', () => {
     expect(parseDashboardSettings(JSON.stringify({ targetAmount: 4 }))).toEqual({ targetAmount: 4 })
     expect(parseDashboardSettings(JSON.stringify({ targetAmount: 2.345 }))).toEqual({ targetAmount: 2.35 })

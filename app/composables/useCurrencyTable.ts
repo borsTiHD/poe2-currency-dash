@@ -63,7 +63,12 @@ export function useCurrencyTable(
     { id: 'name', desc: false }
   ))
   const changeHeader = computed(() => range.value === 'all' ? t('table.columns.allTimeChange') : t('table.columns.rangeChange', { range: range.value }))
-  const showListings = computed(() => series.value.some(s => typeof s.listingCount === 'number'))
+  /** Selections over several categories show traded volumes; listing counts only when no item has a volume. */
+  const showListings = computed(() => {
+    if (!series.value.some(s => typeof s.listingCount === 'number')) return false
+    const mixed = new Set(series.value.map(s => s.type)).size > 1
+    return !mixed || !series.value.some(s => typeof s.volumePrimaryValue === 'number')
+  })
   const volumeHeader = computed(() => showListings.value ? t('table.columns.listings') : t('table.columns.tradedVolume'))
 
   const filteredRows = computed<CurrencyTableRow[]>(() => {
