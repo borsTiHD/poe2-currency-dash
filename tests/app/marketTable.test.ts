@@ -53,7 +53,7 @@ describe('buildMarketRowsFromExchange', () => {
   }
 
   it('converts rate and volume into the target and keeps listings', () => {
-    const rows = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: false })
+    const rows = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', external: false, invert: false })
     expect(rows).toHaveLength(2)
     expect(rows[0]).toMatchObject({ key: 'Runes:iron', group: 'Rune', rate: 10, volume: 5000, change: 100 })
     expect(rows[1]).toMatchObject({ hint: 'Hatchet', listings: 7, rate: 200 })
@@ -61,7 +61,7 @@ describe('buildMarketRowsFromExchange', () => {
   })
 
   it('inverts the rate but not the volume', () => {
-    const rows = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: true })
+    const rows = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', external: false, invert: true })
     expect(rows[0]!.rate).toBeCloseTo(0.1)
     expect(rows[0]!.volume).toBe(5000)
     expect(rows[0]!.change).toBeCloseTo(-50)
@@ -69,13 +69,13 @@ describe('buildMarketRowsFromExchange', () => {
 
   it('converts GGG exchange units into the target, also when the rate is inverted', () => {
     const gggUnits = { 'Runes:iron': 300 }
-    expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: false, gggUnits })[0]!.gggVolume).toBe(3000)
+    expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', external: false, invert: false, gggUnits })[0]!.gggVolume).toBe(3000)
     const gggStats = { coveredHours: 24, stats: { 'Runes:iron': { stock: 40, tradedHours: 20, swing: 3 } } }
     for (const invert of [false, true]) {
-      expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert, gggStats })[0])
+      expect(buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', external: false, invert, gggStats })[0])
         .toMatchObject({ gggStock: 40, gggStockValue: 400, gggSwing: 3, gggLiquidity: 400 })
     }
-    const inverted = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', range: '24h', invert: true, gggUnits })
+    const inverted = buildMarketRowsFromExchange(data, movers, { targetId: 'exalted', external: false, invert: true, gggUnits })
     expect(inverted[0]!.gggVolume).toBe(3000)
     expect(inverted[1]!.gggVolume).toBeUndefined()
   })
@@ -85,7 +85,7 @@ describe('buildMarketRowsFromExchange', () => {
       { id: 'divine', primaryValue: 1 },
       { id: 'exalted', primaryValue: 0.01 }
     ])
-    expect(buildMarketRowsFromExchange(currency, undefined, { targetId: 'exalted', range: '24h', invert: false }).map(r => r.id)).toEqual(['divine'])
+    expect(buildMarketRowsFromExchange(currency, undefined, { targetId: 'exalted', external: false, invert: false }).map(r => r.id)).toEqual(['divine'])
   })
 })
 

@@ -7,6 +7,7 @@ import {
   historyAsSparkline,
   parseDashboardItems,
   selectDashboardItems,
+  sparklineAsHistory,
   type DashboardItem
 } from '~/utils/dashboardItems'
 
@@ -72,5 +73,15 @@ describe('historyAsSparkline', () => {
 
   it('is empty without points', () => {
     expect(historyAsSparkline([], 5, 4, now)).toEqual([])
+  })
+})
+
+describe('sparklineAsHistory', () => {
+  const HOUR = 3_600_000
+  const now = 1000 * HOUR
+
+  it('spreads the points over the window, ends now and skips gaps', () => {
+    expect(sparklineAsHistory([null, 2, null, 4], 72, now)).toEqual([{ t: now - 48 * HOUR, v: 2 }, { t: now, v: 4 }])
+    expect(sparklineAsHistory([1], 72, now)).toEqual([])
   })
 })

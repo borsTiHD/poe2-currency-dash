@@ -18,9 +18,9 @@ describe('trade recommendation', () => {
   it('picks the strongest trend in target-per-selected direction when not inverted', () => {
     const target = { id: 'divine', name: 'Divine Orb' }
     const result = buildTradeRecommendation([
-      series({ id: 'exalted', name: 'Exalted Orb', primaryValue: 0.005, sparkline: [100, 110] }),
-      series({ id: 'chaos', name: 'Chaos Orb', primaryValue: 0.04, sparkline: [100, 120] })
-    ], { range: '7d', invertRate: false, target })
+      series({ id: 'exalted', name: 'Exalted Orb', primaryValue: 0.005, sparkline: [100, 110], external: true }),
+      series({ id: 'chaos', name: 'Chaos Orb', primaryValue: 0.04, sparkline: [100, 120], external: true })
+    ], { invertRate: false, target })
 
     expect(result).toMatchObject({
       coinId: 'chaos',
@@ -37,10 +37,10 @@ describe('trade recommendation', () => {
   it('reverses direction and ranking when inverted', () => {
     const target = { id: 'divine', name: 'Divine Orb' }
     const displayed = [
-      series({ id: 'exalted', name: 'Exalted Orb', primaryValue: 0.005, sparkline: [0.005, 0.0055] }),
-      series({ id: 'chaos', name: 'Chaos Orb', primaryValue: 0.04, sparkline: [0.04, 0.036] })
+      series({ id: 'exalted', name: 'Exalted Orb', primaryValue: 0.005, sparkline: [0.005, 0.0055], external: true }),
+      series({ id: 'chaos', name: 'Chaos Orb', primaryValue: 0.04, sparkline: [0.04, 0.036], external: true })
     ].map(invertCurrencySeries)
-    const result = buildTradeRecommendation(displayed, { range: '7d', invertRate: true, target })
+    const result = buildTradeRecommendation(displayed, { invertRate: true, target })
 
     expect(result?.coinId).toBe('chaos')
     expect(result?.from).toEqual({ id: 'divine', name: 'Divine Orb' })
@@ -61,7 +61,7 @@ describe('trade recommendation', () => {
           { t: 2, v: 0.05, o: 0.045 }
         ]
       })
-    ], { range: '30d', invertRate: false, target })
+    ], { invertRate: false, target })
 
     expect(result?.change).toBeCloseTo(25)
   })
@@ -69,18 +69,18 @@ describe('trade recommendation', () => {
   it('skips the target, series without trend data, and returns null when empty', () => {
     const target = { id: 'divine', name: 'Divine Orb' }
     expect(buildTradeRecommendation([
-      series({ id: 'divine', name: 'Divine Orb', sparkline: [1, 2] }),
-      series({ id: 'chaos', name: 'Chaos Orb', sparkline: [100] })
-    ], { range: '7d', invertRate: false, target })).toBeNull()
-    expect(buildTradeRecommendation([], { range: '7d', invertRate: false, target })).toBeNull()
+      series({ id: 'divine', name: 'Divine Orb', sparkline: [1, 2], external: true }),
+      series({ id: 'chaos', name: 'Chaos Orb', sparkline: [100], external: true })
+    ], { invertRate: false, target })).toBeNull()
+    expect(buildTradeRecommendation([], { invertRate: false, target })).toBeNull()
   })
 
   it('returns the least negative trend when nothing gained', () => {
     const target = { id: 'divine', name: 'Divine Orb' }
     const result = buildTradeRecommendation([
-      series({ id: 'exalted', name: 'Exalted Orb', primaryValue: 0.005, sparkline: [100, 80] }),
-      series({ id: 'chaos', name: 'Chaos Orb', primaryValue: 0.04, sparkline: [100, 95] })
-    ], { range: '7d', invertRate: false, target })
+      series({ id: 'exalted', name: 'Exalted Orb', primaryValue: 0.005, sparkline: [100, 80], external: true }),
+      series({ id: 'chaos', name: 'Chaos Orb', primaryValue: 0.04, sparkline: [100, 95], external: true })
+    ], { invertRate: false, target })
 
     expect(result?.coinId).toBe('chaos')
     expect(result?.change).toBeCloseTo(-5)

@@ -86,15 +86,16 @@ describe('buildWatchlistRows', () => {
 
   it('converts every category into the shared typical target', () => {
     const rows = buildWatchlistRows(entries, {
-      Currency: { exchange: currency, loading: false, error: false },
+      Currency: { exchange: currency, external: true, loading: false, error: false },
       Runes: {
         exchange: runes,
         movers: { league: 'L', type: 'Runes', range: '24h', start: { t: 1, rates: { rune: 0.01, exalted: 0.004 } }, end: { t: 2, rates: { rune: 0.02, exalted: 0.004 } }, unsettled: { start: [], end: [] } },
+        external: false,
         loading: false,
         error: false
       },
-      Fragments: { loading: true, error: false }
-    }, { targetId: 'exalted', range: '24h', invert: false })
+      Fragments: { external: false, loading: true, error: false }
+    }, { targetId: 'exalted', invert: false })
 
     expect(rows.map(r => r.status)).toEqual(['ok', 'ok', 'missing', 'loading'])
     expect(rows[0]).toMatchObject({ name: 'Exalted Orb', rate: 1 })
@@ -106,8 +107,8 @@ describe('buildWatchlistRows', () => {
 
   it('uses the provider sparkline for 7d and honours inversion', () => {
     const rows = buildWatchlistRows([{ type: 'Currency', id: 'exalted' }], {
-      Currency: { exchange: currency, loading: false, error: false }
-    }, { targetId: 'divine', range: '7d', invert: true })
+      Currency: { exchange: currency, external: true, loading: false, error: false }
+    }, { targetId: 'divine', invert: true })
     expect(rows[0]!.rate).toBeCloseTo(250)
     expect(rows[0]!.change).toBeCloseTo(-20)
     expect(rows[0]!.sparkline.length).toBe(2)
@@ -115,8 +116,8 @@ describe('buildWatchlistRows', () => {
 
   it('marks failed categories and sorts rows', () => {
     const rows = buildWatchlistRows([{ type: 'Fragments', id: 'frag' }], {
-      Fragments: { loading: false, error: true }
-    }, { targetId: 'divine', range: '24h', invert: false })
+      Fragments: { external: false, loading: false, error: true }
+    }, { targetId: 'divine', invert: false })
     expect(rows[0]!.status).toBe('error')
 
     const sorted = sortWatchlistRows([

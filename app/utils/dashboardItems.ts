@@ -86,7 +86,7 @@ export function selectDashboardItems(
 
 /**
  * History as evenly spaced values over the last `hours`, the form of a provider sparkline: each value is the last
- * known price at that time, `null` before the first point. Draws tracked items next to external 7 day lines.
+ * known price at that time, `null` before the first point. Draws items with own snapshots next to external 7 day lines.
  */
 export function historyAsSparkline(points: CurrencyPoint[], count: number, hours: number, now = Date.now()): Array<number | null> {
   if (count < 2 || !points.length) return []
@@ -102,4 +102,11 @@ export function historyAsSparkline(points: CurrencyPoint[], count: number, hours
     out.push(value)
   }
   return out
+}
+
+/** Provider sparkline as history points (last value now), draws fallback items next to lines from own snapshots. */
+export function sparklineAsHistory(values: ReadonlyArray<number | null>, hours: number, now = Date.now()): CurrencyPoint[] {
+  if (values.length < 2) return []
+  const step = hours * 3_600_000 / (values.length - 1)
+  return values.flatMap((v, index) => v === null ? [] : [{ t: Math.round(now - (values.length - 1 - index) * step), v }])
 }

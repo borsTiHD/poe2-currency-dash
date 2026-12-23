@@ -1,6 +1,5 @@
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
-import type { ChangeRangeMode } from '~~/shared/types/constants'
 import {
   invertRateValue,
   resolveLines,
@@ -97,6 +96,8 @@ export function moveWatchlistEntry(entries: WatchlistEntry[], key: string, offse
 export interface WatchlistCategoryState {
   exchange?: ExchangeApiResponse
   movers?: MoversApiResponse
+  /** Change from the provider sparkline instead of `movers`. */
+  external: boolean
   loading: boolean
   error: boolean
 }
@@ -124,7 +125,7 @@ export function findTarget(lines: ResolvedLine[], typicalLines: ResolvedLine[], 
 export function buildWatchlistRows(
   entries: WatchlistEntry[],
   categories: Partial<Record<ExchangeType, WatchlistCategoryState>>,
-  options: { targetId: string, range: ChangeRangeMode, invert: boolean, currency?: ExchangeApiResponse }
+  options: { targetId: string, invert: boolean, currency?: ExchangeApiResponse }
 ): WatchlistRow[] {
   const resolved = new Map<ExchangeType, { lines: ResolvedLine[], target?: ResolvedLine }>()
   const resolveCategory = (type: ExchangeType, exchange: ExchangeApiResponse) => {
@@ -162,8 +163,7 @@ export function buildWatchlistRows(
     if (line.id === target.id) return row
 
     const { change, sparkline } = lineRangeChange(line, target, {
-      type: entry.type,
-      range: options.range,
+      external: state.external,
       invert: options.invert,
       movers: state.movers
     })

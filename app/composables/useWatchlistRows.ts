@@ -4,7 +4,6 @@ import { buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/d
 import { useExchanges, useMoversMany } from '~/composables/usePoeApi'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { usesExternalSparkline } from '~/utils/rates'
 import {
   buildWatchlistRows,
   watchlistTypes,
@@ -24,17 +23,19 @@ export function useWatchlistRows(options: {
   const { league, range } = options
   const { demoMode, demoSeed } = useDemoMode()
   const { tradeEnabled } = useAppFeatures()
+  const recording = useRecording()
+  const isExternal = (type: ExchangeType) => recording.isExternalRange(range.value, league.value, type)
 
   const entries = computed(() => options.entries.value
     .filter(entry => entry.type !== TRACKED_ITEMS_TYPE || tradeEnabled.value))
   const types = computed(() => watchlistTypes(entries.value))
   const snapshotTypes = computed(() => demoMode.value
     ? []
-    : types.value.filter(type => !usesExternalSparkline(range.value, type)))
+    : types.value.filter(type => !isExternal(type)))
 
   // The 7 day trends of other categories need the currency trends, also when no currency is listed.
   const exchangeTypes = computed<ExchangeType[]>(() =>
-    !types.value.includes('Currency') && types.value.some(type => usesExternalSparkline(range.value, type))
+    !types.value.includes('Currency') && types.value.some(type => isExternal(type))
       ? [...types.value, 'Currency']
       : types.value)
   const exchangeResults = useExchanges(league, exchangeTypes, options.refetchIntervalMs)
@@ -54,6 +55,7 @@ export function useWatchlistRows(options: {
       out[type] = {
         exchange,
         movers: moversFor(type, exchange),
+        external: isExternal(type),
         loading: Boolean(result?.isLoading) || !league.value,
         error: Boolean(result?.isError)
       }
@@ -62,7 +64,7 @@ export function useWatchlistRows(options: {
   })
 
   function moversFor(type: ExchangeType, exchange: ExchangeApiResponse | undefined): MoversApiResponse | undefined {
-    if (usesExternalSparkline(range.value, type)) return undefined
+    if (isExternal(type)) return undefined
     if (demoMode.value) {
       if (!exchange) return undefined
       return buildDemoMoversResponse({
@@ -81,7 +83,7 @@ export function useWatchlistRows(options: {
   const rows = computed(() => buildWatchlistRows(
     entries.value,
     categories.value,
-    { targetId: options.targetId.value, range: range.value, invert: options.invert.value, currency: currency.value }
+    { targetId: options.targetId.value, invert: options.invert.value, currency: currency.value }
   ))
 
   /** Oldest upstream fetch time of the loaded categories (the least fresh price shown). */

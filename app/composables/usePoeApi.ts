@@ -2,7 +2,6 @@ import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
 import type { ExchangeApiResponse, ExchangeType, GggDropsResponse, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggStabilityResponse, GggVolumesResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
-import { usesExternalSparkline } from '~/utils/rates'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
 /**
@@ -45,8 +44,8 @@ export function useExchange(league: Ref<string>, type: Ref<ExchangeType>, enable
  * `Currency` exchange next to another category, only while its provider sparklines are shown: they follow the
  * currency an item is traded in and need the currency trends to be converted (`resolveLines`). Undefined until loaded.
  */
-export function useCurrencyReference(league: Ref<string>, type: Ref<ExchangeType>, range: Ref<ChangeRangeMode>, enabled?: Ref<boolean>) {
-  const needed = computed(() => (enabled?.value ?? true) && type.value !== 'Currency' && usesExternalSparkline(range.value, type.value))
+export function useCurrencyReference(league: Ref<string>, type: Ref<ExchangeType>, external: Ref<boolean>, enabled?: Ref<boolean>) {
+  const needed = computed(() => (enabled?.value ?? true) && type.value !== 'Currency' && external.value)
   const query = useExchange(league, ref<ExchangeType>('Currency'), needed)
   return computed(() => needed.value && query.data.value?.league === league.value ? query.data.value : undefined)
 }

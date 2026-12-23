@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SnapshotRecordingInfo } from '~~/shared/types/poe'
-import { isRecordedLeague, isRecordedType, recordingStatus } from '~/utils/recording'
+import { hasWeekCoverage, isRecordedLeague, isRecordedType, recordingStatus } from '~/utils/recording'
 
-const info: SnapshotRecordingInfo = { leagues: ['Rise'], types: ['Currency', 'TrackedItems'], autoLeague: false, intervalMinutes: 60 }
+const info: SnapshotRecordingInfo = { leagues: ['Rise'], types: ['Currency', 'TrackedItems'], weekCovered: { Rise: ['Currency'] }, autoLeague: false, intervalMinutes: 60 }
 
 describe('recordingStatus', () => {
   it('requires both the league and the category to be recorded', () => {
@@ -23,5 +23,14 @@ describe('recorded league and category markers', () => {
     expect(isRecordedLeague({ ...info, leagues: null }, 'Rise')).toBe(false)
     expect(isRecordedType(info, 'TrackedItems')).toBe(true)
     expect(isRecordedType(undefined, 'Currency')).toBe(false)
+  })
+})
+
+describe('hasWeekCoverage', () => {
+  it('needs the exact league and category', () => {
+    expect(hasWeekCoverage(info, 'Rise', 'Currency')).toBe(true)
+    expect(hasWeekCoverage(info, 'Rise', 'Runes')).toBe(false)
+    expect(hasWeekCoverage(info, 'Standard', 'Currency')).toBe(false)
+    expect(hasWeekCoverage(undefined, 'Rise', 'Currency')).toBe(false)
   })
 })

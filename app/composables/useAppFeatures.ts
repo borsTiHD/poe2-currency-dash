@@ -22,7 +22,7 @@ function defaultConfig(): AppConfigResponse {
     serverInfoEnabled: true,
     gggExchangeEnabled: false,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
-    recording: { leagues: null, types: [], autoLeague: true, intervalMinutes: DEFAULT_SNAPSHOT_INTERVAL_MINUTES }
+    recording: { leagues: null, types: [], weekCovered: {}, autoLeague: true, intervalMinutes: DEFAULT_SNAPSHOT_INTERVAL_MINUTES }
   }
 }
 

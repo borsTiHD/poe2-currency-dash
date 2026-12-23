@@ -225,7 +225,8 @@ export function buildSeriesWithTargetSparkline(
   line: ResolvedLine,
   target: ResolvedLine,
   historyPoints: CurrencyPoint[] | undefined,
-  volumeHistoryPoints?: CurrencyPoint[]
+  volumeHistoryPoints?: CurrencyPoint[],
+  external = false
 ): CurrencySeries | null {
   const converted = toTarget(line.primaryValue, target.primaryValue)
   if (converted === null) return null
@@ -272,6 +273,7 @@ export function buildSeriesWithTargetSparkline(
     variant: line.variant,
     tradeUrl: line.tradeUrl,
     sparklineTotalChange: line.sparklineTotalChange,
+    external,
     sparkline,
     history,
     volumeHistory
@@ -376,16 +378,11 @@ export function computePercentChange(values: Array<number | null>): number | und
   return Number.isFinite(change) ? change : undefined
 }
 
-export function seriesForRange(
-  series: CurrencySeries,
-  range: ChangeRangeMode
-): { sparkline: Array<number | null>, change?: number } {
-  const external = usesExternalSparkline(range, series.type)
-  const sparkline: Array<number | null> = external
-    ? series.sparkline
-    : downsampleValues(series.history.map(p => p.v), MINI_SPARKLINE_MAX_POINTS)
-  if (external) return { sparkline, change: computePercentChange(sparkline) }
+/** Mini sparkline and change of a series for the range it was built for (`series.external`: provider trend, else snapshots). */
+export function seriesForRange(series: CurrencySeries): { sparkline: Array<number | null>, change?: number } {
+  if (series.external) return { sparkline: series.sparkline, change: computePercentChange(series.sparkline) }
 
+  const sparkline = downsampleValues(series.history.map(p => p.v), MINI_SPARKLINE_MAX_POINTS)
   const points = series.history.filter(p => isFinitePositive(p.v) && Number.isFinite(p.t))
   const first = points[0]
   const last = points[points.length - 1]
@@ -443,21 +440,16 @@ export function relativeLabel(iso: string, locale?: string): string {
   return d.toLocaleString(locale, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-export function usesExternalSparkline(range: ChangeRangeMode, type?: ExchangeType): boolean {
-  return range === '7d' && type !== TRACKED_ITEMS_TYPE
+/**
+ * Whether a range shows the provider's 7 day trend. It is only the fallback for categories whose own snapshots do
+ * not cover the last 7 days (`weekCovered`, see `useRecording().isExternalRange`); tracked items never have one.
+ */
+export function usesExternalSparkline(range: ChangeRangeMode, type: ExchangeType | undefined, weekCovered: boolean): boolean {
+  return range === '7d' && type !== TRACKED_ITEMS_TYPE && !weekCovered
 }
 
 export function rangeToMs(range: RangeMode): number | null {
   return rangeModeToMs(range)
-}
-
-export function filterHistory(points: CurrencyPoint[], range: RangeMode, type?: ExchangeType): CurrencyPoint[] {
-  if (usesExternalSparkline(range, type)) return []
-  if (range === 'all') return points
-  const ms = rangeToMs(range)
-  if (ms === null) return points
-  const cutoff = Date.now() - ms
-  return points.filter(p => p.t >= cutoff)
 }
 
 export const MIN_TARGET_AMOUNT = 0.01

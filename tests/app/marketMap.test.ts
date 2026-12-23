@@ -181,7 +181,7 @@ describe('buildMarketMapData', () => {
   }
 
   it('excludes the target, converts rates and uses snapshot changes', () => {
-    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false })
+    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', external: false, invert: false })
     expect(data.metric).toBe('volume')
     expect(data.target?.id).toBe('divine')
     expect(data.items.map(entry => entry.id)).toEqual(['exalted', 'chaos', 'mirror'])
@@ -196,37 +196,37 @@ describe('buildMarketMapData', () => {
 
   it('sizes tiles by the GGG exchange volume in primary units when chosen and available', () => {
     const gggUnits = { 'Currency:exalted': 5000, 'Currency:mirror': 2 }
-    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, sizeSource: 'ggg', gggUnits })
+    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', external: false, invert: false, sizeSource: 'ggg', gggUnits })
     expect(data.metric).toBe('ggg')
     expect(data.items.map(entry => entry.size)).toEqual([50, 0, 800])
-    expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, sizeSource: 'ggg', gggUnits: {} }).metric).toBe('volume')
-    expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, gggUnits }).metric).toBe('volume')
+    expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', external: false, invert: false, sizeSource: 'ggg', gggUnits: {} }).metric).toBe('volume')
+    expect(buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', external: false, invert: false, gggUnits }).metric).toBe('volume')
   })
 
   it('adds the GGG supply and rate swing independent of the size source', () => {
     const gggStats = { 'Currency:exalted': { stock: 1200, tradedHours: 24, swing: 2.5 }, 'Currency:mirror': { stock: null, tradedHours: 1, swing: null } }
-    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: false, gggStats })
+    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', external: false, invert: false, gggStats })
     expect(data.metric).toBe('volume')
     expect(data.items.find(entry => entry.id === 'exalted')).toMatchObject({ gggStock: 1200, gggSwing: 2.5 })
     expect(data.items.find(entry => entry.id === 'mirror')).toMatchObject({ gggStock: undefined, gggSwing: undefined })
   })
 
   it('follows the inverted display direction', () => {
-    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', range: '24h', invert: true })
+    const data = buildMarketMapData(exchange('Currency', lines, items), movers, { targetId: 'divine', external: false, invert: true })
     const exalted = data.items.find(entry => entry.id === 'exalted')!
     expect(exalted.rate).toBeCloseTo(100)
     expect(exalted.change).toBeCloseTo((1 / 1.1 - 1) * 100)
   })
 
   it('leaves changes empty without snapshots and handles missing exchange data', () => {
-    const data = buildMarketMapData(exchange('Currency', lines, items), undefined, { targetId: 'divine', range: '24h', invert: false })
+    const data = buildMarketMapData(exchange('Currency', lines, items), undefined, { targetId: 'divine', external: false, invert: false })
     expect(data.items.every(entry => entry.change === undefined)).toBe(true)
-    expect(buildMarketMapData(undefined, movers, { targetId: 'divine', range: '24h', invert: false })).toEqual({ items: [], metric: 'none', groups: [] })
+    expect(buildMarketMapData(undefined, movers, { targetId: 'divine', external: false, invert: false })).toEqual({ items: [], metric: 'none', groups: [] })
   })
 
   it('uses typical currency targets for non-Currency categories', () => {
     const runes = exchange('Runes', [{ id: 'rune', primaryValue: 0.5, listingCount: 4 }])
-    const data = buildMarketMapData(runes, undefined, { targetId: 'exalted', range: '24h', invert: false })
+    const data = buildMarketMapData(runes, undefined, { targetId: 'exalted', external: false, invert: false })
     expect(data.metric).toBe('listings')
     expect(data.items[0]!.rate).toBeCloseTo(50)
   })

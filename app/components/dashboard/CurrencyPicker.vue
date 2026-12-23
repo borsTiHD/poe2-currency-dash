@@ -5,7 +5,6 @@ import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import { seriesColor } from '~/utils/seriesColors'
 import { formatChange, formatRateDisplay, seriesForRange } from '~/utils/rates'
-import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { useItemPicker } from '~/composables/useItemPicker'
 import { MAX_DASHBOARD_CATEGORIES, type DashboardItem } from '~/utils/dashboardItems'
 
@@ -18,7 +17,6 @@ interface SelectOption {
 
 const props = defineProps<{
   series: CurrencySeries[]
-  range: RangeMode
   targetName: string
   invertRate: boolean
   currencyOptions: SelectOption[]
@@ -74,7 +72,7 @@ const selectedRows = computed(() => selectedIds.value
     const index = props.series.findIndex(s => s.id === id)
     const series = index >= 0 ? props.series[index] : undefined
     const line = props.lineById.get(id)
-    const change = series ? seriesForRange(series, props.range).change : undefined
+    const change = series ? seriesForRange(series).change : undefined
     return {
       id,
       name: line?.name ?? itemById.value.get(id)?.name ?? id,

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { MoverEntry, MoversResult } from '~/utils/movers'
-import { formatChange, formatRateDisplay, formatTargetAmount, usesExternalSparkline } from '~/utils/rates'
+import { formatChange, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
   movers: MoversResult | null
   range: RangeMode
-  type: ExchangeType
+  /** Changes from the provider's 7 day trend instead of snapshots. */
+  external?: boolean
   /** Movers of all recorded categories, always from own snapshots. */
   allCategories?: boolean
   /** Recorded snapshots exist to recognise brief outliers. */
@@ -29,7 +30,7 @@ const hideOutliers = defineModel<boolean>('hideOutliers', { required: true })
 const { t, locale } = useI18n()
 
 const rangeLabel = computed(() => t(`recommendation.ranges.${props.range}`))
-const external = computed(() => !props.allCategories && usesExternalSparkline(props.range, props.type))
+const external = computed(() => !props.allCategories && props.external)
 const unitLabel = computed(() => props.invertRate
   ? t('movers.unitInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
   : t('movers.unit', { target: props.targetName }))

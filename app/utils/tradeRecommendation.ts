@@ -1,5 +1,4 @@
 import type { CurrencySeries } from '~~/shared/types/poe'
-import type { RangeMode } from '~/composables/useDashboardSettings'
 import { isFinitePositive, seriesForRange } from '~/utils/rates'
 
 export interface RecommendationCurrency {
@@ -24,18 +23,17 @@ export interface TradeRecommendation {
 export function buildTradeRecommendation(
   displayedSeries: CurrencySeries[],
   options: {
-    range: RangeMode
     invertRate: boolean
     target: RecommendationCurrency
   }
 ): TradeRecommendation | null {
-  const { range, invertRate, target } = options
+  const { invertRate, target } = options
   let best: TradeRecommendation | null = null
 
   for (const series of displayedSeries) {
     if (series.id === target.id) continue
     if (!isFinitePositive(series.primaryValue)) continue
-    const mini = seriesForRange(series, range)
+    const mini = seriesForRange(series)
     if (mini.change === undefined || !Number.isFinite(mini.change)) continue
 
     const coin = { id: series.id, name: series.name, image: series.image }

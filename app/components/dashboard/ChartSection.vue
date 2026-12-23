@@ -6,7 +6,6 @@ import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, TRADE_TOTAL_MATCHES_CAP, formatSnaps
 import { formatCompact, formatTargetAmount, rangeToMs } from '~/utils/rates'
 import { buildCandles, flatCandleShare } from '~/utils/candles'
 import { CHART_INDICATORS, OVERLAY_INDICATORS, PANEL_INDICATORS, indicatorMinCandles, type ChartIndicator } from '~/utils/indicators'
-import { isExternalRange } from '~/utils/historySource'
 import type { LayoutPage } from '~/utils/layoutSections'
 import {
   CHART_INTERVAL_MINUTES,
@@ -43,6 +42,8 @@ const props = defineProps<{
   showChange?: boolean
   demoMode?: boolean
   tracked?: boolean
+  /** The chart shows the provider's 7 day trend instead of history points. */
+  external?: boolean
   demoPreparing?: boolean
   sourceNote?: string | null
   volumeUnit?: string | null
@@ -62,7 +63,7 @@ const indicators = defineModel<ChartIndicator[]>('indicators', { default: () => 
 const tradeIntervalLabel = computed(() => formatSnapshotIntervalLabel(tradeIntervalMinutes.value))
 const snapshotMinutes = computed(() => props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES)
 const snapshotIntervalLabel = computed(() => formatSnapshotIntervalLabel(snapshotMinutes.value))
-const isHistory = computed(() => !isExternalRange(props.range, props.tracked))
+const isHistory = computed(() => !props.external)
 const { isHidden } = useLayoutPreferences()
 const changeVisible = computed(() => !props.layoutPage || !isHidden(props.layoutPage, 'change'))
 const volumeVisible = computed(() => !props.layoutPage || !isHidden(props.layoutPage, 'volume'))
@@ -149,15 +150,14 @@ const volumeDescription = computed(() => t('chart.volumeDescription', {
   unit: props.volumeUnit ? t('chart.volumeUnitSuffix', { unit: props.volumeUnit }) : ''
 }))
 const demoBuild = useDemoBuild()
-const sourceKind = computed<'external' | 'demoTrend' | 'demo' | 'snapshots'>(() => {
-  if (!isHistory.value) return demoBuild ? 'demoTrend' : 'external'
+const sourceKind = computed<'external' | 'demo' | 'snapshots'>(() => {
+  if (!isHistory.value) return 'external'
   return props.demoMode ? 'demo' : 'snapshots'
 })
 const sourceBadge = computed(() => {
   switch (sourceKind.value) {
     case 'external': return { icon: 'i-lucide-globe', label: t('chart.badgeApi', { provider: props.provider }) }
-    case 'demo':
-    case 'demoTrend': return { icon: 'i-lucide-flask-conical', label: t('chart.badgeDemo') }
+    case 'demo': return { icon: 'i-lucide-flask-conical', label: t('chart.badgeDemo') }
     default: return { icon: 'i-lucide-database', label: props.tracked ? t('chart.badgeTracked') : t('chart.badgeSnapshots') }
   }
 })
@@ -247,7 +247,6 @@ function resetZoom() {
         </div>
         <p class="layout-hint text-xs text-muted">
           <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
-          <span v-else-if="sourceKind === 'demoTrend'">{{ t('demoBuild.chartSubtitle7d') }}</span>
           <span v-else-if="demoMode">{{ t(demoBuild ? 'demoBuild.chartSubtitle' : 'chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else-if="tracked">{{ t('chart.subtitleTrackedSnapshots', { interval: snapshotIntervalLabel, tradeInterval: tradeIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>

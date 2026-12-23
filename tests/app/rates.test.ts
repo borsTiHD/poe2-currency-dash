@@ -7,7 +7,6 @@ import {
   formatChartNumber,
   formatRateDisplay,
   computePercentChange,
-  filterHistory,
   formatChange,
   formatCompact,
   formatRate,
@@ -291,23 +290,30 @@ describe('history series', () => {
         { t: 2, v: 120, o: 110, h: 125, l: 100 }
       ]
     )!
-    const mini = seriesForRange(series, '30d')
+    const mini = seriesForRange(series)
     expect(mini.sparkline).toEqual([105, 120])
     expect(mini.change).toBeCloseTo(20)
   })
 
-  it('uses own snapshots instead of the provider sparkline for tracked items in 7d', () => {
-    expect(usesExternalSparkline('7d', 'Currency')).toBe(true)
-    expect(usesExternalSparkline('7d', 'TrackedItems')).toBe(false)
-    expect(usesExternalSparkline('30d', 'Currency')).toBe(false)
-    const series = buildSeriesWithTargetSparkline(
-      line({ primaryValue: 1, type: 'TrackedItems', sparkline: [0, 50] }),
+  it('uses the provider trend only for 7d without own coverage, never for tracked items', () => {
+    expect(usesExternalSparkline('7d', 'Currency', false)).toBe(true)
+    expect(usesExternalSparkline('7d', 'Currency', true)).toBe(false)
+    expect(usesExternalSparkline('7d', 'TrackedItems', false)).toBe(false)
+    expect(usesExternalSparkline('30d', 'Currency', false)).toBe(false)
+  })
+
+  it('takes the change from the source the series was built for', () => {
+    const build = (external: boolean) => buildSeriesWithTargetSparkline(
+      line({ primaryValue: 1, sparkline: [0, 50] }),
       line({ primaryValue: 1 }),
-      [{ t: 1, v: 100 }, { t: 2, v: 110 }]
+      [{ t: 1, v: 100 }, { t: 2, v: 110 }],
+      [],
+      external
     )!
-    const mini = seriesForRange(series, '7d')
-    expect(mini.sparkline).toEqual([100, 110])
-    expect(mini.change).toBeCloseTo(10)
+    expect(seriesForRange(build(false)).sparkline).toEqual([100, 110])
+    expect(seriesForRange(build(false)).change).toBeCloseTo(10)
+    expect(seriesForRange(build(true)).change).toBeCloseTo(50)
+    expect(seriesForRange(invertCurrencySeries(build(true))).change).toBeCloseTo(-100 / 3)
   })
 
   it('falls back to close values for raw history without open', () => {
@@ -316,19 +322,8 @@ describe('history series', () => {
       line({ primaryValue: 1 }),
       [{ t: 1, v: 100 }, { t: 2, v: 150 }]
     )!
-    const mini = seriesForRange(series, '24h')
+    const mini = seriesForRange(series)
     expect(mini.change).toBeCloseTo(50)
-  })
-
-  it('filters history by range cutoff', () => {
-    const now = Date.now()
-    const points = [
-      { t: now - 2 * 24 * 60 * 60 * 1000, v: 1 },
-      { t: now - 60 * 60 * 1000, v: 2 }
-    ]
-    expect(filterHistory(points, '24h')).toHaveLength(1)
-    expect(filterHistory(points, 'all')).toHaveLength(2)
-    expect(filterHistory(points, '7d')).toEqual([])
   })
 })
 

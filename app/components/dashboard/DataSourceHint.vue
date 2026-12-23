@@ -13,6 +13,7 @@ const props = defineProps<{
   intervalMinutes?: number
   demo?: boolean
   tracked?: boolean
+  external?: boolean
   pending?: boolean
   league?: string
   type?: ExchangeType
@@ -29,7 +30,7 @@ const pairLabel = computed(() => props.type ? { category: recording.categoryName
 const info = computed(() => describeHistorySource({
   range: props.range,
   demo: Boolean(props.demo),
-  tracked: props.tracked,
+  external: Boolean(props.external),
   snapshotCount: props.snapshotCount,
   availableFrom: props.availableFrom,
   intervalMinutes: props.intervalMinutes
@@ -74,10 +75,9 @@ const title = computed(() => {
 
 const detail = computed(() => {
   const { kind, hasSnapshots, partialCoverage } = info.value
-  if (demoBuild) return kind === 'external' ? t('demoBuild.sourceDetail7d') : t('dataSource.demoDetail')
   if (kind === 'external') {
     if (notRecorded.value) return t('dataSource.externalNotRecorded', pairLabel.value)
-    return hasSnapshots || props.pending ? t('dataSource.externalDetail') : t('dataSource.externalNoSnapshots')
+    return hasSnapshots || props.pending ? t('dataSource.externalNotCovered') : t('dataSource.externalNoSnapshots')
   }
   if (kind === 'demo') return t('dataSource.demoDetail')
   if (notRecorded.value) return t('dataSource.snapshotsNotRecorded', pairLabel.value)
@@ -128,18 +128,18 @@ const detail = computed(() => {
               : tracked ? t('dataSource.helpLiveTracked') : t('dataSource.helpLive', { provider }) }}
           </p>
           <p
-            v-if="!tracked"
+            v-if="!tracked && !demoBuild"
             class="text-muted"
             :class="info.kind === 'external' ? 'border-l-2 border-info pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpExternalLabel') }}</span>
-            {{ demoBuild ? t('demoBuild.helpExternal') : t('dataSource.helpExternal', { provider }) }}
+            {{ t('dataSource.helpExternal', { provider }) }}
           </p>
           <p
             class="text-muted"
             :class="info.kind === 'snapshots' || info.kind === 'demo' ? 'border-l-2 border-primary pl-2' : ''"
           >
-            <span class="font-medium text-toned">{{ tracked ? t('dataSource.helpSnapshotsLabelTracked') : t('dataSource.helpSnapshotsLabel') }}</span>
+            <span class="font-medium text-toned">{{ t('dataSource.helpSnapshotsLabel') }}</span>
             {{ demoBuild
               ? t('demoBuild.helpSnapshots')
               : tracked

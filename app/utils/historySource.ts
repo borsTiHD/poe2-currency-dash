@@ -7,7 +7,8 @@ export type HistorySourceKind = 'external' | 'snapshots' | 'demo'
 export interface HistorySourceInput {
   range: RangeMode
   demo: boolean
-  tracked?: boolean
+  /** The range shows the provider trend (`useRecording().isExternalRange`). */
+  external: boolean
   snapshotCount: number
   availableFrom?: number
   intervalMinutes?: number
@@ -21,14 +22,10 @@ export interface HistorySourceInfo {
   partialCoverage: boolean
 }
 
-export function isExternalRange(range: RangeMode, tracked = false): boolean {
-  return range === '7d' && !tracked
-}
-
 export function describeHistorySource(input: HistorySourceInput): HistorySourceInfo {
   const hasSnapshots = input.snapshotCount >= 2
   const coverageFrom = hasSnapshots && Number.isFinite(input.availableFrom) ? input.availableFrom : undefined
-  if (isExternalRange(input.range, input.tracked)) {
+  if (input.external) {
     return { kind: 'external', hasSnapshots, coverageFrom, partialCoverage: false }
   }
   const rangeMs = rangeToMs(input.range)

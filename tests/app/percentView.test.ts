@@ -16,14 +16,14 @@ describe('toPercentSeries', () => {
     expect(history[0]!.v).toBeCloseTo(10)
     expect(history[0]!.h).toBeCloseTo(20)
     expect(history[0]!.l).toBeCloseTo(-10)
-    expect(history[1]!.v).toBeCloseTo(seriesForRange(source, '30d').change!)
+    expect(history[1]!.v).toBeCloseTo(seriesForRange(source).change!)
   })
 
   it('keeps gaps of the sparkline and uses its first value as base', () => {
     const source = series({ sparkline: [null, 2, null, 1, 3] })
     const { sparkline } = toPercentSeries(source)
     expect(sparkline).toEqual([null, 0, null, -50, 50])
-    expect(sparkline.at(-1)).toBeCloseTo(seriesForRange(source, '7d').change!)
+    expect(sparkline.at(-1)).toBeCloseTo(seriesForRange({ ...source, external: true }).change!)
   })
 
   it('returns nothing to draw without a positive value', () => {
