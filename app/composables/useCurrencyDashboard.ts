@@ -526,7 +526,8 @@ export function useCurrencyDashboard() {
   }))
   const { isHidden } = useLayoutPreferences()
   const moversVisible = computed(() => !isHidden('dashboard', 'movers'))
-  const moversEnabled = computed(() => usesSnapshots.value && moversVisible.value && !allCategories.value)
+  // The provider trend has no such check, so recorded categories load the snapshots for `7d` as well.
+  const moversEnabled = computed(() => moversVisible.value && !allCategories.value && (usesSnapshots.value || !notRecorded.value))
   const moversQuery = useMovers({
     league,
     type,
@@ -568,7 +569,7 @@ export function useCurrencyDashboard() {
   })
   const moversLoading = computed(() => allCategories.value
     ? marketQuery.isLoading.value || marketQuery.isPlaceholderData.value
-    : exchangeQuery.isLoading.value || (moversEnabled.value && moversQuery.isLoading.value))
+    : exchangeQuery.isLoading.value || (usesSnapshots.value && moversEnabled.value && moversQuery.isLoading.value))
   const movers = computed<MoversResult | null>(() => {
     if (allCategories.value) return marketMovers.value
     const target = targetLine.value
@@ -576,13 +577,14 @@ export function useCurrencyDashboard() {
     const external = externalSparkline.value
     const data = moversQuery.currentData.value
     if (!external && !data) return null
+    const unsettledIds = new Set([...(external ? [] : data?.unsettled.start ?? []), ...(data?.unsettled.end ?? [])])
     const candidates = lines.value.map((line) => {
       const rate = convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
       if (!external) return { line, rate, change: snapshotChange(data, line.id, target.id, invertRate.value) }
       const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], []))
       return { line, rate, change: series ? seriesForRange(series, range.value).change : undefined }
     })
-    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value })
+    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value, unsettledIds })
   })
 
   const primaryCurrencyName = computed(() => {

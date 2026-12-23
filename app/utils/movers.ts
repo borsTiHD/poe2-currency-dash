@@ -27,6 +27,7 @@ export interface MoverEntry {
   hint?: string
   change: number
   rate: number | null
+  unsettled?: boolean
 }
 
 export interface MoversResult {
@@ -34,6 +35,8 @@ export interface MoversResult {
   falling: MoverEntry[]
   ranked: number
   hiddenIlliquid: number
+  /** Left out of the lists although strong enough: a price of theirs only showed up briefly, strongest first. */
+  unsettled: MoverEntry[]
 }
 
 /**
@@ -137,7 +140,7 @@ export function illiquidFlags(lines: Array<{ ggg: number | undefined, provider: 
 
 export function rankMovers(
   candidates: MoverCandidate[],
-  options: { excludeId?: string, liquidOnly: boolean, limit?: number, ggg?: GggLiquidityData }
+  options: { excludeId?: string, liquidOnly: boolean, limit?: number, ggg?: GggLiquidityData, unsettledIds?: ReadonlySet<string> }
 ): MoversResult {
   const limit = options.limit ?? MOVERS_LIMIT
   const illiquid = options.liquidOnly
@@ -156,22 +159,29 @@ export function rankMovers(
       hiddenIlliquid++
       continue
     }
-    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate })
+    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate, unsettled: options.unsettledIds?.has(line.id) })
   }
 
   return rankMoverEntries(entries, hiddenIlliquid, limit)
 }
 
+/** Strongest entries per direction. Entries whose price has not held yet only make it into `unsettled`. */
 export function rankMoverEntries(entries: MoverEntry[], hiddenIlliquid: number, limit = MOVERS_LIMIT): MoversResult {
   const byName = (a: MoverEntry, b: MoverEntry) => a.name.localeCompare(b.name)
   const rising = entries
     .filter(entry => entry.change > 0)
     .sort((a, b) => b.change - a.change || byName(a, b))
-    .slice(0, limit)
   const falling = entries
     .filter(entry => entry.change < 0)
     .sort((a, b) => a.change - b.change || byName(a, b))
-    .slice(0, limit)
+  const settled = (list: MoverEntry[]) => list.filter(entry => !entry.unsettled).slice(0, limit)
+  const skipped = (list: MoverEntry[]) => list.slice(0, limit).filter(entry => entry.unsettled)
 
-  return { rising, falling, ranked: entries.length, hiddenIlliquid }
+  return {
+    rising: settled(rising),
+    falling: settled(falling),
+    ranked: entries.length,
+    hiddenIlliquid,
+    unsettled: [...skipped(rising), ...skipped(falling)]
+  }
 }

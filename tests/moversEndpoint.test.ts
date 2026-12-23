@@ -32,6 +32,38 @@ afterAll(() => {
   db.cleanup()
 })
 
+describe('GET /api/movers outliers', () => {
+  const league = 'Outlier-League'
+  const rates: Record<number, Record<string, number>> = {
+    30: { brief: 0.1, held: 0.1, start: 50, fresh: 1 },
+    29: { brief: 0.1, held: 0.1, start: 0.1 },
+    28: { brief: 0.1, held: 0.1, start: 0.1 },
+    27: { brief: 0.1, held: 0.1, start: 0.1 },
+    3: { brief: 0.1, held: 5, start: 0.1 },
+    2: { brief: 0.1, held: 5, start: 0.1 },
+    1: { brief: 30, held: 5, start: 0.1 },
+    0: { brief: 31, held: 5, start: 0.1, fresh: 40 }
+  }
+
+  it('names prices that the snapshots around do not back', async () => {
+    for (const [hours, values] of Object.entries(rates).reverse()) {
+      await appendSnapshot({ t: NOW - Number(hours) * HOUR_MS, league, type: 'Runes', rates: { divine: 1, ...values } })
+    }
+    query = { league, type: 'Runes', range: 'all' }
+    const response = await handler({})
+    expect(response.start?.t).toBe(NOW - 30 * HOUR_MS)
+    expect(response.unsettled).toEqual({ start: ['start'], end: ['brief'] })
+  })
+
+  it('counts a price again once enough later snapshots back it', async () => {
+    for (const hours of [1, 2]) {
+      await appendSnapshot({ t: NOW + hours * HOUR_MS, league, type: 'Runes', rates: { divine: 1, brief: 30, held: 5, start: 0.1 } })
+    }
+    query = { league, type: 'Runes', range: 'all' }
+    expect((await handler({})).unsettled.end).toEqual([])
+  })
+})
+
 describe('GET /api/movers', () => {
   it('returns the first snapshot inside the range and the latest snapshot', async () => {
     query = { league: LEAGUE, type: 'Currency', range: '24h' }

@@ -230,7 +230,8 @@ export function buildDemoMoversResponse(options: {
     type: options.type,
     range: options.range,
     start: hasRange ? { t: start, rates: startRates } : null,
-    end: hasRange ? { t: to, rates: endRates } : null
+    end: hasRange ? { t: to, rates: endRates } : null,
+    unsettled: { start: [], end: [] }
   }
 }
 

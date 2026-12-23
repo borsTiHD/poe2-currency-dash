@@ -46,6 +46,15 @@ const columns = computed(() => [
   { key: 'falling', title: t('movers.falling'), icon: 'i-lucide-trending-down', iconClass: 'text-error', entries: props.movers?.falling ?? [] }
 ])
 
+const MAX_UNSETTLED_NAMES = 3
+const unsettledText = computed(() => {
+  const entries = props.movers?.unsettled ?? []
+  if (!entries.length) return null
+  const names = entries.slice(0, MAX_UNSETTLED_NAMES).map(entry => `${entry.name} (${formatChange(entry.change)})`).join(', ')
+  const more = entries.length - MAX_UNSETTLED_NAMES
+  return t('movers.unsettled', { names: more > 0 ? t('portfolio.namesMore', { names, more }) : names })
+})
+
 function changeClass(entry: MoverEntry): string {
   return entry.change > 0 ? 'text-success' : 'text-error'
 }
@@ -87,6 +96,9 @@ function changeClass(entry: MoverEntry): string {
               </p>
               <p class="text-muted">
                 {{ t('movers.liquidityHelp') }}
+              </p>
+              <p class="text-muted">
+                {{ t('movers.unsettledHelp') }}
               </p>
               <p class="text-dimmed">
                 {{ t('recommendation.disclaimer') }}
@@ -207,6 +219,12 @@ function changeClass(entry: MoverEntry): string {
       </div>
     </div>
 
+    <p
+      v-if="unsettledText"
+      class="border-t border-default px-4 py-2 text-xs text-muted"
+    >
+      {{ unsettledText }}
+    </p>
     <p
       v-if="movers && movers.hiddenIlliquid > 0"
       class="border-t border-default px-4 py-2 text-xs text-dimmed"

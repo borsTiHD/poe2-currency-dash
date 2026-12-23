@@ -36,6 +36,8 @@ export interface MarketRow {
   listings?: number
   sparkline: Array<number | null>
   tradeUrl?: string
+  /** Start or latest price is a brief outlier (`/api/market`), not ranked in the movers. */
+  unsettled?: boolean
 }
 
 export interface MarketRowOptions {
@@ -132,7 +134,8 @@ export function buildMarketRowsFromOverview(
       group: marketMapGroupLabel(item.category ?? ''),
       rate: null,
       listings: isFinitePositive(item.listingCount) ? item.listingCount : undefined,
-      sparkline: []
+      sparkline: [],
+      unsettled: item.unsettled
     }
     if (isFinitePositive(targetEnd)) {
       const rate = toTarget(item.value, targetEnd)
@@ -218,7 +221,8 @@ export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boole
     image: row.image,
     hint: options.hint?.(row) ?? row.hint,
     change: row.change!,
-    rate: row.rate
+    rate: row.rate,
+    unsettled: row.unsettled
   }))
   return rankMoverEntries(entries, rows.filter(hasChange).length - kept.length)
 }

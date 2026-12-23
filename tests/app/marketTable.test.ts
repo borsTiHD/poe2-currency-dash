@@ -176,6 +176,12 @@ describe('rankMarketMovers', () => {
     expect(result.hiddenIlliquid).toBe(1)
   })
 
+  it('does not rank prices that have not held yet', () => {
+    const result = rankMarketMovers([...rows, row('Essences', 'spike', { change: 900, gggLiquidity: 70, unsettled: true })], { liquidOnly: true })
+    expect(result.rising.map(entry => entry.id)).toEqual(['up'])
+    expect(result.unsettled.map(entry => entry.id)).toEqual(['spike'])
+  })
+
   it('ranks everything otherwise and when there is no exchange data', () => {
     expect(rankMarketMovers(rows, { liquidOnly: false }).falling.map(entry => entry.id)).toEqual(['unique', 'down'])
     const withoutGgg = rows.map(item => ({ ...item, gggLiquidity: undefined }))
