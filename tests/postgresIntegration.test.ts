@@ -74,7 +74,7 @@ describe.skipIf(!runIntegration)('PostgreSQL integration (TEST_POSTGRES_URL, dat
     await appendSnapshot({ t: base + 3600000, league: 'Standard', type: 'Currency', rates: { divine: 1, chaos: 0.03 } })
     await appendSnapshot({ t: base + 60000, league: 'Standard', type: 'Currency', rates: { divine: 1, chaos: 0.02 } })
 
-    expect(await readSnapshotMeta('Standard', 'Currency')).toEqual({ count: 2, availableFrom: base, availableTo: base + 3600000 })
+    expect(await readSnapshotMeta('Standard', 'Currency')).toEqual({ count: 2, calculated: 0, availableFrom: base, availableTo: base + 3600000 })
     const rows = await readSnapshots('Standard', 'Currency', undefined, ['chaos', 'quote"d', 'a.b', 'missing'])
     expect(rows).toEqual([
       { t: base, league: 'Standard', type: 'Currency', rates: { chaos: 0.02 } },
@@ -145,6 +145,28 @@ describe.skipIf(!runIntegration)('PostgreSQL integration (TEST_POSTGRES_URL, dat
     expect(refused.stderr).toContain('no recognized migration history')
   })
 
+  it('keeps calculated snapshots marked and lets provider snapshots win', async () => {
+    await closeDb()
+    await resetDatabase(url!)
+    const { db, tables } = await useDb()
+    const row = (hour: number, chaos: number, source: 'ggg' | null) => ({ league: 'Standard', type: 'Currency', t: base + hour * 3600000, rates: { divine: 1, chaos }, source })
+    await db.insert(tables.snapshots).values([row(0, 0.01, 'ggg'), row(1, 0.02, 'ggg'), row(2, 0.03, null)])
+    await appendSnapshot({ t: base, league: 'Standard', type: 'Currency', rates: { divine: 1, chaos: 0.05 } })
+    expect(await readSnapshotMeta('Standard', 'Currency')).toMatchObject({ count: 3, calculated: 1 })
+
+    const exportPath = join(tempDir, 'calculated.json')
+    await closeDb()
+    expect(runScript('db-export.mjs', ['--url', url!, '--out', exportPath]).status).toBe(0)
+    await resetDatabase(url!)
+    const target = await useDb()
+    await target.db.insert(target.tables.snapshots).values([row(0, 0.09, 'ggg'), row(1, 0.08, null)])
+    await closeDb()
+    const imported = runScript('db-import.mjs', ['--in', exportPath, '--url', url!])
+    expect(imported.status, imported.stderr).toBe(0)
+    const rows = await readSnapshots('Standard', 'Currency')
+    expect(rows.map(entry => [entry.rates.chaos, entry.source ?? null])).toEqual([[0.05, null], [0.08, null], [0.03, null]])
+  })
+
   it('imports an existing SQLite database on startup when requested', async () => {
     await closeDb()
     await resetDatabase(url!)
@@ -158,7 +180,7 @@ describe.skipIf(!runIntegration)('PostgreSQL integration (TEST_POSTGRES_URL, dat
 
     process.env.NUXT_DATABASE_PATH = sqlitePath
     process.env.NUXT_DATABASE_IMPORT_SQLITE = 'true'
-    expect(await readSnapshotMeta('Standard', 'Currency')).toEqual({ count: 2, availableFrom: base, availableTo: base + 3600000 })
+    expect(await readSnapshotMeta('Standard', 'Currency')).toEqual({ count: 2, calculated: 0, availableFrom: base, availableTo: base + 3600000 })
     expect((await readSnapshots('Standard', 'Currency', undefined, ['chaos']))[1]?.rates).toEqual({ chaos: 0.04 })
 
     await closeDb()
