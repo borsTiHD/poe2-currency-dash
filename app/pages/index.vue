@@ -2,6 +2,7 @@
 import { useCurrencyDashboard } from '~/composables/useCurrencyDashboard'
 import { currencyDetailLink } from '~/utils/routes'
 import { buildMiniQuery } from '~/utils/miniView'
+import type { ExchangeType } from '~~/shared/types/poe'
 
 const { t } = useI18n()
 
@@ -39,6 +40,7 @@ const {
   rangeOptions,
   displaySeries,
   tradeRecommendation,
+  stability,
   movers,
   moversLiquidOnly,
   moversWindow,
@@ -67,6 +69,10 @@ function currencyLink(id: string) {
     invert: invertRate.value,
     amount: targetAmount.value
   })
+}
+
+function stabilityLink(id: string, itemType: ExchangeType) {
+  return currencyDetailLink(id, { league: league.value, type: itemType, target: 'divine', range: '7d' })
 }
 
 const miniLink = computed(() => ({
@@ -161,6 +167,13 @@ const miniLink = computed(() => ({
         :range="range"
         :invert-rate="invertRate"
         :link-for="currencyLink"
+      />
+
+      <DashboardStableItems
+        v-if="stability && !isHidden('dashboard', 'stability')"
+        layout-page="dashboard"
+        :stability="stability"
+        :link-for="stabilityLink"
       />
 
       <DashboardMovers

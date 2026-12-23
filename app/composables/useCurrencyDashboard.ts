@@ -1,7 +1,7 @@
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
-import { useExchange, useGggVolumes, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
+import { useExchange, useGggStability, useGggVolumes, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { chartRangeOf, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
@@ -375,6 +375,9 @@ export function useCurrencyDashboard() {
   })
   const moversLiquidOnly = ref(true)
   const gggVolumesQuery = useGggVolumes(league, computed(() => gggExchangeEnabled.value && !demoBuild && moversVisible.value && moversLiquidOnly.value))
+  const stabilityEnabled = computed(() => gggExchangeEnabled.value && !demoBuild && !isHidden('dashboard', 'stability'))
+  const stabilityQuery = useGggStability(league, stabilityEnabled)
+  const stability = computed(() => stabilityEnabled.value ? stabilityQuery.currentData.value ?? null : null)
   const moversWindow = computed(() => {
     if (externalSparkline.value) return null
     const data = moversQuery.currentData.value
@@ -547,6 +550,7 @@ export function useCurrencyDashboard() {
     rangeOptions,
     displaySeries,
     tradeRecommendation,
+    stability,
     movers,
     moversLiquidOnly,
     moversWindow,
