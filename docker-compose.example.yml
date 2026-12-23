@@ -177,6 +177,9 @@ services:
       # POE2_GGG_EXCHANGE_PAIRS: reference
       # [optional] Backfill the recorded league from its start (within the retention). Default "true".
       # POE2_GGG_EXCHANGE_BACKFILL: "true"
+      # [optional] Fill missing snapshots with prices calculated from the stored GGG hours (poe.ninja only,
+      # real snapshots are never changed). Default "true"; "false" also removes the calculated ones.
+      # POE2_GGG_EXCHANGE_FILL_SNAPSHOTS: "true"
 
       # ---------------------------------------------------------------------
       # Public deployment / security

@@ -93,6 +93,8 @@ export interface CurrencyPoint {
   l?: number
   // Number of snapshots in an aggregated bucket when more than one.
   n?: number
+  // Number of snapshots in the point that were calculated from GGG exchange hours (missing = none).
+  g?: number
 }
 
 export interface CurrencySeries {
@@ -327,6 +329,9 @@ export interface GggItemCoverage {
   withoutLine: string[]
 }
 
+/** `provider` = only verified for poe.ninja prices, so it does not run with another price provider. */
+export type GggGapFillState = 'active' | 'off' | 'provider'
+
 export interface GggExchangeStatus {
   enabled: boolean
   /** Progress of the run in this server process right now, null when idle. */
@@ -338,6 +343,8 @@ export interface GggExchangeStatus {
   totalBytes: number
   pairsMode: GggExchangePairsMode
   backfill: boolean
+  /** Missing snapshots are calculated from the stored exchange hours (`POE2_GGG_EXCHANGE_FILL_SNAPSHOTS`). */
+  gapFill: { state: GggGapFillState, snapshots: number }
   /** Newest published (completed) exchange hour, epoch ms. */
   latestPublishedHour: number
   items: number
@@ -677,6 +684,8 @@ export interface HistoryApiResponse {
   availableFrom?: number
   availableTo?: number
   snapshotCount: number
+  /** Stored snapshots of the pair that were calculated from GGG exchange hours (part of `snapshotCount`). */
+  calculatedCount?: number
   snapshotIntervalMinutes: number
   resolutionMinutes: number | null
 }
@@ -755,12 +764,16 @@ export interface MarketApiResponse {
   items: MarketApiItem[]
 }
 
+/** Origin of a stored snapshot: unset = price provider, `ggg` = calculated from recorded GGG Currency Exchange hours. */
+export type SnapshotSource = 'ggg'
+
 export interface SnapshotRecord {
   t: number
   league: string
   type: ExchangeType
   rates: Record<string, number>
   volumes?: Record<string, number>
+  source?: SnapshotSource
 }
 
 export interface RateLimitActivityBucket {

@@ -11,6 +11,7 @@ import { readGggDayBytes } from '~~/server/utils/gggExchangeDays'
 import { readGggItemCoverage } from '~~/server/utils/gggItemCoverage'
 import { GGG_BACKFILL_DELAY_MS, readGggNextRunAt, readGggRunProgress } from '~~/server/utils/gggExchangeTask'
 import { resolveGggExchangeLimits, resolveUpstreamLimits } from '~~/server/utils/limits'
+import { countCalculatedSnapshots, resolveGapFillState } from '~~/server/utils/snapshotGapFill'
 import { resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
 
 /** GGG Currency Exchange recording state for `/api/server-info` (no URLs or secrets involved). */
@@ -41,6 +42,7 @@ export async function readGggExchangeStatus(now = Date.now()): Promise<GggExchan
     totalBytes: leagues.reduce((total, league) => total + league.bytes, 0),
     pairsMode: resolveGggExchangePairsMode(),
     backfill: resolveGggExchangeBackfill(),
+    gapFill: { state: resolveGapFillState(), snapshots: await countCalculatedSnapshots() },
     latestPublishedHour,
     items,
     leagues,

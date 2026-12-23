@@ -101,6 +101,12 @@ describe('aggregation', () => {
     ])
   })
 
+  it('adds up the snapshots calculated from GGG hours', () => {
+    const base = local('2026-12-18T00:00:00')
+    const result = aggregateToInterval([{ t: base, v: 1, n: 3, g: 2 }, { t: base + HOUR, v: 1, g: 1 }, { t: base + 4 * HOUR, v: 1 }], '4h')
+    expect(result.map(point => point.g)).toEqual([3, undefined])
+  })
+
   it('averages volumes per bucket', () => {
     const base = local('2026-12-18T00:00:00')
     expect(averageToInterval([

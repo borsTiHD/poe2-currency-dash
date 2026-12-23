@@ -20,13 +20,24 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown on the **Server info** page.
 - Changing `POE2_SNAPSHOT_INTERVAL_MINUTES` does not delete existing rows: old and new cadences coexist (for example 30-min history followed by hourly snapshots).
 
+## Filling missing snapshots
+
+While the server is off (or before its first snapshot) no snapshots are taken. The recorded [GGG Currency Exchange](data-providers.md#ggg-currency-exchange) hours cover that time too, because they are loaded afterwards back to the league start. After every caught-up GGG run the server calculates the missing snapshots from them (`server/utils/snapshotGapFill.ts`):
+
+- **Method:** the one poe.ninja uses, found by comparison, it is not documented there: per item only the pair with Divine, Exalted or Chaos Orbs in which most units of the item were traded, volume weighted over 6 hours and converted into Divine Orbs. In a check over one week of one league 99.8 % of about 43,000 stored poe.ninja prices were within 1 %, and the volumes matched as well. poe.ninja can change its method at any time.
+- **What is filled:** completed snapshot intervals without any snapshot, for the recorded leagues and categories, back to the first recorded GGG hour (within the retention). With an interval below 60 minutes there is one calculated snapshot per hour.
+- **What is not:** uniques, tracked items and Precursor Tablets (not covered by the exchange data), items that were not traded in the 6 hours, and everything while `POE2_EXCHANGE_PROVIDER` is not `poe.ninja` (not compared with poe2scout).
+- **Provider snapshots win:** they are never overwritten, and a provider snapshot replaces a calculated one. Calculated snapshots never trigger alerts.
+- **Marking:** calculated rows have `source = 'ggg'`. The chart tooltip and the data source hint name them, **Server info → Database** shows their number.
+- **Switching off:** `POE2_GGG_EXCHANGE_FILL_SNAPSHOTS=false` stops the filling and removes the calculated snapshots with the next hourly GGG run. Switched on again, they are rebuilt from the stored hours. With `POE2_GGG_EXCHANGE_ENABLED=false` no GGG run takes place, so existing calculated snapshots stay until the retention removes them.
+
 ## Storage format
 
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
 - SQLite stores `rates` and `volumes` as binary JSONB (about 4× faster to read single items from than JSON text); the migration `snapshots_jsonb` converts existing rows on startup. To look at them in the `sqlite3` CLI use `SELECT json(rates) FROM snapshots`. PostgreSQL uses `jsonb` columns.
 - `volumes` stores each line's `volumePrimaryValue` from the provider (null for categories/providers without volume data), so historical volume accrues over time. Upstream APIs expose no volume history.
 - Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
-- Tables: `snapshots (league, type, t, rates, volumes)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), plus scheduler diagnostics/retry tables.
+- Tables: `snapshots (league, type, t, rates, volumes, source)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), plus scheduler diagnostics/retry tables.
 
 ## Reading history
 
@@ -65,7 +76,7 @@ pnpm db:import --in .data/snapshots-export.json --url postgres://poe2:secret@loc
 
 - Source/target: `--db <sqlite-path>` or `--url <postgres-url>`; without either, `POE2_DATABASE_URL` is used if set, else `POE2_DATABASE_PATH` or `.data/snapshots.sqlite`. Export writes `.data/snapshots-export.json` and import reads it when omitted.
 - The exporter reads snapshots (including databases from before the `volumes` column existed) and `tracked_item_quotes` (falling back to the legacy `tracked_base_quotes` table). Obsolete `TrackedBases` snapshot rows are skipped with a warning because the current app only uses `TrackedItems`.
-- The importer validates the export, initializes a new database with the current Drizzle migrations, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it.
+- The importer validates the export, initializes a new database with the current Drizzle migrations, and upserts rows in a transaction. It refuses to import into non-empty databases with an old/incompatible migration history; import into a new file instead, then point the server or Docker volume at it. Calculated snapshots keep their mark and never replace provider snapshots of the target.
 - The JSON export contains only database data (snapshots, volumes, tracked item quotes; no item icons and no `item_catalog`, both reappear with the next scheduler runs). Copy your `tracked-items.json` config separately when moving to another server.
 
 ## Demo history

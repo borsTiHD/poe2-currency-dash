@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gt, gte, lt, lte, max, min } from 'drizzle-orm'
-import type { CurrencyPoint, ExchangeItem, ExchangeType, SnapshotRecord } from '~~/shared/types/poe'
+import type { CurrencyPoint, ExchangeItem, ExchangeType, SnapshotRecord, SnapshotSource } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, DEFAULT_SNAPSHOT_RETENTION_DAYS, SNAPSHOT_DAY_MS, formatSnapshotIntervalLabel, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { readJsonKeys, selectJsonColumn, selectJsonKeys, useDb, type DatabaseHandle } from '~~/server/utils/db'
 import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
@@ -13,10 +13,13 @@ type SnapshotRow = {
   t: number
   rates: Record<string, number>
   volumes?: unknown
+  source?: SnapshotSource | null
 }
 
 export interface SnapshotMeta {
   count: number
+  /** Snapshots calculated from GGG exchange hours, part of `count`. */
+  calculated: number
   availableFrom?: number
   availableTo?: number
 }
@@ -46,7 +49,8 @@ function toRecord(row: SnapshotRow): SnapshotRecord {
     league: row.league,
     type: row.type as ExchangeType,
     rates: normalizeRates(row.rates),
-    ...(volumes ? { volumes } : {})
+    ...(volumes ? { volumes } : {}),
+    ...(row.source ? { source: row.source } : {})
   }
 }
 
@@ -56,18 +60,20 @@ function fullSnapshotColumns({ dialect, tables: { snapshots } }: DatabaseHandle)
     type: snapshots.type,
     t: snapshots.t,
     rates: selectJsonColumn(dialect, snapshots.rates),
-    volumes: selectJsonColumn(dialect, snapshots.volumes)
+    volumes: selectJsonColumn(dialect, snapshots.volumes),
+    source: snapshots.source
   }
 }
 
 export async function readSnapshotMeta(league: string, type: ExchangeType): Promise<SnapshotMeta> {
   const { db, tables: { snapshots } } = await useDb()
   const [row] = await db
-    .select({ count: count(), from: min(snapshots.t), to: max(snapshots.t) })
+    .select({ count: count(), calculated: count(snapshots.source), from: min(snapshots.t), to: max(snapshots.t) })
     .from(snapshots)
     .where(and(eq(snapshots.league, league), eq(snapshots.type, type)))
   return {
     count: Number(row?.count ?? 0),
+    calculated: Number(row?.calculated ?? 0),
     availableFrom: row?.from == null ? undefined : Number(row.from),
     availableTo: row?.to == null ? undefined : Number(row.to)
   }
@@ -183,7 +189,8 @@ export async function readSnapshots(
       .select({
         t: snapshots.t,
         rates: selectJsonKeys(dialect, snapshots.rates, uniqueIds),
-        volumes: selectJsonKeys(dialect, snapshots.volumes, uniqueIds)
+        volumes: selectJsonKeys(dialect, snapshots.volumes, uniqueIds),
+        source: snapshots.source
       })
       .from(snapshots)
       .where(and(...conditions))
@@ -194,7 +201,8 @@ export async function readSnapshots(
       type,
       t: row.t,
       rates: pickPositiveNumbers(readJsonKeys(dialect, uniqueIds, row.rates)),
-      volumes: pickPositiveNumbers(readJsonKeys(dialect, uniqueIds, row.volumes))
+      volumes: pickPositiveNumbers(readJsonKeys(dialect, uniqueIds, row.volumes)),
+      source: row.source
     }))
   }
   const query = db
@@ -239,10 +247,10 @@ export async function appendSnapshot(record: SnapshotRecord): Promise<void> {
   const volumes = normalizeVolumes(record.volumes)
   await db
     .insert(snapshots)
-    .values({ league: record.league, type: record.type, t, rates, volumes: volumes ?? null })
+    .values({ league: record.league, type: record.type, t, rates, volumes: volumes ?? null, source: null })
     .onConflictDoUpdate({
       target: [snapshots.league, snapshots.type, snapshots.t],
-      set: volumes ? { rates, volumes } : { rates }
+      set: volumes ? { rates, volumes, source: null } : { rates, source: null }
     })
 
   const cutoff = Date.now() - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS
@@ -324,7 +332,7 @@ export function extractSeriesPoints(
     if (!isFinitePositive(coin) || !isFinitePositive(target)) continue
     const v = coin / target
     if (!isFinitePositive(v)) continue
-    points.push({ t: snap.t, v })
+    points.push(snap.source === 'ggg' ? { t: snap.t, v, g: 1 } : { t: snap.t, v })
   }
   return points
 }

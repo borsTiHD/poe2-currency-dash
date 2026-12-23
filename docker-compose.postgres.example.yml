@@ -60,6 +60,7 @@ services:
       # POE2_ALERTS_CONFIG: /data/alerts.json
       # POE2_GGG_EXCHANGE_ENABLED: "true"
       # POE2_GGG_EXCHANGE_PAIRS: reference
+      # POE2_GGG_EXCHANGE_FILL_SNAPSHOTS: "true"
 
   postgres:
     image: postgres:17-alpine

@@ -30,6 +30,7 @@ const props = defineProps<{
   feedError?: boolean
   lastUpdated: string | null
   snapshotCount: number
+  calculatedCount?: number
   availableFrom?: number
   snapshotIntervalMinutes?: number
   provider: string
@@ -201,6 +202,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :range="range"
             :provider="provider"
             :snapshot-count="snapshotCount"
+            :calculated-count="calculatedCount"
             :available-from="availableFrom"
             :interval-minutes="snapshotIntervalMinutes"
             :demo="demoMode"

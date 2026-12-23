@@ -351,6 +351,7 @@ function invertHistoryPoint(p: CurrencyPoint): CurrencyPoint | null {
   const low = invertRateValue(p.h)
   if (low !== null) point.l = low
   if (p.n !== undefined) point.n = p.n
+  if (p.g !== undefined) point.g = p.g
   return point
 }
 
@@ -487,6 +488,7 @@ function scaleHistoryPoint(p: CurrencyPoint, factor: number): CurrencyPoint {
   const low = scaleValue(p.l, factor)
   if (low !== undefined) point.l = low
   if (p.n !== undefined) point.n = p.n
+  if (p.g !== undefined) point.g = p.g
   return point
 }
 

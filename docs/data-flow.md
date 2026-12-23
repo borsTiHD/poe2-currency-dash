@@ -138,6 +138,7 @@ Table `snapshots` (`server/database/sqlite/schema.ts` / `server/database/postgre
 | `t` | Unix timestamp in milliseconds, floored to the configured snapshot bucket (`snapshotBucket`, default 60 min) |
 | `rates` | JSON object `{ [currencyId]: primaryValue }` for every line in the category at fetch time |
 | `volumes` | Nullable JSON object `{ [itemId]: volumePrimaryValue }` from the provider (poe.ninja exchange categories); null for categories/providers without volume data |
+| `source` | `ggg` for snapshots calculated from GGG exchange hours, null for provider snapshots |
 
 Example row:
 
@@ -178,6 +179,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 - Only for **recorded pairs**: `POE2_SNAPSHOT_LEAGUES` (or the automatically chosen current league) × `POE2_SNAPSHOT_TYPES`, plus `TrackedItems` when the trade integration is on (`server/utils/recording.ts`). Other leagues and categories are live-only: they show current prices and the provider's 7-day trend, but no own history, so users never see history that only exists because someone happened to open a page.
 - From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation) for a recorded pair, in addition to the scheduler (no extra upstream calls).
 - From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `POE2_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`. If `POE2_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
+- Missing intervals are filled from the stored GGG exchange hours after each GGG run (`source = 'ggg'`), see [Database](database.md#filling-missing-snapshots).
 - Writes are idempotent per configured interval bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
 - Changing `POE2_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval and effective resolution, fixed-range charts use the resolution grid (falling back to the snapshot interval for raw points), and `all` uses the actual returned timestamps.
 

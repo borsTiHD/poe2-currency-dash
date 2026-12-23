@@ -51,9 +51,11 @@ function readSqliteRows(dbPath) {
     if (!tableExists(db, 'snapshots')) {
       throw new Error(`Source database has no snapshots table: ${sourcePath}`)
     }
-    const volumesSelect = tableColumns(db, 'snapshots').includes('volumes') ? `${jsonText('volumes')} AS volumes` : 'NULL AS volumes'
+    const columns = tableColumns(db, 'snapshots')
+    const sourceSelect = columns.includes('source') ? 'source' : 'NULL AS source'
+    const volumesSelect = columns.includes('volumes') ? `${jsonText('volumes')} AS volumes` : 'NULL AS volumes'
     const snapshotRows = db
-      .prepare(`SELECT league, type, t, ${jsonText('rates')} AS rates, ${volumesSelect} FROM snapshots ORDER BY league, type, t`)
+      .prepare(`SELECT league, type, t, ${jsonText('rates')} AS rates, ${volumesSelect}, ${sourceSelect} FROM snapshots ORDER BY league, type, t`)
       .all()
     const quoteTable = tableExists(db, 'tracked_item_quotes')
       ? 'tracked_item_quotes'
@@ -73,7 +75,8 @@ async function readPostgresRows(url) {
     if (!await postgresTableExists(client, 'snapshots')) {
       throw new Error('Source database has no snapshots table')
     }
-    const snapshotRows = (await client.query('SELECT league, type, t, rates, volumes FROM snapshots ORDER BY league, type, t')).rows
+    const hasSource = (await client.query(`SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'snapshots' AND column_name = 'source'`)).rows.length > 0
+    const snapshotRows = (await client.query(`SELECT league, type, t, rates, volumes, ${hasSource ? 'source' : 'NULL AS source'} FROM snapshots ORDER BY league, type, t`)).rows
     const quoteTable = await postgresTableExists(client, 'tracked_item_quotes') ? 'tracked_item_quotes' : null
     const quoteRows = quoteTable
       ? (await client.query(`SELECT ${QUOTE_COLUMNS} FROM tracked_item_quotes ORDER BY league, profile_id`)).rows
@@ -107,7 +110,8 @@ export async function exportDatabase(target, outPath) {
       type,
       t: Number(row.t),
       rates,
-      volumes
+      volumes,
+      ...(row.source === 'ggg' ? { source: 'ggg' } : {})
     })
   }
 

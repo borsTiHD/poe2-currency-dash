@@ -577,6 +577,15 @@ function coverageLine(datasetIndex: number, dataIndex: number): string | null {
   return null
 }
 
+/** Extra tooltip lines: incomplete interval, snapshots calculated from GGG exchange hours. */
+function noteLines(datasetIndex: number, dataIndex: number): string[] {
+  const point = pointAt(datasetIndex, dataIndex)
+  const calculated = point?.g
+    ? t('chart.tooltipCalculated', { count: point.g, total: point.n ?? 1 })
+    : null
+  return [coverageLine(datasetIndex, dataIndex), calculated].filter((line): line is string => line !== null)
+}
+
 const minZoomRange = computed(() => {
   const snapshotMs = (props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES) * 60 * 1000
   return Math.max(6 * snapshotMs, 6 * 60 * 60 * 1000)
@@ -674,8 +683,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 value: formatChartNumber(price),
                 unit: props.invertRate ? item.dataset.label : props.targetName
               })
-              const coverage = props.mode === 'history' ? coverageLine(item.datasetIndex, item.dataIndex) : null
-              return coverage ? [line, coverage] : line
+              return props.mode === 'history' ? [line, ...noteLines(item.datasetIndex, item.dataIndex)] : line
             }
             const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
             if (item.datasetIndex >= seriesCount) return ` ${item.dataset.label}: ${val}`
@@ -684,12 +692,11 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
               ? t('chart.tooltipSeriesInverted', { series: item.dataset.label, value: val, unit, amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
               : t('chart.tooltipSeriesTarget', { series: item.dataset.label, value: val, target: props.targetName })
             if (props.mode !== 'history') return main
-            const coverage = coverageLine(item.datasetIndex, item.dataIndex)
-            const withCoverage = (lines: string[]) => coverage ? [...lines, coverage] : lines
+            const withNotes = (lines: string[]) => [...lines, ...noteLines(item.datasetIndex, item.dataIndex)]
             if (props.chartType === 'candles') {
               const candle = candleAt(item.datasetIndex, item.dataIndex)
               if (!candle) return main
-              return withCoverage([
+              return withNotes([
                 t('chart.tooltipOpen', { value: formatChartNumber(candle.o) }),
                 t('chart.tooltipHigh', { value: formatChartNumber(candle.h) }),
                 t('chart.tooltipLow', { value: formatChartNumber(candle.l) }),
@@ -697,8 +704,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
               ])
             }
             const point = pointAt(item.datasetIndex, item.dataIndex)
-            if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return withCoverage([main])
-            return withCoverage([
+            if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return withNotes([main])
+            return withNotes([
               main,
               t('chart.tooltipOhlc', {
                 open: formatChartNumber(point.o),

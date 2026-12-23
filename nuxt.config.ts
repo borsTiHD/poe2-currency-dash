@@ -74,6 +74,7 @@ export default defineNuxtConfig({
     // POE2_GGG_EXCHANGE_ENABLED=true | false (default true; hourly pair data from the public GGG Currency Exchange)
     // POE2_GGG_EXCHANGE_PAIRS=reference | traded | all (default reference; which pairs are stored)
     // POE2_GGG_EXCHANGE_BACKFILL=true | false (default true; load the recorded league's history from its start)
+    // POE2_GGG_EXCHANGE_FILL_SNAPSHOTS=true | false (default true; calculate missing snapshots from the GGG hours, poe.ninja only)
     contact: '',
     exchangeProvider: 'poe.ninja',
     serverLogLevel: 'warn',
@@ -134,6 +135,7 @@ export default defineNuxtConfig({
       enabled: true,
       pairs: 'reference',
       backfill: true,
+      fillSnapshots: true,
       maxHoursPerRun: 24,
       requestTimeoutMs: 60000,
       availabilityDelayMinutes: 5

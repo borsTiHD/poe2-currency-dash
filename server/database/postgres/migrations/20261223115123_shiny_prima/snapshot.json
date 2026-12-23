@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bec779d2-a377-4f3a-8b01-dc2fa3b5535c",
+  "prevIds": [
+    "499dcddc-f1ba-405e-bdfa-4ea88f846165"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "snapshots",
+        "source"
+      ],
+      "writes": [
+        "s|col|public.snapshots.source",
+        "n|col|public.snapshots.source",
+        "e|col|public.snapshots.source"
+      ],
+      "reads": [
+        "n|tbl|public.snapshots",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "snapshots",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

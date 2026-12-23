@@ -102,7 +102,8 @@ function validateExport(data) {
       type,
       t: asFiniteNumber(snapshot.t, `snapshot #${index} t`),
       rates,
-      volumes
+      volumes,
+      source: snapshot.source === 'ggg' ? 'ggg' : null
     })
   })
 
@@ -148,9 +149,10 @@ async function importIntoSqlite(dbPath, snapshots, quotes) {
     sqlite.exec('BEGIN IMMEDIATE')
     try {
       const insertSnapshot = sqlite.prepare(`
-        INSERT INTO snapshots (league, type, t, rates, volumes)
-        VALUES (?, ?, ?, jsonb(?), jsonb(?))
-        ON CONFLICT(league, type, t) DO UPDATE SET rates = excluded.rates, volumes = excluded.volumes
+        INSERT INTO snapshots (league, type, t, rates, volumes, source)
+        VALUES (?, ?, ?, jsonb(?), jsonb(?), ?)
+        ON CONFLICT(league, type, t) DO UPDATE SET rates = excluded.rates, volumes = excluded.volumes, source = excluded.source
+        WHERE excluded.source IS NULL OR snapshots.source IS NOT NULL
       `)
       for (const snapshot of snapshots) {
         insertSnapshot.run(
@@ -158,7 +160,8 @@ async function importIntoSqlite(dbPath, snapshots, quotes) {
           snapshot.type,
           snapshot.t,
           JSON.stringify(snapshot.rates),
-          snapshot.volumes ? JSON.stringify(snapshot.volumes) : null
+          snapshot.volumes ? JSON.stringify(snapshot.volumes) : null,
+          snapshot.source
         )
       }
 
@@ -234,12 +237,14 @@ async function importIntoPostgres(url, label, snapshots, quotes) {
           snapshot.type,
           snapshot.t,
           JSON.stringify(snapshot.rates),
-          snapshot.volumes ? JSON.stringify(snapshot.volumes) : null
+          snapshot.volumes ? JSON.stringify(snapshot.volumes) : null,
+          snapshot.source
         ],
         count => `
-          INSERT INTO snapshots (league, type, t, rates, volumes)
-          VALUES ${valuePlaceholders(count, ['', '', '', '::jsonb', '::jsonb'])}
-          ON CONFLICT (league, type, t) DO UPDATE SET rates = excluded.rates, volumes = excluded.volumes
+          INSERT INTO snapshots (league, type, t, rates, volumes, source)
+          VALUES ${valuePlaceholders(count, ['', '', '', '::jsonb', '::jsonb', ''])}
+          ON CONFLICT (league, type, t) DO UPDATE SET rates = excluded.rates, volumes = excluded.volumes, source = excluded.source
+        WHERE excluded.source IS NULL OR snapshots.source IS NOT NULL
         `
       )
       await insertBatches(

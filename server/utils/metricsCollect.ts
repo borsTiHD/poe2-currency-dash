@@ -1,4 +1,4 @@
-import { count, eq, max } from 'drizzle-orm'
+import { count, eq, max, sql } from 'drizzle-orm'
 import type { SchedulerRunDetails } from '~~/shared/types/poe'
 import { resolveDatabaseConfig, useDb } from '~~/server/utils/db'
 import { readDatabaseSize } from '~~/server/utils/databaseSize'
@@ -12,15 +12,15 @@ async function collectDatabase(metrics: MetricsCollector, now: number) {
   const { db, tables } = await useDb()
 
   const snapshotRows = await db
-    .select({ league: tables.snapshots.league, type: tables.snapshots.type, count: count(), latest: max(tables.snapshots.t) })
+    .select({ league: tables.snapshots.league, type: tables.snapshots.type, count: count(), latest: sql<number | null>`max(case when ${tables.snapshots.source} is null then ${tables.snapshots.t} end)` })
     .from(tables.snapshots)
     .groupBy(tables.snapshots.league, tables.snapshots.type)
   for (const row of snapshotRows) {
     const labels = { league: row.league, type: row.type }
-    metrics.gauge('poe2_dash_snapshots', 'Stored snapshots per league and category.', Number(row.count), labels)
+    metrics.gauge('poe2_dash_snapshots', 'Stored snapshots per league and category (including calculated ones).', Number(row.count), labels)
     if (row.latest !== null) {
-      metrics.gauge('poe2_dash_snapshot_latest_timestamp_seconds', 'Time of the newest snapshot per league and category.', Number(row.latest) / 1000, labels)
-      metrics.gauge('poe2_dash_snapshot_age_seconds', 'Age of the newest snapshot per league and category.', Math.max(0, now - Number(row.latest)) / 1000, labels)
+      metrics.gauge('poe2_dash_snapshot_latest_timestamp_seconds', 'Time of the newest provider snapshot per league and category.', Number(row.latest) / 1000, labels)
+      metrics.gauge('poe2_dash_snapshot_age_seconds', 'Age of the newest provider snapshot per league and category.', Math.max(0, now - Number(row.latest)) / 1000, labels)
     }
   }
 

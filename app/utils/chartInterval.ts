@@ -126,7 +126,7 @@ export function aggregateToInterval(points: readonly CurrencyPoint[], interval: 
     const low = Math.min(p.l ?? p.v, open, p.v)
     const count = p.n ?? 1
     if (!current || current.t !== start) {
-      current = { t: start, end: nextBucketStart(start, interval), o: open, h: high, l: low, v: p.v, n: count }
+      current = { t: start, end: nextBucketStart(start, interval), o: open, h: high, l: low, v: p.v, n: count, ...(p.g ? { g: p.g } : {}) }
       out.push(current)
       continue
     }
@@ -134,6 +134,7 @@ export function aggregateToInterval(points: readonly CurrencyPoint[], interval: 
     current.l = Math.min(current.l, low)
     current.v = p.v
     current.n += count
+    if (p.g) current.g = (current.g ?? 0) + p.g
   }
 
   return out

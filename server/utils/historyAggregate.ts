@@ -14,13 +14,14 @@ export function aggregateOhlcPoints(
 ): CurrencyPoint[] {
   const stepMs = Math.max(1, Math.floor(resolutionMinutes)) * 60 * 1000
   const out: CurrencyPoint[] = []
-  let current: { t: number, o: number, h: number, l: number, v: number, n: number } | null = null
+  let current: { t: number, o: number, h: number, l: number, v: number, n: number, g: number } | null = null
 
   const flush = () => {
     if (!current) return
+    const calculated = current.g > 0 ? { g: current.g } : {}
     out.push(current.n > 1
-      ? { t: current.t, v: current.v, o: current.o, h: current.h, l: current.l, n: current.n }
-      : { t: current.t, v: current.v })
+      ? { t: current.t, v: current.v, o: current.o, h: current.h, l: current.l, n: current.n, ...calculated }
+      : { t: current.t, v: current.v, ...calculated })
   }
 
   for (const p of points) {
@@ -28,13 +29,14 @@ export function aggregateOhlcPoints(
     const bucket = Math.floor(p.t / stepMs) * stepMs
     if (!current || bucket !== current.t) {
       flush()
-      current = { t: bucket, o: p.v, h: p.v, l: p.v, v: p.v, n: 1 }
+      current = { t: bucket, o: p.v, h: p.v, l: p.v, v: p.v, n: 1, g: p.g ?? 0 }
       continue
     }
     current.h = Math.max(current.h, p.v)
     current.l = Math.min(current.l, p.v)
     current.v = p.v
     current.n += 1
+    current.g += p.g ?? 0
   }
 
   flush()

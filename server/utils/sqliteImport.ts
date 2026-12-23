@@ -89,7 +89,8 @@ function readSource(path: string): SourceData {
       const columns = (source.prepare(`PRAGMA table_info("snapshots")`).all() as Array<{ name: string }>).map(row => row.name)
       const jsonText = (column: string) => `CASE WHEN typeof(${column}) = 'blob' THEN json(${column}) ELSE ${column} END`
       const volumes = columns.includes('volumes') ? `${jsonText('volumes')} AS volumes` : 'NULL AS volumes'
-      const rows = source.prepare(`SELECT league, type, t, ${jsonText('rates')} AS rates, ${volumes} FROM snapshots`).all() as Array<Record<string, unknown>>
+      const sourceColumn = columns.includes('source') ? 'source' : 'NULL AS source'
+      const rows = source.prepare(`SELECT league, type, t, ${jsonText('rates')} AS rates, ${volumes}, ${sourceColumn} FROM snapshots`).all() as Array<Record<string, unknown>>
       for (const row of rows) {
         const type = String(row.type)
         const t = finiteOrNull(row.t)
@@ -98,7 +99,7 @@ function readSource(path: string): SourceData {
           skipped++
           continue
         }
-        snapshots.push({ league: String(row.league), type, t, rates, volumes: parseNumberMap(row.volumes) })
+        snapshots.push({ league: String(row.league), type, t, rates, volumes: parseNumberMap(row.volumes), source: row.source === 'ggg' ? 'ggg' : null })
       }
     }
 
@@ -164,7 +165,14 @@ export async function importSqliteIntoPostgres(input: {
     await tx.execute(sql`select pg_advisory_xact_lock(${IMPORT_LOCK_KEY})`)
     if (await isAlreadyImported(tx as unknown as AppDatabase, tables)) return { ...result, status: 'already-imported' as const }
     for (let start = 0; start < source.snapshots.length; start += INSERT_BATCH_SIZE) {
-      await tx.insert(tables.snapshots).values(source.snapshots.slice(start, start + INSERT_BATCH_SIZE)).onConflictDoNothing()
+      await tx
+        .insert(tables.snapshots)
+        .values(source.snapshots.slice(start, start + INSERT_BATCH_SIZE))
+        .onConflictDoUpdate({
+          target: [tables.snapshots.league, tables.snapshots.type, tables.snapshots.t],
+          set: { rates: sql`excluded.rates`, volumes: sql`excluded.volumes`, source: null },
+          setWhere: sql`${tables.snapshots.source} is not null and excluded.source is null`
+        })
     }
     for (let start = 0; start < source.quotes.length; start += INSERT_BATCH_SIZE) {
       await tx.insert(tables.trackedItemQuotes).values(source.quotes.slice(start, start + INSERT_BATCH_SIZE)).onConflictDoNothing()
