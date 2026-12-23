@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { ExchangeType, GggStabilityResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
-import { formatChange, formatCompact } from '~/utils/rates'
-import { formatLoss, stabilityTrend } from '~/utils/stability'
+import { formatChange, formatChartNumber, formatCompact } from '~/utils/rates'
+import { formatLoss, stabilityPriceUnit, stabilityTrend } from '~/utils/stability'
 import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
   stability: GggStabilityResponse
+  /** Comparison target of the dashboard, the prices follow it when it is a main currency. */
+  targetId: string
   linkFor: (id: string, type: ExchangeType) => { path: string, query: Record<string, string> }
   layoutPage?: LayoutPage
 }>()
@@ -16,18 +18,25 @@ const { formatDateTime } = useLocalDateTime()
 
 const visible = computed(() => props.stability.status !== 'disabled' && props.stability.status !== 'notRecorded')
 
+const priceUnit = computed(() => {
+  const { id, inDivine } = stabilityPriceUnit(props.targetId, props.stability.references)
+  return { ...TYPICAL_CURRENCY_META[id], inDivine }
+})
+
 const rows = computed(() => props.stability.rows.map(row => ({
   ...row,
   key: row.id ? `${row.type}:${row.id}` : row.name,
   link: row.id && row.type ? props.linkFor(row.id, row.type) : undefined,
   stock: row.stock === null ? null : Math.round(row.stock),
-  trend: stabilityTrend(row.change)
+  trend: stabilityTrend(row.change),
+  priceLabel: formatChartNumber(row.price / priceUnit.value.inDivine)
 })))
 
 const references = computed(() => props.stability.references.map(entry => ({
   ...entry,
   ...TYPICAL_CURRENCY_META[entry.id],
-  againstName: TYPICAL_CURRENCY_META[entry.against].name
+  against: TYPICAL_CURRENCY_META[entry.against],
+  priceLabel: formatChartNumber(entry.price)
 })))
 
 const asOf = computed(() => {
@@ -79,6 +88,9 @@ function changeClass(change: number): string {
                 {{ t('stability.measure') }}
               </p>
               <p class="text-muted">
+                {{ t('stability.priceHint', { target: priceUnit.name }) }}
+              </p>
+              <p class="text-muted">
                 {{ t('stability.filter', { count: stability.ranked }) }}
               </p>
               <p class="text-muted">
@@ -125,29 +137,35 @@ function changeClass(change: number): string {
           <th class="py-2 pr-2 pl-4 text-left font-medium">
             {{ t('stability.item') }}
           </th>
-          <th class="hidden w-32 px-2 py-2 text-left font-medium md:table-cell">
+          <th
+            class="hidden w-26 px-2 py-2 text-right font-medium lg:table-cell"
+            :title="t('stability.priceHint', { target: priceUnit.name })"
+          >
+            {{ t('stability.price') }}
+          </th>
+          <th class="hidden w-28 px-2 py-2 text-left font-medium md:table-cell">
             {{ t('stability.course') }}
           </th>
           <th
-            class="w-18 px-1 py-2 text-right font-medium sm:w-36 sm:px-2"
+            class="w-18 px-1 py-2 text-right font-medium sm:w-30 sm:px-2"
             :title="t('stability.drawdownHint')"
           >
             {{ t('stability.drawdown') }}
           </th>
           <th
-            class="hidden w-36 px-2 py-2 text-right font-medium sm:table-cell"
+            class="hidden w-30 px-2 py-2 text-right font-medium sm:table-cell"
             :title="t('stability.worstDayHint')"
           >
             {{ t('stability.worstDay') }}
           </th>
-          <th class="w-25 py-2 pr-4 pl-1 text-right font-medium sm:w-32 sm:pl-2 lg:pr-2">
+          <th class="w-25 py-2 pr-4 pl-1 text-right font-medium sm:w-28 sm:pl-2 lg:pr-2">
             {{ t('stability.change') }}
           </th>
-          <th class="hidden w-32 px-2 py-2 text-right font-medium lg:table-cell">
+          <th class="hidden w-28 px-2 py-2 text-right font-medium lg:table-cell">
             {{ t('stability.turnover') }}
           </th>
           <th
-            class="hidden w-28 py-2 pr-4 pl-2 text-right font-medium lg:table-cell"
+            class="hidden w-24 py-2 pr-4 pl-2 text-right font-medium lg:table-cell"
             :title="t('stability.supplyHint')"
           >
             {{ t('stability.supply') }}
@@ -186,6 +204,13 @@ function changeClass(change: number): string {
                   v-else
                   class="line-clamp-2 font-medium text-highlighted"
                 >{{ row.name }}</span>
+                <span class="block text-xs whitespace-nowrap text-toned tabular-nums lg:hidden">
+                  {{ row.priceLabel }}
+                  <DashboardCurrencyUnit
+                    :name="priceUnit.name"
+                    :image="priceUnit.image"
+                  />
+                </span>
                 <span class="block text-xs text-dimmed lg:hidden">
                   {{ t('stability.turnoverShort', { value: formatCompact(row.turnover) }) }}<span
                     v-if="row.stock !== null"
@@ -194,6 +219,13 @@ function changeClass(change: number): string {
                 </span>
               </div>
             </div>
+          </td>
+          <td class="hidden px-2 py-1.5 text-right font-semibold whitespace-nowrap text-highlighted tabular-nums lg:table-cell">
+            {{ row.priceLabel }}
+            <DashboardCurrencyUnit
+              :name="priceUnit.name"
+              :image="priceUnit.image"
+            />
           </td>
           <td class="hidden px-2 py-1.5 md:table-cell">
             <DashboardSparkline
@@ -255,9 +287,23 @@ function changeClass(change: number): string {
               >
               <span class="min-w-0">
                 <span class="text-toned">{{ entry.name }}</span>
-                {{ ' ' }}<span class="text-xs whitespace-nowrap text-dimmed">{{ t('stability.measuredIn', { name: entry.againstName }) }}</span>
+                {{ ' ' }}<span class="text-xs whitespace-nowrap text-dimmed">{{ t('stability.measuredIn', { name: entry.against.name }) }}</span>
+                <span class="block text-xs whitespace-nowrap text-toned tabular-nums lg:hidden">
+                  {{ entry.priceLabel }}
+                  <DashboardCurrencyUnit
+                    :name="entry.against.name"
+                    :image="entry.against.image"
+                  />
+                </span>
               </span>
             </div>
+          </td>
+          <td class="hidden px-2 py-1 text-right whitespace-nowrap text-toned tabular-nums lg:table-cell">
+            {{ entry.priceLabel }}
+            <DashboardCurrencyUnit
+              :name="entry.against.name"
+              :image="entry.against.image"
+            />
           </td>
           <td class="hidden md:table-cell" />
           <td class="px-1 py-1 text-right text-toned tabular-nums sm:px-2">

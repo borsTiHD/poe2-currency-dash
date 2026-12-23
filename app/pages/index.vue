@@ -198,6 +198,7 @@ const miniLink = computed(() => ({
         v-if="stability && !isHidden('dashboard', 'stability')"
         layout-page="dashboard"
         :stability="stability"
+        :target-id="targetId"
         :link-for="stabilityLink"
       />
 

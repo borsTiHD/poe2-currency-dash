@@ -782,6 +782,8 @@
     "costs": "Die Spanne zwischen Kauf und Verkauf und die Goldgebühr sind nicht eingerechnet.",
     "asOf": "Stand {time}",
     "item": "Item",
+    "price": "Kurs",
+    "priceHint": "Kurs in {target} pro 1 Item: Median der letzten 4 Stunden aus den Abschlüssen an der GGG-Währungsbörse. Er kann vom Preis auf der Detailseite leicht abweichen.",
     "course": "Verlauf",
     "drawdown": "Größter Rückgang",
     "drawdownHint": "Größter Rückgang von einem vorherigen Höchststand im Zeitraum",

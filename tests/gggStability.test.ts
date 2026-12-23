@@ -77,7 +77,8 @@ describe('buildGggStability', () => {
     const exalted = references.find(entry => entry.id === 'exalted')!
     expect(exalted.against).toBe('divine')
     expect(exalted.drawdown).toBeGreaterThan(70)
-    expect(references.find(entry => entry.id === 'divine')).toMatchObject({ against: 'chaos', drawdown: 0 })
+    expect(exalted.price).toBeCloseTo((1 / divineRate(69) + 1 / divineRate(70)) / 2, 8)
+    expect(references.find(entry => entry.id === 'divine')).toMatchObject({ against: 'chaos', drawdown: 0, price: 20 })
   })
 
   it('combines pairs with several main currencies and ignores a single odd hour', () => {

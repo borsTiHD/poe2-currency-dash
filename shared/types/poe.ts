@@ -574,6 +574,8 @@ export interface GggStabilityRow extends GggStabilityMetrics {
 export interface GggStabilityReference extends GggStabilityMetrics {
   id: GggArbitrageCurrency
   against: GggArbitrageCurrency
+  /** Current price in `against`. */
+  price: number
 }
 
 /** Items that kept their value best in Divine Orbs over the recorded GGG exchange hours. */

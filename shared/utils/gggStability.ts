@@ -175,7 +175,8 @@ export function buildGggStability(hourRows: GggHourRow[], refs: GggStabilityRefs
     ['chaos', 'divine', chaos]
   ] as const).flatMap(([id, against, prices]): GggStabilityReference[] => {
     const metrics = stabilityMetrics(prices)
-    return metrics ? [{ id, against, ...metrics }] : []
+    const price = prices.findLast(value => value !== null)
+    return metrics && price ? [{ id, against, ...metrics, price }] : []
   })
   return { coveredHours, entries, references }
 }
