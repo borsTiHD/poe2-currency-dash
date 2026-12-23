@@ -782,6 +782,8 @@
     "costs": "The spread between buying and selling and the gold fee are not included.",
     "asOf": "As of {time}",
     "item": "Item",
+    "price": "Price",
+    "priceHint": "Price in {target} per 1 item: median of the last 4 hours from the trades on the GGG Currency Exchange. It can differ slightly from the price on the detail page.",
     "course": "Course",
     "drawdown": "Largest fall",
     "drawdownHint": "Largest fall from a previous high in the window",
