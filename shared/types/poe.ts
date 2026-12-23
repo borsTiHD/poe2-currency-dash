@@ -546,6 +546,8 @@ export interface GggItemStats {
 export interface GggStabilityMetrics {
   /** Largest fall from a previous high (0-100). */
   drawdown: number
+  /** How far the last price is below the highest one that held for 8 hours (0-100). */
+  belowHigh: number
   /** Largest fall within 24 hours (0-100). */
   worstDay: number
   /** Signed change from the first to the last price of the window. */
@@ -587,6 +589,16 @@ export interface GggStabilityResponse {
   ranked: number
   rows: GggStabilityRow[]
   references: GggStabilityReference[]
+}
+
+/** How far the regularly traded items are below their high of the last days, in Divine Orbs (portfolio warning). */
+export interface GggDropsResponse {
+  league: string
+  status: GggStabilityResponse['status']
+  /** Newest stored exchange hour (epoch ms). */
+  latestHour: number | null
+  /** Percent below the high (0-100), keyed `type:id`; items without enough trades are missing. */
+  drops: Record<string, number>
 }
 
 /** GGG exchange volume of every matched line of a league over the last stored hours. */
@@ -696,6 +708,22 @@ export interface MarketCategoryInfo {
 export interface MarketReference {
   start: Record<string, number> | null
   end: Record<string, number>
+}
+
+/** Item of any category for searches that do not ask for the category first. */
+export interface ItemListEntry {
+  type: ExchangeType
+  id: string
+  name: string
+  image?: string
+  /** Only when it differs from the name. */
+  baseType?: string
+}
+
+/** Every known item of a league, from the stored item catalog (recorded categories only). */
+export interface ItemListResponse {
+  league: string
+  items: ItemListEntry[]
 }
 
 export interface MarketApiItem {

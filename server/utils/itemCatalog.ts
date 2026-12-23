@@ -1,5 +1,5 @@
 import { and, eq, lt, sql } from 'drizzle-orm'
-import type { ExchangeItem, ExchangeType } from '~~/shared/types/poe'
+import type { ExchangeItem, ExchangeType, ItemListEntry } from '~~/shared/types/poe'
 import { SNAPSHOT_DAY_MS } from '~~/shared/types/constants'
 import { useDb } from '~~/server/utils/db'
 
@@ -117,24 +117,20 @@ export async function readItemCatalog(league: string, type: ExchangeType): Promi
   return out
 }
 
-export interface LeagueCatalogEntry {
-  type: ExchangeType
-  id: string
-  name: string
-  image?: string
-}
+export type LeagueCatalogEntry = ItemListEntry
 
-/** Names and icons of every cataloged line of a league (all categories). */
+/** Names, icons and base types of every cataloged line of a league (all categories). */
 export async function readLeagueCatalog(league: string): Promise<LeagueCatalogEntry[]> {
   const { db, tables: { itemCatalog } } = await useDb()
   const rows = await db
-    .select({ type: itemCatalog.type, id: itemCatalog.id, name: itemCatalog.name, image: itemCatalog.image })
+    .select({ type: itemCatalog.type, id: itemCatalog.id, name: itemCatalog.name, image: itemCatalog.image, baseType: itemCatalog.baseType })
     .from(itemCatalog)
     .where(eq(itemCatalog.league, league))
   return rows.map(row => ({
     type: row.type as ExchangeType,
     id: row.id,
     name: row.name,
-    ...(row.image ? { image: row.image } : {})
+    ...(row.image ? { image: row.image } : {}),
+    ...(row.baseType && row.baseType !== row.name ? { baseType: row.baseType } : {})
   }))
 }

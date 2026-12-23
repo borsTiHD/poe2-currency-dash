@@ -1,5 +1,5 @@
 import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggStabilityResponse, GggVolumesResponse, HistoryApiResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, GggDropsResponse, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggStabilityResponse, GggVolumesResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
 import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
@@ -38,6 +38,18 @@ export function useExchange(league: Ref<string>, type: Ref<ExchangeType>, enable
     enabled: computed(() => Boolean(league.value) && Boolean(type.value) && (enabled?.value ?? true)),
     staleTime: EXCHANGE_STALE_MS
   })
+}
+
+/** Every item of a league over all recorded categories (`/api/items`, stored catalog only, never upstream). */
+export function useItemList(league: Ref<string>, enabled: Ref<boolean>) {
+  const query = useQuery({
+    queryKey: computed(() => ['items', league.value]),
+    queryFn: () => $fetch<ItemListResponse>('/api/items', { query: { league: league.value } }),
+    enabled: computed(() => enabled.value && Boolean(league.value)),
+    staleTime: EXCHANGE_STALE_MS
+  })
+  const currentData = computed(() => query.data.value?.league === league.value ? query.data.value : undefined)
+  return { ...query, currentData }
 }
 
 /** Whole-market snapshot view of a league (`/api/market`, snapshots only, never upstream). */
@@ -324,6 +336,21 @@ export function useGggStability(league: Ref<string>, enabled: Ref<boolean>) {
   const currentData = computed(() => {
     const data = query.data.value
     return data && data.league === league.value ? data : undefined
+  })
+  return { ...query, currentData }
+}
+
+/** How far the items of a league are below their 3 day high (`/api/ggg-exchange/drops`). */
+export function useGggDrops(league: Ref<string>, enabled: Ref<boolean>) {
+  const query = useQuery({
+    queryKey: computed(() => ['ggg-exchange-drops', league.value]),
+    queryFn: () => $fetch<GggDropsResponse>('/api/ggg-exchange/drops', { query: { league: league.value } }),
+    enabled: computed(() => enabled.value && Boolean(league.value)),
+    staleTime: EXCHANGE_STALE_MS
+  })
+  const currentData = computed(() => {
+    const data = query.data.value
+    return data && data.league === league.value && data.status === 'ok' ? data : undefined
   })
   return { ...query, currentData }
 }

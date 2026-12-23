@@ -206,6 +206,61 @@ export function valuePortfolio(
   return { rows, total, valuedCount: rows.filter(row => row.value !== null).length }
 }
 
+export type ItemRarity = 'normal' | 'magic' | 'rare'
+
+/** Precursor tablets share one name per rarity, only the id tells them apart. */
+export function itemRarity(type: ExchangeType, id: string): ItemRarity | null {
+  if (type !== 'PrecursorTablets') return null
+  return (/-(normal|magic|rare)$/.exec(id)?.[1] as ItemRarity | undefined) ?? null
+}
+
+/** Percent below the 3 day high from which a position gets a notice and a warning. */
+export const PORTFOLIO_DROP_NOTICE = 25
+export const PORTFOLIO_DROP_WARNING = 50
+
+export type PortfolioDropLevel = 'notice' | 'warning'
+
+export interface PortfolioDrop {
+  key: string
+  name: string
+  percent: number
+  level: PortfolioDropLevel
+}
+
+export interface PortfolioDrops {
+  /** Affected positions, largest fall first. */
+  drops: PortfolioDrop[]
+  /** Share of the total value in positions with a warning (0-1). */
+  share: number
+  /** Names of positions without enough exchange trades to judge. */
+  unchecked: string[]
+}
+
+export function portfolioDropLevel(percent: number): PortfolioDropLevel | null {
+  if (percent >= PORTFOLIO_DROP_WARNING) return 'warning'
+  return percent >= PORTFOLIO_DROP_NOTICE ? 'notice' : null
+}
+
+/** Positions far below their 3 day high; `percentByKey` comes from `/api/ggg-exchange/drops`. */
+export function findPortfolioDrops(rows: PortfolioRow[], percentByKey: Record<string, number>): PortfolioDrops {
+  const drops: PortfolioDrop[] = []
+  const unchecked: string[] = []
+  let share = 0
+  for (const row of rows) {
+    if (row.status !== 'ok') continue
+    const percent = percentByKey[row.key]
+    if (percent === undefined) {
+      unchecked.push(row.name)
+      continue
+    }
+    const level = portfolioDropLevel(percent)
+    if (!level) continue
+    drops.push({ key: row.key, name: row.name, percent, level })
+    if (level === 'warning') share += row.share ?? 0
+  }
+  return { drops: drops.sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name)), share, unchecked }
+}
+
 export type PortfolioSort = 'value' | 'name' | 'category'
 
 export function sortPortfolioRows(rows: PortfolioRow[], sort: PortfolioSort): PortfolioRow[] {

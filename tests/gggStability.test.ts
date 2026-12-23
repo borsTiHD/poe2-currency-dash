@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { GggStabilityResponse } from '~~/shared/types/poe'
+import type { GggDropsResponse, GggStabilityResponse } from '~~/shared/types/poe'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 useTempDatabase('ggg-stability')
@@ -21,6 +21,8 @@ const { useDb } = await import('~~/server/utils/db')
 const { GGG_REFERENCE_ITEM_IDS } = await import('~~/shared/utils/gggItems')
 const handler = (await import('~~/server/api/ggg-exchange/stability.get')).default as unknown as (event: unknown) => Promise<GggStabilityResponse>
 
+const dropsHandler = (await import('~~/server/api/ggg-exchange/drops.get')).default as unknown as (event: unknown) => Promise<GggDropsResponse>
+
 const HOUR_MS = 3_600_000
 const LAST_HOUR = Date.UTC(2026, 11, 20, 12)
 const REFS = { exalted: 1, divine: 2, chaos: 3 }
@@ -41,6 +43,13 @@ describe('stabilityMetrics', () => {
     expect(metrics.drawdown).toBeCloseTo(30)
     expect(metrics.worstDay).toBeCloseTo(30)
     expect(metrics.change).toBeCloseTo(120)
+    expect(metrics.belowHigh).toBeCloseTo(0)
+  })
+
+  it('measures the distance from a high that held, not from a single spike', () => {
+    expect(stabilityMetrics([100, 200, 210, 50, 80])!.belowHigh).toBeCloseTo(60)
+    expect(stabilityMetrics([3, 3, 2000, 3, 3])!.belowHigh).toBeCloseTo(0)
+    expect(stabilityMetrics([1, 2, 3])!.belowHigh).toBe(0)
   })
 
   it('skips gaps and needs two prices', () => {
@@ -116,14 +125,14 @@ describe('/api/ggg-exchange/stability', () => {
     await db.delete(tables.itemCatalog)
   })
 
-  async function store(count: number) {
+  async function store(count: number, annulPrice: (index: number) => number = () => 0.5) {
     const { divine, exalted, chaos } = GGG_REFERENCE_ITEM_IDS
     const index = await ensureGggItemIndexes([ANNUL, exalted, divine, chaos])
     const at = (id: string) => index.get(id)!
-    for (const { hour, pairs } of hoursOf(count, () => [
+    for (const { hour, pairs } of hoursOf(count, index => [
       trade(at(divine), at(exalted), 10, 100),
       trade(at(chaos), at(divine), 100, 0.05),
-      trade(at(ANNUL), at(divine), 100, 0.5, 40)
+      trade(at(ANNUL), at(divine), 100, annulPrice(index), 40)
     ])) await storeGggExchangeHour('Rise', hour, pairs)
     await upsertItemCatalog('Rise', 'Currency', [{ id: 'annul', name: 'Orb of Annulment' }])
   }
@@ -148,8 +157,29 @@ describe('/api/ggg-exchange/stability', () => {
     expect((await handler({})).status).toBe('disabled')
   })
 
+  it('returns how far the items are below their high', async () => {
+    await store(72, index => index < 60 ? 0.5 : 0.2)
+    const result = await dropsHandler({})
+    expect(result).toMatchObject({ league: 'Rise', status: 'ok', latestHour: LAST_HOUR })
+    expect(Object.keys(result.drops).sort()).toEqual(['Currency:annul', 'Currency:chaos', 'Currency:divine', 'Currency:exalted'])
+    expect(result.drops['Currency:annul']).toBeCloseTo(60)
+    expect(result.drops['Currency:divine']).toBe(0)
+    expect((await handler({})).rows[0]!.belowHigh).toBeCloseTo(60)
+  })
+
+  it('returns no drops without enough hours or recording', async () => {
+    await store(10)
+    expect(await dropsHandler({})).toMatchObject({ status: 'tooShort', drops: {} })
+    query = { league: 'Other' }
+    await expect(dropsHandler({})).rejects.toBeTruthy()
+    query = { league: 'Rise' }
+    runtime.gggExchange.enabled = false
+    expect(await dropsHandler({})).toMatchObject({ status: 'disabled', drops: {} })
+  })
+
   it('rejects a missing league', async () => {
     query = {}
+    await expect(dropsHandler({})).rejects.toMatchObject({ statusCode: 400 })
     await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
   })
 })

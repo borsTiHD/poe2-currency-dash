@@ -3,6 +3,8 @@ import type {
   ExchangeApiResponse,
   ExchangeType,
   HistoryApiResponse,
+  ItemListEntry,
+  ItemListResponse,
   MarketApiItem,
   MarketApiResponse,
   MarketCategoryInfo,
@@ -194,6 +196,21 @@ export interface DemoApiContext {
   appVersion: string
 }
 
+export async function demoItems(query: URLSearchParams, seed: number, now = Date.now()): Promise<ItemListResponse> {
+  const league = query.get('league') ?? ''
+  if (league !== demoFixtureIndex.league.id) throw new DemoApiError(404, 'Unknown league')
+  const lists = await Promise.all([...demoFixtureIndex.types, TRACKED_ITEMS_TYPE].map(async (type): Promise<ItemListEntry[]> => {
+    const exchange = await demoExchange(league, type, seed, now)
+    const items = new Map(exchange.items.map(item => [item.id, item]))
+    return exchange.lines.map((line) => {
+      const name = line.name ?? items.get(line.id)?.name ?? line.id
+      const image = line.image ?? items.get(line.id)?.image
+      return { type, id: line.id, name, ...(image ? { image } : {}), ...(line.baseType && line.baseType !== name ? { baseType: line.baseType } : {}) }
+    })
+  }))
+  return { league, items: lists.flat() }
+}
+
 export async function handleDemoApiRequest(route: string, query: URLSearchParams, context: DemoApiContext): Promise<unknown> {
   const { seed } = context
   switch (route) {
@@ -209,6 +226,8 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoMovers(query, seed)
     case 'market':
       return await demoMarket(query, seed)
+    case 'items':
+      return await demoItems(query, seed)
     case 'ggg-exchange/arbitrage':
       return await demoArbitrage(query, seed)
     case 'tracked-items':

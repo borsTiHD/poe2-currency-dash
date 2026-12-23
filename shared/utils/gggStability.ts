@@ -49,6 +49,17 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
+/**
+ * Percent the last price is below the highest one that held for two buckets in a row. A handful of
+ * mispriced trades can lift a single bucket to many times the usual price; measured from there an
+ * item at its normal price would look like it crashed.
+ */
+function belowHeldHigh(prices: number[]): number {
+  let high = 0
+  for (let index = 1; index < prices.length; index++) high = Math.max(high, Math.min(prices[index - 1]!, prices[index]!))
+  return high > 0 ? Math.max(0, 1 - prices.at(-1)! / high) * 100 : 0
+}
+
 /** Null with fewer than two prices. */
 export function stabilityMetrics(prices: Array<number | null>): GggStabilityMetrics | null {
   let first: number | null = null
@@ -68,7 +79,7 @@ export function stabilityMetrics(prices: Array<number | null>): GggStabilityMetr
     if (dayBefore) worstDay = Math.max(worstDay, 1 - price / dayBefore)
   }
   if (first === null || last === null || points < 2) return null
-  return { drawdown: drawdown * 100, worstDay: worstDay * 100, change: (last / first - 1) * 100 }
+  return { drawdown: drawdown * 100, belowHigh: belowHeldHigh(prices.filter(price => price !== null)), worstDay: worstDay * 100, change: (last / first - 1) * 100 }
 }
 
 interface Collected {

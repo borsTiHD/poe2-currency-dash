@@ -10,6 +10,7 @@ import {
   normalizeAmount,
   parsePortfolioImport,
   type PortfolioAddResult,
+  type PortfolioDrop,
   type PortfolioRow
 } from '~/utils/portfolio'
 
@@ -25,6 +26,7 @@ const {
   types,
   rows,
   valuation,
+  drops,
   exchangesLoading,
   history,
   historyChange,
@@ -32,7 +34,11 @@ const {
   historyError,
   pickerType,
   pickerOptions,
+  pickerUsed,
   pickerLoading,
+  pickerError,
+  unsearchableTypes,
+  rarityLabel,
   categoryOptions,
   targetName,
   targetImage,
@@ -48,6 +54,10 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
 
 const pickerId = ref<string | undefined>()
 const pickerAmount = ref('')
+const pickerSearch = ref('')
+const FOCUS_RETURN_MS = 500
+const itemSelect = useTemplateRef<{ triggerRef?: HTMLElement | null }>('itemSelect')
+const amountInput = useTemplateRef<{ inputRef?: HTMLInputElement | null }>('amountInput')
 const fileInput = ref<HTMLInputElement | null>(null)
 
 watch(pickerType, () => {
@@ -56,6 +66,46 @@ watch(pickerType, () => {
 
 const pickerOption = computed(() => pickerOptions.value.find(option => option.value === pickerId.value))
 const canAdd = computed(() => Boolean(pickerOption.value) && normalizeAmount(pickerAmount.value) !== null && Boolean(league.value))
+
+const pickerEmptyText = computed(() => {
+  if (pickerLoading.value) return t('portfolio.itemsLoading')
+  if (pickerError.value) return t('portfolio.itemsError')
+  if (pickerSearch.value) return t('portfolio.itemsNoMatch', { term: pickerSearch.value })
+  return t('portfolio.itemsEmpty')
+})
+
+const visibleOptions = computed(() => searchItems(pickerOptions.value, pickerSearch.value))
+
+function onItemOpen(open: boolean) {
+  if (open) pickerUsed.value = true
+}
+
+// The amount is what comes after picking an item. The closing menu hands the focus back to its button
+// once its animation is done, so that late focus is passed on as well.
+let amountFocusUntil = 0
+watch(pickerId, async (id) => {
+  if (!id) return
+  amountFocusUntil = Date.now() + FOCUS_RETURN_MS
+  await nextTick()
+  amountInput.value?.inputRef?.focus()
+})
+
+function onItemFocus() {
+  if (Date.now() < amountFocusUntil) amountInput.value?.inputRef?.focus()
+}
+
+/** Typing on the closed field starts the search right away. */
+function onItemKeydown(event: KeyboardEvent) {
+  if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return
+  const trigger = event.currentTarget as HTMLElement | null
+  if (!trigger || trigger.getAttribute('aria-expanded') === 'true') return
+  event.preventDefault()
+  trigger.click()
+  // The menu clears its search while it opens; keys typed meanwhile already landed in it.
+  setTimeout(() => {
+    pickerSearch.value = event.key + pickerSearch.value
+  }, 0)
+}
 
 function notify(result: PortfolioAddResult, name: string) {
   if (result === 'added') toast.add({ title: t('portfolio.toastAdded', { name }), color: 'success', icon: 'i-lucide-check' })
@@ -68,11 +118,13 @@ function addPosition() {
   const option = pickerOption.value
   const amount = normalizeAmount(pickerAmount.value)
   if (!option || amount === null) return
-  const result = portfolio.upsert({ type: pickerType.value, id: option.value, amount, name: option.label, image: option.image })
+  const result = portfolio.upsert({ type: option.itemType, id: option.itemId, amount, name: option.label, image: option.image })
   notify(result, option.label)
   if (result === 'added' || result === 'updated') {
     pickerId.value = undefined
     pickerAmount.value = ''
+    amountFocusUntil = 0
+    itemSelect.value?.triggerRef?.focus()
   }
 }
 
@@ -131,6 +183,16 @@ function changeClass(value: number | undefined): string {
 function formatShare(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return '—'
   return `${(value * 100).toLocaleString(locale.value, { maximumFractionDigits: 1 })} %`
+}
+
+const MAX_LISTED_NAMES = 5
+
+const dropByKey = computed(() => new Map((drops.value?.drops ?? []).map((drop): [string, PortfolioDrop] => [drop.key, drop])))
+const strongDrops = computed(() => drops.value?.drops.filter(drop => drop.level === 'warning') ?? [])
+
+function listNames(names: string[]): string {
+  const listed = names.slice(0, MAX_LISTED_NAMES).join(', ')
+  return names.length > MAX_LISTED_NAMES ? t('portfolio.namesMore', { names: listed, more: names.length - MAX_LISTED_NAMES }) : listed
 }
 
 const missingNames = computed(() => {
@@ -252,6 +314,27 @@ useSeoMeta({
               </p>
             </div>
 
+            <div
+              v-if="drops && strongDrops.length"
+              class="flex items-start gap-2.5 border border-error/40 bg-error/10 px-3 py-2.5"
+            >
+              <UIcon
+                name="i-lucide-triangle-alert"
+                class="mt-0.5 size-4 shrink-0 text-error"
+              />
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-sm font-medium text-highlighted">
+                  {{ t('portfolio.dropsTitle', { count: strongDrops.length, total: portfolio.positions.value.length, share: formatShare(drops.share) }) }}
+                </p>
+                <p class="text-sm text-toned">
+                  {{ listNames(strongDrops.map(drop => `${drop.name} (−${Math.round(drop.percent)} %)`)) }}
+                </p>
+                <p class="text-xs text-muted">
+                  {{ t('portfolio.dropsHint') }}
+                </p>
+              </div>
+            </div>
+
             <USkeleton
               v-if="historyLoading && !history.points.length"
               class="h-56 w-full"
@@ -278,6 +361,9 @@ useSeoMeta({
                 {{ missingNames.length > 5
                   ? t('portfolio.historyMissingMore', { names: missingNames.slice(0, 5).join(', '), more: missingNames.length - 5 })
                   : t('portfolio.historyMissing', { names: missingNames.join(', ') }) }}
+              </p>
+              <p v-if="drops?.unchecked.length">
+                {{ t('portfolio.dropsUnchecked', { names: listNames(drops.unchecked) }) }}
               </p>
             </div>
           </template>
@@ -339,11 +425,36 @@ useSeoMeta({
         </header>
 
         <form
-          class="grid gap-3 border-b border-default px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,9rem)_auto] md:items-end"
+          class="grid gap-3 border-b border-default px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,9rem)_auto] md:items-end"
           @submit.prevent="addPosition"
         >
           <div>
-            <label :class="fieldLabel">{{ t('portfolio.category') }}</label>
+            <label :class="fieldLabel">{{ t('portfolio.item') }}</label>
+            <USelectMenu
+              ref="itemSelect"
+              v-model="pickerId"
+              v-model:search-term="pickerSearch"
+              :items="visibleOptions"
+              value-key="value"
+              label-key="label"
+              ignore-filter
+              virtualize
+              :loading="pickerLoading"
+              :avatar="pickerOption?.avatar"
+              :placeholder="t('portfolio.itemPlaceholder')"
+              :search-input="{ placeholder: t('portfolio.itemSearch') }"
+              class="w-full"
+              @update:open="onItemOpen"
+              @keydown="onItemKeydown"
+              @focusin="onItemFocus"
+            >
+              <template #empty>
+                {{ pickerEmptyText }}
+              </template>
+            </USelectMenu>
+          </div>
+          <div>
+            <label :class="fieldLabel">{{ t('portfolio.categoryFilter') }}</label>
             <USelectMenu
               v-model="pickerType"
               :items="categoryOptions"
@@ -353,22 +464,9 @@ useSeoMeta({
             />
           </div>
           <div>
-            <label :class="fieldLabel">{{ t('portfolio.item') }}</label>
-            <USelectMenu
-              v-model="pickerId"
-              :items="pickerOptions"
-              value-key="value"
-              label-key="label"
-              :loading="pickerLoading"
-              :avatar="pickerOption?.avatar"
-              :placeholder="t('portfolio.itemPlaceholder')"
-              :search-input="{ placeholder: t('portfolio.itemSearch') }"
-              class="w-full"
-            />
-          </div>
-          <div>
             <label :class="fieldLabel">{{ t('portfolio.amount') }}</label>
             <UInput
+              ref="amountInput"
               v-model="pickerAmount"
               type="number"
               min="0"
@@ -384,6 +482,12 @@ useSeoMeta({
             :label="t('portfolio.add')"
             :disabled="!canAdd"
           />
+          <p
+            v-if="unsearchableTypes.length"
+            class="text-xs text-muted md:col-span-4"
+          >
+            {{ t('portfolio.unsearchable', { categories: listNames(unsearchableTypes.map(categoryLabel)) }) }}
+          </p>
         </form>
 
         <div
@@ -434,7 +538,7 @@ useSeoMeta({
               name="i-lucide-coins"
               class="size-5 shrink-0 text-dimmed"
             />
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 basis-48 sm:basis-0">
               <NuxtLink
                 v-if="row.status === 'ok'"
                 :to="linkFor(row)"
@@ -447,9 +551,23 @@ useSeoMeta({
                 class="block truncate text-sm font-medium text-toned"
               >{{ row.name }}</span>
               <p class="truncate text-[11px] text-dimmed">
-                {{ categoryLabel(row.position.type) }}<template v-if="row.hint">
+                {{ categoryLabel(row.position.type) }}<template v-if="row.hint && row.hint !== row.name">
                   · {{ row.hint }}
+                </template><template v-if="rarityLabel(row.position)">
+                  · {{ rarityLabel(row.position) }}
                 </template>
+              </p>
+              <p
+                v-if="dropByKey.get(row.key)"
+                class="flex items-center gap-1 text-[11px]"
+                :class="dropByKey.get(row.key)!.level === 'warning' ? 'font-semibold text-error' : 'text-toned'"
+              >
+                <UIcon
+                  :name="dropByKey.get(row.key)!.level === 'warning' ? 'i-lucide-triangle-alert' : 'i-lucide-trending-down'"
+                  class="size-3 shrink-0"
+                  :class="dropByKey.get(row.key)!.level === 'warning' ? '' : 'text-warning'"
+                />
+                {{ t('portfolio.dropRow', { percent: Math.round(dropByKey.get(row.key)!.percent) }) }}
               </p>
             </div>
 
@@ -499,6 +617,7 @@ useSeoMeta({
               variant="ghost"
               size="xs"
               icon="i-lucide-x"
+              class="ml-auto sm:ml-0"
               :aria-label="t('portfolio.remove', { name: row.name })"
               @click="portfolio.remove(row.position)"
             />

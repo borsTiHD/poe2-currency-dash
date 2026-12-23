@@ -29,7 +29,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Arbitrage check** (`/arbitrage`, experimental): compares trading an item directly with the detour over another main currency, from the recorded hours of the GGG Currency Exchange
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
 - **Mini view** (`/mini`): compact auto-refreshing rate list for a second screen or an OBS browser source; installable as an app (web app manifest)
-- **Portfolio** value calculator with value history, per league, stored in the browser (JSON import/export)
+- **Portfolio** value calculator with an item search over all recorded categories and value history, per league, stored in the browser (JSON import/export), with a warning for positions far below their 3 day high
 - **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
 - **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules), plus personal browser alerts with system notifications
 - **Server info** page with scheduler status, uptime timeline and retry queue
