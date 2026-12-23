@@ -18,7 +18,7 @@ installNitroGlobals(runtime)
 
 const serverInfo = (await import('~~/server/api/server-info.get')).default as unknown as () => Promise<ServerInfoResponse>
 const appConfig = (await import('~~/server/api/config.get')).default as unknown as () => Promise<AppConfigResponse>
-const rateLimits = (await import('~~/server/api/server-info/rate-limits.get')).default as unknown as (event?: unknown) => RateLimitStatusResponse
+const rateLimits = (await import('~~/server/api/server-info/rate-limits.get')).default as unknown as (event?: unknown) => Promise<RateLimitStatusResponse>
 const { incCounter, resetMetricsForTests } = await import('~~/server/utils/metrics')
 
 beforeEach(() => {
@@ -45,6 +45,7 @@ describe('GET /api/config', () => {
       tradePriceSampleSize: 20,
       tradeMinListingAgeSeconds: 30,
       serverInfoEnabled: true,
+      serverInfoAccess: 'public',
       gggExchangeEnabled: true,
       exchangeCacheMinutes: 10,
       recording: { leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes', 'TrackedItems'], weekCovered: { Rise: [], Standard: [] }, autoLeague: false, intervalMinutes: 30 }
@@ -109,14 +110,14 @@ describe('GET /api/server-info database size', () => {
 })
 
 describe('rate limit status endpoint', () => {
-  it('returns limiter state, cache hit counters and an hour of activity', () => {
+  it('returns limiter state, cache hit counters and an hour of activity', async () => {
     resetMetricsForTests()
     incCounter('poe2_dash_history_cache_total', { result: 'hit' }, 3)
     incCounter('poe2_dash_history_cache_total', { result: 'miss' })
     incCounter('poe2_dash_exchange_requests_total', {}, 10)
     incCounter('poe2_dash_exchange_upstream_fetches_total', {}, 2)
 
-    const status = rateLimits({})
+    const status = await rateLimits({})
     expect(status.generatedAt).toBe(Date.UTC(2026, 11, 17, 10, 10, 0))
     expect(status.caches.history).toMatchObject({ hits: 3, misses: 1 })
     expect(status.caches.exchange).toEqual({ requests: 10, upstreamFetches: 2 })
@@ -126,8 +127,8 @@ describe('rate limit status endpoint', () => {
     expect(status.upstream.interactiveLimit).toBe(8)
   })
 
-  it('returns 404 when server info is disabled', () => {
+  it('returns 404 when server info is disabled', async () => {
     runtime.serverInfo.enabled = false
-    expect(() => rateLimits({})).toThrow(expect.objectContaining({ statusCode: 404 }))
+    await expect(rateLimits({})).rejects.toMatchObject({ statusCode: 404 })
   })
 })

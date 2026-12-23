@@ -64,6 +64,9 @@ export const LIMIT_DEFAULTS = {
     requestTimeoutMs: 60_000,
     availabilityDelayMinutes: 5
   },
+  oidc: {
+    sessionHours: 8
+  },
   scheduler: {
     retryMaxAttempts: 4,
     retryBaseDelaySeconds: 15,
@@ -183,4 +186,9 @@ export function resolveGggExchangeLimits(): GggExchangeLimits {
     requestTimeoutMs: readInt('gggExchange', 'requestTimeoutMs', { fallback: d.requestTimeoutMs, min: 1000 }),
     availabilityDelayMs: readNumber('gggExchange', 'availabilityDelayMinutes', { fallback: d.availabilityDelayMinutes, min: 0, max: 59 }) * 60_000
   }
+}
+
+/** Lifetime of an admin session after the OIDC login; it is not extended by activity. */
+export function resolveOidcSessionSeconds(): number {
+  return Math.round(readNumber('oidc', 'sessionHours', { fallback: LIMIT_DEFAULTS.oidc.sessionHours, min: 0.25, max: 24 * 30 }) * 3600)
 }

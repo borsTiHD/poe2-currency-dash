@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import type { AdminSessionResponse, AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
 import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import type { ServerInfoTabItem } from '~/components/server-info/Tabs.vue'
+import { isLoginRequiredError } from '~/utils/adminAccess'
 import {
   RUN_GRACE_MS,
   alertsHealth,
@@ -17,11 +18,19 @@ import {
 
 definePageMeta({
   middleware: async (to, from) => {
-    if (from && to.path === from.path && from.matched.length) return
-    const config = await useRequestFetch()<AppConfigResponse>('/api/config').catch(() => null)
+    // Tab changes keep the path. Not on the server: there `from` is this page already on the first load.
+    if (import.meta.client && to.path === from.path && from.matched.length) return
+    const request = useRequestFetch()
+    const config = await request<AppConfigResponse>('/api/config').catch(() => null)
     if (config && !config.serverInfoEnabled) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
     }
+    if (config?.serverInfoAccess !== 'admin') return
+    const session = await request<AdminSessionResponse>('/api/auth/session').catch(() => null)
+    if (!session?.enabled) {
+      return abortNavigation(createError({ statusCode: 503, statusMessage: 'Login is not configured' }))
+    }
+    if (!session.admin) return navigateTo({ path: '/login', query: { returnTo: to.fullPath } }, { replace: true })
   }
 })
 
@@ -33,6 +42,7 @@ const { data: info, pending, error, refresh } = useFetch<ServerInfoResponse>('/a
   key: 'server-info'
 })
 const rateLimits = useServerRateLimits()
+const loginRequired = computed(() => isLoginRequiredError(error.value) || isLoginRequiredError(rateLimits.error.value))
 
 const nowMs = ref<number | null>(null)
 const clockOffsetMs = ref(0)
@@ -74,6 +84,7 @@ function refreshGggProgress() {
 
 function tick() {
   nowMs.value = Date.now() + clockOffsetMs.value
+  if (loginRequired.value) return
   autoRefreshAfterRuns()
   refreshGggProgress()
 }
@@ -170,7 +181,7 @@ useSeoMeta({
           </p>
         </div>
         <div
-          v-if="info"
+          v-if="info && !loginRequired"
           class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted"
         >
           <span class="font-mono text-primary">v{{ info.version }}</span>
@@ -179,7 +190,7 @@ useSeoMeta({
           <span>{{ snapshotInterval }}</span>
         </div>
       </UContainer>
-      <UContainer v-if="info">
+      <UContainer v-if="info && !loginRequired">
         <ServerInfoTabs
           v-model="activeTab"
           :tabs="tabs"
@@ -198,7 +209,17 @@ useSeoMeta({
       />
 
       <UAlert
-        v-if="error"
+        v-if="loginRequired"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-lock"
+        :title="t('auth.sessionEndedTitle')"
+        :description="t('auth.sessionEndedDescription')"
+        :actions="[{ label: t('auth.signIn'), icon: 'i-lucide-log-in', to: { path: '/login', query: { returnTo: route.fullPath } } }]"
+      />
+
+      <UAlert
+        v-else-if="error"
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"

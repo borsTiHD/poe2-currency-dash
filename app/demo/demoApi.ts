@@ -53,6 +53,7 @@ export function demoAppConfig(): AppConfigResponse {
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
     tradeMinListingAgeSeconds: DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
     serverInfoEnabled: true,
+    serverInfoAccess: 'public',
     gggExchangeEnabled: true,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
     recording: {

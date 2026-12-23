@@ -3,7 +3,7 @@ import { SERVER_INFO_NAV_LINK, isNavLinkActive, type NavLink } from '~/utils/nav
 
 const { t } = useI18n()
 const route = useRoute()
-const { serverInfoEnabled } = useAppFeatures()
+const { serverInfoVisible } = useAdminSession()
 const open = ref(false)
 const { marketLinks, primaryLinks } = useNavLinks()
 
@@ -23,7 +23,7 @@ function entries(links: NavLink[]) {
 const groups = computed(() => [
   { key: 'market', title: t('header.market'), links: entries(marketLinks.value) },
   ...(primaryLinks.value.length ? [{ key: 'tools', title: t('header.tools'), links: entries(primaryLinks.value) }] : []),
-  ...(serverInfoEnabled.value ? [{ key: 'server', title: t('header.server'), links: entries([SERVER_INFO_NAV_LINK]) }] : [])
+  ...(serverInfoVisible.value ? [{ key: 'server', title: t('header.server'), links: entries([SERVER_INFO_NAV_LINK]) }] : [])
 ])
 </script>
 

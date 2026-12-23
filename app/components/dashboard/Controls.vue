@@ -41,7 +41,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { serverInfoEnabled } = useAppFeatures()
+const { serverInfoVisible } = useAdminSession()
 const recording = useRecording()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
@@ -241,7 +241,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
           {{ t('filters.snapshotsStored', { count: snapshotCount }) }}
         </span>
         <NuxtLink
-          v-if="serverInfoEnabled"
+          v-if="serverInfoVisible"
           to="/server-info"
           class="inline-flex items-center gap-1.5 underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary"
         >

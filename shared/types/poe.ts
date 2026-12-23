@@ -432,6 +432,18 @@ export interface TrackedItemsResponse {
   items: TrackedItemProfile[]
 }
 
+export type ServerInfoAccess = 'public' | 'admin'
+
+/** `enabled` = the OIDC login is configured; `name` only for a signed-in admin. */
+export interface AdminSessionResponse {
+  enabled: boolean
+  admin: boolean
+  name: string | null
+}
+
+/** Why a login ended on the login page without a session. */
+export type LoginFailureReason = 'expired' | 'denied' | 'unavailable' | 'failed' | 'noGroups' | 'forbidden'
+
 export interface AppConfigResponse {
   exchangeProvider: ExchangeProviderName
   demoEnabled: boolean
@@ -442,6 +454,8 @@ export interface AppConfigResponse {
   tradePriceSampleSize: number
   tradeMinListingAgeSeconds: number
   serverInfoEnabled: boolean
+  /** Who may open the server info (`POE2_SERVER_INFO_ACCESS`). */
+  serverInfoAccess: ServerInfoAccess
   /** GGG Currency Exchange recording is on (`POE2_GGG_EXCHANGE_ENABLED`). */
   gggExchangeEnabled: boolean
   exchangeCacheMinutes: number

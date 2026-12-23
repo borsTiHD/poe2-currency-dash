@@ -53,7 +53,7 @@ app/
   utils/rates.ts                  # Cross-rate math + formatting
   demo/                           # Static demo build (fixture + in-browser API mock)
 server/
-  api/                            # /api/* routes (leagues, exchange, history, trade, server-info, config)
+  api/                            # /api/* routes (leagues, exchange, history, trade, server-info, config, auth)
   tasks/snapshot/                 # Snapshot tasks (exchange, trade-items)
   plugins/                        # Runtime schedulers, database lifecycle
   utils/providers/                # Exchange providers (poe.ninja, poe2scout)
