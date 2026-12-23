@@ -48,6 +48,8 @@ const props = defineProps<{
   volumeUnit?: string | null
   loading: boolean
   extremeSelected: string[]
+  /** Prices so far apart that the lines flatten each other. */
+  wideSpread?: boolean
   lineById: Map<string, ResolvedLine>
   layoutPage?: LayoutPage
 }>()
@@ -376,6 +378,17 @@ function resetZoom() {
         variant="subtle"
         icon="i-lucide-info"
         :description="t(allowPercent ? 'chart.extremeWarningPercent' : 'chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
+        class="mx-2 w-auto sm:mx-1"
+      />
+
+      <UAlert
+        v-else-if="wideSpread && allowPercent && !logScale && !percent"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-percent"
+        :description="t('chart.wideSpread')"
+        :actions="[{ label: t('chart.viewPercent'), color: 'primary', variant: 'outline', onClick: () => { percentView = true } }]"
+        orientation="horizontal"
         class="mx-2 w-auto sm:mx-1"
       />
 

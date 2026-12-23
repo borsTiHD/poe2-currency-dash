@@ -158,6 +158,22 @@
     "inverseHint": "1 {from} = {value} {to}",
     "catalogueNo": "Nr. {id}"
   },
+  "dashboard": {
+    "allCategories": "Alle",
+    "itemsTitle": "Items",
+    "itemsSubtitle": "Vergleiche Items aus beliebigen Kategorien in einem Chart.",
+    "addItem": "Item suchen und hinzufügen…",
+    "addCards": "Karten hinzufügen…",
+    "itemLoading": "Lädt…",
+    "itemUnavailable": "Kein Preis",
+    "categoryLimitNote": "Bis zu {max} Kategorien gleichzeitig, jede kostet eine Preisabfrage. Währungen zählen immer mit, weil sie die Vergleichskurse liefern.",
+    "limitItems": "Höchstens {max} Items gleichzeitig.",
+    "limitCategories": "Höchstens {max} Kategorien gleichzeitig (Währungen zählen immer mit). Entferne zuerst Items oder Marktkarten einer anderen Kategorie.",
+    "trackedOwnSnapshots": "Getrackte Items stammen auch bei 7 Tagen aus eigenen Snapshots.",
+    "noHistory": "Keine Snapshots in diesem Zeitraum: {names}.",
+    "failedTitle": "Einige Preise fehlen",
+    "failedTypes": "Diese Kategorien konnten nicht geladen werden: {categories}."
+  },
   "picker": {
     "title": "Währungen",
     "subtitle": "Vergleiche gängige Währungen oder durchsuche die gesamte Kategorieliste.",
@@ -234,6 +250,7 @@
     "axisPercent": "Veränderung seit Beginn der Linie",
     "percentShown": "Veränderung seit Beginn der Linie, gemessen in {target}.",
     "tooltipSeriesPercent": " {series}: {change} ({value} {unit})",
+    "wideSpread": "Die Preise liegen sehr weit auseinander, günstige Items sind hier kaum zu erkennen. Die Prozentansicht macht sie vergleichbar.",
     "extremeWarningPercent": "„{names}“ können andere Linien abflachen. Die Ansicht „Veränderung in %“ oder die Log-Skala kann helfen.",
     "logScale": "Log-Skala",
     "zoomHelp": "Ziehe im Chart, um in einen Zeitraum zu zoomen · {modifier} + Scrollen zum Zoomen · Shift + Ziehen zum Verschieben · Doppelklick zum Zurücksetzen.",
@@ -791,6 +808,7 @@
     "title": "Kursbewegungen",
     "details": "Über die Kursbewegungen",
     "description": "Stärkste Kursveränderungen aller Einträge dieser Kategorie im gewählten Zeitraum, in der aktuellen Anzeigerichtung.",
+    "descriptionAll": "Stärkste Kursveränderungen über alle aufgezeichneten Kategorien im gewählten Zeitraum, in der aktuellen Anzeigerichtung. „Nur liquide“ zeigt nur Items, die an der GGG-Währungsbörse gehandelt werden, also keine Uniques: Deren Preise sind aus wenigen Angeboten geschätzt.",
     "sourceExternal": "Basiert auf der 7-Tage-Sparkline von {provider}.",
     "sourceSnapshotsEmpty": "Basiert auf eigenen Snapshots; für diesen Zeitraum gibt es noch nicht genug Daten.",
     "sourceSnapshots": "Basiert auf eigenen Snapshots von {from} bis {to}.",
@@ -803,6 +821,7 @@
     "none": "Keine Einträge",
     "emptyExternal": "Für diese Kategorie gibt es keine 7-Tage-Trenddaten.",
     "emptySnapshots": "In diesem Zeitraum gibt es noch nicht genug Snapshot-Historie.",
+    "hiddenAll": "{count} Einträge ausgeblendet, die wenig oder gar nicht an der GGG-Währungsbörse gehandelt werden.",
     "hiddenIlliquid": "{count} dünn gehandelte Einträge ausgeblendet.",
     "open": "{name} öffnen"
   },

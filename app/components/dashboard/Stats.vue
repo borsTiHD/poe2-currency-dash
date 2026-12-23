@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { formatChange } from '~/utils/rates'
 import type { LayoutPage } from '~/utils/layoutSections'
+import type { useItemPicker } from '~/composables/useItemPicker'
+import type { DashboardItem } from '~/utils/dashboardItems'
 
 interface StatItem {
   id: string
@@ -25,6 +27,9 @@ const props = defineProps<{
   currencyOptions: CurrencyOption[]
   linkFor: (id: string) => { path: string, query: Record<string, string> }
   layoutPage?: LayoutPage
+  /** Search over all categories; replaces `currencyOptions`. */
+  itemPicker?: ReturnType<typeof useItemPicker>
+  selectedItems?: DashboardItem[]
 }>()
 
 const statCurrencyIds = defineModel<string[]>('statCurrencyIds', { required: true })
@@ -77,7 +82,17 @@ const cards = computed(() => props.items.map((stat) => {
           {{ t('stats.subtitle') }}
         </p>
       </div>
+      <DashboardItemSelect
+        v-if="itemPicker"
+        v-model="statCurrencyIds"
+        :picker="itemPicker"
+        :items="selectedItems ?? []"
+        :placeholder="t('dashboard.addCards')"
+        :label="t('dashboard.addCards')"
+        class="w-full sm:w-72"
+      />
       <USelectMenu
+        v-else
         v-model="visibleSelection"
         :items="currencyOptions"
         value-key="value"

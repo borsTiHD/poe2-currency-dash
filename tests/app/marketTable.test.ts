@@ -7,6 +7,7 @@ import {
   filterMarketRows,
   marketBreadth,
   pageCount,
+  rankMarketMovers,
   type MarketRow
 } from '~/utils/marketTable'
 
@@ -157,6 +158,28 @@ describe('filterMarketRows', () => {
     const withGgg = rows.map(entry => entry.type === 'Currency' ? { ...entry, gggLiquidity: supply[entry.id] } : entry)
     const result = filterMarketRows(withGgg, { query: '', liquidOnly: true })
     expect(result.rows.map(r => r.id)).toEqual(['a', 'b', 'c', 'axe', 'sword'])
+  })
+})
+
+describe('rankMarketMovers', () => {
+  const rows = [
+    row('Runes', 'up', { change: 20, gggLiquidity: 50, hint: 'base' }),
+    row('Essences', 'down', { change: -10, gggLiquidity: 40 }),
+    row('Runes', 'unknown', { gggLiquidity: 60 }),
+    row('UniqueArmours', 'unique', { change: -90, listings: 30 })
+  ]
+
+  it('leaves out items without exchange trading while liquid only is on', () => {
+    const result = rankMarketMovers(rows, { liquidOnly: true, hint: item => `${item.type} ${item.hint ?? ''}`.trim() })
+    expect(result.rising.map(entry => [entry.type, entry.id, entry.hint])).toEqual([['Runes', 'up', 'Runes base']])
+    expect(result.falling.map(entry => entry.id)).toEqual(['down'])
+    expect(result.hiddenIlliquid).toBe(1)
+  })
+
+  it('ranks everything otherwise and when there is no exchange data', () => {
+    expect(rankMarketMovers(rows, { liquidOnly: false }).falling.map(entry => entry.id)).toEqual(['unique', 'down'])
+    const withoutGgg = rows.map(item => ({ ...item, gggLiquidity: undefined }))
+    expect(rankMarketMovers(withoutGgg, { liquidOnly: true }).falling.map(entry => entry.id)).toContain('unique')
   })
 })
 

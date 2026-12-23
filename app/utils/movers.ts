@@ -20,6 +20,7 @@ export interface MoverCandidate {
 }
 
 export interface MoverEntry {
+  type: ExchangeType
   id: string
   name: string
   image?: string
@@ -155,9 +156,13 @@ export function rankMovers(
       hiddenIlliquid++
       continue
     }
-    entries.push({ id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate })
+    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate })
   }
 
+  return rankMoverEntries(entries, hiddenIlliquid, limit)
+}
+
+export function rankMoverEntries(entries: MoverEntry[], hiddenIlliquid: number, limit = MOVERS_LIMIT): MoversResult {
   const byName = (a: MoverEntry, b: MoverEntry) => a.name.localeCompare(b.name)
   const rising = entries
     .filter(entry => entry.change > 0)

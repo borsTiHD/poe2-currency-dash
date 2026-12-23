@@ -8,7 +8,9 @@ const { t } = useI18n()
 
 const {
   league,
-  type,
+  scope,
+  baseType,
+  allCategories,
   targetId,
   targetAmount,
   rateAmount,
@@ -53,7 +55,16 @@ const {
   stats,
   extremeSelected,
   sourceNote,
-  wantsHistory,
+  wideSpread,
+  chartLoading,
+  exchangeFetching,
+  loadingTypes,
+  failedTypes,
+  visibleItems,
+  visibleCards,
+  picker,
+  cardPicker,
+  typeOf,
   selectDefaults,
   clearSelection,
   toggleCurrency
@@ -61,10 +72,10 @@ const {
 
 const { isHidden } = useLayoutPreferences()
 
-function currencyLink(id: string) {
+function currencyLink(id: string, itemType: ExchangeType = typeOf(id)) {
   return currencyDetailLink(id, {
     league: league.value,
-    type: type.value,
+    type: itemType,
     target: targetId.value,
     range: range.value,
     invert: invertRate.value,
@@ -79,7 +90,7 @@ function stabilityLink(id: string, itemType: ExchangeType) {
 const miniLink = computed(() => ({
   path: '/mini',
   query: buildMiniQuery({
-    items: selectedIds.value.map(id => ({ type: type.value, id })),
+    items: selectedIds.value.map(id => ({ type: typeOf(id), id })),
     league: league.value,
     target: targetId.value,
     range: range.value,
@@ -92,7 +103,7 @@ const miniLink = computed(() => ({
   <div>
     <DashboardControls
       v-model:league="league"
-      v-model:type="type"
+      v-model:type="scope"
       v-model:target-id="targetId"
       v-model:target-amount="targetAmount"
       v-model:range="range"
@@ -106,7 +117,7 @@ const miniLink = computed(() => ({
       :range-options="rangeOptions"
       :leagues-loading="leaguesQuery.isLoading.value"
       :exchange-loading="exchangeQuery.isLoading.value"
-      :exchange-fetching="exchangeQuery.isFetching.value"
+      :exchange-fetching="exchangeFetching"
       :feed-error="exchangeQuery.isError.value"
       :last-updated="lastUpdated"
       :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
@@ -152,12 +163,23 @@ const miniLink = computed(() => ({
         :description="isTrackedType ? t('market.emptyDescriptionTracked') : t('market.emptyDescription', { provider })"
       />
 
+      <UAlert
+        v-if="failedTypes.length"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        :title="t('dashboard.failedTitle')"
+        :description="t('dashboard.failedTypes', { categories: failedTypes.map(value => t(`categories.${value}`)).join(', ') })"
+      />
+
       <DashboardStats
         v-if="!isHidden('dashboard', 'stats')"
         v-model:stat-currency-ids="statCurrencyIds"
         layout-page="dashboard"
         :items="stats"
         :currency-options="currencyOptions"
+        :item-picker="allCategories ? cardPicker : undefined"
+        :selected-items="visibleCards"
         :link-for="currencyLink"
       />
 
@@ -183,7 +205,8 @@ const miniLink = computed(() => ({
         layout-page="dashboard"
         :movers="movers"
         :range="range"
-        :type="type"
+        :type="baseType"
+        :all-categories="allCategories"
         :invert-rate="invertRate"
         :target-name="targetName"
         :target-amount="rateAmount"
@@ -212,8 +235,9 @@ const miniLink = computed(() => ({
           :invert-rate="invertRate"
           :demo-mode="demoMode"
           :demo-preparing="demoMode && historyQuery.isLoading.value"
-          :loading="exchangeQuery.isLoading.value || ((wantsHistory || demoMode) && historyQuery.isDataLoading.value)"
+          :loading="chartLoading"
           :extreme-selected="extremeSelected"
+          :wide-spread="wideSpread"
           :source-note="sourceNote"
           :volume-unit="primaryCurrencyName"
           :line-by-id="lineById"
@@ -231,6 +255,9 @@ const miniLink = computed(() => ({
           :available-id-set="availableIdSet"
           :exchange-loading="exchangeQuery.isLoading.value"
           :mini-link="miniLink"
+          :item-picker="allCategories ? picker : undefined"
+          :items="allCategories ? visibleItems : undefined"
+          :loading-types="loadingTypes"
           @select-defaults="selectDefaults"
           @clear="clearSelection"
           @toggle="toggleCurrency"
@@ -247,6 +274,7 @@ const miniLink = computed(() => ({
         :range="range"
         :target="targetLine"
         :volume-unit="primaryCurrencyName"
+        :show-category="allCategories"
         :loading="exchangeQuery.isLoading.value"
         :link-for="currencyLink"
       />

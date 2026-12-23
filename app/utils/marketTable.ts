@@ -1,7 +1,7 @@
 import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
-import { gggLiquidityValue, illiquidFlags, lineRangeChange, liquidityValue, snapshotChange, type GggLiquidityData } from '~/utils/movers'
+import { gggLiquidityValue, illiquidFlags, lineRangeChange, liquidityValue, rankMoverEntries, snapshotChange, type GggLiquidityData, type MoverEntry, type MoversResult } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
 import { marketMapGroupLabel } from '~/utils/marketMap'
 
@@ -197,6 +197,28 @@ export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions
     out.push(row)
   }
   return { rows: out, hiddenIlliquid }
+}
+
+/**
+ * Strongest movers over all categories. "Liquid only" judges every item within its category and, while GGG
+ * exchange data exists, leaves out items that are not traded there (uniques, tracked items): their prices are
+ * estimated from few listings and would fill the whole list.
+ */
+export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boolean, hint?: (row: MarketRow) => string | undefined }): MoversResult {
+  const hasChange = (row: MarketRow) => row.change !== undefined && Number.isFinite(row.change)
+  const exchangeOnly = options.liquidOnly && rows.some(row => row.gggLiquidity !== undefined)
+  const kept = filterMarketRows(rows, { query: '', liquidOnly: options.liquidOnly }).rows
+    .filter(row => hasChange(row) && (!exchangeOnly || row.gggLiquidity !== undefined))
+  const entries = kept.map((row): MoverEntry => ({
+    type: row.type,
+    id: row.id,
+    name: row.name,
+    image: row.image,
+    hint: options.hint?.(row) ?? row.hint,
+    change: row.change!,
+    rate: row.rate
+  }))
+  return rankMoverEntries(entries, rows.filter(hasChange).length - kept.length)
 }
 
 export function availableMarketCategories(categories: MarketCategoryInfo[] | undefined): MarketCategoryInfo[] {

@@ -1,30 +1,51 @@
-import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
+import type { CurrencySeries, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
-import { useExchange, useGggStability, useGggVolumes, useHistory, useLeagues, useMovers } from '~/composables/usePoeApi'
+import { useExchange, useExchanges, useGggStability, useGggVolumes, useHistories, useHistory, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
-import { chartRangeOf, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
+import { chartRangeOf, isTypicalCurrencyId, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
+import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
+import { useItemPicker } from '~/composables/useItemPicker'
 import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 import { compareByLabel, compareText } from '~/utils/sort'
-import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
+import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { buildTradeRecommendation } from '~/utils/tradeRecommendation'
 import { rankMovers, snapshotChange, type MoversResult } from '~/utils/movers'
+import { availableMarketCategories, buildMarketRowsFromOverview, rankMarketMovers } from '~/utils/marketTable'
+import {
+  ALL_CATEGORIES,
+  DEFAULT_DASHBOARD_ITEMS,
+  MAX_DASHBOARD_CATEGORIES,
+  MAX_DASHBOARD_ITEMS,
+  dashboardItemTypes,
+  historyAsSparkline,
+  selectDashboardItems,
+  type DashboardItem,
+  type DashboardScope
+} from '~/utils/dashboardItems'
+
+/** Prices this far apart flatten each other on one linear axis. */
+const WIDE_PRICE_SPREAD = 100
+const FALLBACK_SPARKLINE_POINTS = 8
 
 export function useCurrencyDashboard() {
   const { t, locale } = useI18n()
   const {
     league,
     type,
-    targetId,
-    selectedIds,
+    allCategories,
+    allSelection,
+    allCards,
+    targetId: categoryTargetId,
+    selectedIds: categorySelectedIds,
     range: storedRange,
     logScale,
     percentView,
     invertRate,
     chartInterval,
-    statCurrencyIds,
+    statCurrencyIds: categoryCardIds,
     settingsLoaded,
     typicalTargetId,
     targetAmount: storedTargetAmount,
@@ -43,8 +64,39 @@ export function useCurrencyDashboard() {
   const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
   const isAvailableType = (value: ExchangeType) => !demoTypes || value === TRACKED_ITEMS_TYPE || demoTypes.has(value)
   const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, gggExchangeEnabled } = useAppFeatures()
+  const toast = useToast()
   const leaguesQuery = useLeagues()
-  const exchangeQuery = useExchange(league, type)
+
+  const isUsableType = (value: ExchangeType) => isAvailableType(value) && (value !== TRACKED_ITEMS_TYPE || tradeEnabled.value)
+  const scope = computed<DashboardScope>({
+    get: () => allCategories.value ? ALL_CATEGORIES : type.value,
+    set: (value) => {
+      allCategories.value = value === ALL_CATEGORIES
+      if (value !== ALL_CATEGORIES) type.value = value
+    }
+  })
+  /** Category of the main queries; with all categories `Currency` provides the target and the snapshot info. */
+  const baseType = computed<ExchangeType>(() => allCategories.value ? 'Currency' : type.value)
+  const visibleItems = computed(() => allSelection.value.filter(item => isUsableType(item.type)))
+  const visibleCards = computed(() => allCards.value.filter(item => isUsableType(item.type)))
+  const extraTypes = computed<ExchangeType[]>(() => allCategories.value
+    ? dashboardItemTypes(visibleItems.value, visibleCards.value).filter(value => value !== baseType.value)
+    : [])
+
+  const exchangeQuery = useExchange(league, baseType)
+  const extraResults = useExchanges(league, extraTypes)
+  const extraExchanges = computed(() => {
+    const out: Partial<Record<ExchangeType, ExchangeApiResponse>> = {}
+    extraTypes.value.forEach((extraType, index) => {
+      const data = extraResults.value[index]?.data as ExchangeApiResponse | undefined
+      if (data && data.league === league.value && data.type === extraType) out[extraType] = data
+    })
+    return out
+  })
+  const loadingTypes = computed(() => new Set<ExchangeType>([
+    ...(exchangeQuery.isLoading.value ? [baseType.value] : []),
+    ...extraTypes.value.filter((_, index) => extraResults.value[index]?.isLoading)
+  ]))
 
   const currentLeague = computed(() => {
     const leagues = leaguesQuery.data.value ?? []
@@ -68,37 +120,57 @@ export function useCurrencyDashboard() {
 
   const exchangeData = computed(() => exchangeQuery.data.value)
   const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
-  const isTrackedType = computed(() => type.value === TRACKED_ITEMS_TYPE)
+  const isTrackedType = computed(() => baseType.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
   const lines = computed<ResolvedLine[]>(() => {
     const data = exchangeData.value
-    if (!data || data.type !== type.value || data.league !== league.value) return []
-    return resolveLines(data)
+    const base = data && data.type === baseType.value && data.league === league.value ? resolveLines(data) : []
+    return allCategories.value ? [...base, ...Object.values(extraExchanges.value).flatMap(extra => resolveLines(extra, base.length ? data : undefined))] : base
   })
 
   const lineById = computed(() => {
     const map = new Map<string, ResolvedLine>()
-    for (const l of lines.value) map.set(l.id, l)
+    for (const l of lines.value) if (!map.has(l.id)) map.set(l.id, l)
     return map
   })
 
   const referenceLines = computed(() => {
     const data = exchangeData.value
-    if (!data || data.type !== type.value || data.league !== league.value) return []
-    return resolveTypicalCurrencyLines(data)
+    if (data && data.type === baseType.value && data.league === league.value) return resolveTypicalCurrencyLines(data)
+    return resolveTypicalCurrencyLines(Object.values(extraExchanges.value)[0])
   })
   const referenceLineById = computed(() => {
     const map = new Map<string, ResolvedLine>()
     for (const line of referenceLines.value) map.set(line.id, line)
     return map
   })
+  const targetId = computed<string>({
+    get: () => allCategories.value ? typicalTargetId.value : categoryTargetId.value,
+    set: (value) => {
+      if (!allCategories.value) categoryTargetId.value = value
+      else if (isTypicalCurrencyId(value)) typicalTargetId.value = value
+    }
+  })
   const targetLine = computed(() =>
     lineById.value.get(targetId.value) ?? referenceLineById.value.get(targetId.value)
   )
 
+  /** Target price in the reference unit of a line's own category, with the 7 day trend of the currency line. */
+  const targetByType = computed(() => {
+    const out: Partial<Record<ExchangeType, ResolvedLine>> = {}
+    const target = targetLine.value
+    if (!target) return out
+    for (const [extraType, data] of Object.entries(extraExchanges.value) as Array<[ExchangeType, ExchangeApiResponse]>) {
+      const reference = resolveTypicalCurrencyLines(data).find(line => line.id === target.id)
+      if (reference) out[extraType] = { ...target, primaryValue: reference.primaryValue }
+    }
+    return out
+  })
+  const targetFor = (line: ResolvedLine) => targetByType.value[line.type] ?? targetLine.value
+
   watchEffect(() => {
-    if (!settingsLoaded.value) return
+    if (!settingsLoaded.value || allCategories.value) return
     const list = lines.value
     if (!list.length) return
     if (lineById.value.has(targetId.value) || referenceLineById.value.has(targetId.value)) return
@@ -133,7 +205,7 @@ export function useCurrencyDashboard() {
   }
 
   watchEffect(() => {
-    if (!settingsLoaded.value) return
+    if (!settingsLoaded.value || allCategories.value) return
     const list = lines.value
     if (!list.length) return
     const currentType = type.value
@@ -156,7 +228,7 @@ export function useCurrencyDashboard() {
   })
 
   watchEffect(() => {
-    if (!settingsLoaded.value) return
+    if (!settingsLoaded.value || allCategories.value) return
     const list = lines.value
     if (!list.length) return
     const currentType = type.value
@@ -175,6 +247,50 @@ export function useCurrencyDashboard() {
     statCurrencyIdsByType.value = {
       ...statCurrencyIdsByType.value,
       [currentType]: filtered.length ? filtered : defaultStatCurrencyIds(currentType, list)
+    }
+  })
+
+  // All categories: the picker offers the filterable search, the cards always search everything.
+  const picker = useItemPicker(league)
+  const cardPicker = useItemPicker(league)
+  const itemById = computed(() => {
+    const map = new Map<string, DashboardItem>()
+    const add = (item: DashboardItem) => {
+      if (!map.has(item.id)) map.set(item.id, item)
+    }
+    for (const item of [...allSelection.value, ...allCards.value]) add(item)
+    for (const line of lines.value) add({ type: line.type, id: line.id, name: line.name, image: line.image })
+    for (const option of [...picker.options.value, ...cardPicker.options.value]) {
+      add({ type: option.itemType, id: option.itemId, name: option.label, image: option.image })
+    }
+    return map
+  })
+  const typeOf = (id: string): ExchangeType => allCategories.value ? itemById.value.get(id)?.type ?? baseType.value : type.value
+
+  function selectItems(list: Ref<DashboardItem[]>, ids: string[], others: DashboardItem[]) {
+    const { items, limit } = selectDashboardItems(list.value, ids, id => itemById.value.get(id), others)
+    list.value = items
+    if (!limit) return
+    toast.add({
+      title: limit === 'limitItems'
+        ? t('dashboard.limitItems', { max: MAX_DASHBOARD_ITEMS })
+        : t('dashboard.limitCategories', { max: MAX_DASHBOARD_CATEGORIES }),
+      color: 'warning',
+      icon: 'i-lucide-triangle-alert'
+    })
+  }
+  const selectedIds = computed<string[]>({
+    get: () => allCategories.value ? visibleItems.value.map(item => item.id) : categorySelectedIds.value,
+    set: (ids) => {
+      if (allCategories.value) selectItems(allSelection, ids, allCards.value)
+      else categorySelectedIds.value = ids
+    }
+  })
+  const statCurrencyIds = computed<string[]>({
+    get: () => allCategories.value ? visibleCards.value.map(item => item.id) : categoryCardIds.value,
+    set: (ids) => {
+      if (allCategories.value) selectItems(allCards, ids, allSelection.value)
+      else categoryCardIds.value = ids
     }
   })
 
@@ -200,7 +316,7 @@ export function useCurrencyDashboard() {
 
   const targetOptions = computed(() => buildTargetOptionGroups({
     typicalLines: typicalTargetLines.value,
-    categoryLines: lines.value,
+    categoryLines: allCategories.value ? [] : lines.value,
     categoryLabel: formatTypeLabel(type.value),
     typicalLabel: t('targetGroups.typical'),
     categoryItemsLabel: t('targetGroups.category', { category: formatTypeLabel(type.value) })
@@ -215,8 +331,9 @@ export function useCurrencyDashboard() {
       .sort((a, b) => compareText(a.value, b.value))
   )
 
-  const typeOptions = computed<Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>>>(() => {
+  const typeOptions = computed<Array<Array<{ label: string, value?: DashboardScope, type?: 'label' }>>>(() => {
     const primary = [
+      { label: t('dashboard.allCategories'), value: ALL_CATEGORIES as DashboardScope },
       { label: formatTypeLabel('Currency'), value: 'Currency' as ExchangeType },
       ...(tradeEnabled.value
         ? [{ label: formatTypeLabel(TRACKED_ITEMS_TYPE), value: TRACKED_ITEMS_TYPE as ExchangeType }]
@@ -226,7 +343,7 @@ export function useCurrencyDashboard() {
       .filter(t => t !== 'Currency' && t !== TRACKED_ITEMS_TYPE && isAvailableType(t))
       .map(t => ({ label: formatTypeLabel(t), value: t }))
       .sort(compareByLabel)
-    const groups: Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>> = []
+    const groups: Array<Array<{ label: string, value?: DashboardScope, type?: 'label' }>> = []
     if (primary.length) groups.push([{ type: 'label', label: t('targetGroups.primary') }, ...primary])
     if (others.length) groups.push([{ type: 'label', label: t('targetGroups.otherCategories') }, ...others])
     return groups
@@ -238,11 +355,12 @@ export function useCurrencyDashboard() {
     if (!isAvailableType(type.value)) type.value = 'Currency'
   })
 
-  const externalSparkline = computed(() => usesExternalSparkline(range.value, type.value))
+  const externalSparkline = computed(() => usesExternalSparkline(range.value, baseType.value))
   const usesSnapshots = computed(() => !externalSparkline.value)
   const wantsHistory = usesSnapshots
 
   const historyIds = computed(() => {
+    if (allCategories.value) return [targetId.value]
     const ids = new Set<string>(selectedExistingIds.value)
     if (targetId.value) ids.add(targetId.value)
     for (const id of statCurrencyIds.value) {
@@ -251,7 +369,7 @@ export function useCurrencyDashboard() {
     return Array.from(ids)
   })
 
-  const historyMetaOnly = externalSparkline
+  const historyMetaOnly = computed(() => allCategories.value || externalSparkline.value)
   const historySince = computed(() => {
     const ms = rangeToMs(range.value)
     return ms === null ? undefined : Date.now() - ms
@@ -259,7 +377,7 @@ export function useCurrencyDashboard() {
 
   const historyQuery = useHistory({
     league,
-    type,
+    type: baseType,
     target: targetId,
     ids: historyIds,
     since: historySince,
@@ -271,13 +389,49 @@ export function useCurrencyDashboard() {
     enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
   })
 
+  // All categories: one history request per category that has selected items (tracked items also for 7 days).
+  const itemIdsByType = computed(() => {
+    const out: Partial<Record<ExchangeType, string[]>> = {}
+    if (!allCategories.value) return out
+    for (const item of [...visibleItems.value, ...visibleCards.value]) {
+      if (usesExternalSparkline(range.value, item.type)) continue
+      const ids = out[item.type] ??= []
+      if (!ids.includes(item.id)) ids.push(item.id)
+    }
+    return out
+  })
+  const itemHistoryTypes = computed(() => Object.keys(itemIdsByType.value) as ExchangeType[])
+  const itemHistoryResults = useHistories({
+    league,
+    types: itemHistoryTypes,
+    idsByType: itemIdsByType,
+    target: targetId,
+    since: computed(() => historySince.value ?? null),
+    resolutionMinutes: ref(HISTORY_BASE_RESOLUTION_MINUTES),
+    demo: demoMode,
+    demoSeed,
+    demoExchanges: computed(() => ({
+      ...extraExchanges.value,
+      ...(exchangeData.value ? { [baseType.value]: exchangeData.value } : {})
+    }))
+  })
+  const itemHistories = computed(() => {
+    const out: Partial<Record<ExchangeType, HistoryApiResponse>> = {}
+    itemHistoryTypes.value.forEach((historyType, index) => {
+      const data = itemHistoryResults.value[index]?.data as HistoryApiResponse | undefined
+      if (data && data.league === league.value && data.type === historyType && data.target === targetId.value) out[historyType] = data
+    })
+    return out
+  })
+  const historyFor = (line: ResolvedLine) => allCategories.value ? itemHistories.value[line.type] : historyQuery.currentData.value
+
   const recording = useRecording()
-  const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, type.value))
+  const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, baseType.value))
 
   watchEffect(() => {
     const history = historyQuery.data.value
     if (!history) return
-    if (history.league !== league.value || history.type !== type.value || history.target !== targetId.value) return
+    if (history.league !== league.value || history.type !== baseType.value || history.target !== targetId.value) return
     if (range.value === '7d' || history.snapshotCount >= 2) return
     range.value = '7d'
   })
@@ -325,15 +479,22 @@ export function useCurrencyDashboard() {
     return invertRate.value ? invertCurrencySeries(scaled) : scaled
   }
 
+  const sparklinePoints = computed(() => Math.max(0, ...lines.value.map(line => line.sparkline.length)) || FALLBACK_SPARKLINE_POINTS)
+
   function buildDisplaySeriesFor(line: ResolvedLine): CurrencySeries | null {
-    const target = targetLine.value
+    const target = targetFor(line)
     if (!target) return null
-    const hist = historyQuery.currentData.value?.points ?? {}
-    const points = externalSparkline.value ? [] : (hist[line.id] ?? [])
-    const volumePoints = externalSparkline.value ? [] : (historyQuery.currentData.value?.volumes?.[line.id] ?? [])
+    const external = usesExternalSparkline(range.value, line.type)
+    const history = external ? undefined : historyFor(line)
+    const points = history?.points[line.id] ?? []
+    // Tracked items only know listing counts, which do not belong into a chart of traded volumes.
+    const countsListings = allCategories.value && line.type === TRACKED_ITEMS_TYPE
+    const volumePoints = countsListings ? [] : (history?.volumes?.[line.id] ?? [])
     // Use both coin+target sparkline percent series to reconstruct absolute
     // values per point, then compute the cross-rate (sparkline is % change, not price).
-    return applyRateMode(buildSeriesWithTargetSparkline(line, target, points, volumePoints))
+    const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, points, volumePoints))
+    if (!series || external || !externalSparkline.value) return series
+    return { ...series, sparkline: historyAsSparkline(series.history, sparklinePoints.value, sparklineWindowHours.value) }
   }
 
   const displaySeries = computed(() => {
@@ -350,7 +511,7 @@ export function useCurrencyDashboard() {
     return out
   })
 
-  const targetName = computed(() => targetLine.value?.name || targetId.value || t('common.target'))
+  const targetName = computed(() => targetLine.value?.name || (allCategories.value ? TYPICAL_CURRENCY_META[typicalTargetId.value].name : targetId.value) || t('common.target'))
   const rateAmountLabel = computed(() => formatTargetAmount(rateAmount.value))
   const tradeRecommendation = computed(() => buildTradeRecommendation(displaySeries.value, {
     range: range.value,
@@ -364,7 +525,7 @@ export function useCurrencyDashboard() {
   }))
   const { isHidden } = useLayoutPreferences()
   const moversVisible = computed(() => !isHidden('dashboard', 'movers'))
-  const moversEnabled = computed(() => usesSnapshots.value && moversVisible.value)
+  const moversEnabled = computed(() => usesSnapshots.value && moversVisible.value && !allCategories.value)
   const moversQuery = useMovers({
     league,
     type,
@@ -379,14 +540,36 @@ export function useCurrencyDashboard() {
   const stabilityEnabled = computed(() => gggExchangeEnabled.value && !demoBuild && !isHidden('dashboard', 'stability'))
   const stabilityQuery = useGggStability(league, stabilityEnabled)
   const stability = computed(() => stabilityEnabled.value ? stabilityQuery.currentData.value ?? null : null)
+  const marketQuery = useMarket(league, range, computed(() => allCategories.value && settingsLoaded.value && moversVisible.value))
+  const marketCategories = computed(() => availableMarketCategories(marketQuery.currentData.value?.categories).filter(category => isUsableType(category.type)))
+  const marketWindow = computed(() => {
+    const starts = marketCategories.value.map(category => category.startAt).filter((value): value is number => value !== null)
+    const ends = marketCategories.value.map(category => category.latestAt).filter((value): value is number => value !== null)
+    return starts.length && ends.length ? { from: Math.min(...starts), to: Math.max(...ends) } : null
+  })
+  const marketMovers = computed<MoversResult | null>(() => {
+    const market = marketQuery.currentData.value
+    if (!market) return null
+    const types = new Set(marketCategories.value.map(category => category.type))
+    const rows = buildMarketRowsFromOverview(market, { targetId: targetId.value, invert: invertRate.value, gggStats: gggVolumesQuery.currentData.value })
+      .filter(row => types.has(row.type))
+      .map(row => ({ ...row, rate: row.rate === null ? null : invertRate.value ? row.rate * rateAmount.value : row.rate }))
+    return rankMarketMovers(rows, {
+      liquidOnly: moversLiquidOnly.value,
+      hint: row => [formatTypeLabel(row.type), row.hint !== row.name ? row.hint : null].filter(Boolean).join(' · ')
+    })
+  })
   const moversWindow = computed(() => {
+    if (allCategories.value) return marketWindow.value
     if (externalSparkline.value) return null
     const data = moversQuery.currentData.value
     return data?.start && data.end ? { from: data.start.t, to: data.end.t } : null
   })
-  const moversLoading = computed(() => exchangeQuery.isLoading.value
-    || (moversEnabled.value && moversQuery.isLoading.value))
+  const moversLoading = computed(() => allCategories.value
+    ? marketQuery.isLoading.value || marketQuery.isPlaceholderData.value
+    : exchangeQuery.isLoading.value || (moversEnabled.value && moversQuery.isLoading.value))
   const movers = computed<MoversResult | null>(() => {
+    if (allCategories.value) return marketMovers.value
     const target = targetLine.value
     if (!target || !lines.value.length) return null
     const external = externalSparkline.value
@@ -408,7 +591,7 @@ export function useCurrencyDashboard() {
   })
   const displayUnit = computed(() => invertRate.value ? t('common.selectedCurrency') : targetName.value)
   const displayRate = (line: ResolvedLine) => {
-    const target = targetLine.value
+    const target = targetFor(line)
     if (!target) return null
     return convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
   }
@@ -427,9 +610,13 @@ export function useCurrencyDashboard() {
       : t('stats.inverseHint', { from: targetName.value, value: formatRate(1 / v), to: line.name })
   }
 
+  /** Oldest fetch of the shown categories. */
   const lastUpdated = computed(() => {
-    const ts = exchangeData.value?.fetchedAt
-    if (!ts) return null
+    const times = [exchangeData.value, ...Object.values(extraExchanges.value)]
+      .map(data => data?.fetchedAt)
+      .filter((value): value is number => Boolean(value))
+    if (!times.length) return null
+    const ts = Math.min(...times)
     return new Date(ts).toLocaleString(locale.value)
   })
 
@@ -480,7 +667,7 @@ export function useCurrencyDashboard() {
         id: line.id,
         label: line.name,
         value: formatValue(line),
-        hint: line.baseType,
+        hint: allCategories.value ? [formatTypeLabel(line.type), line.baseType].filter(Boolean).join(' · ') : line.baseType,
         inverseHint: inverseHintFor(line),
         image: line.image,
         sparkline: mini?.sparkline,
@@ -491,15 +678,40 @@ export function useCurrencyDashboard() {
   })
 
   const extremeSelected = computed(() => selectedExistingIds.value.filter(id => EXTREME_VALUE_IDS.has(id)))
-  const sourceNote = computed(() => type.value === TRACKED_ITEMS_TYPE
-    ? t('market.sourceNoteTracked')
-    : null)
+  const itemHistoryLoading = computed(() => itemHistoryResults.value.some(result => result.isLoading))
+  const sourceNote = computed(() => {
+    if (!allCategories.value) return type.value === TRACKED_ITEMS_TYPE ? t('market.sourceNoteTracked') : null
+    const notes: string[] = []
+    if (externalSparkline.value && visibleItems.value.some(item => item.type === TRACKED_ITEMS_TYPE)) notes.push(t('dashboard.trackedOwnSnapshots'))
+    if (!itemHistoryLoading.value) {
+      const missing = displaySeries.value.filter(series => !usesExternalSparkline(range.value, series.type) && !series.history.length)
+      if (missing.length) notes.push(t('dashboard.noHistory', { names: missing.map(series => series.name).join(', ') }))
+    }
+    return notes.length ? notes.join(' ') : null
+  })
+  const wideSpread = computed(() => {
+    if (!allCategories.value || new Set(displaySeries.value.map(series => series.type)).size < 2) return false
+    const values = displaySeries.value.map(series => series.primaryValue).filter(value => value > 0)
+    return Math.max(...values) / Math.min(...values) >= WIDE_PRICE_SPREAD
+  })
+
+  const chartLoading = computed(() => {
+    if (exchangeQuery.isLoading.value) return true
+    if (allCategories.value) return itemHistoryResults.value.length > 0 && itemHistoryResults.value.every(result => result.isLoading)
+    return (wantsHistory.value || demoMode.value) && historyQuery.isDataLoading.value
+  })
+  const exchangeFetching = computed(() => exchangeQuery.isFetching.value || extraResults.value.some(result => result.isFetching))
+  const failedTypes = computed(() => extraTypes.value.filter((_, index) => extraResults.value[index]?.isError))
 
   function formatTypeLabel(exchangeType: ExchangeType): string {
     return t(`categories.${exchangeType}`)
   }
 
   function selectDefaults() {
+    if (allCategories.value) {
+      allSelection.value = [...DEFAULT_DASHBOARD_ITEMS]
+      return
+    }
     if (!lines.value.length) return
     selectedIds.value = defaultSelectionIds(type.value, lines.value)
   }
@@ -517,7 +729,9 @@ export function useCurrencyDashboard() {
   return {
     // settings/state
     league,
-    type,
+    scope,
+    baseType,
+    allCategories,
     targetId,
     targetAmount,
     rateAmount,
@@ -566,7 +780,16 @@ export function useCurrencyDashboard() {
     sourceNote,
     isTrackedType,
     dataSourceName,
-    wantsHistory,
+    wideSpread,
+    chartLoading,
+    exchangeFetching,
+    loadingTypes,
+    failedTypes,
+    visibleItems,
+    visibleCards,
+    picker,
+    cardPicker,
+    typeOf,
     // actions
     selectDefaults,
     clearSelection,

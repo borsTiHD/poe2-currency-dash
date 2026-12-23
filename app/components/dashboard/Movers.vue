@@ -9,13 +9,15 @@ const props = defineProps<{
   movers: MoversResult | null
   range: RangeMode
   type: ExchangeType
+  /** Movers of all recorded categories, always from own snapshots. */
+  allCategories?: boolean
   invertRate: boolean
   targetName: string
   targetAmount?: number
   provider: string
   window: { from: number, to: number } | null
   loading: boolean
-  linkFor: (id: string) => { path: string, query: Record<string, string> }
+  linkFor: (id: string, type: ExchangeType) => { path: string, query: Record<string, string> }
   layoutPage?: LayoutPage
 }>()
 
@@ -24,7 +26,7 @@ const liquidOnly = defineModel<boolean>('liquidOnly', { required: true })
 const { t, locale } = useI18n()
 
 const rangeLabel = computed(() => t(`recommendation.ranges.${props.range}`))
-const external = computed(() => usesExternalSparkline(props.range, props.type))
+const external = computed(() => !props.allCategories && usesExternalSparkline(props.range, props.type))
 const unitLabel = computed(() => props.invertRate
   ? t('movers.unitInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
   : t('movers.unit', { target: props.targetName }))
@@ -78,7 +80,7 @@ function changeClass(entry: MoverEntry): string {
           <template #content>
             <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
               <p class="text-sm text-toned">
-                {{ t('movers.description') }}
+                {{ allCategories ? t('movers.descriptionAll') : t('movers.description') }}
               </p>
               <p class="text-muted">
                 {{ sourceText }}
@@ -160,10 +162,10 @@ function changeClass(entry: MoverEntry): string {
         >
           <li
             v-for="entry in column.entries"
-            :key="entry.id"
+            :key="`${entry.type}:${entry.id}`"
           >
             <NuxtLink
-              :to="linkFor(entry.id)"
+              :to="linkFor(entry.id, entry.type)"
               class="flex items-center gap-2.5 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
               :aria-label="t('movers.open', { name: entry.name })"
             >
@@ -195,7 +197,7 @@ function changeClass(entry: MoverEntry): string {
               </span>
               <DashboardWatchlistToggle
                 :id="entry.id"
-                :type="type"
+                :type="entry.type"
                 :name="entry.name"
                 :image="entry.image"
               />
@@ -209,7 +211,7 @@ function changeClass(entry: MoverEntry): string {
       v-if="movers && movers.hiddenIlliquid > 0"
       class="border-t border-default px-4 py-2 text-xs text-dimmed"
     >
-      {{ t('movers.hiddenIlliquid', { count: movers.hiddenIlliquid }) }}
+      {{ t(allCategories ? 'movers.hiddenAll' : 'movers.hiddenIlliquid', { count: movers.hiddenIlliquid }) }}
     </p>
   </section>
 </template>

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 import { QUICK_PICK_CURRENCY_IDS } from '~~/shared/types/constants'
-import type { CurrencySeries } from '~~/shared/types/poe'
+import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import { seriesColor } from '~/utils/seriesColors'
 import { formatChange, formatRateDisplay, seriesForRange } from '~/utils/rates'
 import type { RangeMode } from '~/composables/useDashboardSettings'
+import type { useItemPicker } from '~/composables/useItemPicker'
+import { MAX_DASHBOARD_CATEGORIES, type DashboardItem } from '~/utils/dashboardItems'
 
 interface SelectOption {
   label: string
@@ -24,6 +26,11 @@ const props = defineProps<{
   availableIdSet: Set<string>
   exchangeLoading: boolean
   miniLink?: RouteLocationRaw
+  /** Search over all categories; replaces `currencyOptions`. */
+  itemPicker?: ReturnType<typeof useItemPicker>
+  /** Selected items of all categories, also listed while their category is loading or without data. */
+  items?: DashboardItem[]
+  loadingTypes?: ReadonlySet<ExchangeType>
 }>()
 
 const { t } = useI18n()
@@ -41,8 +48,28 @@ const availableQuickPicks = computed(() =>
   QUICK_PICK_CURRENCY_IDS.filter(id => props.availableIdSet.has(id))
 )
 
+const itemById = computed(() => new Map((props.items ?? []).map(item => [item.id, item])))
+const pickerType = computed({
+  get: () => props.itemPicker?.type.value ?? 'all',
+  set: (value) => {
+    const type = props.itemPicker?.type
+    if (type) type.value = value
+  }
+})
+const unsearchable = computed(() => {
+  const types = props.itemPicker?.unsearchableTypes.value ?? []
+  const names = types.slice(0, 5).map(type => t(`categories.${type}`)).join(', ')
+  if (!types.length) return null
+  return types.length > 5 ? t('portfolio.namesMore', { names, more: types.length - 5 }) : names
+})
+
+function unavailableText(id: string): string {
+  const item = itemById.value.get(id)
+  return item && props.loadingTypes?.has(item.type) ? t('dashboard.itemLoading') : t('dashboard.itemUnavailable')
+}
+
 const selectedRows = computed(() => selectedIds.value
-  .filter(id => props.availableIdSet.has(id))
+  .filter(id => props.availableIdSet.has(id) || itemById.value.has(id))
   .map((id) => {
     const index = props.series.findIndex(s => s.id === id)
     const series = index >= 0 ? props.series[index] : undefined
@@ -50,8 +77,10 @@ const selectedRows = computed(() => selectedIds.value
     const change = series ? seriesForRange(series, props.range).change : undefined
     return {
       id,
-      name: line?.name ?? id,
-      image: line?.image,
+      name: line?.name ?? itemById.value.get(id)?.name ?? id,
+      image: line?.image ?? itemById.value.get(id)?.image,
+      category: props.itemPicker ? t(`categories.${line?.type ?? itemById.value.get(id)?.type ?? 'Currency'}`) : null,
+      available: Boolean(line),
       color: index >= 0 ? seriesColor(index, colorMode.value === 'dark') : undefined,
       reading: series ? formatRateDisplay(series.primaryValue) : null,
       unit: props.invertRate ? line?.name ?? id : props.targetName,
@@ -71,7 +100,7 @@ function isSelected(id: string): boolean {
   <section class="flex min-w-0 flex-col border border-default bg-elevated">
     <header class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
       <h2 class="min-w-0 truncate font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-        {{ t('picker.title') }}
+        {{ itemPicker ? t('dashboard.itemsTitle') : t('picker.title') }}
       </h2>
       <div class="flex shrink-0 items-center gap-1">
         <UTooltip
@@ -109,9 +138,39 @@ function isSelected(id: string): boolean {
 
     <div class="space-y-4 p-4">
       <p class="layout-hint text-xs text-muted">
-        {{ t('picker.subtitle') }}
+        {{ itemPicker ? t('dashboard.itemsSubtitle') : t('picker.subtitle') }}
       </p>
+      <div
+        v-if="itemPicker"
+        class="space-y-2"
+      >
+        <DashboardItemSelect
+          v-model="selectedIds"
+          :picker="itemPicker"
+          :items="items ?? []"
+          :placeholder="t('dashboard.addItem')"
+          :label="t('dashboard.addItem')"
+          class="w-full"
+        />
+        <USelectMenu
+          v-model="pickerType"
+          :items="itemPicker.categoryOptions.value"
+          value-key="value"
+          label-key="label"
+          size="sm"
+          icon="i-lucide-list-filter"
+          :aria-label="t('portfolio.categoryFilter')"
+          class="w-full"
+        />
+        <p
+          v-if="unsearchable"
+          class="text-xs text-muted"
+        >
+          {{ t('portfolio.unsearchable', { categories: unsearchable }) }}
+        </p>
+      </div>
       <USelectMenu
+        v-else
         v-model="selectedIds"
         :items="currencyOptions"
         value-key="value"
@@ -154,7 +213,20 @@ function isSelected(id: string): boolean {
             name="i-lucide-coins"
             class="size-4 shrink-0 text-dimmed"
           />
-          <span class="min-w-0 flex-1 truncate text-sm text-toned group-hover:text-highlighted">{{ row.name }}</span>
+          <span class="min-w-0 flex-1">
+            <span
+              class="block truncate text-sm text-toned group-hover:text-highlighted"
+              :title="row.name"
+            >{{ row.name }}</span>
+            <span
+              v-if="row.category"
+              class="block truncate text-[11px] text-dimmed"
+            >{{ row.category }}</span>
+          </span>
+          <span
+            v-if="!row.available"
+            class="shrink-0 text-xs text-dimmed"
+          >{{ unavailableText(row.id) }}</span>
           <span
             v-if="row.reading"
             class="shrink-0 text-right text-xs"
@@ -212,8 +284,13 @@ function isSelected(id: string): boolean {
     </div>
 
     <div class="layout-hint mt-auto space-y-1.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed">
-      <p>{{ t('picker.noteCurrency') }}</p>
-      <p>{{ t('picker.noteOtherCategories') }}</p>
+      <p v-if="itemPicker">
+        {{ t('dashboard.categoryLimitNote', { max: MAX_DASHBOARD_CATEGORIES }) }}
+      </p>
+      <template v-else>
+        <p>{{ t('picker.noteCurrency') }}</p>
+        <p>{{ t('picker.noteOtherCategories') }}</p>
+      </template>
     </div>
   </section>
 </template>
