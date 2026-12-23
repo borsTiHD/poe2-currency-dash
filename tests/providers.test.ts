@@ -61,6 +61,30 @@ describe('poe.ninja provider', () => {
     expect(result).toEqual({ ...overview, sparklineWindowHours: 168 })
   })
 
+  it('adds the price 7 days ago to the seven daily points of a trend', async () => {
+    const trend = (data: Array<number | null>) => ({ totalChange: 7, data })
+    responses.set('/exchange/current/overview', {
+      lines: [
+        { id: 'a', primaryValue: 1, sparkline: trend([1, 2, 3, 4, 5, 6, 7]) },
+        { id: 'fresh', primaryValue: 1, sparkline: trend([null, null, 3, 4, 5, 6, 7]) },
+        { id: 'short', primaryValue: 1, sparkline: trend([6, 7]) }
+      ]
+    })
+    const exchange = await poeNinjaProvider.fetchExchange('L', 'Runes')
+    expect(exchange.lines.map(line => line.sparkline?.data)).toEqual([
+      [0, 1, 2, 3, 4, 5, 6, 7],
+      [null, null, null, 3, 4, 5, 6, 7],
+      [6, 7]
+    ])
+
+    // Stash trends start with 0 % six days ago, so the day before stays open and both line up.
+    responses.set('/stash/current/item/overview', {
+      lines: [{ detailsId: 'u', primaryValue: 1, sparkLine: trend([0, 2, 3, 4, 5, 6, 7]) }]
+    })
+    const stash = await poeNinjaProvider.fetchExchange('L', 'UniqueWeapons')
+    expect(stash.lines[0]!.sparkline?.data).toEqual([null, 0, 2, 3, 4, 5, 6, 7])
+  })
+
   it('returns an empty overview for unknown leagues (empty body)', async () => {
     await expect(poeNinjaProvider.fetchExchange('Unknown', 'Runes')).resolves.toEqual({
       core: { items: [], rates: {}, primary: '', secondary: undefined },
