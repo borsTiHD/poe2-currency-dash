@@ -25,6 +25,7 @@ import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { recordSchedulerRunSafely } from '~~/server/utils/schedulerDiagnostics'
 import { UNRECORDED_SNAPSHOT_GRACE_MS, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
+import { fillSnapshotGaps } from '~~/server/utils/snapshotGapFill'
 
 const HOUR_SECONDS = 3600
 export const GGG_BACKFILL_DELAY_MS = 10_000
@@ -203,6 +204,14 @@ async function runGggExchange(now: number, startedAt: number): Promise<GggExchan
     details: { leagues, results, ...(error ? { error } : {}) }
   })
   if (fetchedHours) serverLog.info(`[ggg-exchange] stored ${fetchedHours} hour(s)${behind && !error ? ', more to backfill' : ''}`)
-  if (!error && !behind) await notifyStoredListeners(leagues.filter(league => (stored.get(league) ?? 0) > 0))
+  if (!error && !behind) {
+    runProgress = null
+    await notifyStoredListeners(leagues.filter(league => (stored.get(league) ?? 0) > 0))
+    try {
+      await fillSnapshotGaps(now)
+    } catch (err) {
+      serverLog.warn('[ggg-exchange] filling missing snapshots failed', err)
+    }
+  }
   return { status: error ? 'error' : 'ok', behind, fetchedHours, ...(error ? { error } : {}) }
 }

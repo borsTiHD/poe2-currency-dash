@@ -190,6 +190,7 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
       totalBytes: 214 * 61_000,
       pairsMode: 'reference',
       backfill: true,
+      gapFill: { state: 'active', snapshots: 96 },
       latestPublishedHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
       items: 712,
       leagues: [{

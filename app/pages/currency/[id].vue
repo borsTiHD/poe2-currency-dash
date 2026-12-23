@@ -220,6 +220,7 @@ function changeClass(value: number | undefined): string {
                 :provider="provider"
                 :tracked="isTrackedType"
                 :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
+                :calculated-count="historyQuery.data.value?.calculatedCount"
                 :available-from="historyQuery.data.value?.availableFrom"
                 :interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
                 :demo="demoMode"

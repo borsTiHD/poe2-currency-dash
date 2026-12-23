@@ -123,6 +123,7 @@ const miniLink = computed(() => ({
       :feed-error="exchangeQuery.isError.value"
       :last-updated="lastUpdated"
       :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
+      :calculated-count="historyQuery.data.value?.calculatedCount"
       :available-from="historyQuery.data.value?.availableFrom"
       :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
       :provider="provider"

@@ -8,6 +8,7 @@ const props = defineProps<{
   range: RangeMode
   provider: string
   snapshotCount: number
+  calculatedCount?: number
   availableFrom?: number
   intervalMinutes?: number
   demo?: boolean
@@ -43,6 +44,14 @@ const coverageDate = computed(() => {
   const from = info.value.coverageFrom
   if (from === undefined) return null
   return new Date(from).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
+})
+
+const calculatedNote = computed(() => {
+  if (demoBuild || props.demo || !props.calculatedCount) return null
+  return t('dataSource.calculated', {
+    count: props.calculatedCount.toLocaleString(locale.value),
+    total: props.snapshotCount.toLocaleString(locale.value)
+  })
 })
 
 const icon = computed(() => {
@@ -92,6 +101,7 @@ const detail = computed(() => {
     <p class="min-w-0">
       <span class="font-medium text-toned">{{ title }}</span>
       <span> · {{ detail }}</span>
+      <span v-if="calculatedNote && info.kind === 'snapshots'">{{ ` ${calculatedNote}` }}</span>
     </p>
     <UPopover
       mode="hover"
@@ -135,6 +145,13 @@ const detail = computed(() => {
               : tracked
                 ? t('dataSource.helpSnapshotsTracked', { interval: intervalLabel, tradeInterval: tradeIntervalLabel })
                 : t('dataSource.helpSnapshots', { interval: intervalLabel }) }}
+          </p>
+          <p
+            v-if="calculatedNote"
+            class="text-muted"
+          >
+            <span class="font-medium text-toned">{{ t('dataSource.helpCalculatedLabel') }}</span>
+            {{ t('dataSource.helpCalculated') }}
           </p>
           <p
             v-if="!demoBuild"

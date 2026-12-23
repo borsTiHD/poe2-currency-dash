@@ -117,6 +117,7 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     availableFrom: meta.availableFrom,
     availableTo: meta.availableTo,
     snapshotCount: meta.count,
+    calculatedCount: meta.calculated,
     snapshotIntervalMinutes: intervalMinutes,
     resolutionMinutes
   }

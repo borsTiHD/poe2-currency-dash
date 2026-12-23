@@ -1,12 +1,13 @@
 import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
-import type { SchedulerRunDetails, SchedulerRunStatus } from '../../../shared/types/poe'
+import type { SchedulerRunDetails, SchedulerRunStatus, SnapshotSource } from '../../../shared/types/poe'
 
 export const snapshots = pgTable('snapshots', {
   league: text('league').notNull(),
   type: text('type').notNull(),
   t: bigint('t', { mode: 'number' }).notNull(),
   rates: jsonb('rates').$type<Record<string, number>>().notNull(),
-  volumes: jsonb('volumes').$type<Record<string, number>>()
+  volumes: jsonb('volumes').$type<Record<string, number>>(),
+  source: text('source').$type<SnapshotSource>()
 }, table => [
   primaryKey({ columns: [table.league, table.type, table.t] })
 ])

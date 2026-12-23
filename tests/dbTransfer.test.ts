@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -132,6 +132,28 @@ describe('database export/import scripts', () => {
     } finally {
       reimportedDb.close()
     }
+  })
+
+  it('keeps calculated snapshots marked and never replaces provider snapshots with them', () => {
+    const dir = makeTempDir()
+    const firstPath = join(dir, 'first.json')
+    const secondPath = join(dir, 'second.json')
+    const exportPath = join(dir, 'export.json')
+    const dbPath = join(dir, 'new.sqlite')
+    const snapshot = (t: number, chaos: number, source?: string) => ({ league: 'Standard', type: 'Currency', t, rates: { divine: 1, chaos }, volumes: null, ...(source ? { source } : {}) })
+    const write = (path: string, snapshots: unknown[]) => writeFileSync(path, JSON.stringify({ format: 'poe2-currency-dash-db-export', version: 1, snapshots, trackedItemQuotes: [] }))
+    write(firstPath, [snapshot(1000, 0.01), snapshot(2000, 0.02, 'ggg'), snapshot(3000, 0.03, 'ggg')])
+    write(secondPath, [snapshot(1000, 0.09, 'ggg'), snapshot(2000, 0.04)])
+    for (const path of [firstPath, secondPath]) {
+      const imported = runScript('db-import.mjs', ['--in', path, '--db', dbPath])
+      expect(imported.status, imported.stderr).toBe(0)
+    }
+    expect(runScript('db-export.mjs', ['--db', dbPath, '--out', exportPath]).status).toBe(0)
+    expect((JSON.parse(readFileSync(exportPath, 'utf8')) as { snapshots: unknown[] }).snapshots).toEqual([
+      snapshot(1000, 0.01),
+      snapshot(2000, 0.04),
+      snapshot(3000, 0.03, 'ggg')
+    ])
   })
 
   it('refuses to import directly into a database with old migration history', () => {

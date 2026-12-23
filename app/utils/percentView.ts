@@ -30,5 +30,6 @@ function percentPoint(point: CurrencyPoint, base: number): CurrencyPoint {
   if (point.h !== undefined) out.h = percentOf(point.h, base)
   if (point.l !== undefined) out.l = percentOf(point.l, base)
   if (point.n !== undefined) out.n = point.n
+  if (point.g !== undefined) out.g = point.g
   return out
 }

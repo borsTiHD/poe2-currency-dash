@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MoversApiResponse } from '~~/shared/types/poe'
 import { appendSnapshot } from '~~/server/utils/snapshotStore'
+import { useDb } from '~~/server/utils/db'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
@@ -30,6 +31,21 @@ beforeEach(() => {
 afterAll(() => {
   vi.useRealTimers()
   db.cleanup()
+})
+
+describe('GET /api/movers with calculated snapshots', () => {
+  it('starts at the first snapshot that prices most of the latest items', async () => {
+    const league = 'Fresh-League'
+    const { db: database, tables } = await useDb()
+    const items = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`item${index}`, 1]))
+    await database.insert(tables.snapshots).values([
+      { league, type: 'Runes', t: NOW - 30 * HOUR_MS, rates: items(2), source: 'ggg' },
+      { league, type: 'Runes', t: NOW - 20 * HOUR_MS, rates: items(9), source: 'ggg' }
+    ])
+    await appendSnapshot({ t: NOW, league, type: 'Runes', rates: items(10) })
+    query = { league, type: 'Runes', range: 'all' }
+    expect((await handler({})).start?.t).toBe(NOW - 20 * HOUR_MS)
+  })
 })
 
 describe('GET /api/movers outliers', () => {

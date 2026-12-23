@@ -91,8 +91,8 @@ describe.skipIf(process.env.TEST_DATABASE !== 'postgres')('SQLite to PostgreSQL 
 
     const snapshots = await db.select().from(postgresSchema.snapshots).orderBy(asc(postgresSchema.snapshots.t))
     expect(snapshots).toEqual([
-      { league: 'Standard', type: 'Currency', t: 1_767_225_600_000, rates: { divine: 1, chaos: 0.03 }, volumes: { divine: 10 } },
-      { league: 'Standard', type: 'Currency', t: 1_767_229_200_000, rates: { divine: 1, chaos: 0.04 }, volumes: null }
+      { league: 'Standard', type: 'Currency', t: 1_767_225_600_000, rates: { divine: 1, chaos: 0.03 }, volumes: { divine: 10 }, source: null },
+      { league: 'Standard', type: 'Currency', t: 1_767_229_200_000, rates: { divine: 1, chaos: 0.04 }, volumes: null, source: null }
     ])
     expect(await db.select().from(postgresSchema.trackedItemQuotes)).toEqual([{
       league: 'Standard',
@@ -131,6 +131,17 @@ describe.skipIf(process.env.TEST_DATABASE !== 'postgres')('SQLite to PostgreSQL 
       [1_767_232_800_000, 0.06]
     ])
     expect((await db.select().from(postgresSchema.trackedItemQuotes))[0]?.price).toBe(0.9)
+  })
+
+  it('replaces calculated snapshots with imported provider snapshots', async () => {
+    const db = await createPostgres()
+    const sqlitePath = await createCurrentSqlite()
+    await db.insert(postgresSchema.snapshots).values([
+      { league: 'Standard', type: 'Currency', t: 1_767_229_200_000, rates: { divine: 1, chaos: 0.05 }, source: 'ggg' }
+    ])
+    await importSqliteIntoPostgres({ db, tables: postgresSchema, sqlitePath, enabled: true })
+    const snapshots = await db.select().from(postgresSchema.snapshots).orderBy(asc(postgresSchema.snapshots.t))
+    expect(snapshots.map(row => [row.rates.chaos, row.source])).toEqual([[0.03, null], [0.04, null]])
   })
 
   it('imports legacy SQLite files without volumes and with tracked_base_quotes', async () => {
