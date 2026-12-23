@@ -7,15 +7,18 @@ import {
   PORTFOLIO_FILL_FORWARD_MS,
   buildPortfolioExport,
   buildPortfolioHistory,
+  findPortfolioDrops,
   normalizeAmount,
   parsePortfolioImport,
   parsePortfolioStore,
   portfolioChange,
+  portfolioDropLevel,
   serializePortfolioStore,
   sortPortfolioRows,
   upsertPosition,
   valuePortfolio,
-  type PortfolioPosition
+  type PortfolioPosition,
+  type PortfolioRow
 } from '~/utils/portfolio'
 
 const HOUR = 60 * 60 * 1000
@@ -169,5 +172,29 @@ describe('buildPortfolioHistory', () => {
     expect(result.coveredShare).toBeCloseTo(0.75)
     expect(buildPortfolioHistory(positions, {}, { targetId: 'divine' })).toMatchObject({ points: [], coveredShare: 0 })
     expect(portfolioChange([])).toBeUndefined()
+  })
+})
+
+describe('portfolio drops', () => {
+  function row(id: string, share: number, status: PortfolioRow['status'] = 'ok'): PortfolioRow {
+    return { key: `Currency:${id}`, position: { type: 'Currency', id, amount: 1 }, name: id, status, unitValue: 1, value: share, share }
+  }
+
+  it('separates notice and warning', () => {
+    expect(portfolioDropLevel(24.9)).toBeNull()
+    expect(portfolioDropLevel(25)).toBe('notice')
+    expect(portfolioDropLevel(49.9)).toBe('notice')
+    expect(portfolioDropLevel(50)).toBe('warning')
+  })
+
+  it('lists affected positions by size, their value share and those without data', () => {
+    const rows = [row('a', 0.4), row('b', 0.3), row('c', 0.2), row('d', 0.1), row('gone', 0, 'missing')]
+    const result = findPortfolioDrops(rows, { 'Currency:a': 30, 'Currency:b': 5, 'Currency:c': 62, 'Currency:x': 90 })
+    expect(result.drops).toEqual([
+      { key: 'Currency:c', name: 'c', percent: 62, level: 'warning' },
+      { key: 'Currency:a', name: 'a', percent: 30, level: 'notice' }
+    ])
+    expect(result.share).toBeCloseTo(0.2)
+    expect(result.unchecked).toEqual(['d'])
   })
 })

@@ -10,6 +10,7 @@ import {
   normalizeAmount,
   parsePortfolioImport,
   type PortfolioAddResult,
+  type PortfolioDrop,
   type PortfolioRow
 } from '~/utils/portfolio'
 
@@ -25,6 +26,7 @@ const {
   types,
   rows,
   valuation,
+  drops,
   exchangesLoading,
   history,
   historyChange,
@@ -131,6 +133,16 @@ function changeClass(value: number | undefined): string {
 function formatShare(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return '—'
   return `${(value * 100).toLocaleString(locale.value, { maximumFractionDigits: 1 })} %`
+}
+
+const MAX_LISTED_NAMES = 5
+
+const dropByKey = computed(() => new Map((drops.value?.drops ?? []).map((drop): [string, PortfolioDrop] => [drop.key, drop])))
+const strongDrops = computed(() => drops.value?.drops.filter(drop => drop.level === 'warning') ?? [])
+
+function listNames(names: string[]): string {
+  const listed = names.slice(0, MAX_LISTED_NAMES).join(', ')
+  return names.length > MAX_LISTED_NAMES ? t('portfolio.namesMore', { names: listed, more: names.length - MAX_LISTED_NAMES }) : listed
 }
 
 const missingNames = computed(() => {
@@ -252,6 +264,27 @@ useSeoMeta({
               </p>
             </div>
 
+            <div
+              v-if="drops && strongDrops.length"
+              class="flex items-start gap-2.5 border border-error/40 bg-error/10 px-3 py-2.5"
+            >
+              <UIcon
+                name="i-lucide-triangle-alert"
+                class="mt-0.5 size-4 shrink-0 text-error"
+              />
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-sm font-medium text-highlighted">
+                  {{ t('portfolio.dropsTitle', { count: strongDrops.length, total: portfolio.positions.value.length, share: formatShare(drops.share) }) }}
+                </p>
+                <p class="text-sm text-toned">
+                  {{ listNames(strongDrops.map(drop => `${drop.name} (−${Math.round(drop.percent)} %)`)) }}
+                </p>
+                <p class="text-xs text-muted">
+                  {{ t('portfolio.dropsHint') }}
+                </p>
+              </div>
+            </div>
+
             <USkeleton
               v-if="historyLoading && !history.points.length"
               class="h-56 w-full"
@@ -278,6 +311,9 @@ useSeoMeta({
                 {{ missingNames.length > 5
                   ? t('portfolio.historyMissingMore', { names: missingNames.slice(0, 5).join(', '), more: missingNames.length - 5 })
                   : t('portfolio.historyMissing', { names: missingNames.join(', ') }) }}
+              </p>
+              <p v-if="drops?.unchecked.length">
+                {{ t('portfolio.dropsUnchecked', { names: listNames(drops.unchecked) }) }}
               </p>
             </div>
           </template>
@@ -434,7 +470,7 @@ useSeoMeta({
               name="i-lucide-coins"
               class="size-5 shrink-0 text-dimmed"
             />
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 basis-48 sm:basis-0">
               <NuxtLink
                 v-if="row.status === 'ok'"
                 :to="linkFor(row)"
@@ -450,6 +486,18 @@ useSeoMeta({
                 {{ categoryLabel(row.position.type) }}<template v-if="row.hint">
                   · {{ row.hint }}
                 </template>
+              </p>
+              <p
+                v-if="dropByKey.get(row.key)"
+                class="flex items-center gap-1 text-[11px]"
+                :class="dropByKey.get(row.key)!.level === 'warning' ? 'font-semibold text-error' : 'text-toned'"
+              >
+                <UIcon
+                  :name="dropByKey.get(row.key)!.level === 'warning' ? 'i-lucide-triangle-alert' : 'i-lucide-trending-down'"
+                  class="size-3 shrink-0"
+                  :class="dropByKey.get(row.key)!.level === 'warning' ? '' : 'text-warning'"
+                />
+                {{ t('portfolio.dropRow', { percent: Math.round(dropByKey.get(row.key)!.percent) }) }}
               </p>
             </div>
 
@@ -499,6 +547,7 @@ useSeoMeta({
               variant="ghost"
               size="xs"
               icon="i-lucide-x"
+              class="ml-auto sm:ml-0"
               :aria-label="t('portfolio.remove', { name: row.name })"
               @click="portfolio.remove(row.position)"
             />

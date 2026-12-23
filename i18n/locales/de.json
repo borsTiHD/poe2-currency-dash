@@ -1022,6 +1022,11 @@
     "importInvalid": "Die Datei ist kein gültiger Portfolio-Export.",
     "importDone": "{count} Positionen in {league} importiert (bisherige ersetzt).",
     "historyMissingMore": "Keine Historie in diesem Zeitraum: {names} und {more} weitere",
+    "namesMore": "{names} und {more} weitere",
+    "dropsTitle": "{count} von {total} Positionen weit unter ihrem 3-Tage-Hoch ({share} des Werts)",
+    "dropsHint": "Gemessen in Divine Orbs an den Abschlüssen der GGG-Währungsbörse. Ein Hinweis auf erhöhtes Risiko, keine Verkaufsempfehlung: Der Kurs kann sich auch erholen.",
+    "dropRow": "{percent} % unter 3-Tage-Hoch",
+    "dropsUnchecked": "Kursrückgang nicht geprüft (zu wenig Börsenhandel): {names}",
     "ranges": {
       "1h": "1 h",
       "6h": "6 h",

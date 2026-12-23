@@ -1,7 +1,7 @@
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, RANGE_MODES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
-import { useExchange, useExchanges, useHistories, useLeagues } from '~/composables/usePoeApi'
+import { useExchange, useExchanges, useGggDrops, useHistories, useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
@@ -11,6 +11,7 @@ import { resolveLines } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import {
   buildPortfolioHistory,
+  findPortfolioDrops,
   portfolioChange,
   portfolioTypes,
   sortPortfolioRows,
@@ -31,7 +32,7 @@ export function usePortfolioPage() {
   const { t } = useI18n()
   const { league, typicalTargetId, settingsLoaded } = useDashboardSettings()
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
-  const { tradeEnabled } = useAppFeatures()
+  const { tradeEnabled, gggExchangeEnabled } = useAppFeatures()
   const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
   const portfolio = usePortfolio(league)
   const leaguesQuery = useLeagues()
@@ -77,6 +78,12 @@ export function usePortfolioPage() {
   const valuation = computed(() => valuePortfolio(visiblePositions.value, categories.value, typicalTargetId.value))
   const rows = computed(() => sortPortfolioRows(valuation.value.rows, sort.value))
   const exchangesLoading = computed(() => types.value.some(type => categories.value[type]?.loading))
+
+  const dropsQuery = useGggDrops(league, computed(() => gggExchangeEnabled.value && !demoBuild && visiblePositions.value.length > 0))
+  const drops = computed(() => {
+    const data = dropsQuery.currentData.value
+    return data ? findPortfolioDrops(valuation.value.rows, data.drops) : null
+  })
 
   const idsByType = computed(() => {
     const out: Partial<Record<ExchangeType, string[]>> = {}
@@ -173,6 +180,7 @@ export function usePortfolioPage() {
     types,
     rows,
     valuation,
+    drops,
     exchangesLoading,
     history,
     historyChange,

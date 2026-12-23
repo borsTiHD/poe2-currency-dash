@@ -1022,6 +1022,11 @@
     "importInvalid": "The file is not a valid portfolio export.",
     "importDone": "{count} positions imported into {league} (replaced the previous ones).",
     "historyMissingMore": "No history in this range: {names} and {more} more",
+    "namesMore": "{names} and {more} more",
+    "dropsTitle": "{count} of {total} positions far below their 3 day high ({share} of the value)",
+    "dropsHint": "Measured in Divine Orbs from the trades on the GGG currency exchange. A sign of higher risk, not advice to sell: the price can recover as well.",
+    "dropRow": "{percent}% below 3 day high",
+    "dropsUnchecked": "Price drop not checked (too little exchange trading): {names}",
     "ranges": {
       "1h": "1 h",
       "6h": "6 h",
