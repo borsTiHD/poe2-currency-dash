@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
+import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
 import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 import { DemoApiError, handleDemoApiRequest } from '~/demo/demoApi'
 import { demoFixtureIndex, loadDemoFixtureCategory } from '~/demo/fixture'
@@ -44,6 +44,14 @@ describe('demo build api', () => {
     expect(points.at(-1)!.v).toBeCloseTo(line.primaryValue, 4)
     const weekAgo = points[points.length - 1 - 7 * 24]!.v
     expect((points.at(-1)!.v / weekAgo - 1) * 100).toBeCloseTo(line.sparkline!.totalChange, 2)
+  })
+
+  it('lists the items of every fixture category', async () => {
+    const league = demoFixtureIndex.league.id
+    const { items } = await handleDemoApiRequest('items', new URLSearchParams({ league }), CTX) as ItemListResponse
+    expect([...new Set(items.map(item => item.type))].sort()).toEqual([...demoFixtureIndex.types, 'TrackedItems'].sort())
+    expect(items.every(item => item.id && item.name)).toBe(true)
+    await expect(handleDemoApiRequest('items', new URLSearchParams({ league: 'x' }), CTX)).rejects.toBeInstanceOf(DemoApiError)
   })
 
   it('serves a market overview of every fixture category', async () => {

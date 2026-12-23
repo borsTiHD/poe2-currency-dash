@@ -710,6 +710,22 @@ export interface MarketReference {
   end: Record<string, number>
 }
 
+/** Item of any category for searches that do not ask for the category first. */
+export interface ItemListEntry {
+  type: ExchangeType
+  id: string
+  name: string
+  image?: string
+  /** Only when it differs from the name. */
+  baseType?: string
+}
+
+/** Every known item of a league, from the stored item catalog (recorded categories only). */
+export interface ItemListResponse {
+  league: string
+  items: ItemListEntry[]
+}
+
 export interface MarketApiItem {
   type: ExchangeType
   id: string

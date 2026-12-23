@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MarketApiResponse } from '~~/shared/types/poe'
+import type { ItemListResponse, MarketApiResponse } from '~~/shared/types/poe'
 import { appendSnapshot, recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
 import { readItemCatalog, upsertItemCatalog } from '~~/server/utils/itemCatalog'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
@@ -17,6 +17,7 @@ const runtime = {
 installNitroGlobals(runtime, () => query)
 
 const handler = (await import('~~/server/api/market.get')).default as unknown as (event: unknown) => Promise<MarketApiResponse>
+const itemsHandler = (await import('~~/server/api/items.get')).default as unknown as (event: unknown) => Promise<ItemListResponse>
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -156,5 +157,26 @@ describe('GET /api/market', () => {
     await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
     query = { league: LEAGUE, range: '1y' }
     await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
+  })
+})
+
+describe('/api/items', () => {
+  it('lists the items of all recorded categories with name, icon and base type', async () => {
+    query = { league: LEAGUE }
+    const { league, items } = await itemsHandler({})
+    expect(league).toBe(LEAGUE)
+    expect(items).toEqual(expect.arrayContaining([
+      { type: 'Currency', id: 'divine', name: 'Divine Orb', image: 'https://x/divine.png' },
+      { type: 'Runes', id: 'iron-rune', name: 'Iron Rune' },
+      { type: 'UniqueWeapons', id: 'axe', name: 'Axe', baseType: 'Hatchet' },
+      { type: 'TrackedItems', id: 'ring', name: 'Ring' }
+    ]))
+  })
+
+  it('returns an empty list for unknown leagues and rejects a missing one', async () => {
+    query = { league: 'Nope' }
+    expect(await itemsHandler({})).toEqual({ league: 'Nope', items: [] })
+    query = {}
+    await expect(itemsHandler({})).rejects.toMatchObject({ statusCode: 400 })
   })
 })

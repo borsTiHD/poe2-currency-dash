@@ -8,6 +8,7 @@ import {
   buildPortfolioExport,
   buildPortfolioHistory,
   findPortfolioDrops,
+  itemRarity,
   normalizeAmount,
   parsePortfolioImport,
   parsePortfolioStore,
@@ -196,5 +197,13 @@ describe('portfolio drops', () => {
     ])
     expect(result.share).toBeCloseTo(0.2)
     expect(result.unchecked).toEqual(['d'])
+  })
+})
+
+describe('itemRarity', () => {
+  it('reads the rarity of precursor tablets from the id only', () => {
+    expect(itemRarity('PrecursorTablets', 'abyss-tablet-abyss-tablet-magic')).toBe('magic')
+    expect(itemRarity('PrecursorTablets', 'abyss-tablet')).toBeNull()
+    expect(itemRarity('Currency', 'some-rare')).toBeNull()
   })
 })

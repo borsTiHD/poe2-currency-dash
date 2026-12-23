@@ -34,7 +34,11 @@ const {
   historyError,
   pickerType,
   pickerOptions,
+  pickerUsed,
   pickerLoading,
+  pickerError,
+  unsearchableTypes,
+  rarityLabel,
   categoryOptions,
   targetName,
   targetImage,
@@ -50,6 +54,10 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
 
 const pickerId = ref<string | undefined>()
 const pickerAmount = ref('')
+const pickerSearch = ref('')
+const FOCUS_RETURN_MS = 500
+const itemSelect = useTemplateRef<{ triggerRef?: HTMLElement | null }>('itemSelect')
+const amountInput = useTemplateRef<{ inputRef?: HTMLInputElement | null }>('amountInput')
 const fileInput = ref<HTMLInputElement | null>(null)
 
 watch(pickerType, () => {
@@ -58,6 +66,46 @@ watch(pickerType, () => {
 
 const pickerOption = computed(() => pickerOptions.value.find(option => option.value === pickerId.value))
 const canAdd = computed(() => Boolean(pickerOption.value) && normalizeAmount(pickerAmount.value) !== null && Boolean(league.value))
+
+const pickerEmptyText = computed(() => {
+  if (pickerLoading.value) return t('portfolio.itemsLoading')
+  if (pickerError.value) return t('portfolio.itemsError')
+  if (pickerSearch.value) return t('portfolio.itemsNoMatch', { term: pickerSearch.value })
+  return t('portfolio.itemsEmpty')
+})
+
+const visibleOptions = computed(() => searchItems(pickerOptions.value, pickerSearch.value))
+
+function onItemOpen(open: boolean) {
+  if (open) pickerUsed.value = true
+}
+
+// The amount is what comes after picking an item. The closing menu hands the focus back to its button
+// once its animation is done, so that late focus is passed on as well.
+let amountFocusUntil = 0
+watch(pickerId, async (id) => {
+  if (!id) return
+  amountFocusUntil = Date.now() + FOCUS_RETURN_MS
+  await nextTick()
+  amountInput.value?.inputRef?.focus()
+})
+
+function onItemFocus() {
+  if (Date.now() < amountFocusUntil) amountInput.value?.inputRef?.focus()
+}
+
+/** Typing on the closed field starts the search right away. */
+function onItemKeydown(event: KeyboardEvent) {
+  if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return
+  const trigger = event.currentTarget as HTMLElement | null
+  if (!trigger || trigger.getAttribute('aria-expanded') === 'true') return
+  event.preventDefault()
+  trigger.click()
+  // The menu clears its search while it opens; keys typed meanwhile already landed in it.
+  setTimeout(() => {
+    pickerSearch.value = event.key + pickerSearch.value
+  }, 0)
+}
 
 function notify(result: PortfolioAddResult, name: string) {
   if (result === 'added') toast.add({ title: t('portfolio.toastAdded', { name }), color: 'success', icon: 'i-lucide-check' })
@@ -70,11 +118,13 @@ function addPosition() {
   const option = pickerOption.value
   const amount = normalizeAmount(pickerAmount.value)
   if (!option || amount === null) return
-  const result = portfolio.upsert({ type: pickerType.value, id: option.value, amount, name: option.label, image: option.image })
+  const result = portfolio.upsert({ type: option.itemType, id: option.itemId, amount, name: option.label, image: option.image })
   notify(result, option.label)
   if (result === 'added' || result === 'updated') {
     pickerId.value = undefined
     pickerAmount.value = ''
+    amountFocusUntil = 0
+    itemSelect.value?.triggerRef?.focus()
   }
 }
 
@@ -375,11 +425,36 @@ useSeoMeta({
         </header>
 
         <form
-          class="grid gap-3 border-b border-default px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,9rem)_auto] md:items-end"
+          class="grid gap-3 border-b border-default px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,9rem)_auto] md:items-end"
           @submit.prevent="addPosition"
         >
           <div>
-            <label :class="fieldLabel">{{ t('portfolio.category') }}</label>
+            <label :class="fieldLabel">{{ t('portfolio.item') }}</label>
+            <USelectMenu
+              ref="itemSelect"
+              v-model="pickerId"
+              v-model:search-term="pickerSearch"
+              :items="visibleOptions"
+              value-key="value"
+              label-key="label"
+              ignore-filter
+              virtualize
+              :loading="pickerLoading"
+              :avatar="pickerOption?.avatar"
+              :placeholder="t('portfolio.itemPlaceholder')"
+              :search-input="{ placeholder: t('portfolio.itemSearch') }"
+              class="w-full"
+              @update:open="onItemOpen"
+              @keydown="onItemKeydown"
+              @focusin="onItemFocus"
+            >
+              <template #empty>
+                {{ pickerEmptyText }}
+              </template>
+            </USelectMenu>
+          </div>
+          <div>
+            <label :class="fieldLabel">{{ t('portfolio.categoryFilter') }}</label>
             <USelectMenu
               v-model="pickerType"
               :items="categoryOptions"
@@ -389,22 +464,9 @@ useSeoMeta({
             />
           </div>
           <div>
-            <label :class="fieldLabel">{{ t('portfolio.item') }}</label>
-            <USelectMenu
-              v-model="pickerId"
-              :items="pickerOptions"
-              value-key="value"
-              label-key="label"
-              :loading="pickerLoading"
-              :avatar="pickerOption?.avatar"
-              :placeholder="t('portfolio.itemPlaceholder')"
-              :search-input="{ placeholder: t('portfolio.itemSearch') }"
-              class="w-full"
-            />
-          </div>
-          <div>
             <label :class="fieldLabel">{{ t('portfolio.amount') }}</label>
             <UInput
+              ref="amountInput"
               v-model="pickerAmount"
               type="number"
               min="0"
@@ -420,6 +482,12 @@ useSeoMeta({
             :label="t('portfolio.add')"
             :disabled="!canAdd"
           />
+          <p
+            v-if="unsearchableTypes.length"
+            class="text-xs text-muted md:col-span-4"
+          >
+            {{ t('portfolio.unsearchable', { categories: listNames(unsearchableTypes.map(categoryLabel)) }) }}
+          </p>
         </form>
 
         <div
@@ -483,8 +551,10 @@ useSeoMeta({
                 class="block truncate text-sm font-medium text-toned"
               >{{ row.name }}</span>
               <p class="truncate text-[11px] text-dimmed">
-                {{ categoryLabel(row.position.type) }}<template v-if="row.hint">
+                {{ categoryLabel(row.position.type) }}<template v-if="row.hint && row.hint !== row.name">
                   · {{ row.hint }}
+                </template><template v-if="rarityLabel(row.position)">
+                  · {{ rarityLabel(row.position) }}
                 </template>
               </p>
               <p

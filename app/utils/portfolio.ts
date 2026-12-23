@@ -206,6 +206,14 @@ export function valuePortfolio(
   return { rows, total, valuedCount: rows.filter(row => row.value !== null).length }
 }
 
+export type ItemRarity = 'normal' | 'magic' | 'rare'
+
+/** Precursor tablets share one name per rarity, only the id tells them apart. */
+export function itemRarity(type: ExchangeType, id: string): ItemRarity | null {
+  if (type !== 'PrecursorTablets') return null
+  return (/-(normal|magic|rare)$/.exec(id)?.[1] as ItemRarity | undefined) ?? null
+}
+
 /** Percent below the 3 day high from which a position gets a notice and a warning. */
 export const PORTFOLIO_DROP_NOTICE = 25
 export const PORTFOLIO_DROP_WARNING = 50
