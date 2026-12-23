@@ -16,6 +16,7 @@ export interface DashboardSettings {
   type: ExchangeType
   range: ChangeRangeMode
   logScale: boolean
+  percentView: boolean
   invertRate: boolean
   chartInterval: ChartIntervalSetting
   typicalTargetId: TypicalCurrencyId
@@ -98,6 +99,7 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
     if (typeof s.type === 'string' && isExchangeType(s.type)) out.type = s.type
     if (isChangeRangeMode(s.range)) out.range = s.range
     if (typeof s.logScale === 'boolean') out.logScale = s.logScale
+    if (typeof s.percentView === 'boolean') out.percentView = s.percentView
     if (typeof s.invertRate === 'boolean') out.invertRate = s.invertRate
     if (isChartIntervalSetting(s.chartInterval)) out.chartInterval = s.chartInterval
     if (isTypicalCurrencyId(s.typicalTargetId)) out.typicalTargetId = s.typicalTargetId
@@ -178,6 +180,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
   const type = ref<ExchangeType>('Currency')
   const range = ref<ChangeRangeMode>('7d')
   const logScale = ref(false)
+  const percentView = ref(false)
   const invertRate = ref(false)
   const chartInterval = ref<ChartIntervalSetting>('auto')
   const typicalTargetId = ref<TypicalCurrencyId>(DEFAULT_TYPICAL_TARGET_ID)
@@ -235,6 +238,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
         type: type.value,
         range: range.value,
         logScale: logScale.value,
+        percentView: percentView.value,
         invertRate: invertRate.value,
         chartInterval: chartInterval.value,
         typicalTargetId: typicalTargetId.value,
@@ -256,6 +260,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     if (saved.type !== undefined) type.value = saved.type
     if (saved.range !== undefined) range.value = saved.range
     if (saved.logScale !== undefined) logScale.value = saved.logScale
+    if (saved.percentView !== undefined) percentView.value = saved.percentView
     if (saved.invertRate !== undefined) invertRate.value = saved.invertRate
     if (saved.chartInterval !== undefined) chartInterval.value = saved.chartInterval
     if (saved.typicalTargetId !== undefined) typicalTargetId.value = saved.typicalTargetId
@@ -271,7 +276,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     saveSettings()
   })
 
-  watch([league, type, range, logScale, invertRate, chartInterval, typicalTargetId, targetAmount, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
+  watch([league, type, range, logScale, percentView, invertRate, chartInterval, typicalTargetId, targetAmount, targetIdByType, selectedIdsByType, statCurrencyIdsByType], () => {
     if (!settingsLoaded.value) return
     saveSettings()
   }, { deep: true })
@@ -283,6 +288,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
     selectedIds,
     range,
     logScale,
+    percentView,
     invertRate,
     chartInterval,
     statCurrencyIds,

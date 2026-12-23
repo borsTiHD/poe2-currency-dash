@@ -23,7 +23,7 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 | Selected currencies change | `GET /api/history` | `ids` in the history query changes. No new exchange request. |
 | Time range change | `GET /api/history` | Sends `metaOnly=1` for `7d`; sends `since=<now − range>` and `resolution=auto` for snapshot ranges (`24h`, `3d`, `30d`, `90d`); `all` sends `resolution=auto` without `since`. |
 | Stat card currencies change | `GET /api/history` | Configured stat card IDs are included in the history request IDs. Settings are also persisted to `localStorage`. |
-| Invert rate, log scale, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
+| Invert rate, log scale, percent view, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
 | Click a currency row or market card | navigation to `/currency/:id?league=…&type=…&target=…&range=…` plus `GET /api/history` if needed | Exchange data can be reused from the client query cache; detail history uses `[currencyId, targetId]`. |
 | Change comparison currency/range on detail page | URL update and `GET /api/history` | `target` and `range` are written to the URL query. |
 | Invert chart on detail page | none | Local state applied to the detail series and chart. |

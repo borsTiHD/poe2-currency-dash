@@ -18,9 +18,10 @@ import {
 import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
-import { formatChartNumber, formatTargetAmount, relativeLabel, sparklineLabels } from '~/utils/rates'
+import { formatChange, formatChartNumber, formatTargetAmount, relativeLabel, sparklineLabels } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
+import { toPercentSeries } from '~/utils/percentView'
 import { buildCandles, type Candle } from '~/utils/candles'
 import { BOLLINGER_PERIOD, BOLLINGER_STD_DEV, bollingerBands, type ChartIndicator } from '~/utils/indicators'
 import {
@@ -55,6 +56,8 @@ const props = defineProps<{
   displayUnit: string
   invertRate: boolean
   logScale: boolean
+  /** Draws the change since the start of each line instead of prices (line mode only). */
+  percent?: boolean
   sparklineWindowHours?: number
   snapshotIntervalMinutes?: number
   interval?: ChartInterval | null
@@ -167,6 +170,10 @@ interface HistoryTimeline {
   pointMaps: Array<Map<number, CurrencyPoint>>
 }
 
+const percentMode = computed(() => Boolean(props.percent) && props.chartType !== 'candles')
+const drawnSeries = computed(() => percentMode.value ? props.series.map(toPercentSeries) : props.series)
+const logAxis = computed(() => props.logScale && !percentMode.value)
+
 const historyTimeline = computed<HistoryTimeline | null>(() => {
   if (props.mode !== 'history' || !props.interval || !props.window) return null
   const interval = props.interval
@@ -174,7 +181,7 @@ const historyTimeline = computed<HistoryTimeline | null>(() => {
     const end = nextBucketStart(start, interval)
     return { start, end, center: start + (end - start) / 2 }
   })
-  const pointMaps = props.series.map(s => new Map(s.history.map(p => [p.t, p])))
+  const pointMaps = drawnSeries.value.map(s => new Map(s.history.map(p => [p.t, p])))
   return { interval, buckets, pointMaps }
 })
 
@@ -264,7 +271,7 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
   if (props.mode === 'history') {
     if (!timeline) return { datasets: [] }
     const isCandles = props.chartType === 'candles'
-    const datasets: ChartData<'line', XYPoint[]>['datasets'] = props.series.map((s, i) => {
+    const datasets: ChartData<'line', XYPoint[]>['datasets'] = drawnSeries.value.map((s, i) => {
       const byT = timeline.pointMaps[i] ?? new Map<number, CurrencyPoint>()
       const c = colorFor(s.id, i)
       const data = timeline.buckets.map(b => ({ x: b.center, y: byT.get(b.start)?.v ?? null }))
@@ -334,7 +341,7 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
   const ts = sparklineTimestamps.value
   const maxLen = ts.length
   return {
-    datasets: props.series.map((s, i) => {
+    datasets: drawnSeries.value.map((s, i) => {
       const c = colorFor(s.id, i)
       // pad to maxLen on the left so shorter sparklines align to the end (most recent)
       const pad = Math.max(0, maxLen - s.sparkline.length)
@@ -482,7 +489,8 @@ const historyOverlayPlugin: Plugin<'line'> = {
         for (const bucket of timeline.buckets) {
           const p = map.get(bucket.start)
           if (!p || p.h === undefined || p.l === undefined) continue
-          if (!isFinitePositiveNumber(p.h) || !isFinitePositiveNumber(p.l) || p.h <= p.l) continue
+          if (!Number.isFinite(p.h) || !Number.isFinite(p.l) || p.h <= p.l) continue
+          if (!percentMode.value && p.l <= 0) continue
           const left = x.getPixelForValue(bucket.start)
           const right = x.getPixelForValue(bucket.end)
           const width = Math.max(1, (right - left) * 0.9)
@@ -547,6 +555,17 @@ function candleAt(datasetIndex: number, dataIndex: number): Candle | undefined {
   return candleMaps.value[datasetIndex]?.get(bucket.start)
 }
 
+/** Price behind a point of the percent view. */
+function absoluteAt(datasetIndex: number, dataIndex: number): number | null {
+  const series = props.series[datasetIndex]
+  if (!series) return null
+  if (props.mode !== 'history') {
+    return series.sparkline[dataIndex - (sparklineTimestamps.value.length - series.sparkline.length)] ?? null
+  }
+  const start = bucketAt(dataIndex)?.start
+  return series.history.find(point => point.t === start)?.v ?? null
+}
+
 function coverageLine(datasetIndex: number, dataIndex: number): string | null {
   const bucket = bucketAt(dataIndex)
   if (!bucket) return null
@@ -566,6 +585,7 @@ const minZoomRange = computed(() => {
 const chartOptions = computed<ChartOptions<'line'>>(() => {
   const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
   const tick = isDark.value ? '#ada18d' : '#584f42'
+  const zeroLine = isDark.value ? 'rgba(232,223,204,0.35)' : 'rgba(40,35,29,0.4)'
   const bounds = candleBounds.value
   const full = xBounds.value
   const visible = visibleRange.value
@@ -646,6 +666,17 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           },
           label: (item) => {
             const y = item.parsed.y
+            if (percentMode.value) {
+              const price = absoluteAt(item.datasetIndex, item.dataIndex)
+              const line = t('chart.tooltipSeriesPercent', {
+                series: item.dataset.label,
+                change: formatChange(y ?? undefined),
+                value: formatChartNumber(price),
+                unit: props.invertRate ? item.dataset.label : props.targetName
+              })
+              const coverage = props.mode === 'history' ? coverageLine(item.datasetIndex, item.dataIndex) : null
+              return coverage ? [line, coverage] : line
+            }
             const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
             if (item.datasetIndex >= seriesCount) return ` ${item.dataset.label}: ${val}`
             const unit = props.invertRate ? item.dataset.label : props.targetName
@@ -700,10 +731,10 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         }
       },
       y: {
-        type: props.logScale ? 'logarithmic' : 'linear',
+        type: logAxis.value ? 'logarithmic' : 'linear',
         min: bounds?.min,
         max: bounds?.max,
-        grid: { color: grid },
+        grid: { color: ctx => percentMode.value && ctx.tick?.value === 0 ? zeroLine : grid },
         afterFit: (scale) => {
           scale.width = CHART_Y_AXIS_WIDTH
         },
@@ -713,14 +744,17 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             // Chart.js may pass formatted strings in some modes; also use tick.label when present.
             const raw = (ticks[index] as { value?: number, label?: string } | undefined)?.value ?? tickValue
             const n = typeof raw === 'number' ? raw : Number(raw)
-            return Number.isFinite(n) ? formatChartNumber(n) : String(tickValue)
+            if (!Number.isFinite(n)) return String(tickValue)
+            return percentMode.value ? `${n > 0 ? '+' : ''}${formatChartNumber(n)}%` : formatChartNumber(n)
           }
         },
         title: {
           display: true,
-          text: props.invertRate
-            ? t('chart.axisValueInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
-            : t('chart.axisValueIn', { target: props.targetName }),
+          text: percentMode.value
+            ? t('chart.axisPercent')
+            : props.invertRate
+              ? t('chart.axisValueInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
+              : t('chart.axisValueIn', { target: props.targetName }),
           color: tick,
           font: { size: 11 }
         }

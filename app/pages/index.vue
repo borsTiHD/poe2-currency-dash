@@ -15,6 +15,7 @@ const {
   selectedIds,
   range,
   logScale,
+  percentView,
   invertRate,
   chartInterval,
   statCurrencyIds,
@@ -195,7 +196,9 @@ const miniLink = computed(() => ({
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <DashboardChartSection
           v-model:log-scale="logScale"
+          v-model:percent-view="percentView"
           v-model:interval="chartInterval"
+          allow-percent
           :series="displaySeries"
           :range="range"
           :target-name="targetName"

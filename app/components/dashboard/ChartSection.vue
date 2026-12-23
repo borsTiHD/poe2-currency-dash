@@ -39,6 +39,7 @@ const props = defineProps<{
   snapshotIntervalMinutes?: number
   dataStart?: number
   allowCandles?: boolean
+  allowPercent?: boolean
   showChange?: boolean
   demoMode?: boolean
   tracked?: boolean
@@ -52,6 +53,7 @@ const props = defineProps<{
 }>()
 
 const logScale = defineModel<boolean>('logScale', { required: true })
+const percentView = defineModel<boolean>('percentView', { default: false })
 const intervalSetting = defineModel<ChartIntervalSetting>('interval', { default: 'auto' })
 const indicators = defineModel<ChartIndicator[]>('indicators', { default: () => [] })
 
@@ -70,6 +72,8 @@ const viewWindow = ref<{ min: number, max: number } | null>(null)
 const effectiveChartType = computed<'line' | 'candles'>(() =>
   props.allowCandles && isHistory.value ? chartType.value : 'line'
 )
+
+const percent = computed(() => Boolean(props.allowPercent) && percentView.value && effectiveChartType.value === 'line')
 
 const dataBounds = computed<{ start: number, end: number } | null>(() => {
   let start = Number.POSITIVE_INFINITY
@@ -327,7 +331,35 @@ function resetZoom() {
         >
           {{ t('chart.resetZoom') }}
         </UButton>
-        <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none">
+        <div
+          v-if="allowPercent"
+          class="inline-flex"
+          role="radiogroup"
+          :aria-label="t('chart.valueView')"
+        >
+          <button
+            v-for="(asPercent, index) in [false, true]"
+            :key="String(asPercent)"
+            type="button"
+            role="radio"
+            :aria-checked="percent === asPercent"
+            :title="asPercent ? t('chart.viewPercentHint') : undefined"
+            class="h-7 border px-3 font-condensed text-sm font-medium whitespace-nowrap transition-colors"
+            :class="[
+              index > 0 ? '-ml-px' : '',
+              percent === asPercent
+                ? 'relative z-10 border-primary bg-primary text-inverted'
+                : 'border-accented text-toned hover:bg-muted hover:text-highlighted'
+            ]"
+            @click="percentView = asPercent"
+          >
+            {{ asPercent ? t('chart.viewPercent') : t('chart.viewPrice') }}
+          </button>
+        </div>
+        <label
+          v-if="!percent"
+          class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted select-none"
+        >
           <USwitch
             v-model="logScale"
             size="sm"
@@ -339,11 +371,11 @@ function resetZoom() {
 
     <div class="space-y-3 px-2 pt-4 pb-3 sm:px-4">
       <UAlert
-        v-if="extremeSelected.length && !logScale"
+        v-if="extremeSelected.length && !logScale && !percent"
         color="neutral"
         variant="subtle"
         icon="i-lucide-info"
-        :description="t('chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
+        :description="t(allowPercent ? 'chart.extremeWarningPercent' : 'chart.extremeWarning', { names: extremeSelected.map(id => lineById.get(id)?.name ?? id).join(', ') })"
         class="mx-2 w-auto sm:mx-1"
       />
 
@@ -375,6 +407,7 @@ function resetZoom() {
         :display-unit="displayUnit"
         :invert-rate="invertRate"
         :log-scale="logScale"
+        :percent="percent"
         :sparkline-window-hours="sparklineWindowHours"
         :snapshot-interval-minutes="snapshotMinutes"
         :interval="interval"
@@ -501,7 +534,8 @@ function resetZoom() {
 
     <footer class="layout-hint flex flex-col gap-1 border-t border-default px-4 py-2.5 text-[11px] text-dimmed sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <p>
-        <span v-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), amount: formatTargetAmount(targetAmount ?? 1), target: targetName }) }}</span>
+        <span v-if="percent">{{ t('chart.percentShown', { target: targetName }) }}</span>
+        <span v-else-if="invertRate">{{ t('chart.invertValues', { unit: t('common.selectedCurrency'), amount: formatTargetAmount(targetAmount ?? 1), target: targetName }) }}</span>
         <span v-else>{{ t('chart.valuesShownIn', { target: targetName }) }}</span>
       </p>
       <p class="font-mono text-[11px]">
