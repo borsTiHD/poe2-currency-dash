@@ -32,8 +32,18 @@ export function useWatchlistRows(options: {
     ? []
     : types.value.filter(type => !usesExternalSparkline(range.value, type)))
 
-  const exchangeResults = useExchanges(league, types, options.refetchIntervalMs)
+  // The 7 day trends of other categories need the currency trends, also when no currency is listed.
+  const exchangeTypes = computed<ExchangeType[]>(() =>
+    !types.value.includes('Currency') && types.value.some(type => usesExternalSparkline(range.value, type))
+      ? [...types.value, 'Currency']
+      : types.value)
+  const exchangeResults = useExchanges(league, exchangeTypes, options.refetchIntervalMs)
   const moversResults = useMoversMany(league, snapshotTypes, range, options.refetchIntervalMs)
+
+  const currency = computed(() => {
+    const data = exchangeResults.value[exchangeTypes.value.indexOf('Currency')]?.data as ExchangeApiResponse | undefined
+    return data && data.league === league.value && data.type === 'Currency' ? data : undefined
+  })
 
   const categories = computed(() => {
     const out: Partial<Record<ExchangeType, WatchlistCategoryState>> = {}
@@ -71,7 +81,7 @@ export function useWatchlistRows(options: {
   const rows = computed(() => buildWatchlistRows(
     entries.value,
     categories.value,
-    { targetId: options.targetId.value, range: range.value, invert: options.invert.value }
+    { targetId: options.targetId.value, range: range.value, invert: options.invert.value, currency: currency.value }
   ))
 
   /** Oldest upstream fetch time of the loaded categories (the least fresh price shown). */

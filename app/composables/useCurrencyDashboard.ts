@@ -1,7 +1,7 @@
 import type { CurrencySeries, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, usesExternalSparkline, type ResolvedLine } from '~/utils/rates'
-import { useExchange, useExchanges, useGggStability, useGggVolumes, useHistories, useHistory, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
+import { useCurrencyReference, useExchange, useExchanges, useGggStability, useGggVolumes, useHistories, useHistory, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { chartRangeOf, isTypicalCurrencyId, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
@@ -123,9 +123,10 @@ export function useCurrencyDashboard() {
   const isTrackedType = computed(() => baseType.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
+  const currencyReference = useCurrencyReference(league, baseType, range)
   const lines = computed<ResolvedLine[]>(() => {
     const data = exchangeData.value
-    const base = data && data.type === baseType.value && data.league === league.value ? resolveLines(data) : []
+    const base = data && data.type === baseType.value && data.league === league.value ? resolveLines(data, currencyReference.value) : []
     return allCategories.value ? [...base, ...Object.values(extraExchanges.value).flatMap(extra => resolveLines(extra, base.length ? data : undefined))] : base
   })
 
@@ -137,7 +138,7 @@ export function useCurrencyDashboard() {
 
   const referenceLines = computed(() => {
     const data = exchangeData.value
-    if (data && data.type === baseType.value && data.league === league.value) return resolveTypicalCurrencyLines(data)
+    if (data && data.type === baseType.value && data.league === league.value) return resolveTypicalCurrencyLines(data, currencyReference.value)
     return resolveTypicalCurrencyLines(Object.values(extraExchanges.value)[0])
   })
   const referenceLineById = computed(() => {
