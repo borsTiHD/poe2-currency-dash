@@ -14,6 +14,7 @@ import {
   invertCurrencySeries,
   invertRateValue,
   rangeToMs,
+  resolveLines,
   resolveTypicalCurrencyLines,
   seriesForRange,
   usesExternalSparkline,
@@ -132,6 +133,67 @@ describe('target option groups', () => {
       isSelectable: l => l.id !== 'divine' && l.id !== 'self'
     })
     expect(groups).toEqual([])
+  })
+})
+
+describe('provider sparklines in the trade currency', () => {
+  const exchange = (type: 'Currency' | 'Runes', lines: ExchangeApiResponse['lines'], primary = 'divine'): ExchangeApiResponse => ({
+    league: 'L',
+    type,
+    fetchedAt: 0,
+    source: 'cache',
+    provider: 'poe.ninja',
+    sparklineWindowHours: 168,
+    core: { primary, rates: { exalted: 200, chaos: 20 }, items: [] },
+    items: [],
+    lines
+  })
+  // Exalted halved against Divine, Divine rose 25% against Chaos (Chaos fell 20%).
+  const currency = exchange('Currency', [
+    { id: 'divine', primaryValue: 1, maxVolumeCurrency: 'chaos', sparkline: { totalChange: 25, data: [0, 25] } },
+    { id: 'exalted', primaryValue: 0.005, maxVolumeCurrency: 'divine', sparkline: { totalChange: -50, data: [0, -50] } },
+    { id: 'chaos', primaryValue: 0.05, maxVolumeCurrency: 'divine', sparkline: { totalChange: -20, data: [0, -20] } },
+    { id: 'vaal', primaryValue: 0.01, maxVolumeCurrency: 'chaos', sparkline: { totalChange: 50, data: [0, 50] } }
+  ])
+  const runes = exchange('Runes', [
+    { id: 'iron', primaryValue: 0.05, maxVolumeCurrency: 'exalted', sparkline: { totalChange: 50, data: [0, 50] } },
+    { id: 'gap', primaryValue: 0.05, maxVolumeCurrency: 'exalted', sparkline: { totalChange: 50, data: [null, 50] } },
+    { id: 'unique', primaryValue: 0.05, sparkline: { totalChange: 50, data: [0, 50] } }
+  ])
+  const byId = (lines: ResolvedLine[], id: string) => lines.find(item => item.id === id)!
+  const change = (coin: ResolvedLine, target: ResolvedLine) => {
+    const values = buildSeriesWithTargetSparkline(coin, target, [])!.sparkline as number[]
+    return (values.at(-1)! / values[0]! - 1) * 100
+  }
+
+  it('converts currency lines to the reference currency', () => {
+    const lines = resolveLines(currency)
+    expect(byId(lines, 'divine').sparkline).toEqual([0, 0])
+    expect(change(byId(lines, 'divine'), byId(lines, 'exalted'))).toBeCloseTo(100)
+    expect(change(byId(lines, 'vaal'), byId(lines, 'chaos'))).toBeCloseTo(50)
+    expect(change(byId(lines, 'vaal'), byId(lines, 'divine'))).toBeCloseTo(20)
+  })
+
+  it('uses the currency exchange for other categories', () => {
+    const targets = resolveLines(currency)
+    const lines = resolveLines(runes, currency)
+    expect(change(byId(lines, 'iron'), byId(targets, 'exalted'))).toBeCloseTo(50)
+    expect(change(byId(lines, 'iron'), byId(targets, 'divine'))).toBeCloseTo(-25)
+    expect(byId(lines, 'gap').sparkline[0]).toBeNull()
+    expect(byId(lines, 'unique').sparkline).toEqual([0, 50])
+  })
+
+  it('keeps the provider values without a matching currency exchange', () => {
+    expect(byId(resolveLines(runes), 'iron').sparkline).toEqual([0, 50])
+    expect(byId(resolveLines(runes, { ...currency, core: { ...currency.core, primary: 'exalted' } }), 'iron').sparkline).toEqual([0, 50])
+  })
+
+  it('does not loop when two currencies refer to each other', () => {
+    const loop = exchange('Currency', [
+      { id: 'exalted', primaryValue: 0.005, maxVolumeCurrency: 'chaos', sparkline: { totalChange: 10, data: [0, 10] } },
+      { id: 'chaos', primaryValue: 0.05, maxVolumeCurrency: 'exalted', sparkline: { totalChange: -10, data: [0, -10] } }
+    ])
+    expect(resolveLines(loop).map(item => item.sparkline)).toEqual([[0, 10], [0, -10]])
   })
 })
 

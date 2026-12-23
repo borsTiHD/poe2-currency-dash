@@ -85,7 +85,40 @@ export function buildTargetOptionGroups(options: {
   return groups
 }
 
-export function resolveLines(data: ExchangeApiResponse): ResolvedLine[] {
+/**
+ * poe.ninja sparklines follow the price in the currency an item is traded most against (`maxVolumeCurrency`),
+ * not in the reference currency of `primaryValue`. Returns the change of a line against the reference currency,
+ * or null when the trend of its trade currency is unknown.
+ */
+function sparklineAgainstPrimary(
+  line: ExchangeLine,
+  primary: string,
+  currencies: Map<string, ExchangeLine>,
+  visited: string[] = []
+): ExchangeLine['sparkline'] | null {
+  const own = line.sparkline
+  const quote = line.maxVolumeCurrency
+  if (!own || !quote || quote === primary) return own
+  if (line.id === primary) return { totalChange: 0, data: own.data.map(() => 0) }
+  const quoteLine = currencies.get(quote)
+  if (!quoteLine || visited.includes(quote)) return null
+  const trend = sparklineAgainstPrimary(quoteLine, primary, currencies, [...visited, line.id])
+  if (!trend) return null
+  const combine = (a: number, b: number) => ((1 + a / 100) * (1 + b / 100) - 1) * 100
+  return {
+    totalChange: combine(own.totalChange, trend.totalChange),
+    data: own.data.map((value, index) => {
+      const other = trend.data[index] ?? null
+      return value === null || other === null ? null : combine(value, other)
+    })
+  }
+}
+
+/**
+ * Lines with names and icons. `currency` is the `Currency` exchange of the same league: with it the sparklines
+ * are converted to the reference currency; without it other categories keep the trend in their trade currency.
+ */
+export function resolveLines(data: ExchangeApiResponse, currency?: ExchangeApiResponse): ResolvedLine[] {
   const itemById = new Map<string, { name: string, image?: string, category?: string }>()
   for (const item of data.items ?? []) {
     itemById.set(item.id, { name: item.name, image: item.image, category: item.category })
@@ -95,7 +128,14 @@ export function resolveLines(data: ExchangeApiResponse): ResolvedLine[] {
     if (!itemById.has(item.id)) itemById.set(item.id, { name: item.name, image: item.image, category: item.category })
   }
 
-  return (data.lines ?? []).map(line => toResolvedLine(line, data.type, itemById))
+  const source = data.type === 'Currency' ? data : currency
+  const primary = data.core?.primary
+  const convertible = source && primary && source.core?.primary === primary
+  const currencies = new Map((convertible ? source.lines ?? [] : []).map(line => [line.id, line]))
+  return (data.lines ?? []).map((line) => {
+    const sparkline = convertible ? sparklineAgainstPrimary(line, primary, currencies) : null
+    return toResolvedLine(sparkline ? { ...line, sparkline } : line, data.type, itemById)
+  })
 }
 
 function toResolvedLine(
