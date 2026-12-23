@@ -79,7 +79,7 @@ export function useCurrencyTable(
         || s.id.toLowerCase().includes(term)
         || Boolean(s.baseType?.toLowerCase().includes(term)))
       .map((s) => {
-        const mini = seriesForRange(s, range.value)
+        const mini = seriesForRange(s)
         return {
           id: s.id,
           type: s.type,

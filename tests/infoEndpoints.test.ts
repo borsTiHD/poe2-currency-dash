@@ -47,7 +47,7 @@ describe('GET /api/config', () => {
       serverInfoEnabled: true,
       gggExchangeEnabled: true,
       exchangeCacheMinutes: 10,
-      recording: { leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes', 'TrackedItems'], autoLeague: false, intervalMinutes: 30 }
+      recording: { leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes', 'TrackedItems'], weekCovered: { Rise: [], Standard: [] }, autoLeague: false, intervalMinutes: 30 }
     })
     runtime.trade.enabled = 'false'
     runtime.serverInfo.enabled = 'off'

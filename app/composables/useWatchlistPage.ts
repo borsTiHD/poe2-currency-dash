@@ -6,7 +6,6 @@ import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { compareText } from '~/utils/sort'
 import { sortWatchlistRows, type WatchlistSort } from '~/utils/watchlist'
-import { usesExternalSparkline } from '~/utils/rates'
 
 export function useWatchlistPage() {
   const { t } = useI18n()
@@ -39,9 +38,16 @@ export function useWatchlistPage() {
   const recording = useRecording()
   const notRecordedTypes = computed(() => demoBuild || !league.value
     ? []
-    : types.value.filter(type => !usesExternalSparkline(range.value, type) && recording.isNotRecorded(league.value, type)))
+    : types.value.filter(type => !recording.isExternalRange(range.value, league.value, type) && recording.isNotRecorded(league.value, type)))
   const notRecordedNote = computed(() => notRecordedTypes.value.length
     ? t('watchlist.notRecorded', { categories: notRecordedTypes.value.map(recording.categoryName).join(', '), league: league.value })
+    : '')
+
+  const externalTypes = computed(() => league.value ? types.value.filter(type => recording.isExternalRange('7d', league.value, type)) : [])
+  /** Some categories fall back to the provider trend while others show own snapshots. */
+  const mixedTypes = computed(() => externalTypes.value.length > 0 && externalTypes.value.length < types.value.length)
+  const mixedSourceNote = computed(() => range.value === '7d' && mixedTypes.value
+    ? t('watchlist.mixedSources', { categories: externalTypes.value.map(recording.categoryName).join(', '), provider: exchangeProvider.value })
     : '')
 
   const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
@@ -62,11 +68,11 @@ export function useWatchlistPage() {
   )
 
   const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => ({
-    label: value === '7d'
-      ? t('watchlist.range7d', { provider: exchangeProvider.value })
+    label: value === '7d' && externalTypes.value.length
+      ? t(mixedTypes.value ? 'watchlist.range7dMixed' : 'ranges.7d', { provider: exchangeProvider.value })
       : t(isShortRangeMode(value) ? 'watchlist.rangeShortSnapshots' : 'watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
     value,
-    external: value === '7d'
+    external: value === '7d' && externalTypes.value.length > 0
   })))
 
   const sortOptions = computed(() => [
@@ -84,6 +90,7 @@ export function useWatchlistPage() {
     rows,
     types,
     notRecordedNote,
+    mixedSourceNote,
     targetName,
     targetImage,
     targetOptions,

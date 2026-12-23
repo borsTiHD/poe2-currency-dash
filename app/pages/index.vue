@@ -9,7 +9,6 @@ const { t } = useI18n()
 const {
   league,
   scope,
-  baseType,
   allCategories,
   targetId,
   targetAmount,
@@ -35,6 +34,7 @@ const {
   provider,
   isTrackedType,
   sparklineWindowHours,
+  externalSparkline,
   availableIdSet,
   currencyOptions,
   targetOptions,
@@ -127,6 +127,7 @@ const miniLink = computed(() => ({
       :available-from="historyQuery.data.value?.availableFrom"
       :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
       :provider="provider"
+      :external="externalSparkline"
       :history-pending="historyQuery.isPending.value"
     >
       <template #actions>
@@ -211,7 +212,7 @@ const miniLink = computed(() => ({
         layout-page="dashboard"
         :movers="movers"
         :range="range"
-        :type="baseType"
+        :external="externalSparkline"
         :all-categories="allCategories"
         :invert-rate="invertRate"
         :target-name="targetName"
@@ -234,6 +235,7 @@ const miniLink = computed(() => ({
           :target-amount="rateAmount"
           :provider="provider"
           :tracked="isTrackedType"
+          :external="externalSparkline"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :data-start="historySince"
@@ -253,7 +255,6 @@ const miniLink = computed(() => ({
         <DashboardCurrencyPicker
           v-model:selected-ids="selectedIds"
           :series="displaySeries"
-          :range="range"
           :target-name="targetName"
           :invert-rate="invertRate"
           :currency-options="currencyOptions"

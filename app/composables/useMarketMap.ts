@@ -7,7 +7,6 @@ import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { compareByLabel, compareText } from '~/utils/sort'
-import { usesExternalSparkline } from '~/utils/rates'
 import {
   MARKET_MAP_CHANGE_CAP,
   buildMarketMapData,
@@ -34,6 +33,7 @@ export function useMarketMap() {
   const { league, type, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
   const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, gggExchangeEnabled } = useAppFeatures()
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
+  const recording = useRecording()
   const leaguesQuery = useLeagues()
 
   const sizeMode = ref<MarketMapSizeMode>('sqrt')
@@ -106,8 +106,8 @@ export function useMarketMap() {
     const data = exchangeQuery.data.value
     return data && data.league === league.value && data.type === type.value ? data : undefined
   })
-  const currencyReference = useCurrencyReference(league, type, range, queryApplied)
-  const externalSparkline = computed(() => usesExternalSparkline(range.value, type.value))
+  const externalSparkline = computed(() => recording.isExternalRange(range.value, league.value, type.value))
+  const currencyReference = useCurrencyReference(league, type, externalSparkline, queryApplied)
   const moversQuery = useMovers({
     league,
     type,
@@ -139,7 +139,7 @@ export function useMarketMap() {
   })
   const data = computed(() => buildMarketMapData(exchange.value, movers.value, {
     targetId: typicalTargetId.value,
-    range: range.value,
+    external: externalSparkline.value,
     invert: invertRate.value,
     sizeSource: sizeSource.value,
     gggUnits: gggUnits.value,
@@ -184,20 +184,19 @@ export function useMarketMap() {
     ]
   })
 
-  const recording = useRecording()
   const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, type.value))
 
   watchEffect(() => {
     if (!queryApplied.value || !notRecorded.value || type.value === TRACKED_ITEMS_TYPE) return
-    if (!usesExternalSparkline(range.value, type.value)) range.value = '7d'
+    range.value = '7d'
   })
 
   const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => {
-    const external = usesExternalSparkline(value, type.value)
+    const external = recording.isExternalRange(value, league.value, type.value)
     const disabled = !external && notRecorded.value
     return {
       label: external
-        ? t('watchlist.range7d', { provider: exchangeProvider.value })
+        ? t('ranges.7d', { provider: exchangeProvider.value })
         : disabled
           ? t('watchlist.rangeNotRecorded', { range: t(`recommendation.ranges.${value}`) })
           : t(isShortRangeMode(value) ? 'watchlist.rangeShortSnapshots' : 'watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),

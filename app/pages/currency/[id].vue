@@ -43,6 +43,7 @@ const {
   isTrackedType,
   dataSourceName,
   sparklineWindowHours,
+  externalSparkline,
   loading,
   notFound
 } = useCurrencyDetail()
@@ -219,6 +220,7 @@ function changeClass(value: number | undefined): string {
                 :range="range"
                 :provider="provider"
                 :tracked="isTrackedType"
+                :external="externalSparkline"
                 :snapshot-count="historyQuery.data.value?.snapshotCount ?? 0"
                 :calculated-count="historyQuery.data.value?.calculatedCount"
                 :available-from="historyQuery.data.value?.availableFrom"
@@ -385,6 +387,7 @@ function changeClass(value: number | undefined): string {
           :invert-rate="invert"
           :provider="provider"
           :tracked="isTrackedType"
+          :external="externalSparkline"
           :sparkline-window-hours="sparklineWindowHours"
           :snapshot-interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
           :data-start="historySince"

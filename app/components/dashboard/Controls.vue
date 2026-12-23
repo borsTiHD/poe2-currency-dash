@@ -34,6 +34,7 @@ const props = defineProps<{
   availableFrom?: number
   snapshotIntervalMinutes?: number
   provider: string
+  external?: boolean
   historyPending?: boolean
   demoAvailable?: boolean
   demoPreparing?: boolean
@@ -207,6 +208,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :interval-minutes="snapshotIntervalMinutes"
             :demo="demoMode"
             :tracked="tracked"
+            :external="external"
             :pending="historyPending"
             :league="league"
             :type="sourceType"

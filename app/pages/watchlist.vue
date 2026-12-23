@@ -15,6 +15,7 @@ const {
   sort,
   rows,
   notRecordedNote,
+  mixedSourceNote,
   types,
   targetName,
   targetImage,
@@ -126,6 +127,16 @@ useSeoMeta({
                 class="mt-0.5 size-3.5 shrink-0 text-warning"
               />
               {{ notRecordedNote }}
+            </p>
+            <p
+              v-if="mixedSourceNote"
+              class="layout-hint mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
+            >
+              <UIcon
+                name="i-lucide-globe"
+                class="mt-0.5 size-3.5 shrink-0 text-info"
+              />
+              {{ mixedSourceNote }}
             </p>
           </div>
           <DashboardRateDirectionSwitch

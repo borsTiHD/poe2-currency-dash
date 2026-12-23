@@ -4,6 +4,7 @@ import { resolveConfiguredSnapshotLeagues, resolveRecordedLeagues } from '~~/ser
 import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { resolveTradeEnabled } from '~~/server/utils/tradeConfig'
+import { resolveWeekCoverage } from '~~/server/utils/weekCoverage'
 
 /** Categories with own snapshot history: POE2_SNAPSHOT_TYPES plus TrackedItems while the trade integration is on. */
 export function resolveRecordedTypes(): ExchangeType[] {
@@ -13,9 +14,12 @@ export function resolveRecordedTypes(): ExchangeType[] {
 
 /** League × category pairs this server records snapshots for; everything else is live-only. */
 export async function resolveRecordingInfo(): Promise<SnapshotRecordingInfo> {
+  const leagues = await resolveRecordedLeagues()
+  const types = resolveRecordedTypes()
   return {
-    leagues: await resolveRecordedLeagues(),
-    types: resolveRecordedTypes(),
+    leagues,
+    types,
+    weekCovered: await resolveWeekCoverage(leagues, types),
     autoLeague: resolveConfiguredSnapshotLeagues().length === 0,
     intervalMinutes: resolveSnapshotIntervalMinutes()
   }

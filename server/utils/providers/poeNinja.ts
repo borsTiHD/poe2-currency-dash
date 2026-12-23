@@ -53,13 +53,29 @@ function normalizeCore(core: PoeNinjaCore | undefined): ExchangeCore {
   }
 }
 
+/** Daily points of a poe.ninja trend, the last one is today. */
+const SPARKLINE_DAYS = 7
+
+/**
+ * Adds the missing price 7 days ago, so first to last point really spans 7 days. Exchange trends are relative to
+ * exactly that price (0 %); stash trends start 6 days ago with 0 %, so their price 7 days ago stays unknown.
+ */
+function withWeekStart(sparkline: Sparkline, start: 0 | null): Sparkline {
+  if (sparkline.data.length !== SPARKLINE_DAYS) return sparkline
+  return { ...sparkline, data: [sparkline.data[0] === null ? null : start, ...sparkline.data] }
+}
+
+function toExchangeLine(line: ExchangeLine): ExchangeLine {
+  return Array.isArray(line.sparkline?.data) ? { ...line, sparkline: withWeekStart(line.sparkline, 0) } : line
+}
+
 function normalizeSparkline(raw: PoeNinjaStashLine['sparkLine']): Sparkline | undefined {
   if (!raw || !Array.isArray(raw.data)) return undefined
   const total = typeof raw.totalChange === 'number' && Number.isFinite(raw.totalChange) ? raw.totalChange : 0
-  return {
+  return withWeekStart({
     totalChange: total,
     data: raw.data.map(value => (typeof value === 'number' && Number.isFinite(value) ? value : null))
-  }
+  }, null)
 }
 
 function toUniqueExchangeLine(raw: PoeNinjaStashLine): ExchangeLine | null {
@@ -131,7 +147,7 @@ export const poeNinjaProvider: ExchangeProvider = {
     }
     return {
       core: normalizeCore(data.core),
-      lines: Array.isArray(data.lines) ? data.lines : [],
+      lines: (Array.isArray(data.lines) ? data.lines : []).map(toExchangeLine),
       items: Array.isArray(data.items) ? data.items : [],
       sparklineWindowHours: SPARKLINE_WINDOW_HOURS
     }

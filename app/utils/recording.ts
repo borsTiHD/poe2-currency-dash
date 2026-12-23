@@ -9,6 +9,11 @@ export function recordingStatus(info: SnapshotRecordingInfo | undefined, league:
   return info.leagues.includes(league) ? 'recorded' : 'notRecorded'
 }
 
+/** Whether own snapshots cover the last 7 days of a pair, so `7d` does not need the provider trend. */
+export function hasWeekCoverage(info: SnapshotRecordingInfo | undefined, league: string, type: ExchangeType): boolean {
+  return Boolean(info?.weekCovered[league]?.includes(type))
+}
+
 export function isRecordedLeague(info: SnapshotRecordingInfo | undefined, league: string): boolean {
   return Boolean(info?.leagues?.includes(league))
 }

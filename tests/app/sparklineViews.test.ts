@@ -31,15 +31,15 @@ const runes = exchange('Runes', [
 ])
 
 function changes(targetId: string, id: string, reference: ExchangeApiResponse | undefined): Array<number | undefined> {
-  const options = { targetId, range: '7d' as const, invert: false, currency: reference }
+  const options = { targetId, external: true, invert: false, currency: reference }
   const lines = resolveLines(runes, reference)
   const target = [...lines, ...resolveTypicalCurrencyLines(runes, reference)].find(line => line.id === targetId)!
-  const series = buildSeriesWithTargetSparkline(lines.find(line => line.id === id)!, target, [])!
+  const series = buildSeriesWithTargetSparkline(lines.find(line => line.id === id)!, target, [], [], true)!
   return [
-    seriesForRange(series, '7d').change,
+    seriesForRange(series).change,
     buildMarketRowsFromExchange(runes, undefined, options).find(row => row.id === id)?.change,
     buildMarketMapData(runes, undefined, options).items.find(item => item.id === id)?.change,
-    buildWatchlistRows([{ type: 'Runes', id }], { Runes: { exchange: runes, loading: false, error: false } }, options)[0]?.change
+    buildWatchlistRows([{ type: 'Runes', id }], { Runes: { exchange: runes, external: true, loading: false, error: false } }, options)[0]?.change
   ]
 }
 
@@ -60,7 +60,7 @@ describe('7 day change of other categories', () => {
     for (const reference of [undefined, { ...currency, league: 'Other' }]) {
       for (const value of changes('divine', 'iron', reference)) expect(value).toBeCloseTo(50)
     }
-    expect(buildMarketRowsFromExchange(runes, undefined, { targetId: 'divine', range: '7d', invert: false }).map(row => row.rate)).toEqual([0.05, 0.1])
+    expect(buildMarketRowsFromExchange(runes, undefined, { targetId: 'divine', external: true, invert: false }).map(row => row.rate)).toEqual([0.05, 0.1])
   })
 
   it('gives typical targets their own trend but the price of the category', () => {

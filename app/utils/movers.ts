@@ -1,11 +1,9 @@
 import type { ExchangeType, GggVolumesResponse, MoversApiResponse } from '~~/shared/types/poe'
-import type { ChangeRangeMode } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
   invertCurrencySeries,
   isFinitePositive,
   seriesForRange,
-  usesExternalSparkline,
   type ResolvedLine
 } from '~/utils/rates'
 
@@ -67,18 +65,18 @@ export function snapshotChange(
 }
 
 /**
- * Displayed change of one line vs. the target for a range: provider sparkline for
- * the external `7d` range, otherwise the first/latest snapshot pair from `/api/movers`.
+ * Displayed change of one line vs. the target for a range: provider sparkline while
+ * `external` (see `usesExternalSparkline`), otherwise the first/latest snapshot pair from `/api/movers`.
  */
 export function lineRangeChange(
   line: ResolvedLine,
   target: ResolvedLine,
-  options: { type: ExchangeType, range: ChangeRangeMode, invert: boolean, movers?: Pick<MoversApiResponse, 'start' | 'end'> }
+  options: { external: boolean, invert: boolean, movers?: Pick<MoversApiResponse, 'start' | 'end'> }
 ): { change?: number, sparkline: Array<number | null> } {
-  if (usesExternalSparkline(options.range, options.type)) {
-    const series = buildSeriesWithTargetSparkline(line, target, [], [])
+  if (options.external) {
+    const series = buildSeriesWithTargetSparkline(line, target, [], [], true)
     if (!series) return { sparkline: [] }
-    const mini = seriesForRange(options.invert ? invertCurrencySeries(series) : series, options.range)
+    const mini = seriesForRange(options.invert ? invertCurrencySeries(series) : series)
     return { change: mini.change, sparkline: mini.sparkline }
   }
   return { change: snapshotChange(options.movers, line.id, target.id, options.invert), sparkline: [] }

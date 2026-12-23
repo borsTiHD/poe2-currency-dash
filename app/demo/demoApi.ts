@@ -58,6 +58,7 @@ export function demoAppConfig(): AppConfigResponse {
     recording: {
       leagues: [demoFixtureIndex.league.name],
       types: [...demoFixtureIndex.types, TRACKED_ITEMS_TYPE].filter((type, index, all) => all.indexOf(type) === index),
+      weekCovered: {},
       autoLeague: false,
       intervalMinutes: DEFAULT_SNAPSHOT_INTERVAL_MINUTES
     }

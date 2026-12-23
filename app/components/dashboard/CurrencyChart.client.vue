@@ -299,7 +299,7 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
         pointStyle: pointStyleFor(s.image),
         borderWidth: emphasis.width,
         tension: 0.15,
-        spanGaps: false
+        spanGaps: Boolean(s.external)
       }
     })
     const bands = bollingerData.value

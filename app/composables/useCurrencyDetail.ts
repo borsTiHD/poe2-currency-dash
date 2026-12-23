@@ -13,7 +13,6 @@ import {
   scaleCurrencySeries,
   seriesForRange,
   toTarget,
-  usesExternalSparkline,
   type ResolvedLine
 } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
@@ -129,7 +128,9 @@ export function useCurrencyDetail() {
   const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
   const isTrackedType = computed(() => type.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
-  const currencyReference = useCurrencyReference(league, type, range)
+  const recording = useRecording()
+  const externalSparkline = computed(() => recording.isExternalRange(range.value, league.value, type.value))
+  const currencyReference = useCurrencyReference(league, type, externalSparkline)
   const lines = computed<ResolvedLine[]>(() => exchangeData.value ? resolveLines(exchangeData.value, currencyReference.value) : [])
 
   const lineById = computed(() => {
@@ -186,7 +187,6 @@ export function useCurrencyDetail() {
   })
 
   const historyIds = computed(() => Array.from(new Set([currencyId.value, targetId.value].filter(Boolean))))
-  const externalSparkline = computed(() => usesExternalSparkline(range.value, type.value))
   const historyMetaOnly = externalSparkline
   const historySince = computed(() => {
     const ms = rangeToMs(range.value)
@@ -205,7 +205,6 @@ export function useCurrencyDetail() {
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
-  const recording = useRecording()
   const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, type.value))
 
   const rangeOptions = computed(() => {
@@ -217,11 +216,9 @@ export function useCurrencyDetail() {
     return [
       { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
-      isTrackedType.value
-        ? { label: t('ranges.7dSnapshots', { summary }), value: '7d' as RangeMode, disabled: !hasHistory }
-        : demoBuild
-          ? { label: t('demoBuild.range7d'), value: '7d' as RangeMode }
-          : { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true },
+      recording.isExternalRange('7d', league.value, type.value)
+        ? { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true }
+        : { label: t('ranges.7dSnapshots', { summary }), value: '7d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
       { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
       { label: notRecorded.value ? t('ranges.allNotRecorded') : t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
@@ -239,7 +236,7 @@ export function useCurrencyDetail() {
     const hist = historyQuery.currentData.value?.points ?? {}
     const points = externalSparkline.value ? [] : (hist[coin.id] ?? [])
     const volumePoints = externalSparkline.value ? [] : (historyQuery.currentData.value?.volumes?.[coin.id] ?? [])
-    return buildSeriesWithTargetSparkline(coin, target, points, volumePoints)
+    return buildSeriesWithTargetSparkline(coin, target, points, volumePoints, externalSparkline.value)
   })
 
   const series = computed<CurrencySeries[]>(() => {
@@ -250,7 +247,7 @@ export function useCurrencyDetail() {
   })
 
   const detailSeries = computed(() => series.value[0] ?? null)
-  const rangeMini = computed(() => detailSeries.value ? seriesForRange(detailSeries.value, range.value) : null)
+  const rangeMini = computed(() => detailSeries.value ? seriesForRange(detailSeries.value) : null)
   const rangeChange = computed(() => rangeMini.value?.change)
   const rangeSparkline = computed(() => rangeMini.value?.sparkline)
 
@@ -284,7 +281,7 @@ export function useCurrencyDetail() {
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
   const loading = computed(() =>
     exchangeQuery.isLoading.value
-    || ((!externalSparkline.value || demoMode.value) && historyQuery.isDataLoading.value)
+    || (!externalSparkline.value && historyQuery.isDataLoading.value)
   )
   const notFound = computed(() => !exchangeQuery.isLoading.value && !exchangeQuery.isError.value && Boolean(exchangeData.value) && !currencyLine.value)
 
@@ -326,6 +323,7 @@ export function useCurrencyDetail() {
     isTrackedType,
     dataSourceName,
     sparklineWindowHours,
+    externalSparkline,
     loading,
     notFound
   }

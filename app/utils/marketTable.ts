@@ -1,5 +1,4 @@
 import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
-import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
 import { gggLiquidityValue, illiquidFlags, lineRangeChange, liquidityValue, rankMoverEntries, snapshotChange, type GggLiquidityData, type MoverEntry, type MoversResult } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
@@ -42,7 +41,8 @@ export interface MarketRow {
 
 export interface MarketRowOptions {
   targetId: string
-  range: ChangeRangeMode
+  /** Change from the provider sparkline instead of `movers`. */
+  external: boolean
   invert: boolean
   /** GGG exchange units per line (`type:id`, `/api/ggg-exchange/volumes`). */
   gggUnits?: Record<string, number>
@@ -103,7 +103,7 @@ export function buildMarketRowsFromExchange(
       if (isFinitePositive(line.volumePrimaryValue)) row.volume = line.volumePrimaryValue / target.primaryValue
       row.gggVolume = gggVolumeOf(options, row.key, rate)
       Object.assign(row, gggStatsOf(options, row.key, rate))
-      const range = lineRangeChange(line, target, { type: exchange.type, range: options.range, invert: options.invert, movers })
+      const range = lineRangeChange(line, target, { external: options.external, invert: options.invert, movers })
       row.change = range.change
       row.sparkline = range.sparkline
     }
@@ -115,7 +115,7 @@ export function buildMarketRowsFromExchange(
 /** Items of all tracked categories (`/api/market`) in the target, target excluded. */
 export function buildMarketRowsFromOverview(
   market: MarketApiResponse | undefined,
-  options: Omit<MarketRowOptions, 'range'>
+  options: Omit<MarketRowOptions, 'external'>
 ): MarketRow[] {
   if (!market) return []
   const rows: MarketRow[] = []

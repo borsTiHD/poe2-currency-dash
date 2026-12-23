@@ -115,7 +115,7 @@ function sizeOf(line: ResolvedLine, metric: MarketMapSizeMetric, gggUnits?: Reco
 export function buildMarketMapData(
   exchange: ExchangeApiResponse | undefined,
   movers: Pick<MoversApiResponse, 'start' | 'end'> | undefined,
-  options: { targetId: string, range: ChangeRangeMode, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number>, gggStats?: Record<string, GggItemStats>, currency?: ExchangeApiResponse }
+  options: { targetId: string, external: boolean, invert: boolean, sizeSource?: MarketMapSizeSource, gggUnits?: Record<string, number>, gggStats?: Record<string, GggItemStats>, currency?: ExchangeApiResponse }
 ): MarketMapData {
   if (!exchange) return { items: [], metric: 'none', groups: [] }
   const lines = resolveLines(exchange, options.currency)
@@ -145,8 +145,7 @@ export function buildMarketMapData(
       const rate = toTarget(line.primaryValue, target.primaryValue)
       item.rate = options.invert ? invertRateValue(rate) : rate
       item.change = lineRangeChange(line, target, {
-        type: exchange.type,
-        range: options.range,
+        external: options.external,
         invert: options.invert,
         movers
       }).change

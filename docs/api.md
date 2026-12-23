@@ -4,7 +4,7 @@
 
 The frontend only talks to these local routes.
 
-- `GET /api/config` – public feature flags (`demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`, `exchangeProvider`, `serverInfoEnabled`, `exchangeCacheMinutes` (exchange cache duration, used as the mini view refresh interval), trade price settings, `recording` = the league × category pairs with own snapshot history: `leagues` (configured or the automatically chosen current league, `null` while unknown), `types` (`POE2_SNAPSHOT_TYPES` plus `TrackedItems` when trade is on), `autoLeague`, `intervalMinutes`).
+- `GET /api/config` – public feature flags (`demoEnabled`, `tradeEnabled`, `tradeSearchEnabled`, `exchangeProvider`, `serverInfoEnabled`, `exchangeCacheMinutes` (exchange cache duration, used as the mini view refresh interval), trade price settings, `recording` = the league × category pairs with own snapshot history: `leagues` (configured or the automatically chosen current league, `null` while unknown), `types` (`POE2_SNAPSHOT_TYPES` plus `TrackedItems` when trade is on), `weekCovered` (categories per league whose own snapshots cover the last 7 days; all others show the provider trend for `7d`), `autoLeague`, `intervalMinutes`).
 - `GET /api/leagues` – league list from the configured provider (cached 6h SWR); `isCurrent` is merged from poe2scout.
 - `GET /api/exchange?league={league}&type={type}` – normalized exchange overview (cached 10min SWR per league+type).
   - Currency-market types use the exchange overview, unique types (`UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`) the stash item overview; both are normalized to the same line/core shape.

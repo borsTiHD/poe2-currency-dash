@@ -112,6 +112,8 @@ export interface CurrencySeries {
   variant?: string
   tradeUrl?: string
   sparklineTotalChange?: number
+  /** Change and mini sparkline come from the provider trend (`sparkline`) instead of `history`. */
+  external?: boolean
   // sparkline values already converted to target currency
   sparkline: Array<number | null>
   // optional historical points from snapshots (unix ms, value in target)
@@ -247,6 +249,8 @@ export type DatabaseDialectName = 'sqlite' | 'postgres'
 export interface SnapshotRecordingInfo {
   leagues: string[] | null
   types: ExchangeType[]
+  /** Categories per league whose own snapshots cover the last 7 days (used instead of the provider trend). */
+  weekCovered: Record<string, ExchangeType[]>
   autoLeague: boolean
   intervalMinutes: number
 }
