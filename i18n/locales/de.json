@@ -1443,5 +1443,43 @@
     "total": "Summe",
     "rule": "Gebühr pro Stück des gekauften Items laut poe2db. Ob das Spiel stattdessen nach dem abgegebenen Item rechnet, ist nicht belegt; dann wären es etwa {alternative} Gold.",
     "source": "Gebührentabelle:"
+  },
+  "auth": {
+    "title": "Admin-Anmeldung",
+    "subtitle": "Einige Seiten dieses Servers sind nur für seine Administratoren. Du meldest dich über den Anmeldedienst dieses Servers an.",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "retry": "Erneut versuchen",
+    "signedIn": "Als Admin angemeldet",
+    "signedInAs": "Admin: {name}",
+    "signOutFailed": "Abmelden fehlgeschlagen. Bitte versuche es erneut.",
+    "sessionEndedTitle": "Deine Anmeldung ist abgelaufen",
+    "sessionEndedDescription": "Melde dich erneut an, um die Server-Info zu sehen.",
+    "reasons": {
+      "expired": {
+        "title": "Die Anmeldung hat zu lange gedauert",
+        "description": "Sie ist abgelaufen oder wurde in einem anderen Browser oder unter einer anderen Adresse gestartet. Bitte beginne noch einmal."
+      },
+      "denied": {
+        "title": "Anmeldung abgebrochen",
+        "description": "Der Anmeldedienst hat keine Zustimmung von dir erhalten."
+      },
+      "unavailable": {
+        "title": "Anmeldedienst nicht erreichbar",
+        "description": "Dieser Server erreicht den Anmeldedienst gerade nicht. Bitte versuche es später erneut."
+      },
+      "failed": {
+        "title": "Anmeldung fehlgeschlagen",
+        "description": "Die Antwort des Anmeldedienstes wurde nicht akzeptiert. Die Ursache steht im Server-Log."
+      },
+      "noGroups": {
+        "title": "Keine Gruppen erhalten",
+        "description": "Der Anmeldedienst hat deine Gruppen nicht übermittelt. Erlaube den Zugriff darauf bei der Anmeldung oder prüfe die Scopes dieses Servers."
+      },
+      "forbidden": {
+        "title": "Keine Admin-Rechte",
+        "description": "Du bist beim Anmeldedienst angemeldet, aber nicht in der Admin-Gruppe dieses Servers. Für ein anderes Konto melde dich dort zuerst ab."
+      }
+    }
   }
 }

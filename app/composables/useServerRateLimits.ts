@@ -1,4 +1,5 @@
 import type { RateLimitStatusResponse } from '~~/shared/types/poe'
+import { isLoginRequiredError } from '~/utils/adminAccess'
 import { RATE_LIMIT_REFRESH_MS, remainingMs } from '~/utils/rateLimits'
 
 /**
@@ -21,6 +22,7 @@ export function useServerRateLimits() {
   let clockTimer: ReturnType<typeof setInterval> | null = null
 
   function refreshIfVisible() {
+    if (isLoginRequiredError(error.value)) return
     if (document.visibilityState === 'visible') void refresh()
   }
 

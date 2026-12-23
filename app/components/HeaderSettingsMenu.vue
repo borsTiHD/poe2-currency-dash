@@ -8,6 +8,25 @@ const colorMode = useColorMode()
 const { navStyle } = useNavPreferences()
 const { showHints, hiddenNav, setNavHidden } = useLayoutPreferences()
 
+const route = useRoute()
+const toast = useToast()
+const { loginEnabled, isAdmin, adminName, signOut } = useAdminSession()
+
+async function endSession() {
+  try {
+    await signOut()
+  } catch {
+    toast.add({ title: t('auth.signOutFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
+
+const accountItems = computed<DropdownMenuItem[]>(() => isAdmin.value
+  ? [
+      { type: 'label', label: adminName.value ? t('auth.signedInAs', { name: adminName.value }) : t('auth.signedIn') },
+      { label: t('auth.signOut'), icon: 'i-lucide-log-out', onSelect: () => void endSession() }
+    ]
+  : [{ label: t('auth.signIn'), icon: 'i-lucide-log-in', to: { path: '/login', query: { returnTo: route.fullPath } } }])
+
 const { availableLinks } = useNavLinks()
 const hideableLinks = computed(() => availableLinks.value.filter(link => isNavPathHideable(link.to)))
 
@@ -97,7 +116,8 @@ const items = computed<DropdownMenuItem[][]>(() => [
         ]
       ]
     }
-  ]
+  ],
+  ...(loginEnabled.value ? [accountItems.value] : [])
 ])
 </script>
 

@@ -199,6 +199,24 @@ services:
       # [recommended] "false" hides /server-info and /api/server-info (config paths,
       # scheduler errors) for public deployments. Default "true".
       POE2_SERVER_INFO_ENABLED: "true"
+      # [optional] "admin" limits the server info to admins of the OIDC login below. Default "public".
+      # POE2_SERVER_INFO_ACCESS: "admin"
+
+      # [optional] Admin login with an OIDC provider (Pocket ID, Authentik, Keycloak, ...), see
+      # docs/authentication.md. The first six are all required, otherwise the login stays off.
+      # POE2_OIDC_ISSUER: https://id.example.com
+      # POE2_OIDC_CLIENT_ID: "<client id>"
+      # POE2_OIDC_CLIENT_SECRET: "<client secret>"
+      # Public address of this dashboard + /api/auth/callback; register exactly this URL at the provider.
+      # POE2_OIDC_REDIRECT_URL: https://poe2.example.com/api/auth/callback
+      # Members of this group are admins (exact name).
+      # POE2_OIDC_ADMIN_GROUP: poe2_admins
+      # At least 32 random characters (openssl rand -hex 32); a new value ends all sessions.
+      # POE2_OIDC_SESSION_SECRET: "<long random string>"
+      # Defaults: scopes "openid profile groups", claim "groups", 8 hours per session.
+      # POE2_OIDC_SCOPES: "openid profile groups"
+      # POE2_OIDC_GROUPS_CLAIM: groups
+      # POE2_OIDC_SESSION_HOURS: 8
 
       # [optional] Prometheus metrics at /metrics (scheduler, upstream, trade, snapshots). Default "false".
       # POE2_METRICS_ENABLED: "true"

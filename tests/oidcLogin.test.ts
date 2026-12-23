@@ -1,0 +1,365 @@
+import * as h3 from 'h3'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminSessionResponse } from '~~/shared/types/poe'
+import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
+import { TEST_CLIENT_ID, TEST_ISSUER, createTestProvider } from './helpers/oidcProvider'
+
+const ORIGIN = 'https://poe2.example.test'
+const NOW = Date.UTC(2026, 11, 23, 12, 0, 0)
+const db = useTempDatabase('oidc-login')
+
+function oidcSettings(): Record<string, unknown> {
+  return {
+    issuer: TEST_ISSUER,
+    clientId: TEST_CLIENT_ID,
+    clientSecret: 'client-secret-value',
+    redirectUrl: `${ORIGIN}/api/auth/callback`,
+    adminGroup: 'poe2_admins',
+    sessionSecret: 'a-long-enough-session-secret-for-tests',
+    sessionHours: 8
+  }
+}
+
+const runtime = {
+  public: { appVersion: '1.0.0' },
+  contact: 'operator@example.com',
+  serverLogLevel: 'warn',
+  exchangeProvider: 'poe.ninja',
+  demo: { enabled: true },
+  serverInfo: { enabled: true as unknown, access: 'admin' as unknown },
+  snapshot: { leagues: 'Standard', types: 'Currency', intervalMinutes: 60, retentionDays: 125 },
+  trade: { enabled: false, searchEnabled: false, itemIntervalMinutes: 120 },
+  oidc: oidcSettings()
+}
+
+// The real h3 helpers instead of the minimal stand-ins: cookies and redirects are the point here.
+installNitroGlobals(runtime)
+Object.assign(globalThis, h3)
+
+const { authRateLimiter } = await import('~~/server/utils/authResponse')
+const { resetOidcClientCache } = await import('~~/server/utils/oidcClient')
+const { LOGIN_COOKIE, SESSION_COOKIE } = await import('~~/server/utils/adminSession')
+
+const router = h3.createRouter()
+  .get('/api/auth/login', (await import('~~/server/api/auth/login.get')).default)
+  .get('/api/auth/callback', (await import('~~/server/api/auth/callback.get')).default)
+  .get('/api/auth/session', (await import('~~/server/api/auth/session.get')).default)
+  .post('/api/auth/logout', (await import('~~/server/api/auth/logout.post')).default)
+  .get('/api/server-info', (await import('~~/server/api/server-info.get')).default)
+  .get('/api/server-info/rate-limits', (await import('~~/server/api/server-info/rate-limits.get')).default)
+const app = h3.createApp({ onError: () => {} })
+app.use(router)
+const handle = h3.toWebHandler(app)
+
+let provider: ReturnType<typeof createTestProvider>
+let warn: ReturnType<typeof vi.spyOn>
+
+/** Browser with a cookie jar that never follows redirects. */
+function createBrowser() {
+  const jar = new Map<string, string>()
+  const setCookies: string[] = []
+  return {
+    jar,
+    setCookies,
+    async request(path: string, init: RequestInit = {}): Promise<Response> {
+      const headers = new Headers(init.headers)
+      if (jar.size) headers.set('cookie', Array.from(jar, ([name, value]) => `${name}=${value}`).join('; '))
+      const response = await handle(new Request(new URL(path, 'http://10.0.0.5:3000'), { ...init, headers }))
+      for (const cookie of response.headers.getSetCookie()) {
+        setCookies.push(cookie)
+        const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie)!
+        if (!value || /max-age=0/i.test(cookie)) jar.delete(name!)
+        else jar.set(name!, value)
+      }
+      return response
+    }
+  }
+}
+
+type Browser = ReturnType<typeof createBrowser>
+
+async function startLogin(browser: Browser, returnTo = '/server-info?tab=alerts'): Promise<URL> {
+  const response = await browser.request(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`)
+  expect(response.status).toBe(302)
+  return provider.authorize(response.headers.get('location')!)
+}
+
+async function finishLogin(browser: Browser, callback: URL): Promise<string> {
+  const response = await browser.request(`${callback.pathname}${callback.search}`)
+  expect(response.status).toBe(302)
+  return response.headers.get('location')!
+}
+
+async function login(browser: Browser): Promise<string> {
+  return await finishLogin(browser, await startLogin(browser))
+}
+
+async function readSession(browser: Browser): Promise<AdminSessionResponse> {
+  return await (await browser.request('/api/auth/session')).json() as AdminSessionResponse
+}
+
+async function serverInfoStatus(browser: Browser): Promise<number[]> {
+  return [
+    (await browser.request('/api/server-info')).status,
+    (await browser.request('/api/server-info/rate-limits')).status
+  ]
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  runtime.oidc = oidcSettings()
+  runtime.serverInfo = { enabled: true, access: 'admin' }
+  authRateLimiter.reset()
+  resetOidcClientCache()
+  provider = createTestProvider()
+  vi.stubGlobal('fetch', provider.fetch)
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+afterAll(() => {
+  vi.useRealTimers()
+  db.cleanup()
+})
+
+describe('OIDC login', () => {
+  it('signs an admin in and returns to the requested page', async () => {
+    const browser = createBrowser()
+    const start = await browser.request('/api/auth/login?returnTo=/server-info')
+    const authorization = new URL(start.headers.get('location')!)
+    expect(authorization.origin).toBe(TEST_ISSUER)
+    expect(Object.fromEntries(authorization.searchParams)).toMatchObject({
+      client_id: TEST_CLIENT_ID,
+      response_type: 'code',
+      redirect_uri: `${ORIGIN}/api/auth/callback`,
+      scope: 'openid profile groups',
+      code_challenge_method: 'S256'
+    })
+    expect(await login(browser)).toBe('/server-info?tab=alerts')
+    expect(await readSession(browser)).toEqual({ enabled: true, admin: true, name: 'Exile' })
+    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+  })
+
+  it('sets protected cookies and leaves no login cookie or readable data behind', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    expect(browser.jar.has(LOGIN_COOKIE)).toBe(false)
+    const session = browser.setCookies.find(cookie => cookie.startsWith(`${SESSION_COOKIE}=`))!
+    expect(session).toMatch(/HttpOnly/i)
+    expect(session).toMatch(/Secure/i)
+    expect(session).toMatch(/SameSite=Lax/i)
+    expect(session).toMatch(/Max-Age=28800/i)
+    expect(browser.setCookies.join()).not.toMatch(/Exile|user-1|secret-access-token/)
+  })
+
+  it('does not send the contact of the operator to the provider', async () => {
+    await login(createBrowser())
+    expect(provider.requests.length).toBeGreaterThan(2)
+    for (const { userAgent } of provider.requests) {
+      expect(userAgent).toContain('poe2-currency-dash/1.0.0')
+      expect(userAgent).not.toContain('operator@example.com')
+    }
+  })
+
+  it('gives visitors no cookie', async () => {
+    const browser = createBrowser()
+    expect(await readSession(browser)).toEqual({ enabled: true, admin: false, name: null })
+    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    expect(browser.setCookies).toEqual([])
+  })
+
+  it('refuses users outside the admin group', async () => {
+    provider.idToken = { groups: ['family', 'POE2_ADMINS'] }
+    const browser = createBrowser()
+    expect(await login(browser)).toBe('/login?reason=forbidden&returnTo=%2Fserver-info%3Ftab%3Dalerts')
+    expect((await readSession(browser)).admin).toBe(false)
+    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+  })
+
+  it('reads the groups from the user info when the ID token has none', async () => {
+    provider.idToken = {}
+    provider.userInfo = { name: 'From user info', groups: ['poe2_admins'] }
+    const browser = createBrowser()
+    expect(await login(browser)).toBe('/server-info?tab=alerts')
+    expect((await readSession(browser)).name).toBe('From user info')
+  })
+
+  it('explains missing groups', async () => {
+    provider.idToken = {}
+    const browser = createBrowser()
+    expect(await login(browser)).toContain('/login?reason=noGroups')
+    expect((await readSession(browser)).admin).toBe(false)
+  })
+
+  it('rejects a changed state, a foreign nonce, a wrong audience, an expired ID token and a bad signature', async () => {
+    const browser = createBrowser()
+    const callback = await startLogin(browser)
+    callback.searchParams.set('state', 'other')
+    expect(await finishLogin(browser, callback)).toContain('reason=failed')
+    for (const claims of [{ nonce: 'other' }, { aud: 'other-client' }, { iss: 'https://evil.example.test' }, { exp: NOW / 1000 - 3600 }]) {
+      provider.idToken = { groups: ['poe2_admins'], ...claims }
+      expect(await login(browser), JSON.stringify(claims)).toContain('reason=failed')
+    }
+    provider.idToken = { groups: ['poe2_admins'] }
+    provider.validSignature = false
+    expect(await login(browser)).toContain('reason=failed')
+    expect((await readSession(browser)).admin).toBe(false)
+  })
+
+  it('accepts a callback only once, in the same browser and within ten minutes', async () => {
+    const browser = createBrowser()
+    const callback = await startLogin(browser)
+    expect(await finishLogin(createBrowser(), callback)).toBe('/login?reason=expired')
+    expect(await finishLogin(browser, callback)).toBe('/server-info?tab=alerts')
+    expect(await finishLogin(browser, callback)).toBe('/login?reason=expired')
+
+    const late = createBrowser()
+    const lateCallback = await startLogin(late)
+    vi.setSystemTime(NOW + 11 * 60_000)
+    expect(await finishLogin(late, lateCallback)).toBe('/login?reason=expired')
+  })
+
+  it('names a cancelled login and an unreachable provider', async () => {
+    const browser = createBrowser()
+    const callback = await startLogin(browser)
+    callback.searchParams.delete('code')
+    callback.searchParams.set('error', 'access_denied')
+    expect(await finishLogin(browser, callback)).toContain('reason=denied')
+
+    const second = await startLogin(browser)
+    provider.reachable = false
+    expect(await finishLogin(browser, second)).toContain('reason=unavailable')
+
+    resetOidcClientCache()
+    const response = await browser.request('/api/auth/login')
+    expect(response.headers.get('location')).toBe('/login?reason=unavailable')
+  })
+
+  it('leaves an unreachable provider alone for a moment, then tries again', async () => {
+    provider.reachable = false
+    const browser = createBrowser()
+    await browser.request('/api/auth/login')
+    provider.reachable = true
+    expect((await browser.request('/api/auth/login')).headers.get('location')).toContain('reason=unavailable')
+    vi.setSystemTime(NOW + 11_000)
+    expect((await browser.request('/api/auth/login')).headers.get('location')).toContain(`${TEST_ISSUER}/authorize`)
+  })
+
+  it('never logs codes, tokens or claims', async () => {
+    provider.idToken = { groups: ['family'], email: 'someone@example.com' }
+    const browser = createBrowser()
+    await login(browser)
+    provider.idToken = { groups: ['poe2_admins'], nonce: 'other-nonce' }
+    const callback = await startLogin(browser)
+    await finishLogin(browser, callback)
+    const output = JSON.stringify(warn.mock.calls)
+    expect(warn).toHaveBeenCalledTimes(2)
+    for (const secret of ['someone@example.com', 'family', 'other-nonce', 'secret-access-token', 'client-secret-value', callback.searchParams.get('code')!]) {
+      expect(output).not.toContain(secret)
+    }
+  })
+
+  it('limits login attempts per client', async () => {
+    const browser = createBrowser()
+    for (let i = 0; i < 40; i++) await browser.request('/api/auth/login')
+    const response = await browser.request('/api/auth/login')
+    expect(response.status).toBe(429)
+    expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0)
+  })
+
+  it('keeps the path prefix of the dashboard', async () => {
+    runtime.oidc.redirectUrl = `${ORIGIN}/poe2/api/auth/callback`
+    const browser = createBrowser()
+    const callback = await startLogin(browser)
+    callback.pathname = '/api/auth/callback'
+    expect(await finishLogin(browser, callback)).toBe('/poe2/server-info?tab=alerts')
+    expect(browser.setCookies.some(cookie => cookie.includes('Path=/poe2/api/auth'))).toBe(true)
+  })
+})
+
+describe('admin session', () => {
+  it('ends after the configured hours without being extended', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    vi.setSystemTime(NOW + 8 * 3_600_000 - 60_000)
+    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+    vi.setSystemTime(NOW + 8 * 3_600_000 + 60_000)
+    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+  })
+
+  it('is not accepted after changes to the secret, the group or the client', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    for (const change of [{ sessionSecret: 'another-long-enough-session-secret-value' }, { adminGroup: 'others' }, { clientId: 'other-client' }]) {
+      runtime.oidc = { ...oidcSettings(), ...change }
+      expect(await serverInfoStatus(browser), JSON.stringify(Object.keys(change))).toEqual([401, 401])
+    }
+    runtime.oidc = oidcSettings()
+    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+  })
+
+  it('rejects manipulated cookies, the login cookie and session headers', async () => {
+    const admin = createBrowser()
+    await login(admin)
+    const sealed = admin.jar.get(SESSION_COOKIE)!
+    const visitor = createBrowser()
+    await startLogin(visitor)
+    const loginCookie = visitor.jar.get(LOGIN_COOKIE)!
+    for (const value of [`${sealed.slice(0, -4)}AAAA`, 'nonsense', loginCookie]) {
+      const browser = createBrowser()
+      browser.jar.set(SESSION_COOKIE, value)
+      expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    }
+    const viaHeader = await createBrowser().request('/api/server-info', { headers: { [`x-${SESSION_COOKIE}-session`]: sealed } })
+    expect(viaHeader.status).toBe(401)
+  })
+
+  it('signs out only on requests from the dashboard itself', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    expect((await browser.request('/api/auth/logout', { method: 'POST' })).status).toBe(403)
+    expect((await browser.request('/api/auth/logout', { method: 'POST', headers: { origin: 'https://evil.example.test' } })).status).toBe(403)
+    expect((await readSession(browser)).admin).toBe(true)
+    expect((await browser.request('/api/auth/logout', { method: 'POST', headers: { origin: ORIGIN } })).status).toBe(200)
+    expect((await readSession(browser)).admin).toBe(false)
+  })
+})
+
+describe('server info access', () => {
+  it('stays open for everyone by default', async () => {
+    runtime.oidc = {}
+    runtime.serverInfo.access = 'public'
+    expect(await serverInfoStatus(createBrowser())).toEqual([200, 200])
+    runtime.serverInfo.access = undefined
+    expect(await serverInfoStatus(createBrowser())).toEqual([200, 200])
+  })
+
+  it('locks everyone out when the login is missing or incomplete', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    for (const oidc of [{}, { ...oidcSettings(), adminGroup: '' }, { ...oidcSettings(), sessionSecret: 'short' }]) {
+      runtime.oidc = oidc
+      expect(await serverInfoStatus(browser)).toEqual([503, 503])
+      expect(await readSession(browser)).toEqual({ enabled: false, admin: false, name: null })
+      expect((await browser.request('/api/auth/login')).status).toBe(404)
+      expect((await browser.request('/api/auth/callback?code=x&state=y')).status).toBe(404)
+      expect((await browser.request('/api/auth/logout', { method: 'POST', headers: { origin: ORIGIN } })).status).toBe(404)
+    }
+  })
+
+  it('treats an unknown access value as admin only', async () => {
+    runtime.serverInfo.access = 'admins'
+    expect(await serverInfoStatus(createBrowser())).toEqual([401, 401])
+  })
+
+  it('stays off for admins too when the server info is disabled', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    runtime.serverInfo.enabled = false
+    expect(await serverInfoStatus(browser)).toEqual([404, 404])
+  })
+})

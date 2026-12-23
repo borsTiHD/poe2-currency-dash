@@ -33,7 +33,8 @@ useHead(() => ({
 const darkScope = 'dark'
 const route = useRoute()
 const bare = computed(() => route.path === '/mini')
-const { serverInfoEnabled, exchangeProvider, tradeEnabled, gggExchangeEnabled } = useAppFeatures()
+const { exchangeProvider, tradeEnabled, gggExchangeEnabled } = useAppFeatures()
+const { serverInfoVisible } = useAdminSession()
 const footerSources = computed(() => [
   { name: exchangeProvider.value, url: EXCHANGE_PROVIDER_URLS[exchangeProvider.value] },
   ...(tradeEnabled.value ? [{ name: TRACKED_ITEMS_SOURCE_NAME, url: TRACKED_ITEMS_SOURCE_URL }] : []),
@@ -48,7 +49,7 @@ function footerSeparator(index: number): string {
 const footerLinkClass = 'text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary'
 
 const serverStatusLabel = computed(() => demoBuild ? t('header.demoData') : t('header.serverCached'))
-const serverButtonLabel = computed(() => serverInfoEnabled.value
+const serverButtonLabel = computed(() => serverInfoVisible.value
   ? t('header.serverStatusLink', { status: serverStatusLabel.value })
   : serverStatusLabel.value)
 
@@ -134,7 +135,7 @@ useSeoMeta({
             </ClientOnly>
             <UTooltip :text="serverButtonLabel">
               <UButton
-                v-if="serverInfoEnabled"
+                v-if="serverInfoVisible"
                 to="/server-info"
                 icon="i-lucide-server"
                 color="neutral"

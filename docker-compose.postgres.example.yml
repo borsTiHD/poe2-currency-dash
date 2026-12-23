@@ -54,6 +54,8 @@ services:
       POE2_TRUST_PROXY: "false"
       # POE2_SECURITY_FRAME_ANCESTORS: "self"
       POE2_SERVER_INFO_ENABLED: "true"
+      # "admin" needs the OIDC login (POE2_OIDC_*), see docker-compose.example.yml and docs/authentication.md.
+      # POE2_SERVER_INFO_ACCESS: "admin"
       # POE2_ALERTS_ENABLED: "true"
       # POE2_METRICS_ENABLED: "true"
       # POE2_METRICS_TOKEN: "<long random string>"

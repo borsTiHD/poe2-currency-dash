@@ -12,7 +12,7 @@ import {
 } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
-import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
+import { assertServerInfoAccess } from '~~/server/utils/serverInfoConfig'
 import { resolveDatabaseConfig } from '~~/server/utils/db'
 import { readDatabaseSize } from '~~/server/utils/databaseSize'
 import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
@@ -31,10 +31,9 @@ function resolveDatabaseDialect(): ServerInfoResponse['database'] {
   }
 }
 
-export default defineEventHandler(async (): Promise<ServerInfoResponse> => {
-  if (!resolveServerInfoEnabled()) {
-    throw createError({ statusCode: 404, statusMessage: 'Not Found' })
-  }
+export default defineEventHandler(async (event): Promise<ServerInfoResponse> => {
+  await assertServerInfoAccess(event)
+  setResponseHeader(event, 'cache-control', 'no-store')
   const config = useRuntimeConfig()
   const tradeEnabled = resolveTradeEnabled()
   let trackedConfigPath = resolveTrackedItemsConfigPath()
