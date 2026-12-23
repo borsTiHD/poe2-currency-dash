@@ -46,6 +46,8 @@ const {
   stability,
   movers,
   moversLiquidOnly,
+  moversHideOutliers,
+  moversOutlierCheck,
   moversWindow,
   moversLoading,
   lastUpdated,
@@ -202,6 +204,8 @@ const miniLink = computed(() => ({
       <DashboardMovers
         v-if="!isHidden('dashboard', 'movers')"
         v-model:liquid-only="moversLiquidOnly"
+        v-model:hide-outliers="moversHideOutliers"
+        :outlier-check="moversOutlierCheck"
         layout-page="dashboard"
         :movers="movers"
         :range="range"

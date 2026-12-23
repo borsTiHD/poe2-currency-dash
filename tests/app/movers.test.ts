@@ -104,6 +104,17 @@ describe('rankMovers', () => {
     expect(result.unsettled.map(e => e.id)).toEqual(['spike', 'drop'])
   })
 
+  it('lists outliers marked when they are shown', () => {
+    const result = rankMovers([candidate('spike', 900), candidate('b', 20), candidate('c', 10)], {
+      liquidOnly: false,
+      limit: 2,
+      unsettledIds: new Set(['spike']),
+      showOutliers: true
+    })
+    expect(result.rising.map(e => [e.id, Boolean(e.unsettled)])).toEqual([['spike', true], ['b', false]])
+    expect(result.unsettled.map(e => e.id)).toEqual(['spike'])
+  })
+
   it('excludes the target and hides illiquid entries when requested', () => {
     const candidates = [
       candidate('target', 50, { volumePrimaryValue: 100 }),

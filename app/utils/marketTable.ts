@@ -209,7 +209,7 @@ export function filterMarketRows(rows: MarketRow[], options: MarketFilterOptions
  * exchange data exists, leaves out items that are not traded there (uniques, tracked items): their prices are
  * estimated from few listings and would fill the whole list.
  */
-export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boolean, hint?: (row: MarketRow) => string | undefined }): MoversResult {
+export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boolean, showOutliers?: boolean, hint?: (row: MarketRow) => string | undefined }): MoversResult {
   const hasChange = (row: MarketRow) => row.change !== undefined && Number.isFinite(row.change)
   const exchangeOnly = options.liquidOnly && rows.some(row => row.gggLiquidity !== undefined)
   const kept = filterMarketRows(rows, { query: '', liquidOnly: options.liquidOnly }).rows
@@ -224,7 +224,7 @@ export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boole
     rate: row.rate,
     unsettled: row.unsettled
   }))
-  return rankMoverEntries(entries, rows.filter(hasChange).length - kept.length)
+  return rankMoverEntries(entries, { hiddenIlliquid: rows.filter(hasChange).length - kept.length, showOutliers: options.showOutliers })
 }
 
 export function availableMarketCategories(categories: MarketCategoryInfo[] | undefined): MarketCategoryInfo[] {

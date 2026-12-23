@@ -180,6 +180,8 @@ describe('rankMarketMovers', () => {
     const result = rankMarketMovers([...rows, row('Essences', 'spike', { change: 900, gggLiquidity: 70, unsettled: true })], { liquidOnly: true })
     expect(result.rising.map(entry => entry.id)).toEqual(['up'])
     expect(result.unsettled.map(entry => entry.id)).toEqual(['spike'])
+    const shown = rankMarketMovers([...rows, row('Essences', 'spike', { change: 900, gggLiquidity: 70, unsettled: true })], { liquidOnly: true, showOutliers: true })
+    expect(shown.rising.map(entry => [entry.id, entry.unsettled])).toEqual([['spike', true], ['up', undefined]])
   })
 
   it('ranks everything otherwise and when there is no exchange data', () => {

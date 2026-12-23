@@ -538,6 +538,9 @@ export function useCurrencyDashboard() {
     enabled: moversEnabled
   })
   const moversLiquidOnly = ref(true)
+  const moversHideOutliers = ref(true)
+  /** Only recorded snapshots can tell brief outliers apart. */
+  const moversOutlierCheck = computed(() => !demoBuild && (allCategories.value || (!demoMode.value && !notRecorded.value)))
   const gggVolumesQuery = useGggVolumes(league, computed(() => gggExchangeEnabled.value && !demoBuild && moversVisible.value && moversLiquidOnly.value))
   const stabilityEnabled = computed(() => gggExchangeEnabled.value && !demoBuild && !isHidden('dashboard', 'stability'))
   const stabilityQuery = useGggStability(league, stabilityEnabled)
@@ -558,6 +561,7 @@ export function useCurrencyDashboard() {
       .map(row => ({ ...row, rate: row.rate === null ? null : invertRate.value ? row.rate * rateAmount.value : row.rate }))
     return rankMarketMovers(rows, {
       liquidOnly: moversLiquidOnly.value,
+      showOutliers: !moversHideOutliers.value,
       hint: row => [formatTypeLabel(row.type), row.hint !== row.name ? row.hint : null].filter(Boolean).join(' · ')
     })
   })
@@ -584,7 +588,7 @@ export function useCurrencyDashboard() {
       const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], []))
       return { line, rate, change: series ? seriesForRange(series, range.value).change : undefined }
     })
-    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value, unsettledIds })
+    return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value, unsettledIds, showOutliers: !moversHideOutliers.value })
   })
 
   const primaryCurrencyName = computed(() => {
@@ -772,6 +776,8 @@ export function useCurrencyDashboard() {
     stability,
     movers,
     moversLiquidOnly,
+    moversHideOutliers,
+    moversOutlierCheck,
     moversWindow,
     moversLoading,
     lastUpdated,
