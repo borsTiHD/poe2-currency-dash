@@ -25,3 +25,28 @@ export function searchItems<T extends SearchableItem>(items: T[], query: string)
     .sort((a, b) => a.rank - b.rank)
     .map(entry => entry.item)
 }
+
+export interface TextPart {
+  text: string
+  match: boolean
+}
+
+/** Splits a text at the words of the query, so the matches can be marked. */
+export function highlightParts(text: string, query: string): TextPart[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const lower = text.toLowerCase()
+  if (!words.length || lower.length !== text.length) return [{ text, match: false }]
+  const marked = new Array<boolean>(text.length).fill(false)
+  for (const word of words) {
+    for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) {
+      marked.fill(true, at, at + word.length)
+    }
+  }
+  const parts: TextPart[] = []
+  for (let index = 0; index < text.length; index++) {
+    const last = parts.at(-1)
+    if (last && last.match === marked[index]) last.text += text[index]
+    else parts.push({ text: text[index]!, match: marked[index]! })
+  }
+  return parts
+}

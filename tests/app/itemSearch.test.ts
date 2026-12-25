@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { searchItems } from '~/utils/itemSearch'
+import { highlightParts, searchItems } from '~/utils/itemSearch'
 
 const ITEMS = [
   { label: 'Ancient Vaal Relic', description: 'Fragments' },
@@ -26,5 +26,21 @@ describe('searchItems', () => {
 
   it('keeps the list unchanged without a term', () => {
     expect(searchItems(ITEMS, ' ')).toBe(ITEMS)
+  })
+})
+
+describe('highlightParts', () => {
+  const marked = (text: string, query: string) => highlightParts(text, query).map(part => part.match ? `[${part.text}]` : part.text).join('')
+
+  it('marks every word of the query without changing the text', () => {
+    expect(marked('Vaal Orb', 'vaal')).toBe('[Vaal] Orb')
+    expect(marked('Greater Orb of Chance', 'chan orb')).toBe('Greater [Orb] of [Chan]ce')
+    expect(marked('Banana', 'an ana')).toBe('B[anana]')
+    expect(marked('<b>', 'b')).toBe('<[b]>')
+  })
+
+  it('marks nothing without a match or a query', () => {
+    expect(highlightParts('Vaal Orb', '  ')).toEqual([{ text: 'Vaal Orb', match: false }])
+    expect(highlightParts('Vaal Orb', 'exalted')).toEqual([{ text: 'Vaal Orb', match: false }])
   })
 })

@@ -69,6 +69,28 @@
     "arbitrageShort": "Arbitrage",
     "arbitrageDescription": "Direkt tauschen oder über eine andere Währung? Experimentell"
   },
+  "globalSearch": {
+    "open": "Item in allen Kategorien finden",
+    "trigger": "Item finden…",
+    "title": "Item finden",
+    "description": "Durchsucht die Items aller aufgezeichneten Kategorien und öffnet ihre Kursseite.",
+    "placeholder": "Name, Basistyp oder Kategorie",
+    "placeholderCategory": "In {category} suchen",
+    "category": "Kategorie",
+    "league": "Liga: {league}",
+    "recent": "Zuletzt geöffnet",
+    "watchlist": "Watchlist",
+    "popular": "Gängige Währungen",
+    "results": "Items",
+    "resultsMore": "Items · die ersten {shown} von {total}, weiter tippen zum Eingrenzen",
+    "start": "Gib einen Namen, einen Basistyp oder eine Kategorie ein.",
+    "error": "Die Item-Liste konnte nicht geladen werden. Wähle eine Kategorie, um dort zu suchen.",
+    "errorCategory": "Diese Kategorie konnte nicht geladen werden. Bitte versuche es gleich noch einmal.",
+    "empty": "Für diese Liga sind keine Items gespeichert. Wähle eine Kategorie, um dort zu suchen.",
+    "emptyCategory": "Keine Items in dieser Kategorie.",
+    "unsearchable": "{count} Kategorien zeichnet dieser Server nicht auf. Wähle oben eine davon aus, um sie zu durchsuchen.",
+    "unsearchableOne": "{category} zeichnet dieser Server nicht auf. Wähle die Kategorie oben aus, um sie zu durchsuchen."
+  },
   "footer": {
     "dataFrom": "Daten von",
     "notAffiliated": "Nicht mit Grinding Gear Games verbunden.",

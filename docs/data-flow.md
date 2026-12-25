@@ -196,6 +196,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Location | Contents | Scope |
 | --- | --- | --- |
 | Browser `localStorage` (`poe2-dashboard:settings:v1`) | Personal UI settings (`league`, `type`, `range`, `logScale`, `invertRate`, per-category `targetIdByType`/`selectedIdsByType`/`statCurrencyIdsByType`) | Per browser |
+| Browser `localStorage` (`poe2-dashboard:recent-items:v1`) | Last 6 items opened from the header search | Per browser |
 | Browser cookies (`poe2-dashboard:hidden-sections`, `:hints`, `:hidden-nav`, `:hidden-columns`) | Hidden page sections, explanatory texts, header entries and table columns | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
 | Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |

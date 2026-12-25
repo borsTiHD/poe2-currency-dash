@@ -69,6 +69,28 @@
     "arbitrageShort": "Arbitrage",
     "arbitrageDescription": "Trade directly or over another currency? Experimental"
   },
+  "globalSearch": {
+    "open": "Find an item in all categories",
+    "trigger": "Find an item…",
+    "title": "Find an item",
+    "description": "Searches the items of all recorded categories and opens their price page.",
+    "placeholder": "Name, base type or category",
+    "placeholderCategory": "Search in {category}",
+    "category": "Category",
+    "league": "League: {league}",
+    "recent": "Recently opened",
+    "watchlist": "Watchlist",
+    "popular": "Popular currencies",
+    "results": "Items",
+    "resultsMore": "Items · first {shown} of {total}, keep typing to narrow it down",
+    "start": "Type a name, a base type or a category.",
+    "error": "The item list could not be loaded. Choose a category to search there.",
+    "errorCategory": "This category could not be loaded. Please try again in a moment.",
+    "empty": "No items are stored for this league. Choose a category to search there.",
+    "emptyCategory": "No items in this category.",
+    "unsearchable": "{count} categories are not recorded on this server. Choose one above to search it.",
+    "unsearchableOne": "{category} is not recorded on this server. Choose this category above to search it."
+  },
   "footer": {
     "dataFrom": "Data from",
     "notAffiliated": "Not affiliated with Grinding Gear Games.",
