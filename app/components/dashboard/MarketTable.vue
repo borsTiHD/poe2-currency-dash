@@ -276,6 +276,13 @@ const cellPadding = computed(() => compact.value
 
               <template v-else-if="cell.column.id === 'price'">
                 <template v-if="row.original.rate !== null">
+                  <ConvertedMark
+                    :conversion="row.original.conversion"
+                    :item-name="row.original.name"
+                    :target-name="targetName"
+                    :invert="invert"
+                    class="mr-1"
+                  />
                   <span class="font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.original.rate) }}</span>
                   <DashboardCurrencyUnit
                     v-bind="unitsFor(row.original).unit"

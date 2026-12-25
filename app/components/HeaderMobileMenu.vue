@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ADMIN_NAV_LINK, SERVER_INFO_NAV_LINK, isNavLinkActive, type NavLink } from '~/utils/navigation'
+import { ADMIN_NAV_LINK, DATA_INFO_NAV_LINK, SERVER_INFO_NAV_LINK, isNavLinkActive, type NavLink } from '~/utils/navigation'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -28,7 +28,8 @@ const serverLinks = computed(() => [
 const groups = computed(() => [
   { key: 'market', title: t('header.market'), links: entries(marketLinks.value) },
   ...(primaryLinks.value.length ? [{ key: 'tools', title: t('header.tools'), links: entries(primaryLinks.value) }] : []),
-  ...(serverLinks.value.length ? [{ key: 'server', title: t('header.server'), links: entries(serverLinks.value) }] : [])
+  ...(serverLinks.value.length ? [{ key: 'server', title: t('header.server'), links: entries(serverLinks.value) }] : []),
+  { key: 'help', title: t('header.help'), links: entries([DATA_INFO_NAV_LINK]) }
 ])
 </script>
 

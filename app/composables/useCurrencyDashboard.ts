@@ -1,5 +1,7 @@
+import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { CurrencySeries, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, type ResolvedLine } from '~/utils/rates'
 import { useCurrencyReference, useExchange, useExchanges, useGggStability, useGggVolumes, useHistories, useHistory, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
@@ -120,7 +122,7 @@ export function useCurrencyDashboard() {
   })
 
   const exchangeData = computed(() => exchangeQuery.data.value)
-  const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
+  const provider = computed(() => priceSourceName(exchangeData.value, exchangeProvider.value))
   const isTrackedType = computed(() => baseType.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
@@ -585,9 +587,10 @@ export function useCurrencyDashboard() {
     const unsettledIds = new Set([...(external ? [] : data?.unsettled.start ?? []), ...(data?.unsettled.end ?? [])])
     const candidates = lines.value.map((line) => {
       const rate = convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
-      if (!external) return { line, rate, change: snapshotChange(data, line.id, target.id, invertRate.value) }
+      const conversion = priceConversion(line, target)
+      if (!external) return { line, rate, conversion, change: snapshotChange(data, line.id, target.id, invertRate.value) }
       const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], [], true))
-      return { line, rate, change: series ? seriesForRange(series).change : undefined }
+      return { line, rate, conversion, change: series ? seriesForRange(series).change : undefined }
     })
     return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value, unsettledIds, showOutliers: !moversHideOutliers.value })
   })
@@ -602,6 +605,10 @@ export function useCurrencyDashboard() {
     const target = targetFor(line)
     if (!target) return null
     return convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
+  }
+  const conversionFor = (line: ResolvedLine) => {
+    const target = targetFor(line)
+    return target ? priceConversion(line, target) : null
   }
   const formatValue = (line: ResolvedLine) => {
     const v = displayRate(line)
@@ -618,10 +625,10 @@ export function useCurrencyDashboard() {
       : t('stats.inverseHint', { from: targetName.value, value: formatRate(1 / v), to: line.name })
   }
 
-  /** Oldest fetch of the shown categories. */
+  /** Oldest prices of the shown categories. */
   const lastUpdated = computed(() => {
     const times = [exchangeData.value, ...Object.values(extraExchanges.value)]
-      .map(data => data?.fetchedAt)
+      .map(data => data ? pricesAsOf(data) : undefined)
       .filter((value): value is number => Boolean(value))
     if (!times.length) return null
     const ts = Math.min(...times)
@@ -659,6 +666,7 @@ export function useCurrencyDashboard() {
       image?: string
       sparkline?: Array<number | null>
       change?: number
+      conversion?: PriceConversion | null
     }> = []
 
     const miniFor = (line: ResolvedLine | undefined) => {
@@ -679,7 +687,8 @@ export function useCurrencyDashboard() {
         inverseHint: inverseHintFor(line),
         image: line.image,
         sparkline: mini?.sparkline,
-        change: mini?.change
+        change: mini?.change,
+        conversion: conversionFor(line)
       })
     }
     return items
@@ -693,7 +702,7 @@ export function useCurrencyDashboard() {
     const converted = displaySeries.value.filter(series => Boolean(series.external) !== externalSparkline.value)
     if (converted.length) {
       const names = converted.map(series => series.name).join(', ')
-      notes.push(externalSparkline.value ? t('dashboard.ownSnapshots', { names }) : t('dashboard.providerTrend', { names, provider: provider.value }))
+      notes.push(externalSparkline.value ? t('dashboard.ownSnapshots', { names }) : t('dashboard.providerTrend', { names, provider: exchangeProvider.value }))
     }
     if (!itemHistoryLoading.value) {
       const missing = displaySeries.value.filter(series => !series.external && !series.history.length)

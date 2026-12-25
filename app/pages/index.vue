@@ -184,6 +184,9 @@ const miniLink = computed(() => ({
         :currency-options="currencyOptions"
         :item-picker="allCategories ? cardPicker : undefined"
         :selected-items="visibleCards"
+        :target-name="targetName"
+        :target-amount="rateAmount"
+        :invert-rate="invertRate"
         :link-for="currencyLink"
       />
 

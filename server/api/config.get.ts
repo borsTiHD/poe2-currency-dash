@@ -12,6 +12,7 @@ import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { resolveCacheLimits } from '~~/server/utils/limits'
 import { resolveRecordingInfo } from '~~/server/utils/recording'
 import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
+import { resolveGggPricesSetting } from '~~/server/utils/gggOverview'
 
 export default defineEventHandler(async (): Promise<AppConfigResponse> => {
   return {
@@ -25,6 +26,7 @@ export default defineEventHandler(async (): Promise<AppConfigResponse> => {
     serverInfoEnabled: resolveServerInfoEnabled(),
     serverInfoAccess: resolveServerInfoAccess(),
     gggExchangeEnabled: resolveGggExchangeEnabled(),
+    gggPrices: resolveGggPricesSetting() === 'active',
     exchangeCacheMinutes: resolveCacheLimits().exchangeSeconds / 60,
     recording: await resolveRecordingInfo()
   }

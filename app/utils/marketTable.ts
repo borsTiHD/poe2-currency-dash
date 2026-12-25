@@ -1,4 +1,5 @@
 import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
+import { priceConversion, resolveTradeCurrency, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
 import { gggLiquidityValue, illiquidFlags, lineRangeChange, liquidityValue, rankMoverEntries, snapshotChange, type GggLiquidityData, type MoverEntry, type MoversResult } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
@@ -37,6 +38,8 @@ export interface MarketRow {
   tradeUrl?: string
   /** Start or latest price is a brief outlier (`/api/market`), not ranked in the movers. */
   unsettled?: boolean
+  /** Set when the price is converted instead of coming from trades against the target. */
+  conversion?: PriceConversion | null
 }
 
 export interface MarketRowOptions {
@@ -103,6 +106,7 @@ export function buildMarketRowsFromExchange(
       if (isFinitePositive(line.volumePrimaryValue)) row.volume = line.volumePrimaryValue / target.primaryValue
       row.gggVolume = gggVolumeOf(options, row.key, rate)
       Object.assign(row, gggStatsOf(options, row.key, rate))
+      row.conversion = priceConversion(line, target)
       const range = lineRangeChange(line, target, { external: options.external, invert: options.invert, movers })
       row.change = range.change
       row.sparkline = range.sparkline
@@ -143,6 +147,10 @@ export function buildMarketRowsFromOverview(
       if (isFinitePositive(item.volume)) row.volume = item.volume / targetEnd
       row.gggVolume = gggVolumeOf(options, row.key, rate)
       Object.assign(row, gggStatsOf(options, row.key, rate))
+      row.conversion = priceConversion(
+        { ...item, primaryValue: item.value, tradeCurrency: resolveTradeCurrency(item.id, item.tradeCurrency) },
+        { id: options.targetId, primaryValue: targetEnd, tradeCurrency: resolveTradeCurrency(options.targetId, 'divine') }
+      )
       if (isFinitePositive(item.startValue) && isFinitePositive(targetStart)) {
         row.change = snapshotChange({
           start: { t: 0, rates: { [item.id]: item.startValue, [options.targetId]: targetStart } },
@@ -222,7 +230,8 @@ export function rankMarketMovers(rows: MarketRow[], options: { liquidOnly: boole
     hint: options.hint?.(row) ?? row.hint,
     change: row.change!,
     rate: row.rate,
-    unsettled: row.unsettled
+    unsettled: row.unsettled,
+    conversion: row.conversion
   }))
   return rankMoverEntries(entries, { hiddenIlliquid: rows.filter(hasChange).length - kept.length, showOutliers: options.showOutliers })
 }

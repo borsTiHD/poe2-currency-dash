@@ -6,7 +6,8 @@ const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOv
 const fetchCurrentLeagueNames = vi.fn<() => Promise<string[]>>()
 
 vi.mock('~~/server/utils/providers', () => ({
-  getExchangeProvider: () => ({ name: 'poe.ninja', fetchExchange })
+  getExchangeProvider: () => ({ name: 'poe.ninja', fetchExchange }),
+  resolveExchangeProviderName: () => 'poe.ninja'
 }))
 vi.mock('~~/server/utils/providers/poe2scout', async (importOriginal) => {
   const actual = await importOriginal<typeof import('~~/server/utils/providers/poe2scout')>()

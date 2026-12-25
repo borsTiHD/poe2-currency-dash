@@ -151,6 +151,7 @@ export default defineNuxtConfig({
       pairs: 'reference',
       backfill: true,
       fillSnapshots: true,
+      prices: true,
       maxHoursPerRun: 24,
       requestTimeoutMs: 60000,
       availabilityDelayMinutes: 5

@@ -1,8 +1,19 @@
-# Data providers, caching & rate limits
+# Data sources, caching & rate limits
+
+A version for visitors is part of the app: **Where the data comes from** (`/data-info`, linked in the footer, the settings and the mobile menu). It adapts to the settings of the server.
+
+| Data | Source | New data |
+|---|---|---|
+| Currency exchange (currency, runes, essences, ...) of recorded leagues and categories | calculated here from the [GGG data](#prices-from-ggg-data) | every hour, about 5 minutes past the hour |
+| Currency exchange of all other leagues and categories | poe.ninja or poe2scout | on request, cached for 10 minutes |
+| Uniques and Precursor Tablets | poe.ninja or poe2scout (estimates from listings) | on request, cached for 10 minutes |
+| Tracked items | [GGG Trade](trade.md#price-estimate) (listings) | every 2 hours |
+| Names, icons, category lists | poe.ninja or poe2scout | once a day for GGG priced categories |
+| Gold fees | poe2db, committed table | with new versions |
 
 ## Exchange data provider
 
-Exchange rates can come from either of two providers; the app normalizes both to the same cross-rate model (`primaryValue` per currency in the provider's reference currency):
+For recorded leagues the prices of the exchange categories (currency, runes, essences, ...) are calculated from the [GGG data](#prices-from-ggg-data). Everything else comes from one of two providers; the app normalizes both to the same cross-rate model (`primaryValue` per currency in the provider's reference currency):
 
 | Provider | `POE2_EXCHANGE_PROVIDER` | Sparkline | Notes |
 |---|---|---|---|
@@ -18,9 +29,47 @@ Exchange rates can come from either of two providers; the app normalizes both to
 
 The full list of upstream endpoints is in [API & interfaces](api.md#external-interfaces-used-by-the-server).
 
+## Prices from GGG data
+
+poe.ninja calculates its currency exchange prices from the public GGG Currency Exchange hours. In a check over 9 days of one league 99.7 % of about 49,000 stored poe.ninja prices could be recalculated from them within 1 %. So this server does it itself for the recorded leagues and exchange categories (`POE2_GGG_EXCHANGE_PRICES`, default on, `server/utils/gggOverview.ts`):
+
+- **Method:** per item the pair with Divine, Exalted or Chaos Orbs in which most units were traded in the 6 newest completed hours, like poe.ninja. The price itself only looks back as far as needed: from the newest hour until 20 Divine Orbs were traded in that pair, at most 6 hours. It is volume weighted and converted with the newest rate of the main currency. The shown volume stays the average over 6 hours.
+- **Why not always 6 hours:** the average lags behind when prices move. Compared with the trades of the following hour (330 hours of one league), the typical error fell from 4.7 to 2.9 % for items with a turnover above 500 Divine Orbs per hour and from 8.6 to 6.8 % between 50 and 500. Below 5 it stayed about the same (39 %), and windows longer than 6 hours were worse for every item. So prices can differ from poe.ninja while they move, and charts show more of the hourly ups and downs.
+- **Updates:** after every GGG run (about 5 minutes past the hour) the live prices, the running snapshot and the price alerts are updated. poe.ninja usually has the same hour later.
+- **Still from the provider:** uniques and Precursor Tablets (not traded on the exchange), leagues and categories that are not recorded, and names, icons and category lists. Those are refreshed once a day, and at once when an item is traded that no category lists yet (new league or patch).
+- **Items without a match:** lines of the provider whose name is missing in `shared/data/gggItems.json` keep the provider price; their category is requested every hour until the item table is updated.
+- **Fallback:** the provider answers while the newest stored hour is more than 3 hours old, during a backfill, in the first 6 hours of a league and while no names are known.
+- **Only with poe.ninja:** with `POE2_EXCHANGE_PROVIDER=poe2scout` all prices come from poe2scout, because the calculation was not compared with it.
+- **7 days:** GGG priced categories always use own snapshots. Together with [gap filling](database.md#filling-missing-snapshots) they reach back to the league start; with gap filling switched off a new installation starts with a short history.
+- **Server info:** tab **Database** shows whether the calculation is active, tab **Scheduler** how many provider requests are left per run.
+
+### Accuracy
+
+How far a price is from the volume weighted average of the following hour, measured over 330 hours from the first two weeks of one league:
+
+| Turnover of the item | Typical error | Every tenth price is off by more than |
+|---|---|---|
+| above 500 Divine Orbs per hour | 3 % | 9 % |
+| 50 to 500 | 7 % | 20 % |
+| 5 to 50 | 14 % | 40 % |
+| below 5 | 40 % | a factor of 3 |
+
+The trades behind a price are 35 to 95 minutes old on average for items with many trades, and up to 5 hours older for rarely traded ones. Prices are averages of completed trades, not offers, and the gold fee is not included.
+
+### Converted prices
+
+Every price is made from one pair, the one with the most traded units (`tradeCurrency`), and stored in Divine Orbs. In any other currency it is converted with the rate of the main currencies. The markets of an item do not match exactly, so a converted price is less accurate. In the same 330 hours the rate of direct trades (pairs with a turnover of at least 20 Divine Orbs per hour) typically differed by 10 to 13 % from the converted price, in every tenth case by more than a third. Prices converted into Divine tended to be about 12 % too low, into Exalted about 8 % too high.
+
+- **Marking:** the UI puts a `≈` in front of converted prices. The hover card (on the detail page a line below the prices) names the currency the item is mostly traded against and the rate of the direct trades. The rule is `priceConversion` in `shared/utils/priceOrigin.ts`.
+- **Direct rate** (`directRates`): made like the price, but only given when at least 20 Divine Orbs were traded in that pair within the 6 hours. It is informational; charts, changes, alerts and the portfolio use the converted price.
+- **Exalted and Chaos Orbs** are always priced against the Divine Orb, so between Exalted and Chaos the price is converted too.
+- **Arbitrage check:** `/arbitrage` uses no converted prices. Every step is calculated with the rate from the trades of exactly that pair, so it shows the difference the `≈` points to.
+- **Provider prices:** poe.ninja names the main currency of exchange items (`maxVolumeCurrency`), so its prices are marked as well, without a direct rate. Uniques, Precursor Tablets, tracked items and all prices from poe2scout have no such information and are never marked.
+- **History:** snapshots do not store the currency, so charts carry no mark. The market table over all categories takes it from the newest GGG hours; categories priced by the provider are not marked there.
+
 ## GGG Currency Exchange
 
-Besides the price provider, the server records hourly pair data from the public [GGG Currency Exchange API](https://www.pathofexile.com/developer/docs/reference#currencyexchange) (`https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, no OAuth). The detail page shows it as the **Direct trades** section (hideable): traded volume of the item per hour (ranges up to 7 days) or per UTC day, and the items it was traded against with the volume weighted rate over the range, the span of the hourly averages and the rate of the last 24 hours compared with the price provider. The section is hidden for items without an exchange counterpart (uniques, tracked items, Precursor Tablets) and in the static demo. The market table adds a **GGG 24 h** column (volume of the last 24 recorded hours, valued at the current price in the target) and the market map can size its tiles by it (*GGG exchange 24 h*, URL `source=ggg`). Two more figures cover the last 24 recorded hours, on the detail page and as market table columns: the **typical supply** (median of the hourly order book lows against Divine, Exalted and Chaos) and the **rate swing** (how far the average rate of an hour typically is from the 24 h median; it includes real price moves and is not a bid/ask spread, which GGG does not publish). "Liquid only" in the movers and the market table hides the quarter of a category with the lowest supply value and items traded in less than half of the hours; categories where fewer than half of the items have GGG data use the provider volume or listing count. The GGG card in the server info shows how many traded items are matched to a price line; ids missing in the item table call for `pnpm ggg:item-map`. The footer names the GGG Currency Exchange as a data source while the recording is on.
+Besides the price provider, the server records hourly pair data from the public [GGG Currency Exchange API](https://www.pathofexile.com/developer/docs/reference#currencyexchange) (`https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, no OAuth). The detail page shows it as the **Direct trades** section (hideable): traded volume of the item per hour (ranges up to 7 days) or per UTC day, and the items it was traded against with the volume weighted rate over the range, the span of the hourly averages and the rate of the last 24 hours compared with the price shown. The section is hidden for items without an exchange counterpart (uniques, tracked items, Precursor Tablets) and in the static demo. The market table adds a **GGG 24 h** column (volume of the last 24 recorded hours, valued at the current price in the target) and the market map can size its tiles by it (*GGG exchange 24 h*, URL `source=ggg`). Two more figures cover the last 24 recorded hours, on the detail page and as market table columns: the **typical supply** (median of the hourly order book lows against Divine, Exalted and Chaos) and the **rate swing** (how far the average rate of an hour typically is from the 24 h median; it includes real price moves and is not a bid/ask spread, which GGG does not publish). "Liquid only" in the movers and the market table hides the quarter of a category with the lowest supply value and items traded in less than half of the hours; categories where fewer than half of the items have GGG data use the provider volume or listing count. The GGG card in the server info shows how many traded items are matched to a price line; ids missing in the item table call for `pnpm ggg:item-map`. The footer names the GGG Currency Exchange as a data source while the recording is on.
 
 Gold fees: a coin icon next to prices (dashboard and market table) and in the arbitrage loops shows the estimated Currency Exchange gold fee on hover. The per-unit fees come from poe2db (`pnpm ggg:gold-fees`, refreshed per patch), because GGG's API does not publish them. Whether the game charges per unit of the bought or of the given item is not confirmed, so the hover card names the bought-item figure and the alternative.
 
@@ -50,9 +99,9 @@ The experimental page `/arbitrage` (a tab of the market views, hidden while the 
 
 ## Caching & rate-limit strategy
 
-poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main constraint.
+poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main constraint for everything that is not calculated from GGG data.
 
-1. **Client never calls poe.ninja**. All requests go to Nuxt server routes (`/api/*`).
+1. **Client never calls poe.ninja, poe2scout or the GGG exchange API**. All requests go to Nuxt server routes (`/api/*`).
 2. **Server response cache** (`defineCachedEventHandler`):
    - leagues: `maxAge = 6h` (`POE2_CACHE_LEAGUES_MINUTES`), SWR, key `leagues:${provider}`
    - exchange: `maxAge = 10min` (`POE2_CACHE_EXCHANGE_MINUTES`), SWR, key `exchange:${provider}:${league}:${type}`
@@ -66,6 +115,6 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
    - `refetchOnWindowFocus/reconnect = false`
    - retry disabled for 4xx (including 429), limited retries otherwise
    - query keys: `['leagues']`, `['exchange', league, type]`, `['history', league, type, target, ids]`
-5. **Snapshots are conservative**: real `/api/exchange` upstream fetches record an interval-bucketed snapshot without extra calls; the scheduled task is only a backstop for configured pairs (see [Database & snapshot history](database.md)).
+5. **Snapshots are conservative**: GGG priced categories need no provider request at all. For the others real `/api/exchange` upstream fetches record an interval-bucketed snapshot without extra calls, and the scheduled task covers the configured pairs (see [Database & snapshot history](database.md)).
 
 For a step-by-step description of which user action triggers which request, see [Data flow](data-flow.md).

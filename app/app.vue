@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, GGG_EXCHANGE_SOURCE_NAME, GGG_EXCHANGE_SOURCE_URL, GOLD_FEE_SOURCE_NAME, GOLD_FEE_SOURCE_PAGE_URL, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
 import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
-import { activeMarketLink } from '~/utils/navigation'
+import { DATA_INFO_NAV_LINK, activeMarketLink } from '~/utils/navigation'
 import { HIDE_HINTS_CLASS } from '~/utils/layoutSections'
 
 const { t, locale } = useI18n()
@@ -209,6 +209,11 @@ useSeoMeta({
                 :class="footerLinkClass"
               >{{ source.name }}</NuxtLink>
             </template>
+            ·
+            <NuxtLink
+              :to="DATA_INFO_NAV_LINK.to"
+              :class="footerLinkClass"
+            >{{ t(DATA_INFO_NAV_LINK.labelKey) }}</NuxtLink>
             · {{ t('footer.notAffiliated') }}
           </p>
           <p class="text-dimmed">

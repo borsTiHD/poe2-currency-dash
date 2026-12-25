@@ -1,4 +1,5 @@
 import type { ExchangeType, MarketApiItem, MarketApiResponse, MarketCategoryInfo, MarketReference, SnapshotRecord } from '~~/shared/types/poe'
+import type { PriceOrigin } from '~~/shared/utils/priceOrigin'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, rangeModeToMs, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { readLatestSnapshot, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
@@ -8,6 +9,7 @@ import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveRecordedTypes } from '~~/server/utils/recording'
 import { readItemCatalog, upsertItemCatalog } from '~~/server/utils/itemCatalog'
 import { readCachedExchange } from '~~/server/utils/exchangeCache'
+import { readGggPriceOrigins } from '~~/server/utils/gggOverview'
 import { serverLog } from '~~/server/utils/serverLog'
 
 const MINUTE_MS = 60 * 1000
@@ -61,6 +63,10 @@ async function buildCategoryItems(
   const unsettled = first
     ? new Set([...await readUnsettledIds(league, type, first), ...await readUnsettledIds(league, type, latest)])
     : new Set<string>()
+  const origins = await readGggPriceOrigins(league, type, catalog).catch((err) => {
+    serverLog.warn('[market] failed to read the trade currencies', err)
+    return new Map<string, PriceOrigin>()
+  })
   const items: MarketApiItem[] = []
   for (const [id, value] of Object.entries(latest.rates)) {
     if (!isPositive(value)) continue
@@ -77,7 +83,8 @@ async function buildCategoryItems(
       ...(meta?.category ? { category: meta.category } : {}),
       ...(meta?.baseType ? { baseType: meta.baseType } : {}),
       ...(isPositive(startValue) ? { startValue } : {}),
-      ...(isPositive(startValue) && unsettled.has(id) ? { unsettled: true as const } : {})
+      ...(isPositive(startValue) && unsettled.has(id) ? { unsettled: true as const } : {}),
+      ...origins.get(id)
     }
     if (type === TRACKED_ITEMS_TYPE) {
       const listings = isPositive(rawVolume) ? rawVolume : meta?.listingCount

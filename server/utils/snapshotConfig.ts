@@ -60,21 +60,23 @@ export function resolveSnapshotTypes(): ExchangeType[] {
 }
 
 /**
- * Upstream cost of one snapshot run: every league × category is one provider request,
+ * Upstream cost of one snapshot run: every league × category without GGG prices is one provider request,
  * spaced by POE2_UPSTREAM_MIN_INTERVAL_MS on the same host. Without configured leagues
  * the scheduler uses one (the current league).
  */
-export function buildSnapshotBudget(options: { leagues: string[], types: ExchangeType[], intervalMinutes: number }): SnapshotBudget {
+export function buildSnapshotBudget(options: { leagues: string[], types: ExchangeType[], intervalMinutes: number, gggTypes?: ExchangeType[] }): SnapshotBudget {
   const limits = resolveUpstreamLimits()
   const leagueCount = options.leagues.length || 1
-  const requestsPerRun = leagueCount * options.types.length
+  const typeCount = options.types.filter(type => !options.gggTypes?.includes(type)).length
+  const requestsPerRun = leagueCount * typeCount
   const estimatedRunMs = Math.max(0, requestsPerRun - 1) * limits.minIntervalMs
   const intervalMs = options.intervalMinutes * 60_000
   const share = intervalMs > 0 ? estimatedRunMs / intervalMs : 0
   return {
     leagueCount,
     leaguesAutomatic: options.leagues.length === 0,
-    typeCount: options.types.length,
+    typeCount,
+    gggTypeCount: options.types.length - typeCount,
     requestsPerRun,
     requestsPerHour: Math.round(requestsPerRun * 60 / Math.max(1, options.intervalMinutes) * 10) / 10,
     minIntervalMs: limits.minIntervalMs,

@@ -21,6 +21,7 @@ function defaultConfig(): AppConfigResponse {
     serverInfoEnabled: true,
     serverInfoAccess: 'public',
     gggExchangeEnabled: false,
+    gggPrices: false,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
     recording: { leagues: null, types: [], weekCovered: {}, autoLeague: true, intervalMinutes: DEFAULT_SNAPSHOT_INTERVAL_MINUTES }
   }
@@ -42,6 +43,7 @@ export function useAppFeatures() {
     tradePriceSampleSize: computed(() => config.value.tradePriceSampleSize),
     tradeMinListingAgeSeconds: computed(() => config.value.tradeMinListingAgeSeconds),
     gggExchangeEnabled: computed(() => config.value.gggExchangeEnabled),
+    gggPrices: computed(() => config.value.gggPrices),
     exchangeCacheMinutes: computed(() => config.value.exchangeCacheMinutes)
   }
 }

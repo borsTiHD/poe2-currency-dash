@@ -2,7 +2,7 @@
 
 ## Why own history?
 
-The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`sparkline.data[]` + `totalChange`). It does **not** provide arbitrary historical ranges. For all time ranges with more detail (`24h` to `all`), the app collects its own snapshots.
+poe.ninja and poe2scout only provide a trend over roughly **7 days** with one point per day, no arbitrary historical ranges. For all time ranges with more detail (`24h` to `all`), the app collects its own snapshots.
 
 ## How snapshots are collected
 
@@ -14,7 +14,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
   - `POE2_SNAPSHOT_TYPES="Currency,Fragments"`
   - `POE2_SNAPSHOT_INTERVAL_MINUTES=60` (e.g. `30` for half-hourly)
   - `POE2_SNAPSHOT_RETENTION_DAYS=125` (per league+type; e.g. `90`)
-  - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
+  - Categories priced from [GGG data](data-providers.md#prices-from-ggg-data) need no provider request per run, only the others count against the provider limit; `/server-info` shows the budget.
   - Expected database size per configuration and when to switch to PostgreSQL: [Database size & performance](database-size.md).
 - Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown on the **Server info** page.
@@ -24,20 +24,21 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
 
 While the server is off (or before its first snapshot) no snapshots are taken. The recorded [GGG Currency Exchange](data-providers.md#ggg-currency-exchange) hours cover that time too, because they are loaded afterwards back to the league start. After every caught-up GGG run the server calculates the missing snapshots from them (`server/utils/snapshotGapFill.ts`):
 
-- **Method:** the one poe.ninja uses, found by comparison, it is not documented there: per item only the pair with Divine, Exalted or Chaos Orbs in which most units of the item were traded, volume weighted over 6 hours and converted into Divine Orbs. In a check over one week of one league 99.8 % of about 43,000 stored poe.ninja prices were within 1 %, and the volumes matched as well. poe.ninja can change its method at any time.
+- **Method:** the same as for the [current prices](data-providers.md#prices-from-ggg-data) while those are calculated from GGG data, with the hours up to the time of the snapshot. Rows that were calculated earlier are kept as they are.
+- **Method with provider prices** (`POE2_GGG_EXCHANGE_PRICES=false`): the one poe.ninja uses, found by comparison, it is not documented there: per item only the pair with Divine, Exalted or Chaos Orbs in which most units of the item were traded, volume weighted over 6 hours and converted into Divine Orbs. The 6 hours end one hour before the snapshot, like the prices poe.ninja publishes. In a check over one week of one league 99.8 % of about 43,000 stored poe.ninja prices were within 1 %, and the volumes matched as well. poe.ninja can change its method at any time.
 - **What is filled:** completed snapshot intervals without any snapshot, for the recorded leagues and categories, back to the first recorded GGG hour (within the retention). With an interval below 60 minutes there is one calculated snapshot per hour.
 - **What is not:** uniques, tracked items and Precursor Tablets (not covered by the exchange data), items that were not traded in the 6 hours, and everything while `POE2_EXCHANGE_PROVIDER` is not `poe.ninja` (not compared with poe2scout).
-- **Provider snapshots win:** they are never overwritten, and a provider snapshot replaces a calculated one. Calculated snapshots never trigger alerts.
-- **Marking:** calculated rows have `source = 'ggg'`. The chart tooltip and the data source hint name them, **Server info → Database** shows their number.
+- **Recorded snapshots win:** snapshots taken at the time (from the provider or from the newest GGG hours) are never overwritten, and they replace calculated ones. Snapshots calculated afterwards never trigger alerts.
+- **Marking:** rows calculated afterwards have `source = 'ggg'`. The chart tooltip and the data source hint name them, **Server info → Database** shows their number.
 - **Switching off:** `POE2_GGG_EXCHANGE_FILL_SNAPSHOTS=false` stops the filling and removes the calculated snapshots with the next hourly GGG run. Switched on again, they are rebuilt from the stored hours. With `POE2_GGG_EXCHANGE_ENABLED=false` no GGG run takes place, so existing calculated snapshots stay until the retention removes them.
 
 ## Storage format
 
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
 - SQLite stores `rates` and `volumes` as binary JSONB (about 4× faster to read single items from than JSON text); the migration `snapshots_jsonb` converts existing rows on startup. To look at them in the `sqlite3` CLI use `SELECT json(rates) FROM snapshots`. PostgreSQL uses `jsonb` columns.
-- `volumes` stores each line's `volumePrimaryValue` from the provider (null for categories/providers without volume data), so historical volume accrues over time. Upstream APIs expose no volume history.
+- `volumes` stores each line's `volumePrimaryValue` from the provider or from the GGG hours (null for categories/providers without volume data), so historical volume accrues over time. poe.ninja and poe2scout expose no volume history; for GGG priced categories the filled gaps carry volumes too.
 - Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
-- Tables: `snapshots (league, type, t, rates, volumes, source)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), plus scheduler diagnostics/retry tables.
+- Tables: `snapshots (league, type, t, rates, volumes, source)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), the [GGG exchange](data-providers.md#ggg-currency-exchange) tables `ggg_exchange_hours`, `ggg_exchange_items` and `ggg_exchange_item_days`, plus scheduler diagnostics/retry tables.
 
 ## Reading history
 

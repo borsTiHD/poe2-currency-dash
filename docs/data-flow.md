@@ -9,7 +9,7 @@ This document describes what happens when a user changes selections in the front
 - Hidden page sections ("Customize view" on the dashboard and detail page) are stored in the cookie `poe2-dashboard:hidden-sections` (comma-separated `page.section` keys), so the server renders the reduced layout without a flash. A hidden section is not rendered and does not load its data (hidden movers skip `/api/movers`); a notice at the end of the page lists hidden sections and shows them again.
 - Further layout cookies: `poe2-dashboard:hints` (explanatory texts hidden via the settings menu or "Customize view"), `poe2-dashboard:hidden-nav` (header entries hidden via the settings menu; the entry of the open page stays visible) and `poe2-dashboard:hidden-columns` (columns hidden via the "Columns" menu of the dashboard and market tables).
 - The currency detail route (`/currency/:id?league=…&type=…&target=…&range=…`) keeps `league`, `type`, `target`, and `range` in the URL query string. Changing the comparison currency or range updates the URL with `router.replace`. The detail chart's invert toggle is local UI state.
-- Server-side caches and snapshots are shared by all users. Active users therefore help populate shared history and warm the shared cache.
+- Server-side caches and snapshots are shared by all users. What each price is made of is described in [Data sources](data-providers.md).
 
 ## Frontend requests
 
@@ -21,7 +21,7 @@ All client data fetching uses TanStack Query (`app/composables/usePoeApi.ts`). C
 | League or category (`type`) change | `GET /api/exchange?league=&type=` and `GET /api/history?…` for the new pair | New query keys. If the saved target no longer exists in the new category, it falls back to a default (`divine`, then `exalted`, then first line). Non-Currency categories can target `divine`/`exalted`/`chaos` via the grouped typical-currency reference options. |
 | Comparison/target currency change | `GET /api/history` | `/api/exchange` already contains the category items plus typical reference rates, so only history is refetched for the new `target`. |
 | Selected currencies change | `GET /api/history` | `ids` in the history query changes. No new exchange request. |
-| Time range change | `GET /api/history` | Sends `since=<now − range>` and `resolution=auto` (`24h`, `3d`, `7d`, `30d`, `90d`); sends `metaOnly=1` for `7d` while it falls back to the provider trend (see [Database](database.md#reading-history)); `all` sends `resolution=auto` without `since`. |
+| Time range change | `GET /api/history` | Sends `since=<now − range>` and `resolution=60` (`24h`, `3d`, `7d`, `30d`, `90d`), the browser groups the hours further; sends `metaOnly=1` for `7d` while it falls back to the provider trend (see [Database](database.md#reading-history)); `all` sends `resolution=60` without `since`. |
 | Stat card currencies change | `GET /api/history` | Configured stat card IDs are included in the history request IDs. Settings are also persisted to `localStorage`. |
 | Invert rate, log scale, percent view, extreme visibility | none | Purely client-side transforms and chart options; persisted locally. |
 | Click a currency row or market card | navigation to `/currency/:id?league=…&type=…&target=…&range=…` plus `GET /api/history` if needed | Exchange data can be reused from the client query cache; detail history uses `[currencyId, targetId]`. |
@@ -52,7 +52,8 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 ### `GET /api/exchange?league=&type=`
 
 - Validates `league` and `type` (currency-market categories plus the nine unique item categories).
-- Uses the configured provider (`server/utils/providers/`), normalizes the response, and returns:
+- Recorded exchange categories are calculated from the stored GGG hours without an upstream call (`loadGggOverview()` in `server/utils/gggOverview.ts`, see [Data providers](data-providers.md#prices-from-ggg-data)); the response then carries `priceSource: "ggg"` and `pricesUntil` (end of the newest hour). The GGG task drops the cached response after new hours.
+- Everything else uses the configured provider (`server/utils/providers/`), normalizes the response, and returns:
 
 ```json
 {
@@ -122,7 +123,7 @@ Provider specifics:
 
 - Each point value is computed at read time as `rates[coinId] / rates[targetId]` from the stored snapshot rates. Raw points only contain `t` and `v`; aggregated points additionally contain `o`/`h`/`l` (with `v` as close). `snapshotCount` and `availableFrom`/`availableTo` always describe the total stored history for the league/type pair (used by the range selector), regardless of `since`, `metaOnly`, or `resolution`.
 - `resolutionMinutes` reports the effective aggregation bucket (`null` for raw points). With `metaOnly=1`, `points` contains empty arrays for the requested IDs (or `{}` when no IDs were passed) and `resolutionMinutes` is `null`.
-- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; stored snapshots stay raw, so resolution choices can change freely. Volume points use the same resolution buckets with simple bucket averages (`volumes` map in the response). Upstream APIs only provide current `volumePrimaryValue` (poe.ninja exchange categories) and no volume history, so history accrues from new snapshots; categories/providers without volume data return empty volume series and the UI shows a placeholder.
+- OHLC aggregation happens only at read time in `server/utils/historyAggregate.ts`; stored snapshots stay raw, so resolution choices can change freely. Volume points use the same resolution buckets with simple bucket averages (`volumes` map in the response). The providers only deliver the current `volumePrimaryValue` (poe.ninja exchange categories) and no volume history, so it accrues from new snapshots; GGG priced categories and filled gaps take it from the exchange hours. Categories/providers without volume data return empty volume series and the UI shows a placeholder.
 - Target options are grouped: **Typical currencies** (Divine/Exalted/Chaos) first, then the selected category's items. For non-Currency categories the typical primary values are derived from `core.primary` + `core.rates` (`targetPrimaryValue = 1 / rate`); when the category is `Currency`, its real lines take precedence and duplicate typical IDs are omitted from the category group.
 
 ## Snapshots
@@ -137,8 +138,8 @@ Table `snapshots` (`server/database/sqlite/schema.ts` / `server/database/postgre
 | `type` | Category, e.g. `Currency`, `Fragments`, … |
 | `t` | Unix timestamp in milliseconds, floored to the configured snapshot bucket (`snapshotBucket`, default 60 min) |
 | `rates` | JSON object `{ [currencyId]: primaryValue }` for every line in the category at fetch time |
-| `volumes` | Nullable JSON object `{ [itemId]: volumePrimaryValue }` from the provider (poe.ninja exchange categories); null for categories/providers without volume data |
-| `source` | `ggg` for snapshots calculated from GGG exchange hours, null for provider snapshots |
+| `volumes` | Nullable JSON object `{ [itemId]: volumePrimaryValue }` from the provider (poe.ninja exchange categories) or the GGG hours; null for categories/providers without volume data |
+| `source` | `ggg` for snapshots calculated afterwards from GGG exchange hours, null for snapshots taken at the time (provider prices or the newest GGG hours) |
 
 Example row:
 
@@ -178,7 +179,8 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 
 - Only for **recorded pairs**: `POE2_SNAPSHOT_LEAGUES` (or the automatically chosen current league) × `POE2_SNAPSHOT_TYPES`, plus `TrackedItems` when the trade integration is on (`server/utils/recording.ts`). Other leagues and categories are live-only: they show current prices and the provider's 7-day trend, but no own history, so users never see history that only exists because someone happened to open a page.
 - From `/api/exchange` on a real upstream fetch (cache miss or SWR revalidation) for a recorded pair, in addition to the scheduler (no extra upstream calls).
-- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `POE2_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task calls the configured provider directly and records snapshots for `POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`. If `POE2_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
+- From the Nitro scheduled task `snapshot:exchange` (`server/tasks/snapshot/exchange.ts`), scheduled at runtime by `server/plugins/snapshotScheduler.ts` every `POE2_SNAPSHOT_INTERVAL_MINUTES` minutes (default 60, aligned to interval boundaries). The task records snapshots for `POE2_SNAPSHOT_LEAGUES` × `POE2_SNAPSHOT_TYPES`. If `POE2_SNAPSHOT_LEAGUES` is empty, the current non-hardcore league (resolved via poe2scout `IsCurrent`) is used.
+- Uniques, Precursor Tablets and everything else that is not priced from GGG data cost one request to the configured provider. For GGG priced categories the task needs none (except for names and icons once a day), and the GGG task updates the running snapshot after every new hour.
 - Missing intervals are filled from the stored GGG exchange hours after each GGG run (`source = 'ggg'`), see [Database](database.md#filling-missing-snapshots).
 - Writes are idempotent per configured interval bucket: a snapshot in the same `(league, type, t)` bucket is replaced via upsert rather than creating an extra row.
 - Changing `POE2_SNAPSHOT_INTERVAL_MINUTES` is safe and non-destructive: existing rows keep their timestamps, new rows use the new bucket size. Mixed history (e.g. 30-min then hourly) remains queryable; `/api/history` reports the active interval and effective resolution, fixed-range charts use the resolution grid (falling back to the snapshot interval for raw points), and `all` uses the actual returned timestamps.

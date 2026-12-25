@@ -585,6 +585,11 @@ useSeoMeta({
 
             <template v-if="row.status === 'ok'">
               <span class="hidden w-28 shrink-0 text-right text-xs text-muted md:block">
+                <ConvertedMark
+                  :conversion="row.conversion"
+                  :item-name="row.name"
+                  :target-name="targetName"
+                />
                 {{ t('portfolio.unitValue', { value: formatRateDisplay(row.unitValue) }) }}
               </span>
               <span class="w-32 shrink-0 text-right whitespace-nowrap">

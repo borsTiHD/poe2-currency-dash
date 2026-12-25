@@ -1,7 +1,7 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
 import gggItemData from '~~/shared/data/gggItems.json'
-import { GGG_REFERENCE_ITEM_IDS, normalizeGggItemName, type GggItemMap } from '~~/shared/utils/gggItems'
+import { GGG_REFERENCE_ITEM_IDS, GGG_RETIRED_ITEM_IDS, normalizeGggItemName, type GggItemMap } from '~~/shared/utils/gggItems'
 import { TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { readLeagueCatalog, type LeagueCatalogEntry } from '~~/server/utils/itemCatalog'
 
@@ -20,6 +20,7 @@ function nameIndex(): Map<string, string | null> {
   if (metadataIdByName) return metadataIdByName
   const index = new Map<string, string | null>()
   for (const [metadataId, entry] of Object.entries(itemMap.items)) {
+    if (GGG_RETIRED_ITEM_IDS.has(metadataId)) continue
     const key = normalizeGggItemName(entry.name)
     if (!key) continue
     index.set(key, index.has(key) ? null : metadataId)
@@ -43,6 +44,11 @@ export function gggMetadataIdForLine(line: { id: string, name?: string | null })
   if (typical) return typical
   if (!line.name) return null
   return nameIndex().get(normalizeGggItemName(line.name)) ?? null
+}
+
+/** GGG exchange item of a cataloged line; ids of the typical currencies only count in their own category. */
+export function gggMetadataIdForCatalogEntry(type: ExchangeType, entry: { id: string, name: string }): string | null {
+  return gggMetadataIdForLine(type === 'Currency' ? entry : { id: '', name: entry.name })
 }
 
 interface CatalogCacheEntry {
@@ -76,7 +82,7 @@ export async function readGggCatalogMatches(league: string, now = Date.now()): P
   const out: Array<{ type: ExchangeType, id: string, metadataId: string }> = []
   for (const entry of (await leagueCatalog(league, now)).byKey.values()) {
     if (entry.type === TRACKED_ITEMS_TYPE || isUniqueItemType(entry.type)) continue
-    const metadataId = gggMetadataIdForLine(entry.type === 'Currency' ? entry : { id: '', name: entry.name })
+    const metadataId = gggMetadataIdForCatalogEntry(entry.type, entry)
     if (metadataId) out.push({ type: entry.type, id: entry.id, metadataId })
   }
   return out

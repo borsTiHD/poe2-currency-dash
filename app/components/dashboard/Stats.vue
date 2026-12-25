@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatChange } from '~/utils/rates'
+import type { PriceConversion } from '~~/shared/utils/priceOrigin'
 import type { LayoutPage } from '~/utils/layoutSections'
 import type { useItemPicker } from '~/composables/useItemPicker'
 import type { DashboardItem } from '~/utils/dashboardItems'
@@ -13,6 +14,7 @@ interface StatItem {
   image?: string
   sparkline?: Array<number | null>
   change?: number
+  conversion?: PriceConversion | null
 }
 
 interface CurrencyOption {
@@ -25,6 +27,9 @@ const { t } = useI18n()
 const props = defineProps<{
   items: StatItem[]
   currencyOptions: CurrencyOption[]
+  targetName: string
+  targetAmount?: number
+  invertRate?: boolean
   linkFor: (id: string) => { path: string, query: Record<string, string> }
   layoutPage?: LayoutPage
   /** Search over all categories; replaces `currencyOptions`. */
@@ -175,6 +180,14 @@ const cards = computed(() => props.items.map((stat) => {
             class="flex min-w-0 items-baseline gap-1.5"
             :title="card.value"
           >
+            <ConvertedMark
+              :conversion="card.conversion"
+              :item-name="card.label"
+              :target-name="targetName"
+              :invert="invertRate"
+              :amount="targetAmount"
+              class="pointer-events-auto text-lg leading-none"
+            />
             <span class="shrink-0 text-[1.75rem] leading-none font-semibold tracking-tight whitespace-nowrap text-highlighted">
               {{ card.amount }}
             </span>

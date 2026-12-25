@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PoE2 Währungs-Dashboard",
-    "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit Live-Wechselkursen und eigener Preishistorie.",
+    "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit aktuellen Wechselkursen und eigener Preishistorie.",
     "priceCheckTitle": "Preis-Check · PoE2 Währungs-Dashboard",
     "priceCheckDescription": "Füge ein in Path of Exile 2 kopiertes Item ein und öffne eine passende Suche nach ähnlichen Items auf GGG Trade.",
     "watchlistTitle": "Watchlist · PoE2 Währungs-Dashboard",
@@ -9,7 +9,7 @@
     "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
     "portfolioDescription": "Wert deiner Path-of-Exile-2-Währungen und Items mit Wertverlauf.",
     "miniTitle": "Mini-Ansicht · PoE2 Währungs-Dashboard",
-    "miniDescription": "Kompakte Live-Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle.",
+    "miniDescription": "Kompakte Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle.",
     "marketMapTitle": "Market Map · PoE2 Währungs-Dashboard",
     "marketMapDescription": "Treemap einer Path-of-Exile-2-Marktkategorie: Kachelgröße nach Handelsvolumen, Farbe nach Preisänderung.",
     "marketTableTitle": "Markt-Tabelle · PoE2 Currency Dashboard",
@@ -68,7 +68,9 @@
     "arbitrage": "Arbitrage-Prüfung",
     "arbitrageShort": "Arbitrage",
     "arbitrageDescription": "Direkt tauschen oder über eine andere Währung? Experimentell",
-    "admin": "Admin-Bereich"
+    "admin": "Admin-Bereich",
+    "dataInfo": "Woher die Daten kommen",
+    "help": "Hilfe"
   },
   "globalSearch": {
     "open": "Item in allen Kategorien finden",
@@ -133,7 +135,7 @@
   "market": {
     "title": "Währungsmarkt",
     "feedUnavailable": "Feed nicht verfügbar",
-    "liveViaCache": "Live über Cache",
+    "liveViaCache": "Aktuelle Preise",
     "rateLimitTitle": "Rate-Limit erreicht",
     "exchangeErrorTitle": "Wechselkursdaten konnten nicht geladen werden",
     "emptyTitle": "Keine Daten für diese Liga / Kategorie",
@@ -163,7 +165,8 @@
     "directionUnitInverted": "Items pro {amount} {target}",
     "timeRange": "Zeitraum",
     "apiLabel": "{provider} Exchange-API",
-    "lastFetch": "Letzter Abruf: {time}",
+    "gggLabel": "GGG Currency Exchange, stündlich",
+    "lastFetch": "Preisstand: {time}",
     "snapshotsStored": "{count} Snapshots gespeichert",
     "preparingDemo": "Demo-Daten werden vorbereitet…",
     "demoHistory": "Demo-Verlauf",
@@ -219,7 +222,7 @@
     "pricesIn": "Preise in {target}.",
     "listingsNote": "Die Listing-Anzahl gibt die aktuellen Handelsangebote an, die jedem Preis zugrunde liegen.",
     "volumeNote": "Gehandeltes Volumen wird in {unit} angezeigt.",
-    "volumeNoteGeneric": "Gehandeltes Volumen wird in der Referenzwährung des API-Anbieters angezeigt.",
+    "volumeNoteGeneric": "Gehandeltes Volumen wird in der Referenzwährung der Preisquelle angezeigt.",
     "perTarget": "Pro 1 Ziel",
     "perCurrency": "Pro 1 Währung",
     "filterPlaceholder": "Währungen filtern…",
@@ -235,8 +238,8 @@
       "listings": "Listings",
       "tradedVolume": "Handelsvolumen"
     },
-    "volumeHint": "Gehandeltes Marktvolumen in {unit}, der primären Referenzwährung des Datenanbieters. Als relatives Liquiditätsmaß verwenden.",
-    "volumeHintGeneric": "Gehandeltes Marktvolumen in der primären Referenzwährung des Datenanbieters. Als relatives Liquiditätsmaß verwenden."
+    "volumeHint": "Gehandeltes Marktvolumen in {unit}, der Referenzwährung der Preisquelle. Als relatives Liquiditätsmaß verwenden.",
+    "volumeHintGeneric": "Gehandeltes Marktvolumen in der Referenzwährung der Preisquelle. Als relatives Liquiditätsmaß verwenden."
   },
   "chart": {
     "title": "Preisverlauf",
@@ -245,7 +248,7 @@
     "badgeSnapshots": "Eigene Snapshots",
     "subtitle7d": "Aus der 7-Tage-Sparkline von {provider} rekonstruiert (relative Änderungen, auf den aktuellen Preis zurückgerechnet), nicht auf diesem Server gespeichert.",
     "subtitleDemo": "Synthetischer Demo-Verlauf ({interval}), lokal generiert.{agg} Schalte den Demo-Verlauf aus, um zu echten Snapshots zurückzukehren.",
-    "subtitleSnapshots": "Von diesem Server gesammelte Snapshots ({interval}).{agg} Punkte werden durch Live-Anfragen und den geplanten Task hinzugefügt.",
+    "subtitleSnapshots": "Von diesem Server gesammelte Snapshots ({interval}).{agg} Neue Punkte kommen mit jedem Lauf des Servers dazu.",
     "aggregated": " Jeder Punkt fasst {interval} zusammen, nach deiner Ortszeit ({timeZone}).",
     "line": "Linie",
     "candles": "Kerzen",
@@ -267,7 +270,7 @@
     "candleLegend": "Hohle Kerze: Zeitraum läuft noch · Blasse Kerze mit gestricheltem Docht: lückenhafte Daten (weniger als {percent} % der erwarteten Snapshots). Kerzen richten sich nach deiner Ortszeit.",
     "tooltipForming": " Läuft noch · bisher {count} von {expected} Snapshots",
     "tooltipPartial": " Lückenhaft · {count} von {expected} Snapshots",
-    "tooltipCalculated": " Aus GGG-Daten berechnet · {count} von {total} Snapshots",
+    "tooltipCalculated": " Nachträglich aus GGG-Daten berechnet · {count} von {total} Snapshots",
     "resetZoom": "Zoom zurücksetzen",
     "valueView": "Darstellung der Werte",
     "viewPrice": "Preis",
@@ -544,7 +547,7 @@
     "leagues": "Verfolgte Ligen",
     "types": "Snapshot-Kategorien",
     "autoLeague": "Aktuelle Non-Hardcore-Liga (automatisch)",
-    "snapshotNote": "Der geplante Task erfasst diese Kategorien. Live-Anfragen für aufgezeichnete Ligen und Kategorien fügen ebenfalls Snapshots hinzu, wenn der Cache erneuert wird.",
+    "snapshotNote": "Der geplante Task erfasst diese Kategorien. Holt ein Besuch neue Preise beim Anbieter, entsteht für aufgezeichnete Ligen und Kategorien ebenfalls ein Snapshot.",
     "demo": "Demo-Verlauf",
     "tradeScheduler": "Verfolgte-Items-Scheduler",
     "enabled": "Aktiviert",
@@ -650,6 +653,8 @@
       "title": "Upstream-Budget pro Snapshot-Lauf",
       "requestsPerRun": "Provider-Anfragen pro Lauf",
       "requestsPerRunValue": "{leagues} Liga(en) × {types} Kategorien = {count}",
+      "gggTypes": "Preise aus GGG-Daten",
+      "gggTypesValue": "{count} Kategorien, Anbieter nur für Namen und Icons",
       "runDuration": "Geschätzte Laufzeit",
       "runDurationValue": "{duration} von {interval}",
       "perHour": "Scheduler-Anfragen pro Stunde",
@@ -779,6 +784,13 @@
       "backfill": "Backfill",
       "backfillOn": "Ab Ligastart (innerhalb der Retention)",
       "backfillOff": "Aus, Aufzeichnung ab jetzt",
+      "prices": "Preise aus GGG-Daten",
+      "pricesState": {
+        "active": "Aktiv, {count} Kategorien",
+        "waiting": "Wartet auf aktuelle Stunden, Preise vom Anbieter",
+        "off": "Aus",
+        "provider": "Inaktiv, nur mit poe.ninja als Anbieter"
+      },
       "gapFill": "Lücken in Snapshots füllen",
       "gapFillState": {
         "active": "Aktiv, {count} Snapshots berechnet",
@@ -961,7 +973,7 @@
     "sourceColorExternal": "Farbe: 7-Tage-Änderung aus der Sparkline von {provider}.",
     "sourceColorSnapshots": "Farbe: Änderung in eigenen Snapshots von {from} bis {to}.",
     "sourceColorSnapshotsEmpty": "Farbe: eigene Snapshots; für diesen Zeitraum liegen noch nicht genug Daten vor.",
-    "fetchedAt": "Preise abgerufen {time}.",
+    "fetchedAt": "Preisstand: {time}.",
     "noSnapshotsTitle": "Noch keine Snapshot-Historie für diesen Zeitraum",
     "noSnapshotsDescription": "Diese Kategorie hat im gewählten Zeitraum weniger als zwei Snapshots, daher sind alle Kacheln grau. Wähle 7d oder warte auf weitere Snapshots.",
     "empty": "Keine Einträge in dieser Kategorie.",
@@ -1022,6 +1034,7 @@
     "sourcePricesAll": "Preise: letzter eigener Snapshot jeder Kategorie (Server-Scheduler, alle {minutes} min); keine Live-Anfrage an den Datenanbieter.",
     "sourcePricesAllGeneric": "Preise: letzter eigener Snapshot jeder Kategorie; keine Live-Anfrage an den Datenanbieter.",
     "sourcePricesLive": "Preise: live von {provider} über den Server-Cache ({minutes} min).",
+    "sourcePricesGgg": "Preise: berechnet aus den neuesten Trades an der Ingame-Börse (GGG-Daten), über die letzte volle Stunde oder bei selten gehandelten Items über bis zu 6 Stunden. Stündlich aktualisiert.",
     "sourcePricesTracked": "Preise: GGG-Trade-Schätzungen aus den Tracked-Item-Läufen des Servers.",
     "sourceChangeExternal": "Veränderung: 7-Tage-Trend aus der {provider}-Sparkline.",
     "sourceChangeSnapshots": "Veränderung: eigene Snapshots von {from} bis {to}.",
@@ -1036,7 +1049,7 @@
       "gggStock": "GGG-Angebot",
       "gggSwing": "Schwankung"
     },
-    "gggVolumeHint": "In den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange, mindestens eine Stunde alt), zum aktuellen Preis in {target} umgerechnet.",
+    "gggVolumeHint": "In den letzten 24 aufgezeichneten Stunden an der Währungsbörse im Spiel gehandeltes Volumen (GGG Currency Exchange, ohne die laufende Stunde), zum aktuellen Preis in {target} umgerechnet.",
     "gggStockHint": "Typisches Angebot an der Währungsbörse im Spiel gegen Divine, Exalted und Chaos: Median der stündlichen Tiefststände der letzten 24 aufgezeichneten Stunden, zum aktuellen Preis in {target} umgerechnet, darunter die Stückzahl.",
     "gggSwingHint": "So weit liegt der Durchschnittskurs einer Stunde typischerweise vom Median der letzten 24 aufgezeichneten Stunden entfernt. Enthält auch echte Kursbewegungen und ist kein Unterschied zwischen Kauf- und Verkaufskurs.",
     "gggStockUnits": "{count} Stück"
@@ -1050,18 +1063,19 @@
     "snapshotsDetail": "von diesem Server gesammelt seit {date}.",
     "snapshotsDetailNoDate": "von diesem Server gesammelt.",
     "snapshotsPartial": "von diesem Server gesammelt seit {date}. Der gewählte Zeitraum ist nur teilweise abgedeckt, frühere Abschnitte bleiben leer.",
-    "calculated": "{count} von {total} Snapshots sind aus GGG-Daten berechnet.",
+    "calculated": "{count} von {total} Snapshots sind nachträglich aus GGG-Daten berechnet.",
     "snapshotsNotRecorded": "„{category}“ in {league} wird auf diesem Server nicht aufgezeichnet, daher gibt es keinen eigenen Verlauf.",
     "demoTitle": "Demo-Daten",
     "demoDetail": "synthetischer Verlauf, in deinem Browser erzeugt, keine echten Marktdaten.",
     "helpTitle": "Woher kommen die Daten?",
     "helpLiveLabel": "Aktuelle Preise und Volumen:",
-    "helpLive": "immer live von {provider} (Server-Cache, ca. 10 Minuten), unabhängig vom Zeitraum.",
+    "helpLive": "immer live von {provider} (Server-Cache, höchstens {minutes} Minuten alt), unabhängig vom Zeitraum.",
+    "helpLiveGgg": "von diesem Server aus den Trades an der Ingame-Börse berechnet (GGG Currency Exchange), unabhängig vom Zeitraum. Bei viel gehandelten Items zählt die letzte volle Stunde, bei den anderen bis zu 6 Stunden. Neue Daten kommen wenige Minuten nach jeder vollen Stunde.",
     "helpExternalLabel": "Externe 7 Tage:",
     "helpExternal": "werden genutzt, wenn eigene Snapshots die letzten 7 Tage nicht abdecken (Liga oder Kategorie nicht aufgezeichnet, erst kürzlich gestartet oder Lücken von mehr als einem Tag). Sie stammen aus der 7-Tage-Sparkline von {provider}: eine relative Änderung pro Tag, auf den aktuellen Preis zurückgerechnet; die Zeitpunkte sind angenähert.",
     "helpSnapshotsLabel": "Eigene Snapshots, alle Zeiträume:",
     "helpCalculatedLabel": "Aus GGG-Daten berechnet:",
-    "helpCalculated": "War dieser Server aus oder liegt der Zeitpunkt vor dem ersten eigenen Snapshot, werden Preis und Volumen aus den stündlichen Daten der GGG-Währungsbörse nachgerechnet, nach derselben Methode wie bei poe.ninja. Der Tooltip im Chart kennzeichnet diese Punkte. Uniques und Precursor Tablets werden dort nicht erfasst, ihre Lücken bleiben.",
+    "helpCalculated": "War dieser Server aus oder liegt der Zeitpunkt vor dem ersten eigenen Snapshot, werden Preis und Volumen aus den stündlichen Daten der GGG-Währungsbörse nachgerechnet. Der Tooltip im Chart kennzeichnet diese Punkte. Uniques und Precursor Tablets werden dort nicht erfasst, ihre Lücken bleiben.",
     "helpSnapshots": "eigene Snapshots dieses Servers, gespeichert alle {interval} und bei Live-Abrufen. Zeiten ohne Snapshot erscheinen im Chart als „keine Daten“. Nur hier gibt es einen Handelsvolumen-Verlauf.",
     "helpScope": "Der Zeitraum bestimmt Chart, Trend-Sparklines und Änderung % in Karten, Tabelle und Empfehlung.",
     "helpRecordedLabel": "Auf diesem Server aufgezeichnet:",
@@ -1280,9 +1294,9 @@
   "gggExchange": {
     "title": "Direkter Handel",
     "details": "Über den direkten Handel",
-    "description": "Abgeschlossene Handel dieses Items an der Währungsbörse im Spiel, aus den stündlichen öffentlichen Daten der GGG Currency Exchange, die dieser Server aufzeichnet. Die Daten sind mindestens eine Stunde alt.",
+    "description": "Abgeschlossene Handel dieses Items an der Währungsbörse im Spiel, aus den stündlichen öffentlichen Daten der GGG Currency Exchange, die dieser Server aufzeichnet. Sie reichen bis zur letzten vollen Stunde, die laufende fehlt.",
     "helpRates": "Kurse sind volumengewichtete Durchschnitte über den Zeitraum; die Spanne zeigt den niedrigsten und höchsten Stundendurchschnitt. Einzelne Ausreißer-Orders fließen nicht in die Spanne ein.",
-    "helpProvider": "Die Abweichung vergleicht den direkten Kurs der letzten 24 Stunden mit dem aktuellen Preis des Preis-Anbieters. Einige Prozent sind normal; billige Items weichen stärker ab, weil Orders ganzzahlige Verhältnisse nutzen.",
+    "helpProvider": "Die Abweichung vergleicht den direkten Kurs der letzten 24 Stunden mit dem hier angezeigten aktuellen Preis. Einige Prozent sind normal; billige Items weichen stärker ab, weil Orders ganzzahlige Verhältnisse nutzen.",
     "until": "GGG-Daten bis {time}",
     "loadFailed": "Der direkte Handel konnte nicht geladen werden.",
     "notRecorded": "Die Liga {league} wird nicht aufgezeichnet, daher gibt es keinen direkten Handel.",
@@ -1297,7 +1311,7 @@
     "share": "{percent} % des Volumens",
     "inverse": "1 {partner} = {value} {item}",
     "span": "Spanne {low} – {high}",
-    "vsProvider": "{change} ggü. Preis-Anbieter",
+    "vsProvider": "{change} ggü. aktuellem Preis",
     "volume": "{value} gehandelt · {hours} h",
     "perItem": "je 1 {item}",
     "recent": "Letzte 24 h: {value}",
@@ -1420,6 +1434,7 @@
     "statusDisabled": "Die Aufzeichnung der GGG Currency Exchange ist auf diesem Server deaktiviert.",
     "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
     "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
+    "converted": "Diese Seite nutzt keine umgerechneten Preise (≈). Jeder Schritt rechnet mit dem Kurs aus den Handeln genau dieses Paars. Dass ein Item direkt anders steht als über eine andere Währung, ist der Unterschied, auf den das ≈ auf den anderen Seiten hinweist.",
     "methodTitle": "Wie wird gerechnet?",
     "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abstand der Abweichung vom Median aller gefilterten Items mit demselben Umweg; positiv, wenn der Abstand in Richtung des Kreislaufs günstig ist. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Alle Mengen sind ganze Stück, weil die Börse nur diese handelt: Jeder Schritt wird abgerundet, übrige Stück zählen nicht zum Ergebnis. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters. Die Balken vergleichen den Betrag jedes Schritts mit dem Handel einer Stunde: bis 10 % viel Handel, bis 50 % mäßig, darüber wenig; fehlt das Angebot, steht dort ein Verbotszeichen.",
     "profitPerGold": "{value} {base} je {unit} Gold",
@@ -1826,6 +1841,112 @@
         "inactive": "Diesen Kanal gibt es nicht mehr oder er ist ausgeschaltet. Die Liste ist wieder aktuell.",
         "refused": "Der Server hat die Anfrage nicht angenommen. Bitte versuche es erneut."
       }
+    }
+  },
+  "conversion": {
+    "label": "Umgerechneter Preis: mehr erfahren",
+    "title": "Umgerechneter Preis",
+    "directTitle": "Direkter Preis",
+    "from": "{item} wird vor allem gegen {currency} gehandelt. Der Preis in {target} ist daraus umgerechnet.",
+    "fromGeneric": "{item} wird kaum direkt gegen {target} gehandelt. Der Preis ist über eine andere Währung umgerechnet.",
+    "directPrice": "Der Preis kommt aus dem Handel zwischen {item} und {target}, ohne Umrechnung.",
+    "direct": "Direkt gehandelt: {value} {unit} ({change} zum angezeigten Preis).",
+    "directInverse": "Direkt gehandelt: 1 {unit} = {value} {other}, umgerechnet wären es {shown}.",
+    "tooFew": "Direkt gegen {target} wurde in den letzten Stunden zu wenig für einen Vergleich gehandelt.",
+    "legend": "≈ Der Preis ist in {target} umgerechnet, weil das Item vor allem gegen eine andere Währung gehandelt wird. Im direkten Tausch kann der Kurs abweichen.",
+    "more": "Mehr dazu"
+  },
+  "dataInfo": {
+    "title": "Woher die Daten kommen",
+    "subtitle": "Wie die Preise entstehen, wie alt sie sind und wie genau sie passen.",
+    "contents": "Inhalt",
+    "demoTitle": "Das hier ist die Demo",
+    "demoText": "Ihre Preise sind ein fester Stand vom {date}, der Verlauf ist erfunden. Diese Seite beschreibt, wie eine eigene Installation arbeitet.",
+    "short": {
+      "title": "Kurz gesagt",
+      "ggg": "Die Preise der Währungsbörse berechnet dieser Server selbst. Grundlage sind die abgeschlossenen Handel im Spiel, die GGG jede Stunde veröffentlicht.",
+      "provider": "Die Preise der Währungsbörse kommen fertig berechnet von {provider}.",
+      "average": "Jeder Preis ist ein Durchschnitt und kein Angebot. Was du im Spiel gerade bekommst, kann abweichen.",
+      "accuracy": "Bei viel gehandelten Items liegt der Preis meist wenige Prozent daneben, bei selten gehandelten kann er weit daneben liegen.",
+      "converted": "Ein ≈ vor dem Preis heißt: Er ist aus einer anderen Währung umgerechnet und damit ungenauer."
+    },
+    "sources": {
+      "title": "Quellen",
+      "what": "Was",
+      "source": "Quelle",
+      "how": "Wie es entsteht",
+      "updated": "Neue Daten",
+      "exchange": "Währungen, Runen, Essenzen und alles andere an der Währungsbörse",
+      "exchangeHow": "Durchschnitt der abgeschlossenen Handel, hier berechnet",
+      "exchangeUpdated": "jede Stunde, wenige Minuten nach der vollen Stunde",
+      "exchangeProviderHow": "Durchschnittspreise, von {provider} berechnet",
+      "other": "Währungsbörse in Ligen und Kategorien, die dieser Server nicht aufzeichnet",
+      "uniques": "Uniques und Precursor Tablets",
+      "uniquesHow": "Schätzung aus den Angeboten der Spieler, von {provider} berechnet",
+      "tracked": "Getrackte Items",
+      "trackedHow": "die {sample} günstigsten Sofortkauf-Angebote; {method}",
+      "trackedUpdated": "alle {interval}",
+      "cached": "beim Aufruf, höchstens alle {minutes} Minuten",
+      "gold": "Gold-Gebühren",
+      "goldHow": "feste Tabelle, von Hand mit Updates der App gepflegt",
+      "goldUpdated": "mit neuen Versionen",
+      "recorded": "Dieser Server zeichnet auf: {types} in {leagues}, im Abstand von {interval}."
+    },
+    "price": {
+      "title": "So entsteht ein Preis",
+      "intro": "Das gilt für alles, was an der Währungsbörse gehandelt wird und auf diesem Server aufgezeichnet wird.",
+      "step1": "GGG veröffentlicht nach jeder vollen Stunde, wie viele Stück je Paar getauscht wurden, zum Beispiel Exalted gegen Runen. Einzelne Handel und Spieler stehen nicht darin.",
+      "step2": "Für jedes Item zählt nur ein Paar: das mit Divine, Exalted oder Chaos, in dem in den letzten 6 Stunden die meisten Stück getauscht wurden.",
+      "step3": "Der Preis ist die gezahlte Menge geteilt durch die getauschte Stückzahl. Er beginnt mit der neuesten Stunde und nimmt ältere nur dazu, bis Handel im Wert von {turnover} Divine zusammenkommen, höchstens 6 Stunden.",
+      "step4": "Gespeichert wird in Divine. Für andere Währungen wird mit deren Kurs umgerechnet. Exalted und Chaos selbst werden immer direkt gegen Divine bewertet.",
+      "provider": "{provider} berechnet diese Preise selbst. Dieser Server übernimmt sie, rechnet sie in deine Währung um und speichert sie für den Verlauf."
+    },
+    "age": {
+      "title": "Wie aktuell die Preise sind",
+      "ggg": "Die laufende Stunde fehlt immer, denn GGG veröffentlicht nur volle Stunden. Die Handel hinter einem Preis sind bei viel gehandelten Items im Schnitt 35 bis 95 Minuten alt, bei selten gehandelten bis zu 5 Stunden älter.",
+      "provider": "Dieser Server fragt {provider} höchstens alle {minutes} Minuten ab. Wie alt die Handel dahinter sind, gibt {provider} nicht an.",
+      "reload": "Offene Seiten holen neue Preise, wenn du sie neu lädst. Nur die Mini-Ansicht und die Browser-Alarme aktualisieren sich von selbst.",
+      "fast": "Bei schnellen Bewegungen, etwa zum Ligastart oder nach einem Patch, hinkt der Preis dem Spiel hinterher."
+    },
+    "accuracy": {
+      "title": "Wie genau die Preise sind",
+      "intro": "Entscheidend ist, wie viel gehandelt wird. Die Tabelle zeigt, wie weit ein Preis vom Durchschnitt der nächsten Stunde entfernt war.",
+      "turnover": "Handel pro Stunde",
+      "typical": "Typische Abweichung",
+      "worst": "Jeder zehnte Preis",
+      "over": "mehr als {value} Divine",
+      "between": "{from} bis {to} Divine",
+      "below": "weniger als {value} Divine",
+      "upTo": "über {value} %",
+      "factor": "um Faktor {value} und mehr",
+      "measured": "Gemessen an 330 Stunden aus den ersten zwei Wochen einer Liga. Später in der Liga kann es anders aussehen.",
+      "listings": "Uniques und getrackte Items beruhen auf Angeboten. Niemand muss zu diesem Preis gekauft haben; bei wenigen Angeboten bestimmt ein einzelnes den Preis mit."
+    },
+    "converted": {
+      "title": "Umgerechnete Preise (≈)",
+      "why": "Ein Item hat an der Börse mehrere Preise: einen gegen Divine, einen gegen Exalted, einen gegen Chaos. Sie passen nicht genau zusammen, weil jeder Markt für sich läuft.",
+      "how": "Diese App berechnet den Preis aus dem Markt mit den meisten Stück. Wählst du eine andere Währung, wird umgerechnet, und vor dem Preis steht ein ≈.",
+      "size": "Im direkten Tausch wich der Kurs typischerweise 10 bis 13 % vom umgerechneten Preis ab, in jedem zehnten Fall um mehr als ein Drittel. In Divine umgerechnete Preise lagen eher zu niedrig (etwa 12 %), in Exalted umgerechnete eher zu hoch (etwa 8 %).",
+      "direct": "Fahre über das ≈ oder öffne das Item. Dort steht der direkte Kurs, wenn genug gehandelt wurde.",
+      "tip": "Am genauesten ist der Preis in der Währung, gegen die das Item vor allem gehandelt wird.",
+      "unmarked": "Ohne ≈ stehen auch Preise, bei denen die Quelle keine Handelswährung nennt: Uniques, Precursor Tablets und getrackte Items.",
+      "unmarkedScout": "{provider} nennt keine Handelswährung. Auf diesem Server fehlt das ≈ deshalb, auch wenn Preise umgerechnet sind.",
+      "arbitrage": "Die Arbitrage-Prüfung nutzt keine umgerechneten Preise: Sie rechnet jeden Schritt mit dem Kurs aus den Handeln genau dieses Paars und zeigt, wie weit direkter Tausch und Umweg auseinanderliegen. Auch das sind Durchschnitte, kein sicherer Gewinn.",
+      "arbitrageLink": "Zur Arbitrage-Prüfung"
+    },
+    "history": {
+      "title": "Verlauf und Handelsvolumen",
+      "snapshots": "Dieser Server speichert die Preise im Abstand von {interval}. Daraus entstehen Charts, Änderungen in Prozent und die stärksten Bewegungen.",
+      "calculated": "War der Server aus, werden fehlende Stände aus den stündlichen GGG-Daten nachgerechnet. Der Tooltip im Chart nennt sie. Für Uniques und Precursor Tablets geht das nicht.",
+      "external": "Fehlen eigene Daten für die letzten 7 Tage, zeigt der 7-Tage-Bereich den Trend von {provider}. Ein Globus kennzeichnet das.",
+      "volume": "Das Volumen ist der Wert der Handel pro Stunde. Bei den GGG-Preisen ist es der Durchschnitt der letzten 6 Stunden im wichtigsten Paar. Bei getrackten Items steht dort die Zahl der Angebote."
+    },
+    "limits": {
+      "title": "Was die Preise nicht sagen",
+      "offer": "Ob gerade jemand zu diesem Preis kauft oder verkauft.",
+      "gold": "Was der Tausch an Gold kostet. Die Gebühr steht als Schätzung daneben, steckt aber nicht im Preis.",
+      "size": "Ob der Preis auch für große Mengen gilt. Wer viel auf einmal tauscht, bekommt meist einen schlechteren Kurs.",
+      "advice": "Prüfe vor einem größeren Tausch immer den Kurs im Spiel."
     }
   }
 }

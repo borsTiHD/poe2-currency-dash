@@ -233,7 +233,12 @@ function changeClass(entry: MoverEntry): string {
                   {{ t('movers.outlier') }}
                 </span>
               </span>
-              <span class="shrink-0 text-sm text-toned tabular-nums">{{ formatRateDisplay(entry.rate) }}</span>
+              <span class="shrink-0 text-sm text-toned tabular-nums"><ConvertedMark
+                :conversion="entry.conversion"
+                :item-name="entry.name"
+                :target-name="targetName"
+                plain
+              /> {{ formatRateDisplay(entry.rate) }}</span>
               <span
                 class="w-16 shrink-0 text-right text-sm font-semibold tabular-nums"
                 :class="changeClass(entry)"

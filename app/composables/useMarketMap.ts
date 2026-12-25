@@ -1,3 +1,4 @@
+import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { ExchangeType } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
@@ -206,8 +207,10 @@ export function useMarketMap() {
     }
   }))
 
+  const sourceName = computed(() => priceSourceName(exchange.value, exchangeProvider.value))
+
   const sizeSourceOptions = computed(() => [
-    { label: exchangeProvider.value, value: 'provider' as MarketMapSizeSource },
+    { label: sourceName.value, value: 'provider' as MarketMapSizeSource },
     { label: t('marketMap.sourceGgg'), value: 'ggg' as MarketMapSizeSource }
   ])
 
@@ -225,7 +228,7 @@ export function useMarketMap() {
   })
 
   const fetchedAt = computed(() => {
-    const ts = exchange.value?.fetchedAt
+    const ts = exchange.value ? pricesAsOf(exchange.value) : null
     return ts ? new Date(ts).toLocaleString(locale.value) : null
   })
 
@@ -257,6 +260,7 @@ export function useMarketMap() {
     fetchedAt,
     primaryName,
     leaguesQuery,
-    exchangeProvider
+    exchangeProvider,
+    sourceName
   }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { NavStyle } from '~/utils/navigation'
-import { ADMIN_NAV_LINK } from '~/utils/navigation'
+import { ADMIN_NAV_LINK, DATA_INFO_NAV_LINK } from '~/utils/navigation'
 import { isNavPathHideable } from '~/utils/layoutSections'
 
 const { t, locale, setLocale } = useI18n()
@@ -124,6 +124,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
       ]
     }
   ],
+  [{ label: t(DATA_INFO_NAV_LINK.labelKey), icon: DATA_INFO_NAV_LINK.icon, to: DATA_INFO_NAV_LINK.to }],
   ...(loginMethod.value ? [accountItems.value] : [])
 ])
 </script>

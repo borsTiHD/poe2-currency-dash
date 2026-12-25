@@ -30,6 +30,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { origin } = useConversionTexts()
 
 const container = ref<HTMLElement | null>(null)
 const width = ref(0)
@@ -288,6 +289,12 @@ const legendSteps = computed(() => {
                 {{ t('marketMap.cardRate') }}
               </dt>
               <dd class="text-right text-highlighted tabular-nums">
+                <ConvertedMark
+                  :conversion="hovered.item.conversion"
+                  :item-name="hovered.item.name"
+                  :target-name="targetName"
+                  plain
+                />
                 {{ rateLabel(hovered.item) }}
               </dd>
               <template v-if="sizeLabel(hovered.item)">
@@ -321,6 +328,12 @@ const legendSteps = computed(() => {
                 {{ percent.format(hovered.share) }}
               </dd>
             </dl>
+            <p
+              v-if="hovered.item.conversion"
+              class="mt-2 text-[11px] leading-4 text-dimmed"
+            >
+              ≈ {{ origin(hovered.item.conversion, { itemName: hovered.item.name, targetName }) }}
+            </p>
           </template>
           <template v-else>
             <p class="text-sm font-semibold text-highlighted">

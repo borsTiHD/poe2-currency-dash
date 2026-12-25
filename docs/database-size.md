@@ -2,7 +2,7 @@
 
 How big the snapshot database gets, from which size it becomes a problem, and how to check your own instance.
 
-**Short version:** file size alone is rarely the problem for SQLite; it handles tens of gigabytes. What slows this app down first is how much data one history request has to read, and the fact that the built-in SQLite driver (`node:sqlite`) is synchronous: while a query runs, the whole server waits. With the default configuration the database stays in the single-digit megabytes, and even with every category tracked it stays below 1 GB.
+**Short version:** file size alone is rarely the problem for SQLite; it handles tens of gigabytes. What slows this app down first is how much data one history request has to read, and the fact that the built-in SQLite driver (`node:sqlite`) is synchronous: while a query runs, the whole server waits. With the default configuration the snapshots of one league stay in the single-digit megabytes; most of the space goes to the hourly [GGG exchange data](data-providers.md#ggg-currency-exchange), about 180 MB per league once the retention window is full. Even with every category tracked the database stays below 1 GB.
 
 ## Checking your instance
 
@@ -23,6 +23,8 @@ Only the configured league × category pairs are recorded (`POE2_SNAPSHOT_LEAGUE
 size ≈ leagues × Σ(snapshot size per category) × retention days × 24 × 60 / interval minutes
 ```
 
+The hourly GGG exchange data comes on top. It does not depend on the categories or the snapshot interval, only on the recorded leagues, the retention and `POE2_GGG_EXCHANGE_PAIRS` (`reference` ~180 MB, `traded` ~300 MB, `all` ~450 MB per league at 125 days). It is read in small parts, so it does not slow down the charts. `POE2_GGG_EXCHANGE_ENABLED=false` switches it off, together with the prices, filled gaps and views made from it.
+
 Measured snapshot sizes (prices + volumes, one league, roughly; they grow with the number of items in a category):
 
 | Category | per snapshot |
@@ -37,12 +39,12 @@ Measured snapshot sizes (prices + volumes, one league, roughly; they grow with t
 
 Resulting sizes at the default hourly interval and 125-day retention (about 3000 snapshots per league and category):
 
-| Configuration | Approx. size |
-|---|---|
-| `Currency` only (default), 1 league | ~6 MB |
-| `preset:all`, 1 league | ~250–300 MB |
-| `preset:all`, 2 leagues | ~0.5–0.6 GB |
-| `preset:all`, 2 leagues, 30-min interval, 365 days | ~3.5 GB |
+| Configuration | Snapshots | With GGG data (default) |
+|---|---|---|
+| `Currency` only (default), 1 league | ~6 MB | ~190 MB |
+| `preset:all`, 1 league | ~250–300 MB | ~450 MB |
+| `preset:all`, 2 leagues | ~0.5–0.6 GB | ~0.9 GB |
+| `preset:all`, 2 leagues, 30-min interval, 365 days | ~3.5 GB | ~4.5 GB |
 
 Indexes and SQLite page overhead are included in these estimates.
 
@@ -96,7 +98,7 @@ Switching is described in [Deployment](deployment.md#postgresql-instead-of-sqlit
 - Remove categories from `POE2_SNAPSHOT_TYPES` you do not need; unique categories (`UniqueArmours`, `UniqueWeapons`) are the largest.
 - Lower `POE2_SNAPSHOT_RETENTION_DAYS`. Old rows are deleted with the next snapshot of each league/category.
 - Keep `POE2_SNAPSHOT_INTERVAL_MINUTES` at 60 unless you need finer charts: halving the interval doubles the size.
-- Limit `POE2_SNAPSHOT_LEAGUES` to the leagues you follow. Removed leagues/categories are deleted automatically 7 days after their last snapshot.
+- Limit `POE2_SNAPSHOT_LEAGUES` to the leagues you follow. This also saves the GGG exchange data of the others. Removed leagues/categories are deleted automatically 7 days after their last snapshot.
 
 ## Maintenance
 

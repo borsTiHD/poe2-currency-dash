@@ -279,6 +279,13 @@ useSeoMeta({
                 :height="24"
               />
               <span class="w-44 shrink-0 text-right whitespace-nowrap">
+                <ConvertedMark
+                  :conversion="row.conversion"
+                  :item-name="row.name"
+                  :target-name="targetName"
+                  :invert="invertRate"
+                  class="mr-1"
+                />
                 <span class="font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.rate) }}</span>
                 <span class="ml-1 text-xs text-dimmed">{{ invertRate ? '' : targetName }}</span>
               </span>
@@ -330,6 +337,12 @@ useSeoMeta({
             </div>
           </li>
         </ol>
+        <p
+          v-if="rows.some(row => row.conversion)"
+          class="layout-hint border-t border-default px-4 py-2.5 text-[11px] leading-5 text-dimmed sm:px-5"
+        >
+          {{ t('conversion.legend', { target: targetName }) }}
+        </p>
       </section>
     </UContainer>
   </div>

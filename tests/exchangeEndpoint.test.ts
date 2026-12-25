@@ -20,6 +20,10 @@ const isRecordedPair = vi.fn<(league: string, type: string) => Promise<boolean>>
 vi.mock('~~/server/utils/recording', () => ({
   isRecordedPair: (league: string, type: string) => isRecordedPair(league, type)
 }))
+const loadGggOverview = vi.fn<(league: string, type: string) => Promise<unknown>>()
+vi.mock('~~/server/utils/gggOverview', () => ({
+  loadGggOverview: (league: string, type: string) => loadGggOverview(league, type)
+}))
 vi.mock('~~/server/utils/tradeItemsOverview', () => ({
   buildTrackedItemsOverview: (league: string) => buildTrackedItemsOverview(league)
 }))
@@ -45,6 +49,7 @@ beforeEach(() => {
   recordSnapshotFromOverview.mockReset().mockResolvedValue(undefined)
   isRecordedPair.mockReset().mockResolvedValue(true)
   buildTrackedItemsOverview.mockReset()
+  loadGggOverview.mockReset().mockResolvedValue(null)
 })
 
 describe('GET /api/exchange', () => {
@@ -74,6 +79,19 @@ describe('GET /api/exchange', () => {
       sparklineWindowHours: 168,
       lines: OVERVIEW.lines
     })
+  })
+
+  it('answers from the GGG exchange hours without a provider request and falls back when they fail', async () => {
+    query = { league: 'Rise', type: 'Currency' }
+    loadGggOverview.mockResolvedValueOnce({ ...OVERVIEW, pricesUntil: 1_000 })
+    expect(await handler({})).toMatchObject({ provider: 'poe.ninja', priceSource: 'ggg', pricesUntil: 1_000, lines: OVERVIEW.lines })
+    expect(fetchExchange).not.toHaveBeenCalled()
+    expect(recordSnapshotFromOverview).not.toHaveBeenCalled()
+
+    loadGggOverview.mockRejectedValueOnce(new Error('database is locked'))
+    const fallback = await handler({})
+    expect(fallback.priceSource).toBeUndefined()
+    expect(fetchExchange).toHaveBeenCalledOnce()
   })
 
   it('serves pairs that are not recorded live without storing a snapshot', async () => {

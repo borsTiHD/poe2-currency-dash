@@ -40,6 +40,17 @@ const statusIcon = computed(() => props.budget.status === 'ok' ? 'i-lucide-circl
           {{ t('serverInfo.budget.requestsPerRunValue', { leagues: budget.leagueCount, types: budget.typeCount, count: budget.requestsPerRun }) }}
         </dd>
       </div>
+      <div
+        v-if="budget.gggTypeCount > 0"
+        class="flex justify-between gap-2"
+      >
+        <dt class="text-muted">
+          {{ t('serverInfo.budget.gggTypes') }}
+        </dt>
+        <dd class="text-highlighted tabular-nums">
+          {{ t('serverInfo.budget.gggTypesValue', { count: budget.gggTypeCount }) }}
+        </dd>
+      </div>
       <div class="flex justify-between gap-2">
         <dt class="text-muted">
           {{ t('serverInfo.budget.runDuration') }}

@@ -13,6 +13,7 @@ const totalSize = computed(() => formatBytes(props.status.totalBytes, locale.val
 const gapFill = computed(() => t(`serverInfo.ggg.gapFillState.${props.status.gapFill.state}`, {
   count: props.status.gapFill.snapshots.toLocaleString(locale.value)
 }))
+const prices = computed(() => t(`serverInfo.ggg.pricesState.${props.status.prices.state}`, { count: props.status.prices.categories }))
 const latestHour = computed(() => formatDateTime(props.status.latestPublishedHour, { dateStyle: 'short', timeStyle: 'short' }))
 </script>
 
@@ -66,6 +67,14 @@ const latestHour = computed(() => formatDateTime(props.status.latestPublishedHou
           </dt>
           <dd class="font-medium text-highlighted text-right">
             {{ status.backfill ? t('serverInfo.ggg.backfillOn') : t('serverInfo.ggg.backfillOff') }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-4 py-2">
+          <dt class="text-muted">
+            {{ t('serverInfo.ggg.prices') }}
+          </dt>
+          <dd class="font-medium text-highlighted text-right">
+            {{ prices }}
           </dd>
         </div>
         <div class="flex items-center justify-between gap-4 py-2">

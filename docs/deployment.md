@@ -83,10 +83,11 @@ scrape_configs:
 | Metric | Meaning |
 |---|---|
 | `poe2_dash_info{version,provider,database}` | Always 1; build and config info. |
-| `poe2_dash_scheduler_last_run_timestamp_seconds{task}`, `…_duration_seconds`, `…_status{task,status}` | Latest run of `snapshot:exchange` / `snapshot:trade-items`. |
+| `poe2_dash_scheduler_last_run_timestamp_seconds{task}`, `…_duration_seconds`, `…_status{task,status}` | Latest run of `snapshot:exchange` / `snapshot:trade-items` / `snapshot:ggg-exchange`. |
+| `poe2_dash_ggg_exchange_hours{league}`, `poe2_dash_ggg_exchange_latest_hour_timestamp_seconds{league}` | Stored GGG exchange hours and the newest one. |
 | `poe2_dash_scheduler_query_success{task,league,query}` | 1/0 per league × category (or tracked profile) in the latest run. |
 | `poe2_dash_scheduler_retry_queue_entries{task}` | Queued retries. |
-| `poe2_dash_snapshots{league,type}`, `poe2_dash_snapshot_age_seconds{league,type}` | Stored snapshots (including ones calculated from GGG hours) and age of the newest one from the provider, good for "history stopped" alerts. |
+| `poe2_dash_snapshots{league,type}`, `poe2_dash_snapshot_age_seconds{league,type}` | Stored snapshots (including ones calculated from GGG hours) and age of the newest one taken at the time (not calculated afterwards), good for "history stopped" alerts. |
 | `poe2_dash_database_size_bytes` | Database size: SQLite file + WAL, PostgreSQL `pg_database_size` of the whole database. |
 | `poe2_dash_upstream_requests_total{host,priority,result}`, `…_rate_limited_total{host}`, `…_rejected_total{host}` | Provider requests (`2xx`, `4xx`, `429`, `error`, …), 429 responses, user requests rejected for lack of a free slot. |
 | `poe2_dash_upstream_wait_seconds_sum/_count{host,priority}`, `…_queue_length{host}`, `…_cooldown_seconds{host}` | Queue wait, current queue and 429 cooldown per provider host. |

@@ -64,6 +64,16 @@ export const GGG_REFERENCE_ITEM_IDS = {
   chaos: 'Metadata/Items/Currency/CurrencyRerollRare'
 } as const
 
+/**
+ * Former exchange ids whose names were taken over by other items: without trades today, but still listed in old
+ * order books. They are left out when names are matched to provider lines.
+ */
+export const GGG_RETIRED_ITEM_IDS: ReadonlySet<string> = new Set([
+  'Metadata/Items/Pinnacle/PinnacleKey1',
+  'Metadata/Items/Pinnacle/PinnacleKey2',
+  'Metadata/Items/Pinnacle/PinnacleKey3'
+])
+
 export function normalizeGggItemName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
@@ -147,6 +157,7 @@ export function matchGggItemsToLines(items: Record<string, GggItemEntry>, lines:
   }
   const metadataIdsByName = new Map<string, string[]>()
   for (const [metadataId, entry] of Object.entries(items)) {
+    if (GGG_RETIRED_ITEM_IDS.has(metadataId)) continue
     const key = normalizeGggItemName(entry.name)
     metadataIdsByName.set(key, [...(metadataIdsByName.get(key) ?? []), metadataId])
   }
@@ -158,7 +169,7 @@ export function matchGggItemsToLines(items: Record<string, GggItemEntry>, lines:
     const key = normalizeGggItemName(entry.name)
     const lineIds = linesByName.get(key)
     const sameName = metadataIdsByName.get(key) ?? []
-    if (!lineIds?.length) {
+    if (!lineIds?.length || GGG_RETIRED_ITEM_IDS.has(metadataId)) {
       unmatchedMetadataIds.push(metadataId)
       continue
     }

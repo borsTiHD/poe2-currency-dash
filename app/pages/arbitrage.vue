@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DATA_INFO_NAV_LINK } from '~/utils/navigation'
 import type { GggArbitrageCurrency } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { sumGoldFees } from '~~/shared/utils/goldFees'
@@ -1092,6 +1093,14 @@ useSeoMeta({
             </div>
           </div>
         </section>
+
+        <p class="layout-hint max-w-4xl text-xs leading-5 text-muted">
+          {{ t('arbitrage.converted') }}
+          <NuxtLink
+            :to="`${DATA_INFO_NAV_LINK.to}#converted`"
+            class="underline underline-offset-4 hover:text-highlighted"
+          >{{ t('conversion.more') }}</NuxtLink>
+        </p>
 
         <details class="layout-hint text-xs leading-5 text-dimmed">
           <summary class="cursor-pointer text-muted">

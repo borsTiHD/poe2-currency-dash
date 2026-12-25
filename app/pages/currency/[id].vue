@@ -4,6 +4,8 @@ import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
 import { useGggItemExchange } from '~/composables/usePoeApi'
 import type { ExchangeType, GggItemExchangePartner } from '~~/shared/types/poe'
 import { isUniqueItemType } from '~~/shared/types/constants'
+import { DATA_INFO_NAV_LINK } from '~/utils/navigation'
+import { priceConversion } from '~~/shared/utils/priceOrigin'
 import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 
 const { t } = useI18n()
@@ -69,6 +71,17 @@ function gggProviderRate(partner: GggItemExchangePartner): number | null {
 function gggPartnerLink(partnerType: ExchangeType, id: string) {
   return { path: `/currency/${encodeURIComponent(id)}`, query: { league: league.value, type: partnerType, range: range.value } }
 }
+const { origin: conversionOrigin, direct: conversionDirect } = useConversionTexts()
+const conversion = computed(() => currencyLine.value && targetLine.value ? priceConversion(currencyLine.value, targetLine.value) : null)
+const conversionContext = computed(() => ({ itemName: coinName.value, targetName: targetName.value }))
+const originText = computed(() => {
+  if (conversion.value) return conversionOrigin(conversion.value, conversionContext.value)
+  const item = currencyLine.value
+  const target = targetLine.value
+  const direct = item && target && item.id !== target.id && (item.tradeCurrency === target.id || target.tradeCurrency === item.id)
+  return direct ? t('conversion.directPrice', { item: coinName.value, target: targetName.value }) : null
+})
+const directText = computed(() => conversion.value ? conversionDirect(conversion.value, conversionContext.value) : null)
 const coinName = computed(() => currencyLine.value?.name ?? currencyId.value)
 const typeLabel = computed(() => t(`categories.${type.value}`))
 const rangeLabel = computed(() => range.value === 'all' ? t('common.allTime') : range.value)
@@ -314,6 +327,11 @@ function changeClass(value: number | undefined): string {
               {{ t('detail.oneCoin', { coin: coinName }) }}
             </p>
             <p class="flex items-baseline gap-1.5">
+              <span
+                v-if="conversion"
+                class="text-xl leading-none text-info"
+                aria-hidden="true"
+              >≈</span>
               <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ rateInTarget !== null ? formatRateDisplay(rateInTarget) : '—' }}</span>
               <span class="truncate text-sm text-muted">{{ targetName }}</span>
             </p>
@@ -324,6 +342,11 @@ function changeClass(value: number | undefined): string {
               {{ t('detail.oneTarget', { amount: rateAmountLabel, target: targetName }) }}
             </p>
             <p class="flex items-baseline gap-1.5">
+              <span
+                v-if="conversion"
+                class="text-xl leading-none text-info"
+                aria-hidden="true"
+              >≈</span>
               <span class="text-3xl leading-none font-semibold tracking-tight text-highlighted">{{ inverseRate !== null ? formatRateDisplay(inverseRate) : '—' }}</span>
               <span class="truncate text-sm text-muted">{{ coinName }}</span>
             </p>
@@ -371,6 +394,25 @@ function changeClass(value: number | undefined): string {
                 class="truncate text-sm text-muted"
               >{{ t('detail.inCurrency', { currency: primaryCurrencyName }) }}</span>
             </p>
+          </div>
+
+          <div
+            v-if="originText"
+            class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-default px-4 py-3 text-xs leading-5 text-muted sm:col-span-2 sm:px-5 xl:col-span-4"
+          >
+            <span
+              class="font-semibold"
+              :class="conversion ? 'text-info' : 'text-toned'"
+            >{{ conversion ? `≈ ${t('conversion.title')}` : t('conversion.directTitle') }}</span>
+            <span>{{ originText }}</span>
+            <span
+              v-if="directText"
+              class="text-toned"
+            >{{ directText }}</span>
+            <NuxtLink
+              :to="`${DATA_INFO_NAV_LINK.to}#converted`"
+              class="underline underline-offset-4 hover:text-highlighted"
+            >{{ t('conversion.more') }}</NuxtLink>
           </div>
         </div>
 

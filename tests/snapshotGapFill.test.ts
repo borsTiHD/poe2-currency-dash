@@ -9,7 +9,7 @@ const runtime = {
   exchangeProvider: 'poe.ninja',
   snapshot: { leagues: 'Rise', types: 'Currency,Runes,UniqueWeapons', intervalMinutes: 60, retentionDays: 125 },
   trade: { enabled: false },
-  gggExchange: { enabled: true, fillSnapshots: true as boolean | string }
+  gggExchange: { enabled: true, fillSnapshots: true as boolean | string, prices: false }
 }
 let query: Record<string, string> = {}
 installNitroGlobals(runtime, () => query)
@@ -48,6 +48,7 @@ beforeEach(async () => {
   runtime.exchangeProvider = 'poe.ninja'
   runtime.gggExchange.enabled = true
   runtime.gggExchange.fillSnapshots = true
+  runtime.gggExchange.prices = false
   runtime.snapshot.intervalMinutes = 60
   historyRateLimiter.reset()
   resetSnapshotGapFillForTests()
@@ -114,6 +115,17 @@ describe('fillSnapshotGaps', () => {
 
     query = { ...query, resolution: '240' }
     expect((await history({})).points.annul?.[1]).toMatchObject({ t: START + 8 * HOUR_MS, n: 4, g: 3 })
+  })
+
+  it('calculates like the current prices while those come from the exchange hours', async () => {
+    runtime.gggExchange.prices = true
+    query = { league: 'Rise', type: 'Currency', target: 'divine', ids: 'annul', resolution: '60' }
+    await fillSnapshotGaps(NOW)
+    expect((await history({})).points.annul).toEqual([6, 7, 8, 9, 10, 11].map((hour, index) => ({
+      t: START + hour * HOUR_MS,
+      v: [0.4, 0.5, 0.6667, 0.8, 0.8, 0.8][index],
+      g: 1
+    })))
   })
 
   it('adds the typical currencies to other categories and skips categories without exchange items', async () => {

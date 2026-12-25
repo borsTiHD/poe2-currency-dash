@@ -191,6 +191,12 @@ useSeoMeta({
 
           <template v-if="row.status === 'ok'">
             <span class="flex shrink-0 items-center gap-1 whitespace-nowrap">
+              <ConvertedMark
+                :conversion="row.conversion"
+                :item-name="row.name"
+                :target-name="target.name"
+                plain
+              />
               <span class="text-sm font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.rate) }}</span>
               <img
                 v-if="!invert && target.image"

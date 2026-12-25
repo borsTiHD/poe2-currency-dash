@@ -32,6 +32,8 @@ export const PRIMARY_NAV_LINKS: NavLink[] = [
 ]
 
 export const SERVER_INFO_NAV_LINK: NavLink = { to: '/server-info', labelKey: 'header.serverInfo', icon: 'i-lucide-server' }
+/** Explains where the prices come from; linked from the footer, the menus and next to prices. */
+export const DATA_INFO_NAV_LINK: NavLink = { to: '/data-info', labelKey: 'header.dataInfo', icon: 'i-lucide-book-open' }
 /** Only for signed-in admins. */
 export const ADMIN_NAV_LINK: NavLink = { to: '/admin', labelKey: 'header.admin', icon: 'i-lucide-shield-check' }
 

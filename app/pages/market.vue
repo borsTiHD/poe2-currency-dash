@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGggPriceSource } from '~/utils/priceSource'
 import type { ExchangeType, MarketCategoryInfo } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { useMarketTablePage } from '~/composables/useMarketTablePage'
@@ -54,6 +55,7 @@ const {
   fetchedAt,
   leaguesQuery,
   exchangeProvider,
+  sourceName,
   exchangeCacheMinutes
 } = useMarketTablePage()
 
@@ -100,7 +102,8 @@ const priceSource = computed(() => {
       : t('marketTable.sourcePricesAllGeneric')
   }
   if (singleType.value === TRACKED_ITEMS_TYPE) return t('marketTable.sourcePricesTracked')
-  return t('marketTable.sourcePricesLive', { provider: exchangeProvider.value, minutes: exchangeCacheMinutes.value })
+  if (isGggPriceSource(sourceName.value)) return t('marketTable.sourcePricesGgg')
+  return t('marketTable.sourcePricesLive', { provider: sourceName.value, minutes: exchangeCacheMinutes.value })
 })
 
 const changeSource = computed(() => {
@@ -366,6 +369,9 @@ useSeoMeta({
         <div class="layout-hint space-y-0.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed sm:px-5">
           <p>{{ priceSource }}</p>
           <p>{{ changeSource }}</p>
+          <p v-if="filtered.rows.some(row => row.conversion)">
+            {{ t('conversion.legend', { target: targetName }) }}
+          </p>
           <p v-if="oldestSnapshotNote">
             {{ oldestSnapshotNote }}
           </p>

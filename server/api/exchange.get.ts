@@ -9,6 +9,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
 import { isRecordedPair } from '~~/server/utils/recording'
 import { incCounter } from '~~/server/utils/metrics'
+import { loadGggOverview } from '~~/server/utils/gggOverview'
 import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeCache'
 
 function isExchangeType(value: unknown): value is ExchangeType {
@@ -16,8 +17,9 @@ function isExchangeType(value: unknown): value is ExchangeType {
 }
 
 /**
- * Proxies the exchange overview for a league+type from the configured provider
- * (POE2_EXCHANGE_PROVIDER, default poe.ninja; see server/utils/providers).
+ * Exchange overview for a league+type. Recorded exchange categories are calculated from the stored
+ * GGG Currency Exchange hours (server/utils/gggOverview.ts, no upstream call); everything else is proxied
+ * from the configured provider (POE2_EXCHANGE_PROVIDER, default poe.ninja; see server/utils/providers).
  * - Cached per (provider,league,type) for POE2_CACHE_EXCHANGE_MINUTES (default 10, SWR enabled).
  * - All upstream calls go through the per-host rate limiter in upstreamFetch.ts.
  * - Clients MUST use this route (never hit upstream APIs directly) so the cache
@@ -66,6 +68,25 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
       core: data.core,
       lines: data.lines,
       items: data.items
+    }
+  }
+  const ggg = await loadGggOverview(league, type).catch((err) => {
+    serverLog.warn('[api] GGG prices failed, asking the provider', err)
+    return null
+  })
+  if (ggg) {
+    return {
+      league,
+      type,
+      fetchedAt: Date.now(),
+      source: 'live',
+      provider: provider.name,
+      priceSource: 'ggg',
+      pricesUntil: ggg.pricesUntil,
+      sparklineWindowHours: ggg.sparklineWindowHours,
+      core: ggg.core,
+      lines: ggg.lines,
+      items: ggg.items
     }
   }
   const data = await provider.fetchExchange(league, type)

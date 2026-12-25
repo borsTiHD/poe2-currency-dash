@@ -11,18 +11,18 @@
 [![pnpm](https://img.shields.io/badge/pnpm-only-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![Built with AI](https://img.shields.io/badge/built%20with-AI-8A2BE2)](#ai-notice)
 
-Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows live prices from [poe.ninja](https://poe.ninja) or [poe2scout](https://poe2scout.com/), builds its own long-term price history and adds a GGG Trade price check for items.
+Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It calculates prices from the public GGG Currency Exchange data, takes uniques and other leagues from [poe.ninja](https://poe.ninja) or [poe2scout](https://poe2scout.com/), builds its own long-term price history and adds a GGG Trade price check for items.
 
 > [!IMPORTANT]
 > <a id="ai-notice"></a>**AI notice:** This project is developed with substantial help from AI coding assistants. Large parts of the code and documentation were written by AI and then reviewed and tested by the maintainer. Please keep that in mind and report anything that looks wrong.
 
 ## Features
 
-- **Live exchange rates** for all PoE2 currency markets and unique item categories, shown as cross-rates against any target currency (Divine, Exalted, Chaos or any item of the category)
+- **Current exchange rates** for all PoE2 currency markets and unique item categories, shown as cross-rates against any target currency (Divine, Exalted, Chaos or any item of the category)
 - **Charts** with zoom/pan, log scale, change in % for comparing items of very different prices, min/max bands, candlesticks with indicators (moving average, Bollinger bands, RSI, volatility), a per-interval change bar chart and a trade volume chart
 - **Item search in the header** (`Ctrl`/`⌘`+`K` or `/`): find any item of all recorded categories from every page and open its price page
 - **Compare across categories**: currencies, runes, uniques and tracked items together in one chart, with movers of the whole market
-- **Own snapshot history** beyond the provider's 7 days (24h up to "all collected"), stored in SQLite or PostgreSQL; gaps while the server was off are filled from the GGG Currency Exchange data
+- **Own snapshot history** beyond the 7 days of poe.ninja and poe2scout (24h up to "all collected"), stored in SQLite or PostgreSQL; gaps while the server was off are filled from the GGG Currency Exchange data
 - **Tracked items** with price estimates from the official GGG Trade site
 - **Price check** (`/price-check`): paste an item copied in the game and open the matching search for similar items on GGG Trade, with your own connection and limits
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
@@ -30,6 +30,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Market table** (`/market`): the whole market in one sortable, paginated table, one category live or all server-tracked categories at once from own snapshots
 - **Market map** (`/market-map`): treemap of a whole category, tile size by traded volume (or listing count), color by price change in the selected range
 - **Arbitrage check** (`/arbitrage`, experimental): compares trading an item directly with the detour over another main currency, from the recorded hours of the GGG Currency Exchange
+- **Data sources explained** (`/data-info`): where every price comes from, how old and how accurate it is; prices converted from another currency carry a `≈`
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
 - **Mini view** (`/mini`): compact auto-refreshing rate list for a second screen or an OBS browser source; installable as an app (web app manifest)
 - **Portfolio** value calculator with an item search over all recorded categories and value history, per league, stored in the browser (JSON import/export), with a warning for positions far below their 3 day high
@@ -70,7 +71,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 | [Deployment](docs/deployment.md) | Docker, PostgreSQL, running it publicly |
 | [Configuration](docs/configuration.md) | Environment variables, limits, logging |
 | [Login](docs/authentication.md) | Optional login (OIDC or password) for the admin area and the server info |
-| [Data providers](docs/data-providers.md) | poe.ninja vs. poe2scout, caching and rate limits |
+| [Data sources](docs/data-providers.md) | GGG exchange data, poe.ninja and poe2scout, how prices are made, caching and rate limits |
 | [Database & history](docs/database.md) | Snapshot history, migrations, export/import |
 | [GGG Trade integration](docs/trade.md) | Tracked items and price check |
 | [API & interfaces](docs/api.md) | App endpoints and upstream APIs |
