@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { AdminSessionResponse, AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import type { AuthSessionResponse, AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import { hasRole } from '~~/shared/utils/authRole'
 import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import type { ServerInfoTabItem } from '~/components/server-info/Tabs.vue'
-import { isLoginRequiredError } from '~/utils/adminAccess'
+import { adminLoginRoute, isLoginRequiredError } from '~/utils/adminAccess'
 import {
   RUN_GRACE_MS,
   alertsHealth,
@@ -26,11 +27,11 @@ definePageMeta({
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
     }
     if (config?.serverInfoAccess !== 'admin') return
-    const session = await request<AdminSessionResponse>('/api/auth/session').catch(() => null)
+    const session = await request<AuthSessionResponse>('/api/auth/session').catch(() => null)
     if (!session?.enabled) {
       return abortNavigation(createError({ statusCode: 503, statusMessage: 'Login is not configured' }))
     }
-    if (!session.admin) return navigateTo({ path: '/login', query: { returnTo: to.fullPath } }, { replace: true })
+    if (!hasRole(session.role, 'admin')) return navigateTo(adminLoginRoute(session, to.fullPath), { replace: true })
   }
 })
 

@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import type { AdminSessionResponse } from '~~/shared/types/poe'
+import type { AuthSessionResponse } from '~~/shared/types/poe'
 import { sanitizeReturnTo } from '~~/shared/utils/returnTo'
-import { parseLoginFailure } from '~/utils/adminAccess'
+import { parseLoginFailure, skipsLoginPage } from '~/utils/adminAccess'
 
 definePageMeta({
   middleware: async (to) => {
-    const session = await useRequestFetch()<AdminSessionResponse>('/api/auth/session').catch(() => null)
+    const session = await useRequestFetch()<AuthSessionResponse>('/api/auth/session').catch(() => null)
     if (!session?.enabled) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
     }
-    if (session.admin) return navigateTo(sanitizeReturnTo(to.query.returnTo), { replace: true })
+    if (skipsLoginPage(session, to.query.reason)) return navigateTo(sanitizeReturnTo(to.query.returnTo), { replace: true })
   }
 })
 
 const { t } = useI18n()
 const route = useRoute()
-const { signIn } = useAdminSession()
+const { signIn } = useAuthSession()
 
 const failure = computed(() => parseLoginFailure(route.query.reason))
 const returnTo = computed(() => sanitizeReturnTo(route.query.returnTo))

@@ -32,8 +32,8 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_GGG_EXCHANGE_FILL_SNAPSHOTS` | `true` | Fill missing snapshots with prices calculated from the stored GGG hours (only with `POE2_EXCHANGE_PROVIDER=poe.ninja`), see [Database](database.md#filling-missing-snapshots). Snapshots of the provider are never changed; `false` also removes the calculated ones. |
 | `POE2_DEMO_ENABLED` | `true` | Shows the client-side **Demo history** switch. |
 | `POE2_SERVER_INFO_ENABLED` | `true` | Server info page and `/api/server-info`. |
-| `POE2_SERVER_INFO_ACCESS` | `public` | `admin` = only after the OIDC login, see [Admin login](authentication.md). |
-| `POE2_OIDC_*` | empty | Optional login with an OIDC provider, see [Admin login](authentication.md#settings). |
+| `POE2_SERVER_INFO_ACCESS` | `public` | `admin` = only for admins of the OIDC login, see [Login](authentication.md). |
+| `POE2_OIDC_*` | empty | Optional login with an OIDC provider for the admin area and the server info, see [Login](authentication.md#settings). |
 | `POE2_METRICS_ENABLED` | `false` | Prometheus metrics at `/metrics`, see [Deployment](deployment.md#prometheus-metrics). |
 | `POE2_METRICS_TOKEN` | – | Optional bearer token required by `/metrics`. |
 | `POE2_TRUST_PROXY` | `false` | `true` (1 hop) or hop count behind reverse proxies, see [Deployment](deployment.md#public-deployments). |
@@ -91,6 +91,7 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `POE2_TRADE_SEARCH_CACHE_MINUTES` | `10` | How long a free search result is reused for identical searches. |
 | `POE2_TRADE_SEARCH_EMPTY_CACHE_MINUTES` | `2` | How long a "no listings found" result is reused. |
 | `POE2_TRADE_SEARCH_CACHE_MAX_ENTRIES` | `500` | Max cached free search results in memory (oldest dropped first). |
+| `POE2_TRADE_MAX_TRACKED_ITEMS` | `30` | Active tracked items allowed in the [admin area](trade.md#editing-in-the-admin-area). With default settings an item costs up to 4 GGG requests per league and run. A longer list written by hand keeps working. |
 | `POE2_SCHEDULER_RETRY_MAX_ATTEMPTS` | `4` | Attempts per failed scheduler query and interval, including the first failure. |
 | `POE2_SCHEDULER_RETRY_BASE_DELAY_SECONDS` | `15` | First retry delay; doubles with every attempt. |
 | `POE2_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS` | `60` | Minimum retry delay after a 429 without `Retry-After`. |

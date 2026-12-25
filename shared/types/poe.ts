@@ -433,17 +433,62 @@ export interface TrackedItemsResponse {
   items: TrackedItemProfile[]
 }
 
+export type TrackedItemField = keyof TrackedItemProfile
+export type TrackedItemErrorCode = 'required' | 'invalid' | 'tooLong' | 'range' | 'belowMin' | 'idFormat' | 'reserved' | 'taken' | 'limit'
+export type TrackedItemErrors = Partial<Record<TrackedItemField, TrackedItemErrorCode>>
+
+/** `readOnly` = the server may not change the file, `invalid` = no usable JSON, `unreadable` = missing or no access. */
+export type AdminConfigFileStatus = 'ok' | 'readOnly' | 'invalid' | 'unreadable'
+
+/** Why a change in the admin area was refused; sent as `data.code` of the error response. */
+export type AdminErrorCode = 'conflict' | 'readOnly' | 'invalid' | 'unreadable' | 'writeFailed' | 'validation'
+
+export interface AdminErrorData {
+  code: AdminErrorCode
+  /** Only with `validation`. */
+  errors?: TrackedItemErrors
+}
+
+export interface AdminTrackedItemsResponse {
+  /** Hash of the file content; a change is refused when the file has another one by then. */
+  version: string
+  status: AdminConfigFileStatus
+  configPath: string
+  tradeEnabled: boolean
+  /** Editable entries in file order, disabled ones included. */
+  items: TrackedItemProfile[]
+  /** Entries that can only be repaired in the file itself; `position` counts from 1. */
+  fileOnly: Array<{ position: number, id: string | null, label: string | null, reason: 'invalid' | 'duplicate' }>
+  /** Ids with stored prices, including ids of deleted items. */
+  idsWithHistory: string[]
+  /** Max active items (`POE2_TRADE_MAX_TRACKED_ITEMS`), only checked when an item becomes active here. */
+  maxActive: number
+  intervalMinutes: number
+  nextRunAt: number | null
+}
+
+export interface AdminTrackedItemRequest {
+  version: string
+  /** The complete item; on changes the id of the URL counts. */
+  item?: Omit<TrackedItemProfile, 'id'> & { id?: string }
+  /** Only for changes: switches the item on or off and leaves everything else alone. */
+  enabled?: boolean
+}
+
 export type ServerInfoAccess = 'public' | 'admin'
 
-/** `enabled` = the OIDC login is configured; `name` only for a signed-in admin. */
-export interface AdminSessionResponse {
+/** Of someone who is signed in; visitors have none. */
+export type AuthRole = 'user' | 'admin'
+
+/** `enabled` = the OIDC login is configured; `role` and `name` only for someone who is signed in. */
+export interface AuthSessionResponse {
   enabled: boolean
-  admin: boolean
+  role: AuthRole | null
   name: string | null
 }
 
 /** Why a login ended on the login page without a session. */
-export type LoginFailureReason = 'expired' | 'denied' | 'unavailable' | 'failed' | 'noGroups' | 'forbidden'
+export type LoginFailureReason = 'expired' | 'denied' | 'unavailable' | 'failed' | 'noGroups' | 'noAccess' | 'forbidden'
 
 export interface AppConfigResponse {
   exchangeProvider: ExchangeProviderName

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { NavStyle } from '~/utils/navigation'
+import { ADMIN_NAV_LINK } from '~/utils/navigation'
 import { isNavPathHideable } from '~/utils/layoutSections'
 
 const { t, locale, setLocale } = useI18n()
@@ -10,7 +11,7 @@ const { showHints, hiddenNav, setNavHidden } = useLayoutPreferences()
 
 const route = useRoute()
 const toast = useToast()
-const { loginEnabled, isAdmin, adminName, signOut } = useAdminSession()
+const { loginEnabled, signedIn, isAdmin, userName, signOut } = useAuthSession()
 
 async function endSession() {
   try {
@@ -20,9 +21,15 @@ async function endSession() {
   }
 }
 
-const accountItems = computed<DropdownMenuItem[]>(() => isAdmin.value
+const accountLabel = computed(() => {
+  const role = isAdmin.value ? 'admin' : 'user'
+  return userName.value ? t(`auth.signedInAs.${role}`, { name: userName.value }) : t(`auth.signedIn.${role}`)
+})
+
+const accountItems = computed<DropdownMenuItem[]>(() => signedIn.value
   ? [
-      { type: 'label', label: adminName.value ? t('auth.signedInAs', { name: adminName.value }) : t('auth.signedIn') },
+      { type: 'label', label: accountLabel.value },
+      ...(isAdmin.value ? [{ label: t(ADMIN_NAV_LINK.labelKey), icon: ADMIN_NAV_LINK.icon, to: ADMIN_NAV_LINK.to }] : []),
       { label: t('auth.signOut'), icon: 'i-lucide-log-out', onSelect: () => void endSession() }
     ]
   : [{ label: t('auth.signIn'), icon: 'i-lucide-log-in', to: { path: '/login', query: { returnTo: route.fullPath } } }])

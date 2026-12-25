@@ -1,0 +1,278 @@
+<script setup lang="ts">
+import type { TrackedItemProfile } from '~~/shared/types/poe'
+import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import type { AdminSaveResult } from '~/composables/useAdminTrackedItems'
+import { currencyDetailLink } from '~/utils/routes'
+import { trackedProfileLabel } from '~/utils/trackedProfile'
+
+const props = defineProps<{
+  items: ReturnType<typeof useAdminTrackedItems>
+}>()
+
+const { t } = useI18n()
+const toast = useToast()
+const { formatTime } = useLocalDateTime()
+
+const state = computed(() => props.items.data.value)
+const saving = computed(() => props.items.saving.value)
+const editable = computed(() => state.value?.status === 'ok')
+const activeCount = computed(() => state.value?.items.filter(item => item.enabled).length ?? 0)
+
+const formOpen = ref(false)
+const formMode = ref<'create' | 'edit'>('create')
+const formSource = ref<TrackedItemProfile>()
+/** New form state for every opening. */
+const formKey = ref(0)
+
+function openForm(mode: 'create' | 'edit', source?: TrackedItemProfile) {
+  formMode.value = mode
+  formSource.value = source
+  formKey.value++
+  formOpen.value = true
+}
+
+function duplicate(item: TrackedItemProfile) {
+  openForm('create', { ...item, id: '', label: item.label ? t('admin.items.copyLabel', { name: item.label }) : undefined })
+}
+
+function save(item: TrackedItemProfile): Promise<AdminSaveResult> {
+  return formMode.value === 'create' ? props.items.create(item) : props.items.update(item)
+}
+
+function onSaved(item: TrackedItemProfile) {
+  formOpen.value = false
+  toast.add({ title: t('admin.items.saved', { name: trackedProfileLabel(item) }), color: 'success', icon: 'i-lucide-check' })
+}
+
+function reportFailure(result: AdminSaveResult) {
+  if (result.ok || result.failure === 'login') return
+  const description = result.errors.enabled === 'limit'
+    ? t('admin.items.errors.limit', { max: state.value?.maxActive ?? 0 })
+    : t(result.failure === 'validation' ? 'admin.failures.failed' : `admin.failures.${result.failure}`)
+  toast.add({ title: t('admin.notSaved'), description, color: 'error', icon: 'i-lucide-circle-alert' })
+}
+
+const switching = ref<string | null>(null)
+async function setEnabled(item: TrackedItemProfile, enabled: boolean) {
+  switching.value = item.id
+  reportFailure(await props.items.setEnabled(item.id, enabled))
+  switching.value = null
+}
+
+const deleteOpen = ref(false)
+const deleteTarget = ref<TrackedItemProfile>()
+
+function askDelete(item: TrackedItemProfile) {
+  deleteTarget.value = item
+  deleteOpen.value = true
+}
+
+async function confirmDelete() {
+  const target = deleteTarget.value
+  if (!target) return
+  const result = await props.items.remove(target.id)
+  deleteOpen.value = false
+  if (result.ok) toast.add({ title: t('admin.items.deleted', { name: trackedProfileLabel(target) }), color: 'success', icon: 'i-lucide-trash-2' })
+  else reportFailure(result)
+}
+
+function badges(item: TrackedItemProfile): string[] {
+  const parts = [t(`tradeSearch.rarities.${item.rarity ?? 'normal'}`)]
+  if (item.minItemLevel) parts.push(t('serverInfo.trackedLevel', { value: item.minItemLevel }))
+  if (item.maxItemLevel !== undefined) parts.push(t('admin.items.maxLevelBadge', { value: item.maxItemLevel }))
+  if (item.minQuality) parts.push(t('serverInfo.trackedQuality', { value: item.minQuality }))
+  if (item.corrupted !== undefined) parts.push(t(item.corrupted ? 'serverInfo.trackedCorrupted' : 'admin.items.notCorrupted'))
+  if (item.instantBuyout === false) parts.push(t(item.onlineOnly === false ? 'admin.items.anyListing' : 'admin.items.onlineListing'))
+  return parts
+}
+</script>
+
+<template>
+  <section
+    v-if="state"
+    class="border border-default bg-elevated"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
+      <div class="min-w-0 space-y-1">
+        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+          {{ t('admin.items.title') }}
+        </h2>
+        <p class="text-xs text-muted tabular-nums">
+          {{ t('admin.items.active', { count: activeCount, max: state.maxActive }) }}
+        </p>
+      </div>
+      <UButton
+        icon="i-lucide-plus"
+        size="sm"
+        :disabled="!editable"
+        @click="openForm('create')"
+      >
+        {{ t('admin.items.add') }}
+      </UButton>
+    </header>
+
+    <div class="space-y-4 p-4 sm:p-5">
+      <UAlert
+        v-if="state.status !== 'ok'"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-lock"
+        :title="t(`admin.fileStatus.${state.status}.title`)"
+        :description="t(`admin.fileStatus.${state.status}.description`)"
+      />
+      <UAlert
+        v-if="!state.tradeEnabled"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-info"
+        :description="t('serverInfo.trackedDisabled')"
+      />
+      <p
+        v-else-if="state.nextRunAt"
+        class="text-xs leading-5 text-muted"
+      >
+        {{ t('admin.items.nextRun', { interval: formatSnapshotIntervalLabel(state.intervalMinutes), time: formatTime(state.nextRunAt, { hour: '2-digit', minute: '2-digit' }) }) }}
+      </p>
+
+      <p
+        v-if="!state.items.length && (state.status === 'ok' || state.status === 'readOnly')"
+        class="border border-dashed border-accented px-4 py-8 text-center text-sm text-muted"
+      >
+        {{ t('admin.items.empty') }}
+      </p>
+      <ul
+        v-else-if="state.items.length"
+        class="divide-y divide-default border border-default bg-default"
+      >
+        <li
+          v-for="item in state.items"
+          :key="item.id"
+          class="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:flex-nowrap"
+        >
+          <USwitch
+            :model-value="item.enabled"
+            :disabled="!editable || saving"
+            :loading="switching === item.id"
+            :aria-label="t('admin.items.toggle', { name: trackedProfileLabel(item) })"
+            :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
+            @update:model-value="setEnabled(item, $event)"
+          />
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <p
+              class="text-sm font-medium wrap-anywhere"
+              :class="item.enabled ? 'text-highlighted' : 'text-muted'"
+            >
+              {{ trackedProfileLabel(item) }}
+            </p>
+            <p class="font-mono text-[11px] text-dimmed wrap-anywhere">
+              {{ item.id }}
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              <UBadge
+                v-for="badge in badges(item)"
+                :key="badge"
+                color="neutral"
+                variant="subtle"
+                size="sm"
+              >
+                {{ badge }}
+              </UBadge>
+            </div>
+          </div>
+          <div class="flex w-full justify-end gap-1 sm:w-auto">
+            <UButton
+              v-if="item.enabled && state.idsWithHistory.includes(item.id)"
+              :to="currencyDetailLink(item.id, { type: 'TrackedItems' })"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-chart-candlestick"
+              :aria-label="t('admin.items.history', { name: trackedProfileLabel(item) })"
+              :title="t('serverInfo.trackedViewHistory')"
+            />
+            <UButton
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-pencil"
+              :disabled="!editable || saving"
+              :aria-label="t('admin.items.editNamed', { name: trackedProfileLabel(item) })"
+              :title="t('admin.items.edit')"
+              @click="openForm('edit', item)"
+            />
+            <UButton
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-copy"
+              :disabled="!editable || saving"
+              :aria-label="t('admin.items.duplicateNamed', { name: trackedProfileLabel(item) })"
+              :title="t('admin.items.duplicate')"
+              @click="duplicate(item)"
+            />
+            <UButton
+              color="error"
+              variant="ghost"
+              icon="i-lucide-trash-2"
+              :disabled="!editable || saving"
+              :aria-label="t('admin.items.deleteNamed', { name: trackedProfileLabel(item) })"
+              :title="t('admin.items.delete')"
+              @click="askDelete(item)"
+            />
+          </div>
+        </li>
+      </ul>
+
+      <div
+        v-if="state.fileOnly.length"
+        class="space-y-2 border border-warning/40 p-3 text-xs"
+      >
+        <p class="font-medium text-highlighted">
+          {{ t('admin.items.fileOnlyTitle') }}
+        </p>
+        <ul class="space-y-1 text-muted">
+          <li
+            v-for="entry in state.fileOnly"
+            :key="entry.position"
+            class="wrap-anywhere"
+          >
+            {{ t('admin.items.fileOnlyEntry', { position: entry.position, name: entry.label ?? entry.id ?? '–' }) }}
+            {{ t(`admin.items.fileOnlyReasons.${entry.reason}`) }}
+          </li>
+        </ul>
+      </div>
+
+      <p class="text-xs text-muted">
+        {{ t('serverInfo.trackedConfig') }}:
+        <span class="font-mono text-dimmed break-all">{{ state.configPath }}</span>
+      </p>
+    </div>
+
+    <UModal
+      v-model:open="formOpen"
+      :title="t(formMode === 'create' ? 'admin.items.add' : 'admin.items.edit')"
+      :description="t('admin.items.formDescription')"
+      :dismissible="false"
+      :ui="{ content: 'sm:max-w-2xl', header: 'shrink-0 py-3' }"
+    >
+      <template #body>
+        <AdminTrackedItemForm
+          :key="formKey"
+          :state="state"
+          :mode="formMode"
+          :source="formSource"
+          :saving="saving"
+          :save="save"
+          @saved="onSaved"
+          @cancel="formOpen = false"
+        />
+      </template>
+    </UModal>
+
+    <AdminConfirmModal
+      v-model:open="deleteOpen"
+      :title="t('admin.items.deleteTitle', { name: deleteTarget ? trackedProfileLabel(deleteTarget) : '' })"
+      :description="t('admin.items.deleteDescription')"
+      :confirm-label="t('admin.items.delete')"
+      :loading="saving"
+      @confirm="confirmDelete"
+    />
+  </section>
+</template>

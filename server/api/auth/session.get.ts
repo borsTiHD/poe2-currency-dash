@@ -1,7 +1,7 @@
-import type { AdminSessionResponse } from '~~/shared/types/poe'
-import { readAdminSessionInfo } from '~~/server/utils/adminSession'
+import type { AuthSessionResponse } from '~~/shared/types/poe'
+import { readAuthSessionInfo } from '~~/server/utils/authSession'
 
-export default defineEventHandler(async (event): Promise<AdminSessionResponse> => {
+export default defineEventHandler(async (event): Promise<AuthSessionResponse> => {
   setResponseHeader(event, 'cache-control', 'no-store')
-  return await readAdminSessionInfo(event)
+  return await readAuthSessionInfo(event)
 })

@@ -41,7 +41,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { serverInfoVisible } = useAdminSession()
+const { serverInfoVisible } = useAuthSession()
 const recording = useRecording()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()

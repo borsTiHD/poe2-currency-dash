@@ -1,6 +1,7 @@
-import { startAdminSession, requireOidcConfig, takeLoginAttempt } from '~~/server/utils/adminSession'
+import { endAuthSession, startAuthSession, requireOidcConfig, takeLoginAttempt } from '~~/server/utils/authSession'
 import { assertAuthRateLimit, redirectToLoginPage } from '~~/server/utils/authResponse'
 import { describeOidcError, finishOidcLogin, isOidcUnavailable, type OidcIdentity } from '~~/server/utils/oidcClient'
+import { resolveAuthRole } from '~~/server/utils/oidcConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 
 export default defineEventHandler(async (event) => {
@@ -24,11 +25,19 @@ export default defineEventHandler(async (event) => {
     serverLog.warn('[auth] login refused: the provider sent no groups (check POE2_OIDC_SCOPES, POE2_OIDC_GROUPS_CLAIM and the consent of the user)')
     return await redirectToLoginPage(event, config, 'noGroups', attempt.returnTo)
   }
-  if (!identity.groups.includes(config.adminGroup)) {
-    serverLog.warn('[auth] login refused: user is not in the group of POE2_OIDC_ADMIN_GROUP')
-    return await redirectToLoginPage(event, config, 'forbidden', attempt.returnTo)
+  const role = resolveAuthRole(config, identity.groups)
+  if (!role) {
+    // An earlier session of this browser may stem from a group that was taken away since.
+    endAuthSession(event, config)
+    serverLog.warn(`[auth] login refused: user is not in the group of POE2_OIDC_ADMIN_GROUP${config.userGroup ? ' or POE2_OIDC_USER_GROUP' : ''}`)
+    return await redirectToLoginPage(event, config, config.userGroup ? 'noAccess' : 'forbidden', attempt.returnTo)
   }
-  await startAdminSession(event, config, identity)
-  serverLog.info('[auth] admin signed in')
+  try {
+    await startAuthSession(event, config, identity, role)
+  } catch (err) {
+    serverLog.error('[auth] login failed: the session could not be created', err)
+    return await redirectToLoginPage(event, config, 'failed', attempt.returnTo)
+  }
+  serverLog.info(`[auth] ${role} signed in`)
   return await sendRedirect(event, `${config.basePath}${attempt.returnTo}`)
 })

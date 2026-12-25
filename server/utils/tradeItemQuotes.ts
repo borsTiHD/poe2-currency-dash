@@ -83,3 +83,9 @@ export async function readTrackedItemQuote(
     icon: row.icon ?? undefined
   }
 }
+
+/** League and id of every stored quote, including items that are no longer tracked. */
+export async function readTrackedItemQuoteKeys(): Promise<Array<{ league: string, profileId: string }>> {
+  const { db, tables: { trackedItemQuotes } } = await useDb()
+  return await db.select({ league: trackedItemQuotes.league, profileId: trackedItemQuotes.profileId }).from(trackedItemQuotes)
+}

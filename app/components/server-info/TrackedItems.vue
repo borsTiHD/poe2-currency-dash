@@ -9,6 +9,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { isAdmin } = useAuthSession()
 const info = computed(() => props.info)
 const snapshotInterval = computed(() => formatSnapshotIntervalLabel(info.value.snapshots.intervalMinutes))
 const trackedInterval = computed(() =>
@@ -35,7 +36,7 @@ function trackedItemLink(profile: TrackedItemProfile) {
 
 <template>
   <section class="border border-default bg-elevated">
-    <header class="border-b border-default px-4 py-3 sm:px-5">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
       <div class="space-y-1">
         <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
           {{ t('serverInfo.trackedTitle') }}
@@ -44,6 +45,16 @@ function trackedItemLink(profile: TrackedItemProfile) {
           {{ t('serverInfo.trackedSubtitle') }}
         </p>
       </div>
+      <UButton
+        v-if="isAdmin"
+        to="/admin"
+        color="neutral"
+        variant="outline"
+        size="xs"
+        icon="i-lucide-pencil"
+      >
+        {{ t('admin.items.manage') }}
+      </UButton>
     </header>
     <div class="p-4 sm:p-5 space-y-4">
       <div class="grid gap-2 text-xs sm:grid-cols-2">

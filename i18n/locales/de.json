@@ -67,7 +67,8 @@
     "display": "Anzeige",
     "arbitrage": "Arbitrage-Prüfung",
     "arbitrageShort": "Arbitrage",
-    "arbitrageDescription": "Direkt tauschen oder über eine andere Währung? Experimentell"
+    "arbitrageDescription": "Direkt tauschen oder über eine andere Währung? Experimentell",
+    "admin": "Admin-Bereich"
   },
   "globalSearch": {
     "open": "Item in allen Kategorien finden",
@@ -1468,13 +1469,19 @@
     "source": "Gebührentabelle:"
   },
   "auth": {
-    "title": "Admin-Anmeldung",
+    "title": "Anmeldung",
     "subtitle": "Einige Seiten dieses Servers sind nur für seine Administratoren. Du meldest dich über den Anmeldedienst dieses Servers an.",
     "signIn": "Anmelden",
     "signOut": "Abmelden",
     "retry": "Erneut versuchen",
-    "signedIn": "Als Admin angemeldet",
-    "signedInAs": "Admin: {name}",
+    "signedIn": {
+      "admin": "Als Admin angemeldet",
+      "user": "Angemeldet"
+    },
+    "signedInAs": {
+      "admin": "Admin: {name}",
+      "user": "Angemeldet: {name}"
+    },
     "signOutFailed": "Abmelden fehlgeschlagen. Bitte versuche es erneut.",
     "sessionEndedTitle": "Deine Anmeldung ist abgelaufen",
     "sessionEndedDescription": "Melde dich erneut an, um die Server-Info zu sehen.",
@@ -1484,8 +1491,8 @@
         "description": "Sie ist abgelaufen oder wurde in einem anderen Browser oder unter einer anderen Adresse gestartet. Bitte beginne noch einmal."
       },
       "denied": {
-        "title": "Anmeldung abgebrochen",
-        "description": "Der Anmeldedienst hat keine Zustimmung von dir erhalten."
+        "title": "Anmeldung abgelehnt oder abgebrochen",
+        "description": "Der Anmeldedienst hat dich nicht durchgelassen: Du hast abgebrochen, oder dein Konto darf dieses Dashboard nicht nutzen."
       },
       "unavailable": {
         "title": "Anmeldedienst nicht erreichbar",
@@ -1499,10 +1506,127 @@
         "title": "Keine Gruppen erhalten",
         "description": "Der Anmeldedienst hat deine Gruppen nicht übermittelt. Erlaube den Zugriff darauf bei der Anmeldung oder prüfe die Scopes dieses Servers."
       },
+      "noAccess": {
+        "title": "Kein Zugang",
+        "description": "Du bist beim Anmeldedienst angemeldet, aber in keiner Gruppe, die sich an diesem Dashboard anmelden darf. Für ein anderes Konto melde dich dort zuerst ab."
+      },
       "forbidden": {
         "title": "Keine Admin-Rechte",
         "description": "Du bist beim Anmeldedienst angemeldet, aber nicht in der Admin-Gruppe dieses Servers. Für ein anderes Konto melde dich dort zuerst ab."
       }
+    }
+  },
+  "admin": {
+    "title": "Admin-Bereich",
+    "subtitle": "Einstellungen dieses Servers ändern, ohne Dateien zu bearbeiten oder neu zu starten.",
+    "cancel": "Abbrechen",
+    "notSaved": "Nicht gespeichert",
+    "loadError": "Der Admin-Bereich konnte nicht geladen werden.",
+    "sessionEnded": "Melde dich erneut an, um weiterzumachen.",
+    "failures": {
+      "conflict": "Die Datei wurde inzwischen geändert. Die Liste ist wieder aktuell, bitte prüfe sie und speichere noch einmal.",
+      "readOnly": "Der Server darf die Konfigurationsdatei nicht ändern.",
+      "invalid": "Die Konfigurationsdatei ist nicht verwendbar und muss zuerst repariert werden.",
+      "unreadable": "Die Konfigurationsdatei ist nicht lesbar.",
+      "writeFailed": "Die Konfigurationsdatei konnte nicht geschrieben werden. Die Ursache steht im Server-Log.",
+      "login": "Deine Anmeldung ist abgelaufen. Melde dich erneut an.",
+      "gone": "Dieses Item gibt es nicht mehr. Die Liste ist wieder aktuell.",
+      "failed": "Der Server hat die Änderung nicht angenommen. Bitte versuche es erneut."
+    },
+    "fileStatus": {
+      "readOnly": {
+        "title": "Nur lesbar",
+        "description": "Der Server darf die Konfigurationsdatei oder ihren Ordner nicht beschreiben. Gib dem Benutzer des Containers (uid 1000) Schreibrechte, um Items hier zu ändern."
+      },
+      "invalid": {
+        "title": "Konfigurationsdatei ist beschädigt",
+        "description": "Die Datei ist kein gültiges JSON oder anders aufgebaut. Sie wird nie überschrieben: Repariere sie von Hand und lade die Seite neu."
+      },
+      "unreadable": {
+        "title": "Konfigurationsdatei nicht lesbar",
+        "description": "Die Datei fehlt oder der Server darf sie nicht lesen. Prüfe Pfad und Rechte."
+      }
+    },
+    "items": {
+      "title": "Verfolgte Items",
+      "manage": "Items bearbeiten",
+      "active": "{count} aktiv, höchstens {max}",
+      "add": "Item hinzufügen",
+      "edit": "Item bearbeiten",
+      "duplicate": "Duplizieren",
+      "delete": "Löschen",
+      "create": "Hinzufügen",
+      "save": "Speichern",
+      "editNamed": "{name} bearbeiten",
+      "duplicateNamed": "{name} duplizieren",
+      "deleteNamed": "{name} löschen",
+      "toggle": "{name} verfolgen",
+      "history": "Preisverlauf von {name}",
+      "copyLabel": "{name} (Kopie)",
+      "saved": "{name} gespeichert",
+      "deleted": "{name} gelöscht",
+      "empty": "Noch keine Items.",
+      "nextRun": "Preise werden alle {interval} abgefragt. Neue und geänderte Items bekommen ihren Preis beim nächsten Lauf um {time}.",
+      "formDescription": "Der Server sucht dieses Item auf GGG Trade und speichert den Preis.",
+      "name": "Item-Name",
+      "nameHelp": "Mindestens eines von beiden, auf Englisch und genau wie auf GGG Trade. Namen gibt es nur bei Uniques.",
+      "minItemLevel": "Min. ilvl",
+      "maxItemLevel": "Max. ilvl",
+      "minQuality": "Min. Qualität (%)",
+      "noLimit": "egal",
+      "corrupted": "Verderbt",
+      "corruptedOptions": {
+        "any": "Egal",
+        "no": "Nicht verderbt",
+        "yes": "Nur verderbt"
+      },
+      "notCorrupted": "Nicht verderbt",
+      "maxLevelBadge": "Max. ilvl {value}",
+      "onlineListing": "Auch persönlicher Handel",
+      "anyListing": "Auch persönlicher Handel, auch offline",
+      "label": "Anzeigename",
+      "labelHelp": "Optional, sonst Name oder Basistyp.",
+      "id": "ID",
+      "idHelp": "Später nicht änderbar. Preisverlauf, Alarme und Watchlists hängen daran.",
+      "idFixed": "Fest. Für eine andere ID das Item duplizieren.",
+      "instantBuyout": "Nur Sofortkauf",
+      "instantBuyoutHelp": "Dieselben Angebote wie im Ingame-Markt. Angebote für persönlichen Handel sind oft veraltet.",
+      "onlineOnly": "Nur Verkäufer, die online sind",
+      "onlineOnlyHelp": "Gilt für Angebote mit persönlichem Handel.",
+      "enabled": "Verfolgen",
+      "enabledHelp": "Ausgeschaltet bleibt das Item in der Liste, bekommt aber keine neuen Preise.",
+      "mixesHistoryTitle": "Vermischt zwei Items in einem Verlauf",
+      "mixesHistoryDescription": "Zu dieser ID gibt es schon Preise. Mit einer anderen Suche passen alte und neue Preise nicht mehr zusammen. Dupliziere das Item besser und schalte dieses aus.",
+      "reusesHistoryTitle": "Diese ID wurde schon benutzt",
+      "reusesHistoryDescription": "Das neue Item übernimmt den gespeicherten Preis und Verlauf des alten. Wähle eine andere ID, wenn es ein anderes Item ist.",
+      "deleteTitle": "{name} löschen?",
+      "deleteDescription": "Das Item verschwindet aus dem Dashboard. Sein Preisverlauf bleibt in der Datenbank, bis die Aufbewahrungsfrist endet.",
+      "fileOnlyTitle": "Nur in der Datei bearbeitbar",
+      "fileOnlyEntry": "Eintrag {position} ({name}):",
+      "fileOnlyReasons": {
+        "invalid": "ID oder Basistyp/Name fehlt.",
+        "duplicate": "Die ID kommt doppelt vor, nur der erste Eintrag zählt."
+      },
+      "errors": {
+        "required": "Pflichtfeld.",
+        "baseTypeOrName": "Gib einen Basistyp oder einen Item-Namen ein.",
+        "invalid": "Ungültiger Wert.",
+        "tooLong": "Höchstens {max} Zeichen.",
+        "range": "Ganze Zahl von 0 bis {max}.",
+        "belowMin": "Kleiner als das Minimum.",
+        "idFormat": "Nur Kleinbuchstaben, Ziffern und dazwischen einzelne Binde- oder Unterstriche.",
+        "reserved": "Diese ID gehört zu einer Währung.",
+        "taken": "Diese ID gibt es schon.",
+        "limit": "Höchstens {max} Items können aktiv sein. Schalte zuerst ein anderes aus."
+      }
+    },
+    "sessions": {
+      "title": "Sitzungen",
+      "description": "Meldet alle auf allen Geräten ab, auch dich. Alle müssen sich neu anmelden, dabei wird ihre Gruppe erneut geprüft. Sinnvoll, nachdem du jemanden aus einer Gruppe entfernt hast.",
+      "end": "Alle Sitzungen beenden",
+      "confirmTitle": "Alle Sitzungen beenden?",
+      "confirmDescription": "Du wirst dabei ebenfalls abgemeldet.",
+      "failed": "Die Sitzungen konnten nicht beendet werden. Bitte versuche es erneut."
     }
   }
 }

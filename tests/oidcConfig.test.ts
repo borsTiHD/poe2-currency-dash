@@ -71,7 +71,8 @@ describe('resolveOidcState', () => {
     // Nitro parses such values before the app sees them.
     [{ clientSecret: 12345 }, 'POE2_OIDC_CLIENT_SECRET'],
     [{ sessionSecret: 1e40 }, 'POE2_OIDC_SESSION_SECRET'],
-    [{ adminGroup: true }, 'POE2_OIDC_ADMIN_GROUP']
+    [{ adminGroup: true }, 'POE2_OIDC_ADMIN_GROUP'],
+    [{ userGroup: 123 }, 'POE2_OIDC_USER_GROUP']
   ])('rejects %o', (change, variable) => {
     expect(problems(change)).toEqual([expect.stringContaining(variable)])
   })

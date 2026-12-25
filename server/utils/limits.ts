@@ -53,7 +53,8 @@ export const LIMIT_DEFAULTS = {
     searchMaxPerMinute: 5,
     searchCacheMinutes: 10,
     searchEmptyCacheMinutes: 2,
-    searchCacheMaxEntries: 500
+    searchCacheMaxEntries: 500,
+    maxTrackedItems: 30
   },
   alerts: {
     maxRules: 100,
@@ -119,6 +120,11 @@ export function resolveTradeApiLimits(): { requestSpacingMs: number, requestTime
     requestSpacingMs: readInt('trade', 'requestSpacingMs', { fallback: d.requestSpacingMs, min: 0 }),
     requestTimeoutMs: readInt('trade', 'requestTimeoutMs', { fallback: d.requestTimeoutMs, min: 1000 })
   }
+}
+
+/** Active tracked items allowed in the admin area; a longer list written by hand keeps working. */
+export function resolveMaxTrackedItems(): number {
+  return readInt('trade', 'maxTrackedItems', { fallback: LIMIT_DEFAULTS.trade.maxTrackedItems, min: 1 })
 }
 
 export interface TradeSearchLimits {
