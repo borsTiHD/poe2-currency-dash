@@ -1,4 +1,5 @@
 import type { CurrencySeries } from '~~/shared/types/poe'
+import type { PriceConversion } from '~~/shared/utils/priceOrigin'
 import { isFinitePositive, seriesForRange } from '~/utils/rates'
 
 export interface RecommendationCurrency {
@@ -15,6 +16,7 @@ export interface TradeRecommendation {
   targetName: string
   change: number
   rate: number
+  conversion?: PriceConversion
   sparkline: Array<number | null>
   from: RecommendationCurrency
   to: RecommendationCurrency
@@ -44,6 +46,7 @@ export function buildTradeRecommendation(
       targetName: target.name,
       change: mini.change,
       rate: series.primaryValue,
+      conversion: series.conversion,
       sparkline: mini.sparkline,
       from: invertRate ? target : coin,
       to: invertRate ? coin : target

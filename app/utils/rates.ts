@@ -1,10 +1,11 @@
 import type { CurrencyPoint, CurrencySeries, ExchangeApiResponse, ExchangeLine, ExchangeType } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
+import { priceConversion, resolveTradeCurrency, type PriceOrigin } from '~~/shared/utils/priceOrigin'
 import { TRACKED_ITEMS_TYPE, rangeModeToMs, type ChangeRangeMode } from '~~/shared/types/constants'
 import { compareByLabel } from '~/utils/sort'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 
-export interface ResolvedLine {
+export interface ResolvedLine extends PriceOrigin {
   id: string
   name: string
   image?: string
@@ -42,6 +43,7 @@ export function resolveTypicalCurrencyLines(data: ExchangeApiResponse | undefine
       category: 'Currency',
       type: 'Currency',
       primaryValue: value,
+      tradeCurrency: resolveTradeCurrency(id, 'divine'),
       sparklineTotalChange: trends.get(id)?.sparklineTotalChange,
       sparkline: trends.get(id)?.sparkline ?? []
     })
@@ -168,6 +170,8 @@ function toResolvedLine(
     levelRequired: line.levelRequired,
     variant: line.variant,
     tradeUrl: line.tradeUrl,
+    tradeCurrency: resolveTradeCurrency(line.id, line.tradeCurrency ?? line.maxVolumeCurrency),
+    directRates: line.directRates,
     sparklineTotalChange: line.sparkline?.totalChange,
     sparkline: line.sparkline?.data ?? []
   }
@@ -230,6 +234,7 @@ export function buildSeriesWithTargetSparkline(
 ): CurrencySeries | null {
   const converted = toTarget(line.primaryValue, target.primaryValue)
   if (converted === null) return null
+  const conversion = priceConversion(line, target)
 
   const coinTotalChange = resolveSparklineTotalChange(line)
   const targetTotalChange = resolveSparklineTotalChange(target)
@@ -272,6 +277,7 @@ export function buildSeriesWithTargetSparkline(
     levelRequired: line.levelRequired,
     variant: line.variant,
     tradeUrl: line.tradeUrl,
+    ...(conversion ? { conversion } : {}),
     sparklineTotalChange: line.sparklineTotalChange,
     external,
     sparkline,

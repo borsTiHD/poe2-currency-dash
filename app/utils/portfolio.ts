@@ -1,5 +1,6 @@
 import type { CurrencyPoint, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 
 export const MAX_PORTFOLIO_POSITIONS = 100
@@ -143,6 +144,7 @@ export interface PortfolioRow {
   hint?: string
   status: PortfolioRowStatus
   unitValue: number | null
+  conversion?: PriceConversion | null
   value: number | null
   share: number | null
 }
@@ -198,6 +200,7 @@ export function valuePortfolio(
     const unitValue = category.target ? toTarget(line.primaryValue, category.target.primaryValue) : null
     if (unitValue === null || !Number.isFinite(unitValue)) return row
     row.unitValue = unitValue
+    row.conversion = category.target ? priceConversion(line, category.target) : null
     row.value = unitValue * position.amount
     return row
   })

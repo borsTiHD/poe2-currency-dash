@@ -97,6 +97,13 @@ const summary = computed(() => props.recommendation.change >= 0
           name="i-lucide-arrow-right"
           class="size-4 shrink-0 text-primary"
         />
+        <ConvertedMark
+          :conversion="recommendation.conversion"
+          :item-name="recommendation.coinName"
+          :target-name="recommendation.targetName"
+          :invert="invertRate"
+          :amount="recommendation.from.amount"
+        />
         <span class="text-lg font-semibold text-highlighted">{{ formatRateDisplay(recommendation.rate) }}</span>
         <UTooltip :text="recommendation.to.name">
           <span class="inline-flex min-w-0 items-center gap-1.5">

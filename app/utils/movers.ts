@@ -1,3 +1,4 @@
+import type { PriceConversion } from '~~/shared/utils/priceOrigin'
 import type { ExchangeType, GggVolumesResponse, MoversApiResponse } from '~~/shared/types/poe'
 import {
   buildSeriesWithTargetSparkline,
@@ -15,6 +16,7 @@ export interface MoverCandidate {
   line: ResolvedLine
   change: number | undefined
   rate: number | null
+  conversion?: PriceConversion | null
 }
 
 export interface MoverEntry {
@@ -25,6 +27,8 @@ export interface MoverEntry {
   hint?: string
   change: number
   rate: number | null
+  /** Set when the price is converted instead of coming from trades against the target. */
+  conversion?: PriceConversion | null
   unsettled?: boolean
 }
 
@@ -150,14 +154,14 @@ export function rankMovers(
   const entries: MoverEntry[] = []
   let hiddenIlliquid = 0
 
-  for (const [index, { line, change, rate }] of candidates.entries()) {
+  for (const [index, { line, change, rate, conversion }] of candidates.entries()) {
     if (line.id === options.excludeId) continue
     if (change === undefined || !Number.isFinite(change)) continue
     if (illiquid[index]) {
       hiddenIlliquid++
       continue
     }
-    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate, unsettled: options.unsettledIds?.has(line.id) })
+    entries.push({ type: line.type, id: line.id, name: line.name, image: line.image, hint: line.baseType, change, rate, conversion, unsettled: options.unsettledIds?.has(line.id) })
   }
 
   return rankMoverEntries(entries, { hiddenIlliquid, limit, showOutliers: options.showOutliers })

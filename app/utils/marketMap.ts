@@ -1,5 +1,6 @@
 import type { ExchangeApiResponse, GggItemStats, MoversApiResponse } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
+import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { lineRangeChange } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
@@ -53,6 +54,8 @@ export interface MarketMapItem {
   gggStock?: number
   /** Typical distance (percent) of the hourly GGG rate from its median. */
   gggSwing?: number
+  /** Set when the price is converted instead of coming from trades against the target. */
+  conversion?: PriceConversion | null
 }
 
 export interface MarketMapData {
@@ -144,6 +147,7 @@ export function buildMarketMapData(
     if (target) {
       const rate = toTarget(line.primaryValue, target.primaryValue)
       item.rate = options.invert ? invertRateValue(rate) : rate
+      item.conversion = priceConversion(line, target)
       item.change = lineRangeChange(line, target, {
         external: options.external,
         invert: options.invert,

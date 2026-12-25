@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateGggPrices, calculateRecentGggPrices } from '~~/shared/utils/gggPrices'
+import { calculateGggPrices, calculateGggTradeRates, calculateRecentGggPrices } from '~~/shared/utils/gggPrices'
 
 const DIVINE = 0
 const EXALTED = 1
@@ -77,5 +77,28 @@ describe('calculateRecentGggPrices', () => {
       [row(4, DIVINE, 0, 5), row(6, CHAOS, 1, 3)]
     ]
     expect([...calculateRecentGggPrices(hours, references).keys()]).toEqual([...calculateGggPrices(hours, references).keys()])
+  })
+})
+
+describe('calculateGggTradeRates', () => {
+  const rates = (hours: number[][][]) => calculateGggTradeRates(hours, references, calculateRecentGggPrices(hours, references))
+
+  it('names the main pair and the rates of the other pairs with enough trades', () => {
+    const result = rates([[...RATES, row(ITEM, CHAOS, 100, 1000), row(ITEM, DIVINE, 50, 25), row(ITEM, EXALTED, 1, 100)]])
+    expect(result.get(ITEM)).toEqual({ partner: CHAOS, others: new Map([[DIVINE, 0.5]]) })
+  })
+
+  it('takes the direct rate from the newest hours like the price', () => {
+    const result = rates([
+      [...RATES, row(ITEM, CHAOS, 100, 1000), row(ITEM, DIVINE, 50, 100)],
+      [...RATES, row(ITEM, CHAOS, 100, 1000), row(ITEM, DIVINE, 50, 25)]
+    ])
+    expect(result.get(ITEM)?.others.get(DIVINE)).toBe(0.5)
+  })
+
+  it('always uses Divine for the main currencies and has nothing for Divine itself', () => {
+    const result = rates([[...RATES, row(EXALTED, CHAOS, 90000, 9000)]])
+    expect(result.get(EXALTED)).toEqual({ partner: DIVINE, others: new Map([[CHAOS, 0.1]]) })
+    expect(result.has(DIVINE)).toBe(false)
   })
 })

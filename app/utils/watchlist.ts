@@ -1,5 +1,6 @@
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import {
   invertRateValue,
   resolveLines,
@@ -113,6 +114,7 @@ export interface WatchlistRow {
   status: WatchlistRowStatus
   rate: number | null
   change?: number
+  conversion?: PriceConversion | null
   sparkline: Array<number | null>
 }
 
@@ -161,6 +163,7 @@ export function buildWatchlistRows(
     const rate = toTarget(line.primaryValue, target.primaryValue)
     row.rate = options.invert ? invertRateValue(rate) : rate
     if (line.id === target.id) return row
+    row.conversion = priceConversion(line, target)
 
     const { change, sparkline } = lineRangeChange(line, target, {
       external: state.external,

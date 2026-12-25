@@ -2,7 +2,7 @@
 
 ## Why own history?
 
-The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`sparkline.data[]` + `totalChange`). It does **not** provide arbitrary historical ranges. For all time ranges with more detail (`24h` to `all`), the app collects its own snapshots.
+poe.ninja and poe2scout only provide a trend over roughly **7 days** with one point per day, no arbitrary historical ranges. For all time ranges with more detail (`24h` to `all`), the app collects its own snapshots.
 
 ## How snapshots are collected
 
@@ -14,7 +14,7 @@ The poe.ninja exchange overview exposes a sparkline for roughly **7 days** (`spa
   - `POE2_SNAPSHOT_TYPES="Currency,Fragments"`
   - `POE2_SNAPSHOT_INTERVAL_MINUTES=60` (e.g. `30` for half-hourly)
   - `POE2_SNAPSHOT_RETENTION_DAYS=125` (per league+type; e.g. `90`)
-  - Keep `leagues * types` small (<= 2 per run is safe at hourly cadence).
+  - Categories priced from [GGG data](data-providers.md#prices-from-ggg-data) need no provider request per run, only the others count against the provider limit; `/server-info` shows the budget.
   - Expected database size per configuration and when to switch to PostgreSQL: [Database size & performance](database-size.md).
 - Non-Currency snapshots also include the Divine/Exalted/Chaos reference rates (`core.rates`) so category items can be converted historically.
 - Failed scheduler queries (exchange categories and tracked trade profiles) are kept in a bounded, deduplicated retry queue (`scheduler_retry_queue`). Retry delays respect provider `Retry-After`/rate-limit timeouts and otherwise use exponential backoff; a query is retried at most a few times before its configured interval ends. Entries expire at the interval deadline—the next regular scheduler run tries the configured queries again. Pending retries and failed attempts are shown on the **Server info** page.
@@ -36,9 +36,9 @@ While the server is off (or before its first snapshot) no snapshots are taken. T
 
 - `rates` stores raw `primaryValue` per currency id (reference-unit agnostic for cross-rates).
 - SQLite stores `rates` and `volumes` as binary JSONB (about 4× faster to read single items from than JSON text); the migration `snapshots_jsonb` converts existing rows on startup. To look at them in the `sqlite3` CLI use `SELECT json(rates) FROM snapshots`. PostgreSQL uses `jsonb` columns.
-- `volumes` stores each line's `volumePrimaryValue` from the provider (null for categories/providers without volume data), so historical volume accrues over time. Upstream APIs expose no volume history.
+- `volumes` stores each line's `volumePrimaryValue` from the provider or from the GGG hours (null for categories/providers without volume data), so historical volume accrues over time. poe.ninja and poe2scout expose no volume history; for GGG priced categories the filled gaps carry volumes too.
 - Rows older than `POE2_SNAPSHOT_RETENTION_DAYS` are pruned per league/type on new snapshot writes. Retention is time-based, so it stays independent of the snapshot interval.
-- Tables: `snapshots (league, type, t, rates, volumes, source)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), plus scheduler diagnostics/retry tables.
+- Tables: `snapshots (league, type, t, rates, volumes, source)` and `tracked_item_quotes (league, profile_id, updated_at, price, listing_count, sample_count, total_matches, icon)`, `item_catalog (league, type, id, name, image, category, base_type, listing_count, updated_at)` (display labels for the snapshot-only market table, upserted with every stored exchange/tracked items snapshot and pruned with the snapshot retention), the [GGG exchange](data-providers.md#ggg-currency-exchange) tables `ggg_exchange_hours`, `ggg_exchange_items` and `ggg_exchange_item_days`, plus scheduler diagnostics/retry tables.
 
 ## Reading history
 

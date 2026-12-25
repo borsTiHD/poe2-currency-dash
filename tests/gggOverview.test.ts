@@ -19,7 +19,7 @@ const runtime = {
 installNitroGlobals(runtime)
 
 const overviewModule = await import('~~/server/utils/gggOverview')
-const { findGggMetadataDue, loadGggOverview, readGggPricedTypes, readGggPricesStatus, refreshGggPrices, rememberProviderMetadata, resetGggOverviewForTests } = overviewModule
+const { findGggMetadataDue, loadGggOverview, readGggPriceOrigins, readGggPricedTypes, readGggPricesStatus, refreshGggPrices, rememberProviderMetadata, resetGggOverviewForTests } = overviewModule
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog, readItemCatalog } = await import('~~/server/utils/itemCatalog')
@@ -96,6 +96,26 @@ describe('loadGggOverview', () => {
     expect(overview?.core.rates.exalted).toBeCloseTo(300, 0)
     expect(overview?.core.rates.chaos).toBeCloseTo(25, 5)
     expect(overview?.lines.find(line => line.id === 'annul')).toMatchObject({ name: 'Orb of Annulment', primaryValue: 0.8, volumePrimaryValue: 8 })
+  })
+
+  it('names the currency behind a price and the direct rates in the others', async () => {
+    await storeGggExchangeHour('Rise', LATEST, [
+      row(ids.divine, ids.exalted, 10, 3000),
+      row(ids.divine, ids.chaos, 10, 250),
+      row(ids.annul, ids.chaos, 100, 2000),
+      row(ids.annul, ids.divine, 30, 27)
+    ])
+    resetGggOverviewForTests()
+    const lines = (await loadGggOverview('Rise', 'Currency'))!.lines
+    expect(lines.find(line => line.id === 'annul')).toMatchObject({ tradeCurrency: 'chaos', directRates: { divine: 0.9 } })
+    expect(lines.find(line => line.id === 'exalted')).toMatchObject({ tradeCurrency: 'divine', directRates: {} })
+    expect(lines.find(line => line.id === 'divine')?.tradeCurrency).toBeUndefined()
+    expect(lines.every(line => line.maxVolumeCurrency === undefined)).toBe(true)
+
+    const catalog = await readItemCatalog('Rise', 'Currency')
+    expect((await readGggPriceOrigins('Rise', 'Currency', catalog)).get('annul')).toEqual({ tradeCurrency: 'chaos', directRates: { divine: 0.9 } })
+    runtime.gggExchange.prices = 'false'
+    expect((await readGggPriceOrigins('Rise', 'Currency', catalog)).size).toBe(0)
   })
 
   it('adds a daily trend that starts at the oldest known price of the week', async () => {

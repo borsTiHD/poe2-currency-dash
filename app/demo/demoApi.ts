@@ -54,6 +54,7 @@ export function demoAppConfig(): AppConfigResponse {
     serverInfoEnabled: true,
     serverInfoAccess: 'public',
     gggExchangeEnabled: true,
+    gggPrices: false,
     exchangeCacheMinutes: DEFAULT_EXCHANGE_CACHE_MINUTES,
     recording: {
       leagues: [demoFixtureIndex.league.name],

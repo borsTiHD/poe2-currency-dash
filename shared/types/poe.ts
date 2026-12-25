@@ -1,3 +1,4 @@
+import type { PriceConversion, PriceOrigin } from '../utils/priceOrigin'
 import type { ChangeRangeMode, RangeMode, TradePriceMethod } from './constants'
 
 export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
@@ -57,7 +58,7 @@ export interface Sparkline {
   data: Array<number | null>
 }
 
-export interface ExchangeLine {
+export interface ExchangeLine extends PriceOrigin {
   id: string
   primaryValue: number
   volumePrimaryValue?: number
@@ -112,6 +113,8 @@ export interface CurrencySeries {
   levelRequired?: number
   variant?: string
   tradeUrl?: string
+  /** Set when the price is converted instead of coming from trades against the target. */
+  conversion?: PriceConversion
   sparklineTotalChange?: number
   /** Change and mini sparkline come from the provider trend (`sparkline`) instead of `history`. */
   external?: boolean
@@ -590,6 +593,8 @@ export interface AppConfigResponse {
   serverInfoAccess: ServerInfoAccess
   /** GGG Currency Exchange recording is on (`POE2_GGG_EXCHANGE_ENABLED`). */
   gggExchangeEnabled: boolean
+  /** Prices of the recorded exchange categories are calculated from the GGG exchange hours. */
+  gggPrices: boolean
   exchangeCacheMinutes: number
   recording: SnapshotRecordingInfo
 }
@@ -859,7 +864,7 @@ export interface ItemListResponse {
   items: ItemListEntry[]
 }
 
-export interface MarketApiItem {
+export interface MarketApiItem extends PriceOrigin {
   type: ExchangeType
   id: string
   name: string

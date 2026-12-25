@@ -87,6 +87,25 @@ export function calculateGggPrices(hours: number[][][], references: GggReference
   return out
 }
 
+function hoursNewestFirst(hours: number[][][], references: GggReferenceIndexes): PartnerTotals[] {
+  return hours.map(pairs => sumPartners([pairs], references)).reverse()
+}
+
+/** Partner units per 1 item from the newest trades of a pair; in Divine Orbs when `partnerInDivine` is its price. */
+function recentRate(newestFirst: PartnerTotals[], idx: number, partner: number, partnerInDivine: number): { rate: number, reliable: boolean } | null {
+  let self = 0
+  let volume = 0
+  for (const hour of newestFirst) {
+    const sum = hour.get(idx)?.get(partner)
+    if (!sum) continue
+    self += sum.self
+    volume += sum.partner
+    if (volume * partnerInDivine >= GGG_PRICE_MIN_TURNOVER) break
+  }
+  if (!(self > 0) || !(volume > 0)) return null
+  return { rate: volume / self * partnerInDivine, reliable: volume * partnerInDivine >= GGG_PRICE_MIN_TURNOVER }
+}
+
 /**
  * Like `calculateGggPrices` (same main pair, same volume), but the price only looks back as far as needed:
  * from the newest hour until `GGG_PRICE_MIN_TURNOVER` Divine Orbs changed hands, at most over all given hours.
@@ -97,32 +116,46 @@ export function calculateRecentGggPrices(hours: number[][][], references: GggRef
   const { divine, exalted, chaos } = references
   const out = calculateGggPrices(hours, references)
   const totals = sumPartners(hours, references)
-  const newestFirst = hours.map(pairs => sumPartners([pairs], references)).reverse()
-
-  const recentRate = (idx: number, partner: number, partnerInDivine: number): number | null => {
-    let self = 0
-    let volume = 0
-    for (const hour of newestFirst) {
-      const sum = hour.get(idx)?.get(partner)
-      if (!sum) continue
-      self += sum.self
-      volume += sum.partner
-      if (volume * partnerInDivine >= GGG_PRICE_MIN_TURNOVER) break
-    }
-    return self > 0 && volume > 0 ? volume / self * partnerInDivine : null
-  }
-
+  const newestFirst = hoursNewestFirst(hours, references)
   const inDivine = new Map<number, number>([[divine, 1]])
   for (const reference of [exalted, chaos]) {
-    const rate = recentRate(reference, divine, 1)
-    if (rate !== null) inDivine.set(reference, rate)
+    const recent = recentRate(newestFirst, reference, divine, 1)
+    if (recent) inDivine.set(reference, recent.rate)
   }
   for (const [idx, entry] of out) {
     const main = mainPartner(totals.get(idx)!)
     const partnerInDivine = main ? inDivine.get(main.partner) : undefined
     if (!main || partnerInDivine === undefined) continue
-    const price = inDivine.get(idx) ?? recentRate(idx, main.partner, partnerInDivine)
-    if (price !== null) out.set(idx, { price: round(price), volume: entry.volume })
+    const price = inDivine.get(idx) ?? recentRate(newestFirst, idx, main.partner, partnerInDivine)?.rate
+    if (price !== undefined) out.set(idx, { price: round(price), volume: entry.volume })
+  }
+  return out
+}
+
+export interface GggTradeRates {
+  /** Main currency the price is calculated from. */
+  partner: number
+  /** Units of the other main currencies per 1 item, only where enough was traded directly. */
+  others: Map<number, number>
+}
+
+/** Main pair of every item in `prices` (`calculateRecentGggPrices` of the same hours) and its rates in the other main currencies. */
+export function calculateGggTradeRates(hours: number[][][], references: GggReferenceIndexes, prices: ReadonlyMap<number, GggPrice>): Map<number, GggTradeRates> {
+  const { divine, exalted, chaos } = references
+  const totals = sumPartners(hours, references)
+  const newestFirst = hoursNewestFirst(hours, references)
+  const out = new Map<number, GggTradeRates>()
+  for (const idx of prices.keys()) {
+    const main = idx === exalted || idx === chaos ? divine : mainPartner(totals.get(idx) ?? new Map())?.partner
+    if (idx === divine || main === undefined) continue
+    const others = new Map<number, number>()
+    for (const partner of [divine, exalted, chaos]) {
+      const partnerInDivine = prices.get(partner)?.price
+      if (partner === main || partner === idx || partnerInDivine === undefined) continue
+      const recent = recentRate(newestFirst, idx, partner, partnerInDivine)
+      if (recent?.reliable) others.set(partner, round(recent.rate / partnerInDivine))
+    }
+    out.set(idx, { partner: main, others })
   }
   return out
 }

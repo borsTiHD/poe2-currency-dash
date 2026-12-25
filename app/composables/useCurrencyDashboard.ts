@@ -1,6 +1,7 @@
 import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { CurrencySeries, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, type ResolvedLine } from '~/utils/rates'
 import { useCurrencyReference, useExchange, useExchanges, useGggStability, useGggVolumes, useHistories, useHistory, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
 import demoFixtureIndex from '~/demo/fixture/index.json'
@@ -586,9 +587,10 @@ export function useCurrencyDashboard() {
     const unsettledIds = new Set([...(external ? [] : data?.unsettled.start ?? []), ...(data?.unsettled.end ?? [])])
     const candidates = lines.value.map((line) => {
       const rate = convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
-      if (!external) return { line, rate, change: snapshotChange(data, line.id, target.id, invertRate.value) }
+      const conversion = priceConversion(line, target)
+      if (!external) return { line, rate, conversion, change: snapshotChange(data, line.id, target.id, invertRate.value) }
       const series = applyRateMode(buildSeriesWithTargetSparkline(line, target, [], [], true))
-      return { line, rate, change: series ? seriesForRange(series).change : undefined }
+      return { line, rate, conversion, change: series ? seriesForRange(series).change : undefined }
     })
     return rankMovers(candidates, { excludeId: target.id, liquidOnly: moversLiquidOnly.value, ggg: gggVolumesQuery.currentData.value, unsettledIds, showOutliers: !moversHideOutliers.value })
   })
@@ -603,6 +605,10 @@ export function useCurrencyDashboard() {
     const target = targetFor(line)
     if (!target) return null
     return convertRate(toTargetAmount(line.primaryValue, target.primaryValue, rateAmount.value))
+  }
+  const conversionFor = (line: ResolvedLine) => {
+    const target = targetFor(line)
+    return target ? priceConversion(line, target) : null
   }
   const formatValue = (line: ResolvedLine) => {
     const v = displayRate(line)
@@ -660,6 +666,7 @@ export function useCurrencyDashboard() {
       image?: string
       sparkline?: Array<number | null>
       change?: number
+      conversion?: PriceConversion | null
     }> = []
 
     const miniFor = (line: ResolvedLine | undefined) => {
@@ -680,7 +687,8 @@ export function useCurrencyDashboard() {
         inverseHint: inverseHintFor(line),
         image: line.image,
         sparkline: mini?.sparkline,
-        change: mini?.change
+        change: mini?.change,
+        conversion: conversionFor(line)
       })
     }
     return items

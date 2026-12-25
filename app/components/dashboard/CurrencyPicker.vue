@@ -81,6 +81,7 @@ const selectedRows = computed(() => selectedIds.value
       available: Boolean(line),
       color: index >= 0 ? seriesColor(index, colorMode.value === 'dark') : undefined,
       reading: series ? formatRateDisplay(series.primaryValue) : null,
+      conversion: series?.conversion,
       unit: props.invertRate ? line?.name ?? id : props.targetName,
       change,
       changeClass: change === undefined || !Number.isFinite(change) || change === 0
@@ -230,6 +231,12 @@ function isSelected(id: string): boolean {
             class="shrink-0 text-right text-xs"
             :title="`${row.reading} ${row.unit}`"
           >
+            <ConvertedMark
+              :conversion="row.conversion"
+              :item-name="row.name"
+              :target-name="targetName"
+              plain
+            />
             <span class="font-semibold text-highlighted">{{ row.reading }}</span>
             <span
               v-if="row.change !== undefined"

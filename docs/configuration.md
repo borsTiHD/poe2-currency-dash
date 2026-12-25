@@ -69,7 +69,7 @@ poe2-currency-dash/<version> (self-hosted dashboard; +https://github.com/borsTiH
 | `preset:uniques` | All unique item categories |
 | `preset:all` | All market and unique categories |
 
-Every league × category is one provider request per snapshot run. Requests to the same provider host are spaced by `POE2_UPSTREAM_MIN_INTERVAL_MS` (default 5 s), so e.g. 2 leagues × `preset:all` (≈ 23 categories) take almost 4 minutes per run. The server info page shows this budget (requests per run, estimated run time vs. interval, the user request budget) and warns when a run needs more than half of, or longer than, the snapshot interval.
+Every league × category is one provider request per snapshot run, except for exchange categories [calculated from GGG data](data-providers.md#prices-from-ggg-data): those only need one request per day for names and icons. Requests to the same provider host are spaced by `POE2_UPSTREAM_MIN_INTERVAL_MS` (default 5 s), so e.g. 2 leagues × `preset:all` (24 categories) take about 4 minutes per run without GGG prices, and 1.5 minutes with them (9 unique categories). The server info page shows this budget (requests per run, estimated run time vs. interval, the user request budget) and warns when a run needs more than half of, or longer than, the snapshot interval.
 
 ## Limits
 

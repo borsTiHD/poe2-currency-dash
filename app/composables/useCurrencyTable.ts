@@ -9,6 +9,7 @@ import {
   type SortingState
 } from '@tanstack/vue-table'
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
+import type { PriceConversion } from '~~/shared/utils/priceOrigin'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { seriesForRange } from '~/utils/rates'
 import { visibleSorting } from '~/utils/layoutSections'
@@ -23,6 +24,7 @@ export interface CurrencyTableRow {
   baseType?: string
   tradeUrl?: string
   price: number
+  conversion?: PriceConversion
   volume?: number
   change?: number
   sparkline: Array<number | null>
@@ -88,6 +90,7 @@ export function useCurrencyTable(
           baseType: s.baseType,
           tradeUrl: s.tradeUrl,
           price: s.primaryValue,
+          conversion: s.conversion,
           volume: showListings.value ? s.listingCount : s.volumePrimaryValue,
           change: mini.change,
           sparkline: mini.sparkline

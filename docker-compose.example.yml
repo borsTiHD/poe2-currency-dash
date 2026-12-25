@@ -58,7 +58,8 @@ services:
       POE2_SNAPSHOT_LEAGUES: ""
 
       # [recommended] Comma-separated categories the scheduler snapshots.
-      # Each league x category costs one upstream request per interval, so keep it small.
+      # Each league x category costs one provider request per interval; exchange categories priced
+      # from GGG data (POE2_GGG_EXCHANGE_PRICES) only need one per day.
       # Categories: Currency, Fragments, Abyss, UncutGems, LineageSupportGems, Essences,
       #   SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium, Forgemarks,
       #   UniqueWeapons, UniqueArmours, UniqueAccessories, UniqueFlasks, UniqueCharms,

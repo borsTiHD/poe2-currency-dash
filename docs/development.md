@@ -58,7 +58,7 @@ TEST_ALERTS_CONFIG=.data/alerts.json pnpm test:alerts
 
 ```text
 app/
-  pages/                          # Dashboard, currency detail, price check, server info
+  pages/                          # Dashboard, currency detail, market, price check, data info, server info
   components/dashboard/           # Controls, charts, stats, table
   components/price-check/         # Paste an item, manual search, link to GGG Trade
   composables/usePoeApi.ts        # TanStack Query hooks (client -> /api/* only)
@@ -67,9 +67,10 @@ app/
   demo/                           # Static demo build (fixture + in-browser API mock)
 server/
   api/                            # /api/* routes (leagues, exchange, history, trade, server-info, config, auth)
-  tasks/snapshot/                 # Snapshot tasks (exchange, trade-items)
+  tasks/snapshot/                 # Snapshot tasks (exchange, ggg-exchange, trade-items)
   plugins/                        # Runtime schedulers, database lifecycle
   utils/providers/                # Exchange providers (poe.ninja, poe2scout)
+  utils/gggOverview.ts            # Prices calculated from the GGG exchange hours
   utils/upstreamFetch.ts          # Rate-limited upstream fetch (per-host spacing, 429 backoff)
   utils/limits.ts                 # All tunable limits
   utils/db.ts                     # Drizzle DB client (SQLite / PostgreSQL) + migrations

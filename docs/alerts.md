@@ -134,10 +134,11 @@ With a [login](authentication.md) the rules can also be edited at `/admin` (tab 
 
 ## When an alert fires
 
-Price rules are checked every time a snapshot of their category is stored: by the snapshot scheduler, by `/api/exchange` cache refreshes and, for `TrackedItems`, by the tracked items task. So they only cover categories and leagues that actually get snapshots (see `POE2_SNAPSHOT_TYPES`/`POE2_SNAPSHOT_LEAGUES`). Exchange rules are checked after every stored exchange hour of the recorded league.
+Price rules are checked every time a snapshot of their category is stored: by the snapshot scheduler, after every new GGG hour for categories [priced from GGG data](data-providers.md#prices-from-ggg-data), by `/api/exchange` cache refreshes for the others and, for `TrackedItems`, by the tracked items task. So they only cover categories and leagues that actually get snapshots (see `POE2_SNAPSHOT_TYPES`/`POE2_SNAPSHOT_LEAGUES`). Exchange rules are checked after every stored exchange hour of the recorded league.
 
 - A rule fires when its condition **starts** to hold. While it keeps holding nothing is sent; it has to stop holding once before it can fire again.
 - `cooldownMinutes` additionally limits how often it fires. If the condition starts to hold during the cooldown, it fires at the first check after the cooldown if it still holds.
+- Rates are the prices of the dashboard, so a rule against a currency the item is hardly traded for uses a [converted price](data-providers.md#converted-prices).
 - `changePercent` compares with the oldest stored snapshot inside the window. It needs history that covers at least 75 % of the window; until then the rule is not evaluated.
 - Webhooks are sent in the background (never blocking a request), retried once after 2 seconds, and the result is stored as "last delivered" / "last error" on `/server-info`.
 

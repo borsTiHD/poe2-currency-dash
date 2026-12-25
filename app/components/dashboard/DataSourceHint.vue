@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { describeHistorySource } from '~/utils/historySource'
+import { DATA_INFO_NAV_LINK } from '~/utils/navigation'
 import { isGggPriceSource } from '~/utils/priceSource'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import type { ExchangeType } from '~~/shared/types/poe'
@@ -21,7 +22,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
-const { exchangeProvider, tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize, tradeMinListingAgeSeconds } = useAppFeatures()
+const { exchangeProvider, exchangeCacheMinutes, tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize, tradeMinListingAgeSeconds } = useAppFeatures()
 const demoBuild = useDemoBuild()
 const gggPrices = computed(() => isGggPriceSource(props.provider))
 const demoFixture = useDemoFixtureInfo()
@@ -127,7 +128,7 @@ const detail = computed(() => {
             <span class="font-medium text-toned">{{ t('dataSource.helpLiveLabel') }}</span>
             {{ demoBuild
               ? tracked ? t('demoBuild.helpLiveTracked') : t('demoBuild.helpLive', { date: demoFixture.date.value, league: demoFixture.league, provider })
-              : tracked ? t('dataSource.helpLiveTracked') : gggPrices ? t('dataSource.helpLiveGgg') : t('dataSource.helpLive', { provider }) }}
+              : tracked ? t('dataSource.helpLiveTracked') : gggPrices ? t('dataSource.helpLiveGgg') : t('dataSource.helpLive', { provider, minutes: exchangeCacheMinutes }) }}
           </p>
           <p
             v-if="!tracked && !demoBuild"
@@ -176,6 +177,10 @@ const detail = computed(() => {
           <p class="text-dimmed">
             {{ demoBuild ? t('demoBuild.helpScope') : t('dataSource.helpScope') }}
           </p>
+          <ULink
+            :to="DATA_INFO_NAV_LINK.to"
+            class="inline-block underline underline-offset-4 hover:text-highlighted"
+          >{{ t('conversion.more') }}</ULink>
         </div>
       </template>
     </UPopover>

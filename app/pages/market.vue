@@ -369,6 +369,9 @@ useSeoMeta({
         <div class="layout-hint space-y-0.5 border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed sm:px-5">
           <p>{{ priceSource }}</p>
           <p>{{ changeSource }}</p>
+          <p v-if="filtered.rows.some(row => row.conversion)">
+            {{ t('conversion.legend', { target: targetName }) }}
+          </p>
           <p v-if="oldestSnapshotNote">
             {{ oldestSnapshotNote }}
           </p>

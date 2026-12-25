@@ -2,7 +2,8 @@ import type { ExchangeLine, ExchangeOverviewResponse, ExchangeType, GggPricesSta
 import { TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
 import { GGG_DAY_MS, GGG_HOUR_MS } from '~~/shared/utils/gggItemSeries'
-import { GGG_PRICE_WINDOW_HOURS, calculateRecentGggPrices, type GggPrice, type GggReferenceIndexes } from '~~/shared/utils/gggPrices'
+import { GGG_PRICE_WINDOW_HOURS, calculateGggTradeRates, calculateRecentGggPrices, type GggPrice, type GggReferenceIndexes, type GggTradeRates } from '~~/shared/utils/gggPrices'
+import type { DirectRates, PriceOrigin } from '~~/shared/utils/priceOrigin'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { invalidateExchangeCache } from '~~/server/utils/exchangeCache'
 import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
@@ -30,6 +31,9 @@ const MAX_CACHED_LEAGUES = 20
 interface LeaguePrices {
   latestHour: number
   prices: Map<number, GggPrice>
+  /** Main pair of every item and what it costs in the other main currencies. */
+  trades: Map<number, GggTradeRates>
+  references: GggReferenceIndexes
   /** Prices 7, 6, ... 1 days before the newest hour, for the daily trend. */
   earlier: Array<Map<number, GggPrice>>
   indexes: Map<string, number>
@@ -101,7 +105,7 @@ async function readLeaguePrices(league: string, now: number): Promise<LeaguePric
     const past = await readWindow(league, latestHour - days * GGG_DAY_MS)
     earlier.push(past.length ? calculateRecentGggPrices(past, references) : new Map())
   }
-  const entry = { latestHour, prices, earlier, indexes }
+  const entry = { latestHour, prices, trades: calculateGggTradeRates(window, references, prices), references, earlier, indexes }
   priceCache.delete(league)
   priceCache.set(league, entry)
   while (priceCache.size > MAX_CACHED_LEAGUES) priceCache.delete(priceCache.keys().next().value as string)
@@ -114,6 +118,17 @@ function buildTrend(idx: number, { prices, earlier }: LeaguePrices): Sparkline {
   const base = values.find(value => value !== null) ?? null
   const data = values.map(value => value === null || base === null ? null : (value / base - 1) * 100)
   return { totalChange: data.at(-1) ?? 0, data }
+}
+
+function priceOriginOf(idx: number, { trades, references }: LeaguePrices): PriceOrigin {
+  const trade = trades.get(idx)
+  if (!trade) return {}
+  const directRates: DirectRates = {}
+  for (const id of TYPICAL_CURRENCY_IDS) {
+    const rate = trade.others.get(references[id])
+    if (rate !== undefined) directRates[id] = rate
+  }
+  return { tradeCurrency: TYPICAL_CURRENCY_IDS.find(id => references[id] === trade.partner), directRates }
 }
 
 async function isRecordedExchangePair(league: string, type: ExchangeType): Promise<boolean> {
@@ -155,7 +170,8 @@ export async function loadGggOverview(league: string, type: ExchangeType, now = 
       category: entry.category,
       primaryValue: price.price,
       volumePrimaryValue: price.volume,
-      sparkline: buildTrend(idx, leaguePrices)
+      sparkline: buildTrend(idx, leaguePrices),
+      ...priceOriginOf(idx, leaguePrices)
     })
   }
   if (!lines.length) return null
@@ -177,6 +193,20 @@ export async function loadGggOverview(league: string, type: ExchangeType, now = 
     sparklineWindowHours: TREND_DAYS * 24,
     pricesUntil: latestHour + GGG_HOUR_MS
   }
+}
+
+/** Currency behind the price of every catalog item of a GGG priced category; empty for all other categories. */
+export async function readGggPriceOrigins(league: string, type: ExchangeType, catalog: Awaited<ReturnType<typeof readItemCatalog>>, now = Date.now()): Promise<Map<string, PriceOrigin>> {
+  const out = new Map<string, PriceOrigin>()
+  if (!isExchangeCategory(type) || resolveGggPricesSetting() !== 'active') return out
+  const leaguePrices = await readLeaguePrices(league, now)
+  if (!leaguePrices) return out
+  for (const entry of catalog.values()) {
+    const metadataId = gggMetadataIdForCatalogEntry(type, entry)
+    const idx = metadataId ? leaguePrices.indexes.get(metadataId) : undefined
+    if (idx !== undefined) out.set(entry.id, priceOriginOf(idx, leaguePrices))
+  }
+  return out
 }
 
 /** Marks every category for a refresh when items were traded that no category of the league lists yet. */

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PoE2 Currency Dashboard",
-    "description": "Self-hosted Path of Exile 2 currency tracker with live exchange rates and its own price history.",
+    "description": "Self-hosted Path of Exile 2 currency tracker with current exchange rates and its own price history.",
     "priceCheckTitle": "Price check · PoE2 Currency Dashboard",
     "priceCheckDescription": "Paste an item copied in Path of Exile 2 and open a matching search for similar items on GGG Trade.",
     "watchlistTitle": "Watchlist · PoE2 Currency Dashboard",
@@ -9,7 +9,7 @@
     "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
     "portfolioDescription": "Value of your Path of Exile 2 currency and item holdings with value history.",
     "miniTitle": "Mini view · PoE2 Currency Dashboard",
-    "miniDescription": "Compact live rate list for a second screen or an OBS browser source.",
+    "miniDescription": "Compact rate list for a second screen or an OBS browser source.",
     "marketMapTitle": "Market map · PoE2 Currency Dashboard",
     "marketMapDescription": "Treemap of a Path of Exile 2 market category: tile size by traded volume, color by price change.",
     "marketTableTitle": "Market table · PoE2 Currency Dashboard",
@@ -68,7 +68,9 @@
     "arbitrage": "Arbitrage check",
     "arbitrageShort": "Arbitrage",
     "arbitrageDescription": "Trade directly or over another currency? Experimental",
-    "admin": "Admin area"
+    "admin": "Admin area",
+    "dataInfo": "Where the data comes from",
+    "help": "Help"
   },
   "globalSearch": {
     "open": "Find an item in all categories",
@@ -133,7 +135,7 @@
   "market": {
     "title": "Currency market",
     "feedUnavailable": "Feed unavailable",
-    "liveViaCache": "Live via cache",
+    "liveViaCache": "Current prices",
     "rateLimitTitle": "Rate limit reached",
     "exchangeErrorTitle": "Could not load exchange data",
     "emptyTitle": "No data for this league / category",
@@ -220,7 +222,7 @@
     "pricesIn": "Prices in {target}.",
     "listingsNote": "Listing count is the number of current trade listings backing each price.",
     "volumeNote": "Traded volume is shown in {unit}.",
-    "volumeNoteGeneric": "Traded volume is shown in the API reference currency.",
+    "volumeNoteGeneric": "Traded volume is shown in the reference currency of the price source.",
     "perTarget": "Per 1 target",
     "perCurrency": "Per 1 currency",
     "filterPlaceholder": "Filter currencies…",
@@ -236,8 +238,8 @@
       "listings": "Listings",
       "tradedVolume": "Traded volume"
     },
-    "volumeHint": "Traded market volume expressed in {unit}, the data provider's primary reference currency. Use it as a relative liquidity indicator.",
-    "volumeHintGeneric": "Traded market volume expressed in the data provider's primary reference currency. Use it as a relative liquidity indicator."
+    "volumeHint": "Traded market volume in {unit}, the reference currency of the price source. Use it as a relative liquidity indicator.",
+    "volumeHintGeneric": "Traded market volume in the reference currency of the price source. Use it as a relative liquidity indicator."
   },
   "chart": {
     "title": "Price history",
@@ -246,7 +248,7 @@
     "badgeSnapshots": "Own snapshots",
     "subtitle7d": "Reconstructed from the 7-day sparkline of {provider} (relative changes anchored to the current price), not stored on this server.",
     "subtitleDemo": "Synthetic demo history ({interval}), generated locally.{agg} Switch demo history off to return to real snapshots.",
-    "subtitleSnapshots": "Snapshots collected by this server ({interval}).{agg} Points are added by live requests and the scheduled task.",
+    "subtitleSnapshots": "Snapshots collected by this server ({interval}).{agg} Every run of the server adds new points.",
     "aggregated": " Each point covers {interval} in your local time ({timeZone}).",
     "line": "Line",
     "candles": "Candles",
@@ -545,7 +547,7 @@
     "leagues": "Tracked leagues",
     "types": "Snapshot categories",
     "autoLeague": "Current non-hardcore league (automatic)",
-    "snapshotNote": "The scheduled task records these categories. Live requests for recorded leagues and categories also add snapshots when the cache is refreshed.",
+    "snapshotNote": "The scheduled task records these categories. When a visit fetches new prices from the provider, recorded leagues and categories get a snapshot as well.",
     "demo": "Demo history",
     "tradeScheduler": "Tracked items scheduler",
     "enabled": "Enabled",
@@ -1047,7 +1049,7 @@
       "gggStock": "GGG supply",
       "gggSwing": "Swing"
     },
-    "gggVolumeHint": "Volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange, at least one hour old), converted into {target} at the current price.",
+    "gggVolumeHint": "Volume traded on the in-game currency exchange in the last 24 recorded hours (GGG Currency Exchange, without the running hour), converted into {target} at the current price.",
     "gggStockHint": "Typical supply on the in-game currency exchange against Divine, Exalted and Chaos: median of the hourly lows over the last 24 recorded hours, converted into {target} at the current price, with the number of units below.",
     "gggSwingHint": "How far the average rate of an hour typically is from the median of the last 24 recorded hours. Includes real price moves and is not the difference between buy and sell price.",
     "gggStockUnits": "{count} units"
@@ -1067,7 +1069,7 @@
     "demoDetail": "synthetic history generated in your browser, not real market data.",
     "helpTitle": "Where does this data come from?",
     "helpLiveLabel": "Current prices and volume:",
-    "helpLive": "always live from {provider} (server cache, about 10 minutes), independent of the time range.",
+    "helpLive": "always live from {provider} (server cache, at most {minutes} minutes old), independent of the time range.",
     "helpLiveGgg": "calculated by this server from the trades on the in-game exchange (GGG Currency Exchange), independent of the time range. The last full hour counts for items with a lot of trades, up to 6 hours for the others. New data arrives a few minutes after every full hour.",
     "helpExternalLabel": "External 7 days:",
     "helpExternal": "used when own snapshots do not cover the last 7 days (league or category not recorded, started recently, or gaps of more than a day). It comes from the 7-day sparkline of {provider}: one relative change per day, anchored to the current price; timestamps are approximated.",
@@ -1292,7 +1294,7 @@
   "gggExchange": {
     "title": "Direct trades",
     "details": "About direct trades",
-    "description": "Completed trades of this item on the in-game currency exchange, from the hourly public GGG Currency Exchange data recorded by this server. The data is at least one hour old.",
+    "description": "Completed trades of this item on the in-game currency exchange, from the hourly public GGG Currency Exchange data recorded by this server. They reach up to the last full hour, the running one is missing.",
     "helpRates": "Rates are volume weighted averages over the range; the span shows the lowest and highest hourly average. Single outlier orders are not shown.",
     "helpProvider": "The deviation compares the direct rate of the last 24 hours with the current price shown here. Deviations of a few percent are normal; cheap items deviate more because orders use whole-number ratios.",
     "until": "GGG data up to {time}",
@@ -1838,6 +1840,110 @@
         "inactive": "This channel no longer exists or is turned off. The list is up to date again.",
         "refused": "The server did not accept the request. Please try again."
       }
+    }
+  },
+  "conversion": {
+    "label": "Converted price: learn more",
+    "title": "Converted price",
+    "directTitle": "Direct price",
+    "from": "{item} is mostly traded against {currency}. The price in {target} is converted from that.",
+    "fromGeneric": "{item} is hardly traded against {target} directly. The price is converted through another currency.",
+    "directPrice": "The price comes from trades between {item} and {target}, without conversion.",
+    "direct": "Traded directly: {value} {unit} ({change} compared to the price shown).",
+    "directInverse": "Traded directly: 1 {unit} = {value} {other}, converted it would be {shown}.",
+    "tooFew": "Too little was traded directly against {target} in the last hours for a comparison.",
+    "legend": "≈ The price is converted into {target} because the item is mostly traded against another currency. The rate of a direct trade can differ.",
+    "more": "Learn more"
+  },
+  "dataInfo": {
+    "title": "Where the data comes from",
+    "subtitle": "How the prices are made, how old they are and how accurate they are.",
+    "contents": "Contents",
+    "demoTitle": "This is the demo",
+    "demoText": "Its prices are a fixed state from {date} and the history is made up. This page describes how your own installation works.",
+    "short": {
+      "title": "In short",
+      "ggg": "This server calculates the prices of the currency exchange itself, from the completed trades in the game that GGG publishes every hour.",
+      "provider": "The prices of the currency exchange come ready-made from {provider}.",
+      "average": "Every price is an average, not an offer. What you get in the game right now can differ.",
+      "accuracy": "For items with many trades the price is usually off by a few percent, for rarely traded ones it can be far off.",
+      "converted": "A ≈ in front of a price means that it is converted from another currency and therefore less accurate."
+    },
+    "sources": {
+      "title": "Sources",
+      "what": "What",
+      "source": "Source",
+      "how": "How it is made",
+      "updated": "New data",
+      "exchange": "Currencies, runes, essences and everything else on the currency exchange",
+      "exchangeHow": "average of the completed trades, calculated here",
+      "exchangeUpdated": "every hour, a few minutes past the full hour",
+      "exchangeProviderHow": "average prices, calculated by {provider}",
+      "other": "Currency exchange in leagues and categories this server does not record",
+      "uniques": "Uniques and precursor tablets",
+      "uniquesHow": "estimate from the listings of players, calculated by {provider}",
+      "tracked": "Tracked items",
+      "trackedHow": "the {sample} cheapest instant buyout listings; {method}",
+      "trackedUpdated": "every {interval}",
+      "cached": "when a page is opened, at most every {minutes} minutes",
+      "gold": "Gold fees",
+      "goldHow": "fixed table, maintained by hand with updates of the app",
+      "goldUpdated": "with new versions",
+      "recorded": "This server records: {types} in {leagues}, every {interval}."
+    },
+    "price": {
+      "title": "How a price is made",
+      "intro": "This applies to everything that is traded on the currency exchange and recorded by this server.",
+      "step1": "After every full hour GGG publishes how many units changed hands per pair, for example Exalted Orbs against runes. Single trades and players are not included.",
+      "step2": "Only one pair counts for each item: the one with Divine, Exalted or Chaos in which the most units changed hands in the last 6 hours.",
+      "step3": "The price is the amount paid divided by the number of units. It starts with the newest hour and only adds older ones until trades worth {turnover} Divine are covered, 6 hours at most.",
+      "step4": "Prices are stored in Divine. For other currencies they are converted with the rate of that currency. Exalted and Chaos themselves are always priced directly against Divine.",
+      "provider": "{provider} calculates these prices. This server takes them over, converts them into your currency and stores them for the history."
+    },
+    "age": {
+      "title": "How current the prices are",
+      "ggg": "The running hour is always missing because GGG only publishes full hours. The trades behind a price are 35 to 95 minutes old on average for items with many trades, and up to 5 hours older for rarely traded ones.",
+      "provider": "This server asks {provider} at most every {minutes} minutes. {provider} does not say how old the trades behind its prices are.",
+      "reload": "Open pages get new prices when you reload them. Only the mini view and the browser alerts update by themselves.",
+      "fast": "When the market moves quickly, for example at a league start or after a patch, the price lags behind the game."
+    },
+    "accuracy": {
+      "title": "How accurate the prices are",
+      "intro": "What matters is how much is traded. The table shows how far a price was from the average of the next hour.",
+      "turnover": "Traded per hour",
+      "typical": "Typical difference",
+      "worst": "Every tenth price",
+      "over": "more than {value} Divine",
+      "between": "{from} to {to} Divine",
+      "below": "less than {value} Divine",
+      "upTo": "more than {value} %",
+      "factor": "by a factor of {value} or more",
+      "measured": "Measured over 330 hours from the first two weeks of one league. Later in a league this can look different.",
+      "listings": "Uniques and tracked items are based on listings. Nobody has to have bought at that price; with few listings a single one can move it."
+    },
+    "converted": {
+      "title": "Converted prices (≈)",
+      "why": "An item has several prices on the exchange: one against Divine, one against Exalted, one against Chaos. They do not match exactly because each market moves on its own.",
+      "how": "This app calculates the price from the market with the most units. When you choose another currency, the price is converted and gets a ≈ in front of it.",
+      "size": "The rate of direct trades typically differed by 10 to 13 % from the converted price, in every tenth case by more than a third. Prices converted into Divine tended to be too low (about 12 %), prices converted into Exalted too high (about 8 %).",
+      "direct": "Hover over the ≈ or open the item. The direct rate is shown there when enough was traded.",
+      "tip": "The price is most accurate in the currency the item is mostly traded against.",
+      "unmarked": "Prices whose source names no trade currency also have no ≈: uniques, precursor tablets and tracked items.",
+      "unmarkedScout": "{provider} names no trade currency. The ≈ is therefore missing on this server, even where prices are converted."
+    },
+    "history": {
+      "title": "History and traded volume",
+      "snapshots": "This server stores the prices every {interval}. Charts, changes in percent and the strongest moves are made from these snapshots.",
+      "calculated": "When the server was off, missing snapshots are calculated from the hourly GGG data. The chart tooltip names them. This does not work for uniques and precursor tablets.",
+      "external": "Without own data for the last 7 days, the 7 day range shows the trend of {provider}. A globe marks it.",
+      "volume": "The volume is the value of the trades per hour. For GGG prices it is the average of the last 6 hours in the main pair. For tracked items it is the number of listings."
+    },
+    "limits": {
+      "title": "What the prices do not tell",
+      "offer": "Whether anyone is buying or selling at this price right now.",
+      "gold": "What the trade costs in gold. The fee is shown next to it as an estimate but is not part of the price.",
+      "size": "Whether the price also holds for large amounts. Trading a lot at once usually gets you a worse rate.",
+      "advice": "Always check the rate in the game before a larger trade."
     }
   }
 }

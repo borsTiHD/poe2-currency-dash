@@ -70,6 +70,7 @@ function inverseRate(row: CurrencyTableRow): string | null {
   return formatRateDisplay(row.price) === '<0.1' ? formatRate((invertRate.value ? amount.value : 1) / row.price) : null
 }
 
+const hasConverted = computed(() => !props.loading && props.series.some(series => series.conversion))
 const amount = computed(() => props.targetAmount ?? 1)
 const amountLabel = computed(() => formatTargetAmount(amount.value))
 
@@ -285,6 +286,14 @@ function conversionPair(row: CurrencyTableRow) {
               </template>
 
               <template v-else-if="cell.column.id === 'price'">
+                <ConvertedMark
+                  :conversion="row.original.conversion"
+                  :item-name="row.original.name"
+                  :target-name="targetName"
+                  :invert="invertRate"
+                  :amount="amount"
+                  class="mr-1"
+                />
                 <span class="font-semibold text-highlighted">{{ formatRateDisplay(row.original.price) }}</span>
                 <DashboardCurrencyUnit
                   v-bind="unitsFor(row.original).unit"
@@ -383,5 +392,11 @@ function conversionPair(row: CurrencyTableRow) {
       :labels="columnLabels"
       has-menu
     />
+    <p
+      v-if="hasConverted"
+      class="layout-hint border-t border-default px-4 py-2.5 text-[11px] leading-5 text-dimmed sm:px-5"
+    >
+      {{ t('conversion.legend', { target: targetName }) }}
+    </p>
   </section>
 </template>
