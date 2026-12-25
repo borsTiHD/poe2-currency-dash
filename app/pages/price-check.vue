@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
-import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useLeagues } from '~/composables/usePoeApi'
+import type { PriceCheckSearch } from '~/utils/priceCheck'
 import { compareText } from '~/utils/sort'
+import { parseTradeSearchRouteQuery } from '~/utils/tradeSearchForm'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const queryLeague = computed(() => typeof route.query.league === 'string' ? route.query.league.trim() : '')
 const { league, settingsLoaded, typicalTargetId } = useDashboardSettings({ leagueOverride: queryLeague.value })
-const { tradeSearchEnabled, loaded: featuresLoaded } = useAppFeatures()
 const leaguesQuery = useLeagues()
 
 const leagueOptions = computed(() =>
@@ -26,13 +27,12 @@ const currentLeague = computed(() => {
   return current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0]
 })
 
+watch([settingsLoaded, queryLeague], ([loaded, linked]) => {
+  if (loaded && linked) league.value = linked
+}, { immediate: true })
+
 watchEffect(() => {
-  if (!settingsLoaded.value) return
-  const linkedLeague = queryLeague.value
-  if (linkedLeague) {
-    if (league.value !== linkedLeague) league.value = linkedLeague
-    return
-  }
+  if (!settingsLoaded.value || queryLeague.value) return
   const leagues = leaguesQuery.data.value
   if (!leagues?.length) return
   if (league.value && leagues.some(l => l.name === league.value)) return
@@ -40,6 +40,31 @@ watchEffect(() => {
     ?? leagues.find(l => l.name.toLowerCase() === 'standard')
     ?? leagues[0]
   league.value = preferred?.name ?? ''
+})
+
+type SearchMode = 'item' | 'manual'
+
+/** Shared links and older bookmarks carry the criteria of the form. */
+function hasFormQuery(): boolean {
+  const form = parseTradeSearchRouteQuery(route.query)
+  return Boolean(form.baseType || form.name)
+}
+
+const search = shallowRef<PriceCheckSearch | null>(null)
+const mode = ref<SearchMode>(hasFormQuery() ? 'manual' : 'item')
+const modes = computed(() => [
+  { value: 'item' as const, label: t('priceCheck.modes.item'), icon: 'i-lucide-clipboard-paste' },
+  { value: 'manual' as const, label: t('priceCheck.modes.manual'), icon: 'i-lucide-keyboard' }
+])
+
+function setMode(next: SearchMode) {
+  if (mode.value === next) return
+  mode.value = next
+  if (next === 'item' && Object.keys(route.query).length) void router.replace({ query: {} })
+}
+
+watch(() => route.query, () => {
+  if (hasFormQuery()) mode.value = 'manual'
 })
 
 const darkScope = 'dark'
@@ -66,10 +91,7 @@ useSeoMeta({
             {{ t('priceCheck.subtitle') }}
           </p>
         </div>
-        <div
-          v-if="!(featuresLoaded && !tradeSearchEnabled)"
-          class="w-full lg:w-80"
-        >
+        <div class="w-full lg:w-80">
           <label :class="fieldLabel">{{ t('priceCheck.league') }}</label>
           <USelectMenu
             v-model="league"
@@ -86,20 +108,49 @@ useSeoMeta({
     </section>
 
     <UContainer class="py-6 lg:py-8">
-      <UAlert
-        v-if="featuresLoaded && !tradeSearchEnabled"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-info"
-        :title="t('priceCheck.disabledTitle')"
-        :description="t('priceCheck.disabledDescription')"
-      />
+      <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
+        <section class="min-w-0 border border-default bg-elevated">
+          <div
+            role="group"
+            :aria-label="t('priceCheck.modes.label')"
+            class="flex flex-wrap gap-2 border-b border-default px-4 py-3 sm:px-5"
+          >
+            <UButton
+              v-for="entry in modes"
+              :key="entry.value"
+              :icon="entry.icon"
+              :color="mode === entry.value ? 'primary' : 'neutral'"
+              :variant="mode === entry.value ? 'subtle' : 'ghost'"
+              :aria-pressed="mode === entry.value"
+              size="sm"
+              @click="setMode(entry.value)"
+            >
+              {{ entry.label }}
+            </UButton>
+          </div>
+          <PriceCheckItemSearch
+            v-if="mode === 'item'"
+            v-model:search="search"
+          />
+          <PriceCheckManualSearch
+            v-else
+            v-model:search="search"
+            :league="league"
+          />
+        </section>
 
-      <DashboardTradeSearch
-        v-else
-        v-model:league="league"
-        :preferred-currency-id="typicalTargetId"
-      />
+        <div class="min-w-0 space-y-4 xl:sticky xl:top-24">
+          <PriceCheckTradeLink
+            :league="league"
+            :search="search"
+          />
+          <PriceCheckKnownPrices
+            :league="league"
+            :search="search"
+            :target-id="typicalTargetId"
+          />
+        </div>
+      </div>
     </UContainer>
   </div>
 </template>

@@ -48,12 +48,6 @@ export const LIMIT_DEFAULTS = {
   trade: {
     requestSpacingMs: 750,
     requestTimeoutMs: 15_000,
-    searchCooldownSeconds: 10,
-    searchMaxConcurrent: 2,
-    searchMaxPerMinute: 5,
-    searchCacheMinutes: 10,
-    searchEmptyCacheMinutes: 2,
-    searchCacheMaxEntries: 500,
     maxTrackedItems: 30
   },
   alerts: {
@@ -128,28 +122,6 @@ export function resolveTradeApiLimits(): { requestSpacingMs: number, requestTime
 /** Active tracked items allowed in the admin area; a longer list written by hand keeps working. */
 export function resolveMaxTrackedItems(): number {
   return readInt('trade', 'maxTrackedItems', { fallback: LIMIT_DEFAULTS.trade.maxTrackedItems, min: 1 })
-}
-
-export interface TradeSearchLimits {
-  cooldownMs: number
-  maxConcurrent: number
-  maxPerMinute: number
-  cacheMs: number
-  emptyCacheMs: number
-  cacheMaxEntries: number
-}
-
-/** Admission control and cache of the free `/api/trade/search`. */
-export function resolveTradeSearchLimits(): TradeSearchLimits {
-  const d = LIMIT_DEFAULTS.trade
-  return {
-    cooldownMs: readNumber('trade', 'searchCooldownSeconds', { fallback: d.searchCooldownSeconds, min: 0 }) * 1000,
-    maxConcurrent: readInt('trade', 'searchMaxConcurrent', { fallback: d.searchMaxConcurrent, min: 1 }),
-    maxPerMinute: readInt('trade', 'searchMaxPerMinute', { fallback: d.searchMaxPerMinute, min: 1 }),
-    cacheMs: readNumber('trade', 'searchCacheMinutes', { fallback: d.searchCacheMinutes, min: 0 }) * 60_000,
-    emptyCacheMs: readNumber('trade', 'searchEmptyCacheMinutes', { fallback: d.searchEmptyCacheMinutes, min: 0 }) * 60_000,
-    cacheMaxEntries: readInt('trade', 'searchCacheMaxEntries', { fallback: d.searchCacheMaxEntries, min: 1 })
-  }
 }
 
 export interface SchedulerRetryLimits {

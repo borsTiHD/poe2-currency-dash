@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse, TradeSearchResponse } from '~~/shared/types/poe'
+import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse } from '~~/shared/types/poe'
 import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 import { DemoApiError, handleDemoApiRequest } from '~/demo/demoApi'
 import { demoFixtureIndex, loadDemoFixtureCategory } from '~/demo/fixture'
@@ -12,7 +12,7 @@ const CTX = { seed: 1234, appVersion: '1.2.3' }
 describe('demo build api', () => {
   it('reports a demo-only feature config and the fixture league', async () => {
     const config = await handleDemoApiRequest('config', new URLSearchParams(), CTX) as AppConfigResponse
-    expect(config).toMatchObject({ demoEnabled: true, tradeEnabled: true, tradeSearchEnabled: true, serverInfoEnabled: true, gggExchangeEnabled: true })
+    expect(config).toMatchObject({ demoEnabled: true, tradeEnabled: true, serverInfoEnabled: true, gggExchangeEnabled: true })
     const leagues = await handleDemoApiRequest('leagues', new URLSearchParams(), CTX) as PoeLeague[]
     expect(leagues).toEqual([demoFixtureIndex.league])
   })
@@ -93,7 +93,6 @@ describe('demo build api', () => {
   it('rejects unknown leagues, categories and routes', async () => {
     await expect(handleDemoApiRequest('exchange', new URLSearchParams({ league: 'Other', type: 'Currency' }), CTX)).rejects.toBeInstanceOf(DemoApiError)
     await expect(handleDemoApiRequest('exchange', new URLSearchParams({ league: demoFixtureIndex.league.id, type: 'NotAType' }), CTX)).rejects.toMatchObject({ statusCode: 404 })
-    await expect(handleDemoApiRequest('trade/search', new URLSearchParams(), CTX)).rejects.toMatchObject({ statusCode: 400 })
     await expect(handleDemoApiRequest('unknown', new URLSearchParams(), CTX)).rejects.toMatchObject({ statusCode: 404 })
   })
 
@@ -106,33 +105,13 @@ describe('demo build api', () => {
     for (const line of exchange.lines) {
       expect(line.primaryValue).toBeGreaterThan(0)
       expect(line.listingCount).toBeGreaterThan(0)
-      expect(line.tradeUrl).toMatch(/^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\//)
+      expect(line.tradeUrl).toContain(`/trade2/search/poe2/${encodeURIComponent(demoFixtureIndex.sourceLeague)}/`)
     }
+    const query = JSON.parse(gunzipSync(Buffer.from(exchange.lines[0]!.tradeUrl!.split('/').at(-1)!, 'base64url')).toString('utf8'))
+    expect(query).toEqual(buildTradeSearchBody(items[0]!).query)
     const id = items[0]!.id
     const history = await handleDemoApiRequest('history', new URLSearchParams({ league, type: 'TrackedItems', target: 'divine', ids: id }), CTX) as HistoryApiResponse
     expect(history.points[id]!.at(-1)!.v).toBeCloseTo(exchange.lines[0]!.primaryValue, 3)
-  })
-
-  it('answers trade searches with stable pseudo quotes and a real prefilled trade url', async () => {
-    const query = new URLSearchParams({ league: demoFixtureIndex.league.id, baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: '82' })
-    const first = await handleDemoApiRequest('trade/search', query, CTX) as TradeSearchResponse
-    const second = await handleDemoApiRequest('trade/search', query, CTX) as TradeSearchResponse
-    expect(first.quote?.estimate).toBeGreaterThan(0)
-    expect(first.quote?.estimate).toBe(second.quote?.estimate)
-    expect(Object.keys(first.quote?.prices ?? {})).toEqual(expect.arrayContaining(['divine', 'exalted', 'chaos']))
-    const encoded = first.tradeUrl!.split('/').at(-1)!
-    const decoded = JSON.parse(gunzipSync(Buffer.from(encoded, 'base64url')).toString('utf8'))
-    expect(decoded).toEqual(buildTradeSearchBody({ baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82, onlineOnly: true }).query)
-    expect(first.tradeUrl).toContain(encodeURIComponent(demoFixtureIndex.sourceLeague))
-    await expect(handleDemoApiRequest('trade/search', new URLSearchParams({ league: demoFixtureIndex.league.id, baseType: 'x', rarity: 'shiny' }), CTX)).rejects.toMatchObject({ statusCode: 400 })
-  })
-
-  it('uses the fixture price and icon for known uniques', async () => {
-    const category = (await loadDemoFixtureCategory('UniqueWeapons'))!
-    const unique = category.lines.find(line => line.name && line.image)!
-    const response = await handleDemoApiRequest('trade/search', new URLSearchParams({ league: demoFixtureIndex.league.id, name: unique.name!, rarity: 'unique' }), CTX) as TradeSearchResponse
-    expect(response.quote?.estimate).toBe(unique.primaryValue)
-    expect(response.quote?.icon).toBe(unique.image)
   })
 
   it('reports a made-up rate limit status with an hour of activity', async () => {

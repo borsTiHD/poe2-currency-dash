@@ -3,7 +3,7 @@ import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { pickClientAddress, resolveTrustedProxyHops, resolveTrustProxy } from '~~/server/utils/trustProxy'
 import { createRateLimiter } from '~~/server/utils/rateLimit'
 import { serverLog } from '~~/server/utils/serverLog'
-import { resolveAppUserAgent, resolveContactStatus, warnAboutContact } from '~~/server/utils/userAgent'
+import { resolveAppUserAgent, resolveContactStatus, warnAboutContact, warnAboutRemovedSettings } from '~~/server/utils/userAgent'
 import { APP_REPOSITORY_URL, parseContact } from '~~/shared/utils/userAgent'
 import packageInfo from '~~/package.json'
 
@@ -80,6 +80,17 @@ describe('server flags', () => {
     }
     expect(parseContact(12345)).toEqual({ status: 'set', contact: '12345' })
     expect(parseContact('  ')).toEqual({ status: 'missing', contact: null })
+  })
+
+  it('names removed settings of the server side price check', () => {
+    const warn = vi.spyOn(serverLog, 'warn').mockImplementation(() => {})
+    warnAboutRemovedSettings()
+    expect(warn).not.toHaveBeenCalled()
+    process.env.NUXT_TRADE_SEARCH_MAX_PER_MINUTE = '5'
+    warnAboutRemovedSettings()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('POE2_TRADE_SEARCH_MAX_PER_MINUTE'))
+    delete process.env.NUXT_TRADE_SEARCH_MAX_PER_MINUTE
+    warn.mockRestore()
   })
 
   it('warns about a missing contact and the old variable without logging values', () => {

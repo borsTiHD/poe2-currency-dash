@@ -7,8 +7,7 @@ import {
   loadTrackedItemsConfig,
   resolveTrackedItemsConfigPath,
   resolveTradeEnabled,
-  resolveTradeItemIntervalMinutes,
-  resolveTradeSearchEnabled
+  resolveTradeItemIntervalMinutes
 } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
@@ -88,7 +87,6 @@ export default defineEventHandler(async (event): Promise<ServerInfoResponse> => 
     databaseSize,
     demoEnabled: resolveDemoEnabled(),
     tradeEnabled,
-    tradeSearchEnabled: tradeEnabled && resolveTradeSearchEnabled(),
     snapshots: {
       intervalMinutes: snapshotIntervalMinutes,
       retentionDays: resolveSnapshotRetentionDays(),

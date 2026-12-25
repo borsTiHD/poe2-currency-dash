@@ -35,7 +35,7 @@ import {
 import { demoArbitrage } from './demoArbitrage'
 import { DemoApiError } from './errors'
 import { demoRateLimits, demoServerInfo } from './demoServerInfo'
-import { demoTrackedItems, demoTrackedItemsExchange, demoTradeSearch } from './demoTrade'
+import { demoTrackedItems, demoTrackedItemsExchange } from './demoTrade'
 import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
 export { DemoApiError }
@@ -47,7 +47,6 @@ export function demoAppConfig(): AppConfigResponse {
     exchangeProvider: demoFixtureIndex.provider,
     demoEnabled: true,
     tradeEnabled: true,
-    tradeSearchEnabled: true,
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
     tradePriceSampleSize: DEFAULT_TRADE_PRICE_SAMPLE_SIZE,
@@ -234,8 +233,6 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoArbitrage(query, seed)
     case 'tracked-items':
       return await demoTrackedItems()
-    case 'trade/search':
-      return await demoTradeSearch(query)
     case 'server-info':
       return await demoServerInfo(context.appVersion)
     case 'server-info/rate-limits':

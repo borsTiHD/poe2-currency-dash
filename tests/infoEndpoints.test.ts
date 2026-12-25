@@ -34,12 +34,11 @@ afterAll(() => {
 })
 
 describe('GET /api/config', () => {
-  it('reports feature flags, with trade search depending on trade', async () => {
+  it('reports feature flags', async () => {
     expect(await appConfig()).toEqual({
       exchangeProvider: 'poe2scout',
       demoEnabled: true,
       tradeEnabled: true,
-      tradeSearchEnabled: false,
       tradeIntervalMinutes: 120,
       tradePriceMethod: 'trimmed',
       tradePriceSampleSize: 20,
@@ -52,7 +51,7 @@ describe('GET /api/config', () => {
     })
     runtime.trade.enabled = 'false'
     runtime.serverInfo.enabled = 'off'
-    expect(await appConfig()).toMatchObject({ tradeEnabled: false, tradeSearchEnabled: false, serverInfoEnabled: false, recording: { types: ['Currency', 'Runes'] } })
+    expect(await appConfig()).toMatchObject({ tradeEnabled: false, serverInfoEnabled: false, recording: { types: ['Currency', 'Runes'] } })
   })
 })
 
@@ -71,7 +70,6 @@ describe('GET /api/server-info', () => {
       provider: 'poe2scout',
       demoEnabled: true,
       tradeEnabled: true,
-      tradeSearchEnabled: false,
       snapshots: { intervalMinutes: 30, retentionDays: 90, leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes'] },
       trackedItems: { intervalMinutes: 120, configPath: join(db.dir, 'tracked-items.json') },
       diagnostics: { exchange: null, trade: null },
@@ -123,7 +121,6 @@ describe('rate limit status endpoint', () => {
     expect(status.caches.exchange).toEqual({ requests: 10, upstreamFetches: 2 })
     expect(status.activity.buckets).toHaveLength(60)
     expect(status.trade.enabled).toBe(true)
-    expect(status.trade.search.enabled).toBe(false)
     expect(status.upstream.interactiveLimit).toBe(8)
   })
 

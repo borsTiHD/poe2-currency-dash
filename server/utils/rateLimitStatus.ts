@@ -2,9 +2,8 @@ import type { RateLimitStatusResponse } from '~~/shared/types/poe'
 import { readCounterTotal } from '~~/server/utils/metrics'
 import { readUpstreamRateLimits } from '~~/server/utils/upstreamFetch'
 import { readTradeRateLimits } from '~~/server/utils/tradeApi'
-import { readTradeSearchStatus } from '~~/server/utils/tradeSearchLimiter'
 import { resolveUpstreamLimits } from '~~/server/utils/limits'
-import { resolveTradeEnabled, resolveTradeSearchEnabled } from '~~/server/utils/tradeConfig'
+import { resolveTradeEnabled } from '~~/server/utils/tradeConfig'
 import { historyCacheSize } from '~~/server/utils/historyCache'
 import { RATE_LIMIT_ACTIVITY_BUCKET_MS, readRateLimitActivity } from '~~/server/utils/rateLimitActivity'
 
@@ -24,8 +23,7 @@ export function readRateLimitStatus(now = Date.now()): RateLimitStatusResponse {
     },
     trade: {
       enabled: resolveTradeEnabled(),
-      ...trade,
-      search: { enabled: resolveTradeSearchEnabled(), ...readTradeSearchStatus(now) }
+      ...trade
     },
     caches: {
       history: {

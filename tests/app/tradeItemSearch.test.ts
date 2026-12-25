@@ -1,0 +1,124 @@
+import { gunzipSync } from 'node:zlib'
+import { describe, expect, it } from 'vitest'
+import statFile from '~~/shared/data/tradeStats.json'
+import { parseItemText } from '~/utils/itemText'
+import { buildItemSearch, buildItemTradeQuery, canSearch, filterLimit, totalsOf, type ItemSearchModel, type ItemSearchOptions } from '~/utils/tradeItemSearch'
+import { buildTradeLink } from '~/utils/tradeLink'
+import { buildTradeStatIndex, matchItemMods } from '~/utils/tradeStatMatch'
+import { CHEST_TEXT } from './itemTexts'
+
+const index = buildTradeStatIndex(statFile.stats)
+
+function model(text: string): ItemSearchModel {
+  const result = parseItemText(text)
+  if (!result.ok) throw new Error(result.problem)
+  return buildItemSearch(result.item, matchItemMods(result.item.mods, index))
+}
+
+function query(search: ItemSearchModel, looseness = 80, options: Partial<ItemSearchOptions> = {}) {
+  return buildItemTradeQuery(search, {
+    scope: 'category',
+    corrupted: 'any',
+    selected: new Set(search.filters.filter(filter => filter.selected).map(filter => filter.key)),
+    limits: Object.fromEntries(search.filters.map(filter => [filter.key, filterLimit(filter, looseness)])),
+    ...options
+  })
+}
+
+const itemText = (itemClass: string, ...mods: string[]) =>
+  [`Item Class: ${itemClass}`, 'Rarity: Rare', 'Some Name', 'Some Base', '--------', 'Item Level: 80', '--------', ...mods].join('\n')
+
+describe('item search of the price check', () => {
+  it('sums up the chest and leaves out what its armour already contains', () => {
+    const search = model(CHEST_TEXT)
+    expect(search.unmatched).toEqual([])
+    expect(search.contained).toEqual(['36% increased Armour, Evasion and Energy Shield', '+188 to Armour', '77% increased Armour'])
+    expect(search.filters.map(filter => [filter.key, filter.value, filter.selected])).toEqual([
+      ['property.ar', 1748, true],
+      ['total.life', 250, true],
+      ['total.elementalResistance', 73, true],
+      ['total.strength', 32, false],
+      ['mod.1', 5, false],
+      ['item.ilvl', 80, false],
+      ['item.quality', 20, false],
+      ['item.sockets', 3, false]
+    ])
+    expect(query(search)).toEqual({
+      status: { option: 'securable' },
+      filters: {
+        type_filters: { filters: { rarity: { option: 'nonunique' }, category: { option: 'armour.chest' } } },
+        equipment_filters: { filters: { ar: { min: 1398 } } }
+      },
+      stats: [{ type: 'and', filters: [
+        { id: 'pseudo.pseudo_total_life', value: { min: 200 } },
+        { id: 'pseudo.pseudo_total_elemental_resistance', value: { min: 58 } }
+      ] }]
+    })
+  })
+
+  it('asks for some of the mods and for the base type when wanted', () => {
+    const search = model(CHEST_TEXT)
+    const selected = new Set(['total.life', 'total.elementalResistance', 'total.strength', 'item.sockets', 'item.ilvl'])
+    const result = query(search, 100, { scope: 'base', selected, minMatches: 2, corrupted: 'no' })
+    expect(result).toMatchObject({
+      type: 'Soldier Cuirass',
+      filters: {
+        type_filters: { filters: { rarity: { option: 'nonunique' }, ilvl: { min: 80 } } },
+        equipment_filters: { filters: { rune_sockets: { min: 3 } } },
+        misc_filters: { filters: { corrupted: { option: 'false' } } }
+      },
+      stats: [{ type: 'count', value: { min: 2 } }]
+    })
+    expect((result.stats as Array<{ filters: unknown[] }>)[0]!.filters).toHaveLength(3)
+    // As many as selected is the same as all of them.
+    expect(query(search, 100, { selected, minMatches: 3 }).stats).toMatchObject([{ type: 'and' }])
+  })
+
+  it('treats the same text as local on weapons and global elsewhere', () => {
+    expect(model(itemText('Bows', '10% increased Attack Speed', '+150 to Accuracy Rating'))).toMatchObject({
+      contained: ['10% increased Attack Speed'],
+      filters: [{ ids: ['explicit.stat_691932474'] }, { key: 'item.ilvl' }]
+    })
+    const gloves = model(itemText('Gloves', '10% increased Attack Speed', '+150 to Accuracy Rating'))
+    expect(gloves.contained).toEqual([])
+    expect(gloves.filters.filter(filter => filter.group === 'mod').map(filter => filter.ids)).toEqual([['explicit.stat_681332047'], ['explicit.stat_803737631']])
+    expect(model(itemText('Jewels', '15% increased Armour')).contained).toEqual([])
+  })
+
+  it('compares damage ranges by their mean and turns reduced values around', () => {
+    const ring = model(itemText('Rings', 'Adds 5 to 10 Fire damage to Attacks', '15% reduced Attribute Requirements'))
+    const [damage, requirements] = ring.filters
+    expect(damage).toMatchObject({ value: 7.5, selected: true })
+    expect(requirements).toMatchObject({ value: -15, upperBound: true, selected: false })
+    expect(filterLimit(requirements!, 80)).toBe(-12)
+    expect(query(ring, 80, { selected: new Set([requirements!.key]) }).stats).toMatchObject([{ filters: [{ value: { max: -12 } }] }])
+  })
+
+  it('searches uniques by name and lists unknown mods', () => {
+    const unique = model(['Item Class: Belts', 'Rarity: Unique', 'Headhunter', 'Heavy Belt', '--------', 'Item Level: 80', '--------', '+50 to maximum Life', 'Grants 7 Bananas per Minute', '--------', 'A man\'s soul rules from a cavern of bone'].join('\n'))
+    expect(unique.unmatched).toEqual(['Grants 7 Bananas per Minute'])
+    expect(query(unique)).toEqual({ status: { option: 'securable' }, name: 'Headhunter', type: 'Heavy Belt', filters: { type_filters: { filters: { rarity: { option: 'unique' } } } } })
+  })
+
+  it('knows when a search is not possible', () => {
+    const magic = model(['Item Class: Belts', 'Rarity: Magic', 'Prime Heavy Belt', '--------', 'Item Level: 82'].join('\n'))
+    expect([canSearch(magic, 'base'), canSearch(magic, 'category')]).toEqual([false, true])
+    const unknown = model(['Item Class: Stackable Currency', 'Rarity: Currency', 'Divine Orb', '--------', 'Stack Size: 3/10'].join('\n'))
+    expect([canSearch(unknown, 'base'), canSearch(unknown, 'category')]).toEqual([true, false])
+  })
+
+  it('counts combined resistances and keeps small values searchable', () => {
+    expect(totalsOf('#% to all Elemental Resistances')).toEqual({ elementalResistance: 3 })
+    expect(totalsOf('#% to Fire and Chaos Resistances')).toEqual({ elementalResistance: 1, chaosResistance: 1 })
+    expect(totalsOf('# to Strength and Dexterity')).toEqual({ strength: 1, dexterity: 1 })
+    expect(totalsOf('Minions have #% to all Elemental Resistances')).toEqual({})
+    const amulet = model(itemText('Amulets', '+1 to Level of all Cold Skills'))
+    expect(filterLimit(amulet.filters[0]!, 80)).toBe(1)
+  })
+
+  it('builds the link in the format of the server', async () => {
+    const link = await buildTradeLink('Conquerors of Wraeclast', { type: 'Heavy Belt' })
+    expect(link).toMatch(/^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Conquerors%20of%20Wraeclast\/[\w-]+$/)
+    expect(JSON.parse(gunzipSync(Buffer.from(link.split('/').at(-1)!, 'base64url')).toString('utf8'))).toEqual({ type: 'Heavy Belt' })
+  })
+})

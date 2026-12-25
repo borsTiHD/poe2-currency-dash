@@ -19,7 +19,6 @@ const COUNTERS = {
   poe2_dash_upstream_wait_seconds_sum: 'Total time requests waited in the per-host provider queue.',
   poe2_dash_upstream_wait_seconds_count: 'Number of provider queue waits.',
   poe2_dash_trade_requests_total: 'GGG Trade API requests by kind and result.',
-  poe2_dash_trade_searches_total: 'Price checks by result.',
   poe2_dash_alert_deliveries_total: 'Alert notifications per channel type and result.',
   poe2_dash_history_cache_total: 'History requests answered from the in-memory cache (hit) or the database (miss).',
   poe2_dash_exchange_requests_total: 'Exchange requests (/api/exchange, without tracked items), cached or not.',

@@ -1,5 +1,6 @@
-import { warnAboutContact } from '~~/server/utils/userAgent'
+import { warnAboutContact, warnAboutRemovedSettings } from '~~/server/utils/userAgent'
 
 export default defineNitroPlugin(() => {
   warnAboutContact()
+  warnAboutRemovedSettings()
 })

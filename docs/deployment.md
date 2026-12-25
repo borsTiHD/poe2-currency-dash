@@ -39,9 +39,8 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 
 ## Public deployments
 
-- Set `POE2_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the trade search cooldown and history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
+- Set `POE2_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
 - Scheduled snapshots keep a reserved share of the exchange provider budget: user-triggered upstream fetches are capped by `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` (default 8 per 5 minutes per host) and queue behind scheduler requests. Lower it (or set `0` for scheduler-only upstream access) if heavy public traffic still delays snapshots; configure the categories that matter in `POE2_SNAPSHOT_TYPES`.
-- Free trade searches are limited per client (one uncached search per 10s) and server-wide (2 in parallel, 5 per minute), so the shared GGG budget stays available for tracked items. `/api/history` allows 120 requests per minute per client. All of these limits can be tuned, see [Configuration → Limits](configuration.md#limits).
 - Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `frame-ancestors`). Framing is limited to the same origin by default; set `POE2_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
 - Set `POE2_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened. To keep it for yourself instead, set `POE2_SERVER_INFO_ACCESS=admin` and configure a [login](authentication.md).
 - Use the [OIDC login](authentication.md#oidc) for the admin area. The admin password (`POE2_ADMIN_PASSWORD`) is meant for private use.
@@ -92,7 +91,6 @@ scrape_configs:
 | `poe2_dash_upstream_requests_total{host,priority,result}`, `…_rate_limited_total{host}`, `…_rejected_total{host}` | Provider requests (`2xx`, `4xx`, `429`, `error`, …), 429 responses, user requests rejected for lack of a free slot. |
 | `poe2_dash_upstream_wait_seconds_sum/_count{host,priority}`, `…_queue_length{host}`, `…_cooldown_seconds{host}` | Queue wait, current queue and 429 cooldown per provider host. |
 | `poe2_dash_trade_requests_total{kind,result}`, `poe2_dash_trade_cooldown_seconds` | GGG Trade requests and current rate-limit cooldown. |
-| `poe2_dash_trade_searches_total{result}` | Price checks: `ok`, `empty`, `cached`, `rejected_cooldown`, `rejected_busy`, `rate_limited`, `error`. |
 | `poe2_dash_alert_deliveries_total{channel_type,result}`, `poe2_dash_alerts_active` | Alert notifications and rules whose condition currently holds. |
 | `poe2_dash_history_cache_total{result}` | `/api/history` requests served from the in-memory cache (`hit`) or the database (`miss`). |
 | `poe2_dash_exchange_requests_total` | `/api/exchange` requests (without tracked items), cached or not. |

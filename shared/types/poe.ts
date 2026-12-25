@@ -370,7 +370,6 @@ export interface ServerInfoResponse {
   databaseSize: DatabaseSizeInfo | null
   demoEnabled: boolean
   tradeEnabled: boolean
-  tradeSearchEnabled: boolean
   snapshots: {
     intervalMinutes: number
     retentionDays: number
@@ -571,7 +570,6 @@ export interface AppConfigResponse {
   exchangeProvider: ExchangeProviderName
   demoEnabled: boolean
   tradeEnabled: boolean
-  tradeSearchEnabled: boolean
   tradeIntervalMinutes: number
   tradePriceMethod: TradePriceMethod
   tradePriceSampleSize: number
@@ -786,36 +784,6 @@ export interface GggItemExchangeResponse {
   recent: (GggItemStats & { coveredHours: number }) | null
 }
 
-export interface TradeSearchQuote {
-  primary: string
-  estimate: number
-  method: TradePriceMethod
-  median: number
-  min: number
-  prices: Record<string, number>
-  listingCount: number
-  sampleCount: number
-  totalMatches: number
-  fetchedAt: number
-  tradeUrl: string
-  icon?: string
-  cached: boolean
-}
-
-export interface TradeSearchResponse {
-  league: string
-  query: {
-    baseType?: string
-    name?: string
-    rarity?: string
-    minItemLevel?: number
-    minQuality?: number
-  }
-  quote: TradeSearchQuote | null
-  tradeUrl?: string
-  message?: string
-}
-
 export interface HistoryApiResponse {
   league: string
   type: ExchangeType
@@ -980,14 +948,6 @@ export interface RateLimitStatusResponse {
     spacingMs: number
     rules: TradeRateLimitRule[]
     totals: { requests: number, rateLimited: number }
-    search: {
-      enabled: boolean
-      running: number
-      maxConcurrent: number
-      startedLastMinute: number
-      maxPerMinute: number
-      cooldownSeconds: number
-    }
   }
   caches: {
     history: { hits: number, misses: number, entries: number, points: number }

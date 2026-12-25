@@ -313,20 +313,6 @@ const healthBorder: Record<ServerHealth, string> = {
               </UBadge>
             </dd>
           </div>
-          <div class="flex items-center justify-between gap-4 py-2.5">
-            <dt class="text-muted">
-              {{ t('serverInfo.tradeSearch') }}
-            </dt>
-            <dd>
-              <UBadge
-                :color="info.tradeSearchEnabled ? 'success' : 'neutral'"
-                variant="subtle"
-                size="sm"
-              >
-                {{ info.tradeSearchEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
-              </UBadge>
-            </dd>
-          </div>
         </dl>
       </div>
     </section>
