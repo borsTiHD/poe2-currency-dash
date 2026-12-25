@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22T21:45:00.217Z",
+  "generatedAt": "2026-12-25T08:38:44.514Z",
   "source": {
     "baseItems": "https://repoe-fork.github.io/poe2/base_items.min.json",
     "firstExchangeHour": 1797688800,
-    "lastExchangeHour": 1797969600
+    "lastExchangeHour": 1798182000
   },
   "items": {
     "Metadata/Items/Currency/Abyss/AbyssPinnacleKey": {
@@ -222,6 +222,14 @@
     "Metadata/Items/Currency/CurrencyBreachShard": {
       "name": "Breach Splinter",
       "art": "2DItems/Currency/Breach/BreachstoneSplinter"
+    },
+    "Metadata/Items/Currency/CurrencyConquerorsBloodboundEssence": {
+      "name": "Bloodbound Essence",
+      "art": "2DItems/Currency/Essence/BloodboundEssence"
+    },
+    "Metadata/Items/Currency/CurrencyConquerorsSanguarEssence": {
+      "name": "Essence of the Sanguar",
+      "art": "2DItems/Currency/Essence/SanguarEssence"
     },
     "Metadata/Items/Currency/CurrencyCorrupt": {
       "name": "Vaal Orb",
@@ -1995,6 +2003,10 @@
       "name": "Emergent Vigour",
       "art": "2DItems/Currency/Expedition2/ExpeditionReligionAncientAugment"
     },
+    "Metadata/Items/SoulCores/IdolBat": {
+      "name": "Bat Idol",
+      "art": "2DItems/Currency/TormentedSpiritSocketables/IdolofBat"
+    },
     "Metadata/Items/SoulCores/IdolCorrupted1": {
       "name": "Idol of the Sycophant",
       "art": "2DItems/Currency/TormentedSpiritSocketables/RitualCorruptedIdol1"
@@ -2822,6 +2834,10 @@
     "Metadata/Items/SoulCores/SoulCoreStrength": {
       "name": "Soul Core of Atmohua",
       "art": "2DItems/Currency/SoulCores/GreaterSoulCoreStrength"
+    },
+    "Metadata/Items/SoulCores/SoulCoreVision": {
+      "name": "Soul Core of Vizoma",
+      "art": "2DItems/Currency/SoulCores/GreaterSoulCoreVision"
     },
     "Metadata/Items/SoulCores/TalismanBear": {
       "name": "Bear Idol",
