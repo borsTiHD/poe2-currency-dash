@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TrackedItemProfile } from '~~/shared/types/poe'
 import { formatSnapshotIntervalLabel, NO_TRADE_LISTINGS_ERROR } from '~~/shared/types/constants'
-import type { AdminSaveResult } from '~/composables/useAdminTrackedItems'
+import type { AdminSaveResult } from '~/composables/useAdminChange'
 import { currencyDetailLink } from '~/utils/routes'
 import { trackedProfileLabel } from '~/utils/trackedProfile'
 
@@ -255,24 +255,10 @@ function badges(item: TrackedItemProfile): string[] {
         </li>
       </ul>
 
-      <div
-        v-if="state.fileOnly.length"
-        class="space-y-2 border border-warning/40 p-3 text-xs"
-      >
-        <p class="font-medium text-highlighted">
-          {{ t('admin.items.fileOnlyTitle') }}
-        </p>
-        <ul class="space-y-1 text-muted">
-          <li
-            v-for="entry in state.fileOnly"
-            :key="entry.position"
-            class="wrap-anywhere"
-          >
-            {{ t('admin.items.fileOnlyEntry', { position: entry.position, name: entry.label ?? entry.id ?? '–' }) }}
-            {{ t(`admin.items.fileOnlyReasons.${entry.reason}`) }}
-          </li>
-        </ul>
-      </div>
+      <AdminFileOnlyEntries
+        :entries="state.fileOnly"
+        reasons="admin.items.fileOnlyReasons"
+      />
 
       <p class="text-xs text-muted">
         {{ t('serverInfo.trackedConfig') }}:

@@ -39,6 +39,18 @@ export function alertDetailUrl(base: string, rule: Pick<AlertRule, 'type' | 'ite
   return `${base}/currency/${encodeURIComponent(rule.itemId)}?${query.toString()}`
 }
 
+/** Name and icon of an item from the catalog of its category; the id when the catalog has no entry. */
+export function alertSubject(catalog: ReadonlyMap<string, { name: string, image?: string }>, id: string, preferTypical: boolean): AlertSubject {
+  const typical = typicalSubject(id)
+  if (typical && preferTypical) return typical
+  const entry = catalog.get(id)
+  if (entry) {
+    const image = httpImage(entry.image)
+    return { id, name: entry.name, ...(image ? { image } : {}) }
+  }
+  return typical ?? { id, name: id }
+}
+
 /** Names and icons of the rule's item and target from the league's item catalog; ids when the catalog has no entry. */
 export async function resolveAlertSubjects(rule: AlertRule, league: string): Promise<AlertSubjects> {
   let catalog = new Map<string, { name: string, image?: string }>()
@@ -47,20 +59,10 @@ export async function resolveAlertSubjects(rule: AlertRule, league: string): Pro
   } catch (err) {
     serverLog.warn(`[alerts] item catalog lookup for rule "${rule.id}" failed`, err)
   }
-  const subject = (id: string, preferTypical: boolean): AlertSubject => {
-    const typical = typicalSubject(id)
-    if (typical && preferTypical) return typical
-    const entry = catalog.get(id)
-    if (entry) {
-      const image = httpImage(entry.image)
-      return { id, name: entry.name, ...(image ? { image } : {}) }
-    }
-    return typical ?? { id, name: id }
-  }
   const base = resolveAlertLinkBaseUrl()
   return {
-    item: subject(rule.itemId, false),
-    target: subject(rule.targetId, true),
+    item: alertSubject(catalog, rule.itemId, false),
+    target: alertSubject(catalog, rule.targetId, true),
     ...(base ? { url: alertDetailUrl(base, rule, league) } : {})
   }
 }

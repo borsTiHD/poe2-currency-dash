@@ -10,7 +10,7 @@ import {
   suggestTrackedItemId,
   validateTrackedItem
 } from '~~/shared/utils/trackedItems'
-import type { AdminSaveResult } from '~/composables/useAdminTrackedItems'
+import type { AdminSaveResult } from '~/composables/useAdminChange'
 import { formToTrackedItem, trackedItemToForm, type CorruptedChoice } from '~/utils/trackedItemForm'
 
 const props = defineProps<{

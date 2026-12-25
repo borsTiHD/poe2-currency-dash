@@ -1,6 +1,6 @@
 # Price alerts
 
-The server can notify you when an exchange rate crosses a threshold or moves by a given percentage, and when the trading on the GGG Currency Exchange changes: volume jumps, supply runs low or the rate starts to swing. Server alerts are an admin feature: rules and channels live in a JSON file on the server, there is no UI to edit them. Every visitor can additionally set personal [browser alerts](#browser-alerts).
+The server can notify you when an exchange rate crosses a threshold or moves by a given percentage, and when the trading on the GGG Currency Exchange changes: volume jumps, supply runs low or the rate starts to swing. Server alerts are an admin feature: rules and channels live in a JSON file on the server. Admins can edit the rules [in the browser](#editing-in-the-admin-area), the channels only in the file. Every visitor can additionally set personal [browser alerts](#browser-alerts).
 
 ## Setup
 
@@ -115,6 +115,20 @@ These conditions read the hourly [GGG Currency Exchange](data-providers.md#ggg-c
 | `gggSwingAbove` | percent | the median distance of the hourly rate from its 24 hour median is above `value` %. Cheap items swing more: a typical item moves about 10 %, so pick the threshold per item (the market table's "Swing" column shows the current value). Needs at least 6 traded hours. |
 
 They are checked once per stored exchange hour, after the exchange task has caught up (not during the first backfill), and only while that hour is at most 6 hours old. An item that the exchange data cannot match to a dashboard item is skipped with one warning in the log.
+
+### Editing in the admin area
+
+With a [login](authentication.md) the rules can also be edited at `/admin` (tab **Price alerts**), without a restart. Editing by hand still works, also side by side.
+
+- **Channels stay in the file.** The page shows their id, type and whether they are on, never the address or token. Without an active channel nothing is reported; the page says so.
+- **Only the changed rule is touched.** Disabled rules, unknown fields and rules the server cannot use stay in the file. The latter and all rules that share an id are listed, but can only be repaired by hand.
+- **Changes by hand win:** if the file changed since the page was loaded, nothing is saved and the list is reloaded.
+- **Backup:** the previous content is kept next to the file as `alerts.json.bak`, with the same permissions. It contains your webhook addresses and tokens too, so keep it private.
+- **Write access:** the file and its folder must be writable for the server (uid 1000 in Docker). Otherwise the page is read-only and says why. A file with invalid JSON is never overwritten.
+- **The id is fixed** after a rule was created. New ids consist of lowercase letters, digits, `-` and `_`.
+- **A changed trigger starts over:** when the item, comparison currency, condition, threshold, time window or league changes, the stored state of the rule is deleted, including its cooldown. If the condition already holds, the rule reports at the next check. The name, the channels, the cooldown and turning a rule off and on keep the state. After a change by hand in the file the old state stays.
+- At most `POE2_ALERTS_MAX_RULES` (100) rules can be turned on there.
+- The page warns about rules that are never checked, e.g. because the server does not record their league or category.
 
 ## When an alert fires
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AlertRule, AlertRuleState, AlertsInfo } from '~~/shared/types/poe'
+import type { AlertRule, AlertsInfo } from '~~/shared/types/poe'
 import { formatRate } from '~/utils/rates'
 import { isGggAlertCondition } from '~~/shared/utils/alertConditions'
 
@@ -7,16 +7,14 @@ defineProps<{
   alerts: AlertsInfo
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { isAdmin } = useAuthSession()
+const { signed, valueLabel } = useAlertTexts()
 const { formatDateTime: formatLocal } = useLocalDateTime()
 
 function formatDateTime(ts: number | null): string {
   if (!ts) return '—'
   return formatLocal(ts)
-}
-
-function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${formatRate(value)}`
 }
 
 function conditionLabel(rule: AlertRule): string {
@@ -26,27 +24,12 @@ function conditionLabel(rule: AlertRule): string {
   if (rule.condition === 'gggVolumeChange') return t('serverInfo.alerts.conditionVolume', { value: signed(rule.value) })
   return t(`serverInfo.alerts.condition.${rule.condition}`, { value: formatRate(rule.value), target: rule.targetId })
 }
-
-function valueLabel(rule: AlertRule, state: AlertRuleState): string {
-  if (state.lastValue === null) return '—'
-  switch (rule.condition) {
-    case 'changePercent':
-    case 'gggVolumeChange':
-      return `${signed(state.lastValue)} %`
-    case 'gggSwingAbove':
-      return `${formatRate(state.lastValue)} %`
-    case 'gggStockBelow':
-      return t('serverInfo.alerts.units', { value: Math.round(state.lastValue).toLocaleString(locale.value) })
-    default:
-      return `${formatRate(state.lastValue)} ${rule.targetId}`
-  }
-}
 </script>
 
 <template>
   <section class="border border-default bg-elevated">
-    <header class="border-b border-default px-4 py-3 sm:px-5">
-      <div class="space-y-1">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
+      <div class="min-w-0 flex-1 space-y-1">
         <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
           {{ t('serverInfo.alerts.title') }}
         </h2>
@@ -54,6 +37,16 @@ function valueLabel(rule: AlertRule, state: AlertRuleState): string {
           {{ t('serverInfo.alerts.subtitle') }}
         </p>
       </div>
+      <UButton
+        v-if="isAdmin"
+        :to="{ path: '/admin', query: { tab: 'alerts' } }"
+        color="neutral"
+        variant="outline"
+        size="xs"
+        icon="i-lucide-pencil"
+      >
+        {{ t('admin.alerts.manage') }}
+      </UButton>
     </header>
     <div class="space-y-4 p-4 sm:p-5">
       <div class="grid gap-2 text-xs sm:grid-cols-2">
@@ -164,7 +157,7 @@ function valueLabel(rule: AlertRule, state: AlertRuleState): string {
                 {{ t('serverInfo.alerts.lastValue') }}
               </dt>
               <dd class="text-highlighted tabular-nums">
-                {{ valueLabel(rule, state) }}
+                {{ valueLabel(rule, state, rule.targetId) }}
               </dd>
             </div>
             <div class="flex justify-between gap-2">

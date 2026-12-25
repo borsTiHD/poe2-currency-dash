@@ -1,8 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import type { AlertChannelType, AlertCondition, AlertRule, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
-import { ALERT_CONDITIONS, isChangeAlertCondition, isGggAlertCondition } from '~~/shared/utils/alertConditions'
+import type { AdminAlertChannel, AlertChannelType, AlertRule } from '~~/shared/types/poe'
+import { ALERT_CHANNEL_TYPES, isRecord, readAlertRule, trimmed } from '~~/shared/utils/alertRules'
 import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
 import { parseBoolean } from '~~/server/utils/tradeConfig'
 import { resolveAlertLimits } from '~~/server/utils/limits'
@@ -10,10 +9,6 @@ import { serverLog } from '~~/server/utils/serverLog'
 
 const DEFAULT_CONFIG_FILE = 'alerts.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', DEFAULT_CONFIG_FILE)
-const CHANNEL_TYPES: AlertChannelType[] = ['discord', 'ntfy', 'generic']
-export const DEFAULT_ALERT_COOLDOWN_MINUTES = 60
-export const DEFAULT_ALERT_WINDOW_HOURS = 24
-const MAX_WINDOW_HOURS = 24 * 365
 
 export interface AlertChannel {
   id: string
@@ -70,14 +65,6 @@ export async function ensureAlertsConfigFile(): Promise<{ path: string, created:
   })
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
-
-function trimmed(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
 function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value)
@@ -98,8 +85,8 @@ export function parseAlertChannels(raw: unknown): Map<string, AlertChannel> {
     if (entry.enabled === false) continue
     const type = trimmed(entry.type) as AlertChannelType
     const url = trimmed(entry.url)
-    if (!CHANNEL_TYPES.includes(type)) {
-      serverLog.warn(`[alerts] skipped channel "${id}": type must be one of ${CHANNEL_TYPES.join(', ')}`)
+    if (!ALERT_CHANNEL_TYPES.includes(type)) {
+      serverLog.warn(`[alerts] skipped channel "${id}": type must be one of ${ALERT_CHANNEL_TYPES.join(', ')}`)
       continue
     }
     if (!isHttpUrl(url)) {
@@ -112,65 +99,33 @@ export function parseAlertChannels(raw: unknown): Map<string, AlertChannel> {
   return channels
 }
 
+/** Channels of the file for the admin area: never with an address or token. */
+export function listAlertChannels(raw: unknown): AdminAlertChannel[] {
+  if (!isRecord(raw)) return []
+  return Object.entries(raw).map(([id, entry]) => {
+    const channel = isRecord(entry) ? entry : {}
+    const type = ALERT_CHANNEL_TYPES.find(value => value === trimmed(channel.type)) ?? null
+    const status = channel.enabled === false ? 'off' : type && isHttpUrl(trimmed(channel.url)) ? 'active' : 'invalid'
+    return { id, type, status }
+  })
+}
+
 export function parseAlertRule(raw: unknown, index: number, channels: Map<string, AlertChannel>): AlertRule | null {
-  if (!isRecord(raw)) {
-    serverLog.warn(`[alerts] skipped invalid rule #${index}`)
-    return null
-  }
-  if (raw.enabled === false) return null
-  const id = trimmed(raw.id)
+  if (isRecord(raw) && raw.enabled === false) return null
+  const { rule, problem } = readAlertRule(raw)
   const skip = (reason: string) => {
+    const id = isRecord(raw) ? trimmed(raw.id) : ''
     serverLog.warn(`[alerts] skipped rule ${id ? `"${id}"` : `#${index}`}: ${reason}`)
     return null
   }
-  if (!id) return skip('missing id')
-  const typeRaw = trimmed(raw.type) || 'Currency'
-  if (!(EXCHANGE_TYPES as string[]).includes(typeRaw)) return skip(`unknown type "${typeRaw}"`)
-  const itemId = trimmed(raw.itemId)
-  if (!itemId) return skip('missing itemId')
-  const targetId = trimmed(raw.targetId) || DEFAULT_TARGET_ID
-  if (targetId === itemId) return skip('itemId and targetId must differ')
-  const condition = trimmed(raw.condition) as AlertCondition
-  if (!ALERT_CONDITIONS.includes(condition)) return skip(`condition must be one of ${ALERT_CONDITIONS.join(', ')}`)
-  if (isGggAlertCondition(condition) && (typeRaw === TRACKED_ITEMS_TYPE || isUniqueItemType(typeRaw))) {
-    return skip(`${condition} needs a category traded on the GGG Currency Exchange, not "${typeRaw}"`)
-  }
-  const value = typeof raw.value === 'number' ? raw.value : Number.NaN
-  if (!Number.isFinite(value)) return skip('value must be a number')
-  if (!isChangeAlertCondition(condition) && value <= 0) return skip(`value must be positive for ${condition}`)
-  if (isChangeAlertCondition(condition) && (value === 0 || value <= -100)) return skip(`${condition} value must be non-zero and above -100`)
-
-  let windowHours: number | undefined
-  if (condition === 'changePercent') {
-    const rawWindow = raw.windowHours === undefined ? DEFAULT_ALERT_WINDOW_HOURS : Number(raw.windowHours)
-    if (!Number.isFinite(rawWindow) || rawWindow <= 0) return skip('windowHours must be a positive number')
-    windowHours = Math.min(MAX_WINDOW_HOURS, rawWindow)
-  }
-  const cooldownRaw = raw.cooldownMinutes === undefined ? DEFAULT_ALERT_COOLDOWN_MINUTES : Number(raw.cooldownMinutes)
-  const cooldownMinutes = Number.isFinite(cooldownRaw) && cooldownRaw >= 0 ? cooldownRaw : DEFAULT_ALERT_COOLDOWN_MINUTES
-
-  const requested = Array.isArray(raw.channels) ? raw.channels.map(trimmed).filter(Boolean) : []
-  const known = requested.filter(channelId => channels.has(channelId))
-  for (const channelId of requested) {
-    if (!channels.has(channelId)) serverLog.warn(`[alerts] rule "${id}" references unknown or disabled channel "${channelId}"`)
+  if (!rule) return skip(problem)
+  const known = rule.channels.filter(channelId => channels.has(channelId))
+  for (const channelId of rule.channels) {
+    if (!channels.has(channelId)) serverLog.warn(`[alerts] rule "${rule.id}" references unknown or disabled channel "${channelId}"`)
   }
   if (!known.length) return skip('no usable channel')
-
-  const label = trimmed(raw.label)
-  const league = trimmed(raw.league)
-  return {
-    id,
-    ...(label ? { label } : {}),
-    ...(league ? { league } : {}),
-    type: typeRaw as ExchangeType,
-    itemId,
-    targetId,
-    condition,
-    value,
-    ...(windowHours !== undefined ? { windowHours } : {}),
-    cooldownMinutes,
-    channels: Array.from(new Set(known))
-  }
+  const { enabled: _enabled, ...active } = rule
+  return { ...active, channels: known }
 }
 
 export function parseAlertsConfig(raw: unknown, path: string): AlertsConfig {

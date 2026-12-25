@@ -96,27 +96,30 @@ export async function pruneAlertStates(rules: AlertRule[]): Promise<void> {
     .where(or(...bound.map(rule => and(eq(alertState.ruleId, rule.id), ne(alertState.league, rule.league)))))
 }
 
+/** Forgets the states of a rule in all leagues, so its condition counts as not met before the next check. */
+export async function deleteAlertStates(ruleId: string): Promise<void> {
+  const { db, tables: { alertState } } = await useDb()
+  await db.delete(alertState).where(eq(alertState.ruleId, ruleId))
+}
+
+/** States by rule id: only leagues the rule applies to, sorted by name. */
+export function groupAlertStates(rules: ReadonlyArray<Pick<AlertRule, 'id' | 'league'>>, states: readonly StoredAlertState[]): Map<string, AlertRuleState[]> {
+  return new Map(rules.map(rule => [rule.id, states
+    .filter(state => state.ruleId === rule.id && alertStateApplies(rule, state.league))
+    .map(({ ruleId: _ruleId, ...state }) => state)
+    .sort((a, b) => a.league.localeCompare(b.league))]))
+}
+
 /** Alert rules (without channel URLs or tokens) plus their per-league state for /api/server-info. */
 export async function readAlertsInfo(): Promise<AlertsInfo> {
   const enabled = resolveAlertsEnabled()
   if (!enabled) return { enabled, configPath: resolveAlertsConfigPath(), channels: [], rules: [] }
   const config = await loadAlertsConfig()
-  const states = await readAlertStates({ ruleIds: config.rules.map(rule => rule.id) })
-  const byRule = new Map<string, AlertRuleState[]>()
-  for (const { ruleId, ...state } of states) {
-    const list = byRule.get(ruleId) ?? []
-    list.push(state)
-    byRule.set(ruleId, list)
-  }
+  const states = groupAlertStates(config.rules, await readAlertStates({ ruleIds: config.rules.map(rule => rule.id) }))
   return {
     enabled,
     configPath: config.path,
     channels: Array.from(config.channels.values()).map(channel => ({ id: channel.id, type: channel.type })),
-    rules: config.rules.map(rule => ({
-      ...rule,
-      states: (byRule.get(rule.id) ?? [])
-        .filter(state => alertStateApplies(rule, state.league))
-        .sort((a, b) => a.league.localeCompare(b.league))
-    }))
+    rules: config.rules.map(rule => ({ ...rule, states: states.get(rule.id) ?? [] }))
   }
 }

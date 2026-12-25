@@ -99,7 +99,7 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `POE2_SCHEDULER_RETRY_RATE_LIMIT_DELAY_SECONDS` | `60` | Minimum retry delay after a 429 without `Retry-After`. |
 | `POE2_SCHEDULER_RETRY_MAX_DELAY_SECONDS` | `300` | Upper bound for computed retry delays. Retries never run past the current scheduler interval. |
 | `POE2_SCHEDULER_RETRY_POLL_SECONDS` | `15` | How often both schedulers check for due retries (min 5). |
-| `POE2_ALERTS_MAX_RULES` | `100` | Max enabled rules read from the alerts config; further rules are skipped with a warning. |
+| `POE2_ALERTS_MAX_RULES` | `100` | Max enabled rules read from the alerts config; further rules are skipped with a warning. Also the limit of the [admin area](alerts.md#editing-in-the-admin-area). |
 | `POE2_ALERTS_NOTIFY_TIMEOUT_MS` | `10000` | Timeout of a single alert webhook request (min 1000); failed deliveries are retried once. |
 | `POE2_GGG_EXCHANGE_MAX_HOURS_PER_RUN` | `24` | GGG Currency Exchange hours stored per run (1–500). A longer backfill continues in follow-up runs 10 s apart. |
 | `POE2_GGG_EXCHANGE_REQUEST_TIMEOUT_MS` | `60000` | Timeout of a single GGG Currency Exchange request (one hour is ~1–4 MB). |

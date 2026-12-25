@@ -1,8 +1,9 @@
 import type { AdminTrackedItemRetry, AdminTrackedItemsResponse, TrackedItemErrors, TrackedItemProfile } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { changesTrackedItemSearch, classifyTrackedItems, mergeTrackedItemEntry, validateTrackedItem } from '~~/shared/utils/trackedItems'
+import { changeAdminConfigFile, hasEntryId } from '~~/server/utils/adminConfigFile'
 import { adminError } from '~~/server/utils/adminRequest'
-import { ConfigFileError, readConfigFile, updateConfigFile } from '~~/server/utils/configFileStore'
+import { ConfigFileError, readConfigFile } from '~~/server/utils/configFileStore'
 import { redactErrorText } from '~~/server/utils/diagnosticRedaction'
 import { invalidateExchangeCache } from '~~/server/utils/exchangeCache'
 import { resolveMaxTrackedItems } from '~~/server/utils/limits'
@@ -80,14 +81,6 @@ export async function readAdminTrackedItems(now = Date.now()): Promise<AdminTrac
   }
 }
 
-const FILE_ERROR_STATUS: Record<ConfigFileError['code'], number> = {
-  conflict: 409,
-  readOnly: 409,
-  invalid: 409,
-  unreadable: 409,
-  writeFailed: 500
-}
-
 /**
  * Applies `change` to the raw entries, stores the file and drops cached prices of the category. `refreshId` names
  * the item whose price has to be fetched because of the change.
@@ -97,20 +90,13 @@ async function changeItems(
   change: (items: unknown[]) => { items: unknown[], refreshId?: string }
 ): Promise<AdminTrackedItemsResponse> {
   let refreshId: string | undefined
-  if (typeof version !== 'string' || !version) throw createError({ statusCode: 400, statusMessage: 'Missing version' })
-  try {
-    await updateConfigFile(resolveTrackedItemsConfigPath(), version, (data) => {
-      const items = rawItems(data)
-      if (!items) throw new ConfigFileError('invalid')
-      const changed = change(items)
-      refreshId = changed.refreshId
-      return { ...data, items: changed.items }
-    })
-  } catch (err) {
-    if (!(err instanceof ConfigFileError)) throw err
-    if (err.code === 'writeFailed') serverLog.error('[admin] tracked items config could not be written', err.cause)
-    throw adminError(FILE_ERROR_STATUS[err.code], 'Config file not changed', { code: err.code })
-  }
+  await changeAdminConfigFile(resolveTrackedItemsConfigPath(), version, (data) => {
+    const items = rawItems(data)
+    if (!items) throw new ConfigFileError('invalid')
+    const changed = change(items)
+    refreshId = changed.refreshId
+    return { ...data, items: changed.items }
+  })
   if (refreshId !== undefined) requestTrackedItemRefresh(refreshId)
   const leagues = new Set((await readQuoteKeys()).map(key => key.league))
   await Promise.all(Array.from(leagues, league => invalidateExchangeCache(league, TRACKED_ITEMS_TYPE)))
@@ -140,16 +126,11 @@ function findItem(items: unknown[], id: string): { index: number, profile: Track
   throw createError({ statusCode: 404, statusMessage: 'Unknown item' })
 }
 
-function hasId(entry: unknown, id: string): boolean {
-  const value = (entry as { id?: unknown } | null)?.id
-  return typeof value === 'string' && value.trim() === id
-}
-
 export async function createTrackedItem(body: Record<string, unknown>): Promise<AdminTrackedItemsResponse> {
   const item = parseItem(body.item)
   const response = await changeItems(body.version, (items) => {
     // Unusable entries count too: after a repair in the file there would be two items with this id.
-    if (items.some(entry => hasId(entry, item.id))) refuse({ id: 'taken' })
+    if (items.some(entry => hasEntryId(entry, item.id))) refuse({ id: 'taken' })
     if (item.enabled) assertRoomForActiveItem(items)
     return { items: [...items, mergeTrackedItemEntry(null, item)], refreshId: item.enabled ? item.id : undefined }
   })
