@@ -14,7 +14,8 @@ export const MARKET_EXCHANGE_TYPES: ExchangeType[] = [
   'Expedition',
   'Delirium',
   'Breach',
-  'Verisium'
+  'Verisium',
+  'Forgemarks'
 ]
 
 export const TRACKED_ITEMS_TYPE: ExchangeType = 'TrackedItems'
@@ -74,6 +75,7 @@ export const POE2SCOUT_CATEGORY_BY_TYPE: Record<ExchangeType, string> = {
   Delirium: 'delirium',
   Breach: 'breach',
   Verisium: 'verisium',
+  Forgemarks: 'forgemarks',
   UniqueWeapons: 'weapon',
   UniqueArmours: 'armour',
   UniqueAccessories: 'accessory',

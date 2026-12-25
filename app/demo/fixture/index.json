@@ -6,7 +6,7 @@
   },
   "sourceLeague": "Conquerors of Wraeclast",
   "provider": "poe.ninja",
-  "generatedAt": "2026-12-18T15:36:20.056Z",
+  "generatedAt": "2026-12-25T08:56:54.617Z",
   "types": [
     "Currency",
     "Fragments",
@@ -22,6 +22,7 @@
     "Delirium",
     "Breach",
     "Verisium",
+    "Forgemarks",
     "UniqueWeapons",
     "UniqueArmours",
     "UniqueAccessories",
