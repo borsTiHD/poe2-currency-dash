@@ -98,6 +98,18 @@ describe('gggItems helpers', () => {
   })
 })
 
+describe('retired exchange items', () => {
+  it('leaves the name to the item that is traded today', () => {
+    const name = 'Ancient Crisis Fragment'
+    const match = matchGggItemsToLines(
+      { 'Metadata/Items/Pinnacle/BurningMonolithKey1': { name }, 'Metadata/Items/Pinnacle/PinnacleKey1': { name } },
+      [{ id: 'ancient-crisis-fragment', name }]
+    )
+    expect(match.lineIdByMetadataId).toEqual({ 'Metadata/Items/Pinnacle/BurningMonolithKey1': 'ancient-crisis-fragment' })
+    expect(match.ambiguousNames).toEqual([])
+  })
+})
+
 describe('committed GGG item map', () => {
   const map = JSON.parse(readFileSync(resolve(__dirname, '../shared/data/gggItems.json'), 'utf8')) as GggItemMap
   const fixtureDir = resolve(__dirname, '../app/demo/fixture')

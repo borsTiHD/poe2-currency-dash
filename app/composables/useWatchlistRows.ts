@@ -1,3 +1,4 @@
+import { pricesAsOf } from '~/utils/priceSource'
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE, type ChangeRangeMode } from '~~/shared/types/constants'
 import { buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
@@ -86,10 +87,10 @@ export function useWatchlistRows(options: {
     { targetId: options.targetId.value, invert: options.invert.value, currency: currency.value }
   ))
 
-  /** Oldest upstream fetch time of the loaded categories (the least fresh price shown). */
+  /** Oldest prices of the loaded categories (the least fresh price shown). */
   const fetchedAt = computed(() => {
     const times = Object.values(categories.value)
-      .map(state => state?.exchange?.fetchedAt)
+      .map(state => state?.exchange ? pricesAsOf(state.exchange) : undefined)
       .filter((value): value is number => typeof value === 'number' && value > 0)
     return times.length ? Math.min(...times) : null
   })

@@ -9,6 +9,7 @@ import {
 import { countGggItems, readGggLastRun, readGggLeagueStatuses } from '~~/server/utils/gggExchangeStore'
 import { readGggDayBytes } from '~~/server/utils/gggExchangeDays'
 import { readGggItemCoverage } from '~~/server/utils/gggItemCoverage'
+import { readGggPricesStatus } from '~~/server/utils/gggOverview'
 import { GGG_BACKFILL_DELAY_MS, readGggNextRunAt, readGggRunProgress } from '~~/server/utils/gggExchangeTask'
 import { resolveGggExchangeLimits, resolveUpstreamLimits } from '~~/server/utils/limits'
 import { countCalculatedSnapshots, resolveGapFillState } from '~~/server/utils/snapshotGapFill'
@@ -43,6 +44,7 @@ export async function readGggExchangeStatus(now = Date.now()): Promise<GggExchan
     pairsMode: resolveGggExchangePairsMode(),
     backfill: resolveGggExchangeBackfill(),
     gapFill: { state: resolveGapFillState(), snapshots: await countCalculatedSnapshots() },
+    prices: await readGggPricesStatus(now),
     latestPublishedHour,
     items,
     leagues,

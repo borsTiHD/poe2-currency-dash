@@ -270,7 +270,8 @@ export async function recordSnapshotFromOverview(
   lines: Array<CatalogLine & { primaryValue?: number, volumePrimaryValue?: number }>,
   primary?: string,
   coreRates?: Record<string, number>,
-  items?: ExchangeItem[]
+  items?: ExchangeItem[],
+  options: { catalog?: boolean } = {}
 ): Promise<void> {
   const rates: Record<string, number> = {}
   const volumes: Record<string, number> = {}
@@ -295,7 +296,7 @@ export async function recordSnapshotFromOverview(
     rates,
     ...(Object.keys(volumes).length ? { volumes } : {})
   })
-  await recordItemCatalog(league, type, lines, items)
+  if (options.catalog !== false) await recordItemCatalog(league, type, lines, items)
 }
 
 /** Best-effort: catalog metadata must never break snapshot ingestion. */

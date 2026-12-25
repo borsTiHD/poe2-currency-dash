@@ -2,7 +2,7 @@
 
 ## Exchange data provider
 
-Exchange rates can come from either of two providers; the app normalizes both to the same cross-rate model (`primaryValue` per currency in the provider's reference currency):
+For recorded leagues the prices of the exchange categories (currency, runes, essences, ...) are calculated from the [GGG data](#prices-from-ggg-data). Everything else comes from one of two providers; the app normalizes both to the same cross-rate model (`primaryValue` per currency in the provider's reference currency):
 
 | Provider | `POE2_EXCHANGE_PROVIDER` | Sparkline | Notes |
 |---|---|---|---|
@@ -17,6 +17,18 @@ Exchange rates can come from either of two providers; the app normalizes both to
 - "Standard" / inactive leagues may return HTTP 200 with empty lines; the UI shows an explicit empty-state message.
 
 The full list of upstream endpoints is in [API & interfaces](api.md#external-interfaces-used-by-the-server).
+
+## Prices from GGG data
+
+poe.ninja calculates its currency exchange prices from the public GGG Currency Exchange hours. In a check over 9 days of one league 99.7 % of about 49,000 stored poe.ninja prices could be recalculated from them within 1 %. So this server does it itself for the recorded leagues and exchange categories (`POE2_GGG_EXCHANGE_PRICES`, default on, `server/utils/gggOverview.ts`):
+
+- **Method:** the same as for [missing snapshots](database.md#filling-missing-snapshots), over the 6 newest completed hours. After every GGG run (about 5 minutes past the hour) the live prices, the running snapshot and the price alerts are updated. poe.ninja has the same hour later.
+- **Still from the provider:** uniques and Precursor Tablets (not traded on the exchange), leagues and categories that are not recorded, and names, icons and category lists. Those are refreshed once a day, and at once when an item is traded that no category lists yet (new league or patch).
+- **Items without a match:** lines of the provider whose name is missing in `shared/data/gggItems.json` keep the provider price; their category is requested every hour until the item table is updated.
+- **Fallback:** the provider answers while the newest stored hour is more than 3 hours old, during a backfill, in the first 6 hours of a league and while no names are known.
+- **Only with poe.ninja:** with `POE2_EXCHANGE_PROVIDER=poe2scout` all prices come from poe2scout, because the calculation was not compared with it.
+- **7 days:** GGG priced categories always use own snapshots. Together with [gap filling](database.md#filling-missing-snapshots) they reach back to the league start; with gap filling switched off a new installation starts with a short history.
+- **Server info:** tab **Database** shows whether the calculation is active, tab **Scheduler** how many provider requests are left per run.
 
 ## GGG Currency Exchange
 

@@ -31,7 +31,8 @@ const {
   fetchedAt,
   primaryName,
   leaguesQuery,
-  exchangeProvider
+  exchangeProvider,
+  sourceName
 } = useMarketMap()
 
 const darkScope = 'dark'
@@ -43,7 +44,7 @@ const sizeSource = computed(() => {
   if (sizeMode.value === 'equal' || data.value.metric === 'none') return t('marketMap.sourceSizeEqual')
   if (data.value.metric === 'ggg') return t('marketMap.sourceSizeGgg')
   return data.value.metric === 'volume'
-    ? t('marketMap.sourceSizeVolume', { provider: exchangeProvider.value })
+    ? t('marketMap.sourceSizeVolume', { provider: sourceName.value })
     : t('marketMap.sourceSizeListings')
 })
 

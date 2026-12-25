@@ -20,6 +20,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
 import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveScheduledLeagues } from '~~/server/utils/leagues'
+import { findGggMetadataDue, readGggPricedTypes, recordGggSnapshot, rememberProviderMetadata } from '~~/server/utils/gggOverview'
 
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 
@@ -32,6 +33,22 @@ function isSnapshotType(value: string): value is ExchangeType {
   return value !== TRACKED_ITEMS_TYPE && (EXCHANGE_TYPES as string[]).includes(value)
 }
 
+/**
+ * Categories priced from the GGG exchange hours need no provider request, except for new names and icons.
+ * Returns false when the provider has to deliver the prices.
+ */
+async function storeGggPriced(provider: ExchangeProvider, league: string, type: ExchangeType): Promise<boolean> {
+  if (!(await readGggPricedTypes(league)).includes(type)) return false
+  if ((await findGggMetadataDue(league)).has(type)) {
+    try {
+      await rememberProviderMetadata(league, type, await provider.fetchExchange(league, type))
+    } catch (err) {
+      serverLog.warn(`[snapshot] names and icons of ${league}/${type} not refreshed`, { error: err instanceof Error ? err.message : String(err) })
+    }
+  }
+  return recordGggSnapshot(league, type)
+}
+
 async function executeExchangeItem(
   provider: ExchangeProvider,
   league: string,
@@ -39,12 +56,14 @@ async function executeExchangeItem(
 ): Promise<{ ok: boolean, result: SchedulerRunResult, error?: unknown }> {
   const itemStartedAt = Date.now()
   try {
-    const data = await provider.fetchExchange(league, type)
-    serverLog.debug(`[snapshot] fetched ${league}/${type} from ${provider.name}`, {
-      lines: data.lines.length,
-      durationMs: Date.now() - itemStartedAt
-    })
-    await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates, data.items)
+    if (!await storeGggPriced(provider, league, type)) {
+      const data = await provider.fetchExchange(league, type)
+      serverLog.debug(`[snapshot] fetched ${league}/${type} from ${provider.name}`, {
+        lines: data.lines.length,
+        durationMs: Date.now() - itemStartedAt
+      })
+      await recordSnapshotFromOverview(league, type, data.lines, data.core.primary, data.core.rates, data.items)
+    }
     const meta = await readSnapshotMeta(league, type)
     const durationMs = Date.now() - itemStartedAt
     serverLog.debug(`[snapshot] stored ${league}/${type}`, { snapshotCount: meta.count, durationMs })

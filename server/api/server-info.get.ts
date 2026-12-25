@@ -1,4 +1,4 @@
-import type { SchedulerDiagnosticsResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import type { ExchangeType, SchedulerDiagnosticsResponse, ServerInfoResponse } from '~~/shared/types/poe'
 import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
@@ -18,9 +18,10 @@ import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
 import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
 import { buildSnapshotBudget, parseSnapshotList, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
-import { resolveConfiguredSnapshotLeagues } from '~~/server/utils/leagues'
+import { resolveConfiguredSnapshotLeagues, resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveContactStatus } from '~~/server/utils/userAgent'
 import { readGggExchangeStatus } from '~~/server/utils/gggExchangeStatus'
+import { readGggPricedTypes } from '~~/server/utils/gggOverview'
 
 function resolveDatabaseDialect(): ServerInfoResponse['database'] {
   try {
@@ -72,6 +73,14 @@ export default defineEventHandler(async (event): Promise<ServerInfoResponse> => 
     serverLog.warn('[server-info] failed to read GGG exchange status', err)
   }
 
+  let gggTypes: ExchangeType[] = []
+  try {
+    const priced = await Promise.all((await resolveRecordedLeagues() ?? []).map(league => readGggPricedTypes(league, now)))
+    gggTypes = snapshotTypes.filter(type => priced.length > 0 && priced.every(types => types.includes(type)))
+  } catch (err) {
+    serverLog.warn('[server-info] failed to read GGG priced categories', err)
+  }
+
   let databaseSize: ServerInfoResponse['databaseSize'] = null
   try {
     databaseSize = await readDatabaseSize()
@@ -93,7 +102,7 @@ export default defineEventHandler(async (event): Promise<ServerInfoResponse> => 
       leagues: snapshotLeagues,
       types: snapshotTypes,
       typesConfig: parseSnapshotList(config.snapshot.types, ['Currency']),
-      budget: buildSnapshotBudget({ leagues: snapshotLeagues, types: snapshotTypes, intervalMinutes: snapshotIntervalMinutes })
+      budget: buildSnapshotBudget({ leagues: snapshotLeagues, types: snapshotTypes, intervalMinutes: snapshotIntervalMinutes, gggTypes })
     },
     trackedItems: {
       intervalMinutes: tradeIntervalMinutes,

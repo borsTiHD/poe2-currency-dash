@@ -25,6 +25,7 @@ import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { recordSchedulerRunSafely } from '~~/server/utils/schedulerDiagnostics'
 import { UNRECORDED_SNAPSHOT_GRACE_MS, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
+import { refreshGggPrices } from '~~/server/utils/gggOverview'
 import { fillSnapshotGaps } from '~~/server/utils/snapshotGapFill'
 
 const HOUR_SECONDS = 3600
@@ -206,7 +207,13 @@ async function runGggExchange(now: number, startedAt: number): Promise<GggExchan
   if (fetchedHours) serverLog.info(`[ggg-exchange] stored ${fetchedHours} hour(s)${behind && !error ? ', more to backfill' : ''}`)
   if (!error && !behind) {
     runProgress = null
-    await notifyStoredListeners(leagues.filter(league => (stored.get(league) ?? 0) > 0))
+    const updated = leagues.filter(league => (stored.get(league) ?? 0) > 0)
+    try {
+      await refreshGggPrices(updated)
+    } catch (err) {
+      serverLog.warn('[ggg-exchange] updating prices failed', err)
+    }
+    await notifyStoredListeners(updated)
     try {
       await fillSnapshotGaps(now)
     } catch (err) {

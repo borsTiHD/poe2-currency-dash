@@ -130,6 +130,10 @@ export interface ExchangeApiResponse {
   source: 'cache' | 'live'
   stale?: boolean
   provider: ExchangeProviderName
+  /** Prices calculated from the GGG Currency Exchange; `provider` then only supplied names and icons. */
+  priceSource?: 'ggg'
+  /** End of the newest exchange hour in the prices (epoch ms), only with `priceSource`. */
+  pricesUntil?: number
   sparklineWindowHours?: number
   core: ExchangeCore
   lines: ExchangeLine[]
@@ -261,7 +265,10 @@ export interface SnapshotRecordingInfo {
 export interface SnapshotBudget {
   leagueCount: number
   leaguesAutomatic: boolean
+  /** Categories requested from the provider in every run. */
   typeCount: number
+  /** Categories priced from the GGG exchange hours, which need a provider request only for names and icons. */
+  gggTypeCount: number
   requestsPerRun: number
   requestsPerHour: number
   minIntervalMs: number
@@ -338,6 +345,8 @@ export interface GggItemCoverage {
 
 /** `provider` = only verified for poe.ninja prices, so it does not run with another price provider. */
 export type GggGapFillState = 'active' | 'off' | 'provider'
+/** `waiting` = switched on, but the newest exchange hours are not loaded yet, so the provider prices are used. */
+export type GggPricesState = 'active' | 'waiting' | 'off' | 'provider'
 
 export interface GggExchangeStatus {
   enabled: boolean
@@ -352,6 +361,8 @@ export interface GggExchangeStatus {
   backfill: boolean
   /** Missing snapshots are calculated from the stored exchange hours (`POE2_GGG_EXCHANGE_FILL_SNAPSHOTS`). */
   gapFill: { state: GggGapFillState, snapshots: number }
+  /** Exchange categories whose current prices are calculated from the exchange hours. */
+  prices: { state: GggPricesState, categories: number }
   /** Newest published (completed) exchange hour, epoch ms. */
   latestPublishedHour: number
   items: number

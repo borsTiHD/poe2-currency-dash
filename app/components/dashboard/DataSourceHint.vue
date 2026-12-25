@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { describeHistorySource } from '~/utils/historySource'
+import { isGggPriceSource } from '~/utils/priceSource'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import type { ExchangeType } from '~~/shared/types/poe'
 
@@ -20,8 +21,9 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
-const { tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize, tradeMinListingAgeSeconds } = useAppFeatures()
+const { exchangeProvider, tradeIntervalMinutes, tradePriceMethod, tradePriceSampleSize, tradeMinListingAgeSeconds } = useAppFeatures()
 const demoBuild = useDemoBuild()
+const gggPrices = computed(() => isGggPriceSource(props.provider))
 const demoFixture = useDemoFixtureInfo()
 const recording = useRecording()
 const notRecorded = computed(() => !demoBuild && Boolean(props.league && props.type) && recording.isNotRecorded(props.league!, props.type!))
@@ -125,7 +127,7 @@ const detail = computed(() => {
             <span class="font-medium text-toned">{{ t('dataSource.helpLiveLabel') }}</span>
             {{ demoBuild
               ? tracked ? t('demoBuild.helpLiveTracked') : t('demoBuild.helpLive', { date: demoFixture.date.value, league: demoFixture.league, provider })
-              : tracked ? t('dataSource.helpLiveTracked') : t('dataSource.helpLive', { provider }) }}
+              : tracked ? t('dataSource.helpLiveTracked') : gggPrices ? t('dataSource.helpLiveGgg') : t('dataSource.helpLive', { provider }) }}
           </p>
           <p
             v-if="!tracked && !demoBuild"
@@ -133,7 +135,7 @@ const detail = computed(() => {
             :class="info.kind === 'external' ? 'border-l-2 border-info pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpExternalLabel') }}</span>
-            {{ t('dataSource.helpExternal', { provider }) }}
+            {{ t('dataSource.helpExternal', { provider: exchangeProvider }) }}
           </p>
           <p
             class="text-muted"

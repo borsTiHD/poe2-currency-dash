@@ -10,6 +10,7 @@ import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
 import { readGggHourRows } from '~~/server/utils/gggExchangeDays'
 import { ensureGggItemIndexes } from '~~/server/utils/gggExchangeStore'
 import { readGggCatalogMatches } from '~~/server/utils/gggItemLookup'
+import { resolveGggPricesSetting } from '~~/server/utils/gggOverview'
 import { bumpHistoryVersion } from '~~/server/utils/historyCache'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
@@ -18,9 +19,9 @@ import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
 import { parseBoolean } from '~~/server/utils/tradeConfig'
 
-/** Hours between the start of the newest hour in the price window and the snapshot it stands for (as poe.ninja publishes them). */
-const WINDOW_DELAY_HOURS = 2
-const WINDOW_START_HOURS = WINDOW_DELAY_HOURS + GGG_PRICE_WINDOW_HOURS - 1
+/** Hours between the start of the newest hour in the price window and the snapshot it stands for: own prices include the hour before the snapshot, poe.ninja publishes it later. */
+const OWN_DELAY_HOURS = 1
+const PROVIDER_DELAY_HOURS = 2
 const CHUNK_TARGETS = 12
 const MAX_REMEMBERED_EMPTY = 50_000
 
@@ -113,7 +114,9 @@ async function fillLeague(league: string, types: ExchangeType[], indexes: Map<st
 
   // GGG publishes hours, so a shorter snapshot interval is filled with one snapshot per hour.
   const stepMs = Math.max(snapshotBucketMs(resolveSnapshotIntervalMinutes()), GGG_HOUR_MS)
-  const from = Math.max(firstHour + WINDOW_START_HOURS * GGG_HOUR_MS, now - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS)
+  const delayHours = resolveGggPricesSetting() === 'active' ? OWN_DELAY_HOURS : PROVIDER_DELAY_HOURS
+  const startHours = delayHours + GGG_PRICE_WINDOW_HOURS - 1
+  const from = Math.max(firstHour + startHours * GGG_HOUR_MS, now - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS)
   const missing = new Map<number, ExchangeType[]>()
   for (const type of categories.keys()) {
     const filled = await readFilledBuckets(league, type, from - stepMs, stepMs)
@@ -130,12 +133,12 @@ async function fillLeague(league: string, types: ExchangeType[], indexes: Map<st
   const { db, tables: { snapshots } } = await useDb()
   let stored = 0
   for (const targets of chunkTargets([...missing.keys()].sort((a, b) => a - b))) {
-    const rows = await readGggHourRows(league, hourOf(targets[0]!) - WINDOW_START_HOURS * GGG_HOUR_MS, hourOf(targets.at(-1)!) - (WINDOW_DELAY_HOURS - 1) * GGG_HOUR_MS)
+    const rows = await readGggHourRows(league, hourOf(targets[0]!) - startHours * GGG_HOUR_MS, hourOf(targets.at(-1)!) - (delayHours - 1) * GGG_HOUR_MS)
     const pairsByHour = new Map(rows.map(row => [row.hour, row.pairs]))
     const changed = new Set<ExchangeType>()
     for (const t of targets) {
       const window: number[][][] = []
-      for (let offset = WINDOW_START_HOURS; offset >= WINDOW_DELAY_HOURS; offset--) {
+      for (let offset = startHours; offset >= delayHours; offset--) {
         const pairs = pairsByHour.get(hourOf(t) - offset * GGG_HOUR_MS)
         if (pairs) window.push(pairs)
       }

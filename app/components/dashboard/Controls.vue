@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGggPriceSource } from '~/utils/priceSource'
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
@@ -223,7 +224,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :class="feedError ? 'bg-error' : demoBuild ? 'bg-warning' : 'bg-success'"
           />
           <template v-if="demoBuild && !feedError">{{ t('demoBuild.feedLabel', { date: demoFixture.date.value, provider }) }}</template>
-          <template v-else>{{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ tracked ? t('filters.trackedLabel') : t('filters.apiLabel', { provider }) }}</template>
+          <template v-else>{{ feedError ? t('market.feedUnavailable') : t('market.liveViaCache') }} · {{ tracked ? t('filters.trackedLabel') : isGggPriceSource(provider) ? t('filters.gggLabel') : t('filters.apiLabel', { provider }) }}</template>
         </span>
         <span class="inline-flex items-center gap-1.5">
           <UIcon

@@ -1,3 +1,4 @@
+import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { ExchangeType, MarketCategoryInfo } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
@@ -278,7 +279,8 @@ export function useMarketTablePage() {
     }
   }))
 
-  const fetchedAt = computed(() => allMode.value ? null : exchange.value?.fetchedAt ?? null)
+  const fetchedAt = computed(() => allMode.value || !exchange.value ? null : pricesAsOf(exchange.value))
+  const sourceName = computed(() => priceSourceName(exchange.value, exchangeProvider.value))
 
   return {
     league,
@@ -315,6 +317,7 @@ export function useMarketTablePage() {
     fetchedAt,
     leaguesQuery,
     exchangeProvider,
+    sourceName,
     exchangeCacheMinutes
   }
 }

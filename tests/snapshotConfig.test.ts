@@ -45,6 +45,7 @@ describe('snapshot budget', () => {
       leagueCount: 1,
       leaguesAutomatic: true,
       typeCount: 1,
+      gggTypeCount: 0,
       requestsPerRun: 1,
       requestsPerHour: 1,
       minIntervalMs: 5000,
@@ -57,6 +58,8 @@ describe('snapshot budget', () => {
 
   it('flags tight and exceeding runs', () => {
     const types = expandSnapshotTypes(['preset:all'])
+    expect(buildSnapshotBudget({ leagues: ['A', 'B'], types: ['Currency', 'Runes', 'UniqueJewels'], intervalMinutes: 60, gggTypes: ['Currency', 'Runes'] }))
+      .toMatchObject({ typeCount: 1, gggTypeCount: 2, requestsPerRun: 2 })
     const tight = buildSnapshotBudget({ leagues: ['A', 'B'], types, intervalMinutes: 5 })
     expect(tight.requestsPerRun).toBe(types.length * 2)
     expect(tight.status).toBe('tight')

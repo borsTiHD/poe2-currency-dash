@@ -28,6 +28,7 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_GGG_EXCHANGE_ENABLED` | `true` | Hourly pair data from the public GGG Currency Exchange for the recorded leagues, see [Data providers](data-providers.md#ggg-currency-exchange). |
 | `POE2_GGG_EXCHANGE_PAIRS` | `reference` | Stored pairs: `reference` (traded pairs with Divine/Exalted/Chaos), `traded` (all traded pairs) or `all` (also pairs with only open orders). |
 | `POE2_GGG_EXCHANGE_BACKFILL` | `true` | On the first run, load the recorded league's history from its start (bounded by the retention). |
+| `POE2_GGG_EXCHANGE_PRICES` | `true` | Calculate current prices and snapshots of the recorded exchange categories from the stored GGG hours (only with `POE2_EXCHANGE_PROVIDER=poe.ninja`), see [Data providers](data-providers.md#prices-from-ggg-data). `false` = all prices from the provider. |
 | `POE2_GGG_EXCHANGE_FILL_SNAPSHOTS` | `true` | Fill missing snapshots with prices calculated from the stored GGG hours (only with `POE2_EXCHANGE_PROVIDER=poe.ninja`), see [Database](database.md#filling-missing-snapshots). Snapshots of the provider are never changed; `false` also removes the calculated ones. |
 | `POE2_DEMO_ENABLED` | `true` | Shows the client-side **Demo history** switch. |
 | `POE2_SERVER_INFO_ENABLED` | `true` | Server info page and `/api/server-info`. |

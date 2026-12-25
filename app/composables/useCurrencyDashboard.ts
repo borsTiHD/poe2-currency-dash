@@ -1,3 +1,4 @@
+import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { CurrencySeries, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, EXTREME_VALUE_IDS, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { buildSeriesWithTargetSparkline, buildTargetOptionGroups, formatRate, formatRateDisplay, formatTargetAmount, invertCurrencySeries, normalizeTargetAmount, rangeToMs, resolveLines, resolveTypicalCurrencyLines, scaleCurrencySeries, seriesForRange, toTargetAmount, type ResolvedLine } from '~/utils/rates'
@@ -120,7 +121,7 @@ export function useCurrencyDashboard() {
   })
 
   const exchangeData = computed(() => exchangeQuery.data.value)
-  const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
+  const provider = computed(() => priceSourceName(exchangeData.value, exchangeProvider.value))
   const isTrackedType = computed(() => baseType.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const sparklineWindowHours = computed(() => exchangeData.value?.sparklineWindowHours ?? 168)
@@ -618,10 +619,10 @@ export function useCurrencyDashboard() {
       : t('stats.inverseHint', { from: targetName.value, value: formatRate(1 / v), to: line.name })
   }
 
-  /** Oldest fetch of the shown categories. */
+  /** Oldest prices of the shown categories. */
   const lastUpdated = computed(() => {
     const times = [exchangeData.value, ...Object.values(extraExchanges.value)]
-      .map(data => data?.fetchedAt)
+      .map(data => data ? pricesAsOf(data) : undefined)
       .filter((value): value is number => Boolean(value))
     if (!times.length) return null
     const ts = Math.min(...times)
@@ -693,7 +694,7 @@ export function useCurrencyDashboard() {
     const converted = displaySeries.value.filter(series => Boolean(series.external) !== externalSparkline.value)
     if (converted.length) {
       const names = converted.map(series => series.name).join(', ')
-      notes.push(externalSparkline.value ? t('dashboard.ownSnapshots', { names }) : t('dashboard.providerTrend', { names, provider: provider.value }))
+      notes.push(externalSparkline.value ? t('dashboard.ownSnapshots', { names }) : t('dashboard.providerTrend', { names, provider: exchangeProvider.value }))
     }
     if (!itemHistoryLoading.value) {
       const missing = displaySeries.value.filter(series => !series.external && !series.history.length)

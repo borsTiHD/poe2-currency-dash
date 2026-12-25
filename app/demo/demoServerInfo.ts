@@ -137,6 +137,7 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
         leagueCount: 1,
         leaguesAutomatic: false,
         typeCount: types.length,
+        gggTypeCount: 0,
         requestsPerRun: types.length,
         requestsPerHour: Math.round(types.length * 60 / SNAPSHOT_INTERVAL_MINUTES * 10) / 10,
         minIntervalMs: 5000,
@@ -190,6 +191,7 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
       pairsMode: 'reference',
       backfill: true,
       gapFill: { state: 'active', snapshots: 96 },
+      prices: { state: 'off', categories: 0 },
       latestPublishedHour: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS,
       items: 712,
       leagues: [{

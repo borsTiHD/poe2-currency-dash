@@ -11,7 +11,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-only-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![Built with AI](https://img.shields.io/badge/built%20with-AI-8A2BE2)](#ai-notice)
 
-Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows live prices from [poe.ninja](https://poe.ninja) or [poe2scout](https://poe2scout.com/), builds its own long-term price history and adds a GGG Trade price check for items.
+Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It calculates prices from the public GGG Currency Exchange data, takes uniques and other leagues from [poe.ninja](https://poe.ninja) or [poe2scout](https://poe2scout.com/), builds its own long-term price history and adds a GGG Trade price check for items.
 
 > [!IMPORTANT]
 > <a id="ai-notice"></a>**AI notice:** This project is developed with substantial help from AI coding assistants. Large parts of the code and documentation were written by AI and then reviewed and tested by the maintainer. Please keep that in mind and report anything that looks wrong.

@@ -1,3 +1,4 @@
+import { priceSourceName } from '~/utils/priceSource'
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { parseIndicators, serializeIndicators, type ChartIndicator } from '~/utils/indicators'
 import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
@@ -125,7 +126,7 @@ export function useCurrencyDetail() {
 
   const exchangeQuery = useExchange(league, type)
   const exchangeData = computed(() => exchangeQuery.data.value)
-  const provider = computed(() => exchangeData.value?.provider ?? exchangeProvider.value)
+  const provider = computed(() => priceSourceName(exchangeData.value, exchangeProvider.value))
   const isTrackedType = computed(() => type.value === TRACKED_ITEMS_TYPE)
   const dataSourceName = computed(() => isTrackedType.value ? TRACKED_ITEMS_SOURCE_NAME : provider.value)
   const recording = useRecording()

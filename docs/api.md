@@ -4,10 +4,11 @@
 
 The frontend only talks to these local routes.
 
-- `GET /api/config` – public feature flags (`demoEnabled`, `tradeEnabled`, `exchangeProvider`, `serverInfoEnabled`, `serverInfoAccess` (`public` or `admin`), `exchangeCacheMinutes` (exchange cache duration, used as the mini view refresh interval), trade price settings, `recording` = the league × category pairs with own snapshot history: `leagues` (configured or the automatically chosen current league, `null` while unknown), `types` (`POE2_SNAPSHOT_TYPES` plus `TrackedItems` when trade is on), `weekCovered` (categories per league whose own snapshots cover the last 7 days; all others show the provider trend for `7d`), `autoLeague`, `intervalMinutes`).
+- `GET /api/config` – public feature flags (`demoEnabled`, `tradeEnabled`, `exchangeProvider`, `serverInfoEnabled`, `serverInfoAccess` (`public` or `admin`), `exchangeCacheMinutes` (exchange cache duration, used as the mini view refresh interval), trade price settings, `recording` = the league × category pairs with own snapshot history: `leagues` (configured or the automatically chosen current league, `null` while unknown), `types` (`POE2_SNAPSHOT_TYPES` plus `TrackedItems` when trade is on), `weekCovered` (categories per league whose own snapshots cover the last 7 days or whose prices are calculated from GGG data; all others show the provider trend for `7d`), `autoLeague`, `intervalMinutes`).
 - `GET /api/leagues` – league list from the configured provider (cached 6h SWR); `isCurrent` is merged from poe2scout.
 - `GET /api/exchange?league={league}&type={type}` – normalized exchange overview (cached 10min SWR per league+type).
   - Currency-market types use the exchange overview, unique types (`UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`) the stash item overview; both are normalized to the same line/core shape.
+  - Recorded exchange categories are [calculated from GGG data](data-providers.md#prices-from-ggg-data) without an upstream call; the response then has `priceSource: "ggg"` and `pricesUntil` (end of the newest exchange hour, epoch ms).
   - `type=TrackedItems` is served locally from stored tracked-item quotes/snapshots and the tracked-items config (no upstream call).
   - `league` must be a known league; `type` is validated against the supported PoE2 types.
 - `GET /api/history?league={league}&type={type}&target={target}&ids={ids}&since={epochMs}&metaOnly=1&resolution=raw|auto|{minutes}` – local snapshot history.

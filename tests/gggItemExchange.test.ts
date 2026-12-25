@@ -80,6 +80,7 @@ describe('GGG item series', () => {
   it('maps provider lines to exchange items by id for typical currencies and by unique name otherwise', () => {
     expect(gggMetadataIdForLine({ id: 'divine' })).toBe(DIVINE)
     expect(gggMetadataIdForLine({ id: 'annul', name: 'Orb of Annulment' })).toBe(ANNUL)
+    expect(gggMetadataIdForLine({ id: 'faded-crisis-fragment', name: 'Faded Crisis Fragment' })).toBe('Metadata/Items/Pinnacle/BurningMonolithKey2')
     expect(gggMetadataIdForLine({ id: 'unknown', name: 'Not an exchange item' })).toBeNull()
   })
 })
