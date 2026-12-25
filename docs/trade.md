@@ -49,7 +49,7 @@ Supported profile fields:
 
 ### Editing in the admin area
 
-With the [admin login](authentication.md) the same file can be edited at `/admin`, without a restart. Editing by hand still works, also side by side:
+With a [login](authentication.md) the same file can be edited at `/admin`, without a restart. Editing by hand still works, also side by side:
 
 - **Only the changed entry is touched.** Disabled entries, unknown fields and entries the server cannot use stay in the file. The latter and repeated ids are listed, but can only be repaired by hand.
 - **Changes by hand win:** if the file changed since the page was loaded, nothing is saved and the list is reloaded.

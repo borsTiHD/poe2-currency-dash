@@ -1,7 +1,7 @@
-import { warnAboutOidc } from '~~/server/utils/oidcConfig'
+import { warnAboutLogin } from '~~/server/utils/loginConfig'
 import { warnAboutServerInfoAccess } from '~~/server/utils/serverInfoConfig'
 
 export default defineNitroPlugin(() => {
-  warnAboutOidc()
+  warnAboutLogin()
   warnAboutServerInfoAccess()
 })

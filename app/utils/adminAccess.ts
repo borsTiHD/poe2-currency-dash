@@ -1,4 +1,4 @@
-import type { AdminErrorCode, AdminErrorData, AuthSessionResponse, AppConfigResponse, LoginFailureReason, TrackedItemErrors } from '~~/shared/types/poe'
+import type { AdminErrorCode, AdminErrorData, AuthSessionResponse, AppConfigResponse, LoginFailureReason, PasswordErrorData, TrackedItemErrors } from '~~/shared/types/poe'
 import { ADMIN_REQUIRED_CODE, hasRole } from '~~/shared/utils/authRole'
 
 const FAILURE_REASONS: readonly LoginFailureReason[] = ['expired', 'denied', 'unavailable', 'failed', 'noGroups', 'noAccess', 'forbidden']
@@ -29,6 +29,16 @@ export function skipsLoginPage(session: Pick<AuthSessionResponse, 'role'>, reaso
 export function isLoginRequiredError(error: unknown): boolean {
   const { statusCode, data } = (error ?? {}) as { statusCode?: unknown, data?: { data?: { code?: unknown } } }
   return statusCode === 401 || (statusCode === 403 && data?.data?.code === ADMIN_REQUIRED_CODE)
+}
+
+const PASSWORD_ERROR_CODES: ReadonlyArray<PasswordErrorData['code']> = ['wrong', 'tooMany', 'insecure']
+
+/** `origin` = the server sees another address than the browser, `failed` = anything without a known reason. */
+export type PasswordFailure = PasswordErrorData['code'] | 'origin' | 'failed'
+
+export function readPasswordFailure(error: unknown): PasswordFailure {
+  const { statusCode, data } = (error ?? {}) as { statusCode?: unknown, data?: { data?: Partial<PasswordErrorData> } }
+  return PASSWORD_ERROR_CODES.find(code => code === data?.data?.code) ?? (statusCode === 403 ? 'origin' : 'failed')
 }
 
 const ADMIN_ERROR_CODES: readonly AdminErrorCode[] = ['conflict', 'readOnly', 'invalid', 'unreadable', 'writeFailed', 'validation']

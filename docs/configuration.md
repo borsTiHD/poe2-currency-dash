@@ -32,7 +32,9 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_GGG_EXCHANGE_FILL_SNAPSHOTS` | `true` | Fill missing snapshots with prices calculated from the stored GGG hours (only with `POE2_EXCHANGE_PROVIDER=poe.ninja`), see [Database](database.md#filling-missing-snapshots). Snapshots of the provider are never changed; `false` also removes the calculated ones. |
 | `POE2_DEMO_ENABLED` | `true` | Shows the client-side **Demo history** switch. |
 | `POE2_SERVER_INFO_ENABLED` | `true` | Server info page and `/api/server-info`. |
-| `POE2_SERVER_INFO_ACCESS` | `public` | `admin` = only for admins of the OIDC login, see [Login](authentication.md). |
+| `POE2_SERVER_INFO_ACCESS` | `public` | `admin` = only for signed-in admins, see [Login](authentication.md). |
+| `POE2_ADMIN_PASSWORD` | empty | Login for the admin area without OIDC, only for private use, see [Login](authentication.md#admin-password). |
+| `POE2_ADMIN_SESSION_HOURS` | `168` | Hours until the admin password is needed again. |
 | `POE2_OIDC_*` | empty | Optional login with an OIDC provider for the admin area and the server info, see [Login](authentication.md#settings). |
 | `POE2_METRICS_ENABLED` | `false` | Prometheus metrics at `/metrics`, see [Deployment](deployment.md#prometheus-metrics). |
 | `POE2_METRICS_TOKEN` | – | Optional bearer token required by `/metrics`. |

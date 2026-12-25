@@ -201,8 +201,14 @@ services:
       # [recommended] "false" hides /server-info and /api/server-info (config paths,
       # scheduler errors) for public deployments. Default "true".
       POE2_SERVER_INFO_ENABLED: "true"
-      # [optional] "admin" limits the server info to admins of the OIDC login below. Default "public".
+      # [optional] "admin" limits the server info to admins of one of the logins below. Default "public".
       # POE2_SERVER_INFO_ACCESS: "admin"
+
+      # [optional] Login without an OIDC provider, only for private use (own computer, home network). At least 12
+      # characters (openssl rand -hex 16). Opens the admin area (/admin). Ignored while OIDC settings are present.
+      # POE2_ADMIN_PASSWORD: "<long random password>"
+      # Hours until the password is needed again. Default 168.
+      # POE2_ADMIN_SESSION_HOURS: 168
 
       # [optional] Login with an OIDC provider (Pocket ID, Authentik, Keycloak, ...), see
       # docs/authentication.md. All settings without a default or "Optional" are required.

@@ -68,6 +68,9 @@ export const LIMIT_DEFAULTS = {
   oidc: {
     sessionHours: 8
   },
+  admin: {
+    sessionHours: 24 * 7
+  },
   scheduler: {
     retryMaxAttempts: 4,
     retryBaseDelaySeconds: 15,
@@ -194,7 +197,12 @@ export function resolveGggExchangeLimits(): GggExchangeLimits {
   }
 }
 
-/** Lifetime of an admin session after the OIDC login; it is not extended by activity. */
+/** Lifetime of a session after the password login; it is not extended by activity. */
+export function resolveAdminSessionSeconds(): number {
+  return Math.round(readNumber('admin', 'sessionHours', { fallback: LIMIT_DEFAULTS.admin.sessionHours, min: 0.25, max: 24 * 30 }) * 3600)
+}
+
+/** Lifetime of a session after the OIDC login; it is not extended by activity. */
 export function resolveOidcSessionSeconds(): number {
   return Math.round(readNumber('oidc', 'sessionHours', { fallback: LIMIT_DEFAULTS.oidc.sessionHours, min: 0.25, max: 24 * 30 }) * 3600)
 }

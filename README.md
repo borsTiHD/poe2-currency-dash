@@ -35,7 +35,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
 - **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules), plus personal browser alerts with system notifications
 - **Server info** page with scheduler status, uptime timeline and retry queue
-- **Admin area** (`/admin`, optional): edit the tracked items in the browser after signing in with an OIDC provider such as Pocket ID
+- **Admin area** (`/admin`, optional): edit the tracked items in the browser after signing in with an OIDC provider such as Pocket ID, or with a password for private use
 - **Fair to upstream APIs**: server-side proxy, caching and rate limiting – the browser never calls poe.ninja or GGG directly
 - English and German UI
 
@@ -68,7 +68,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 |---|---|
 | [Deployment](docs/deployment.md) | Docker, PostgreSQL, running it publicly |
 | [Configuration](docs/configuration.md) | Environment variables, limits, logging |
-| [Login](docs/authentication.md) | Optional OIDC login for the admin area and the server info |
+| [Login](docs/authentication.md) | Optional login (OIDC or password) for the admin area and the server info |
 | [Data providers](docs/data-providers.md) | poe.ninja vs. poe2scout, caching and rate limits |
 | [Database & history](docs/database.md) | Snapshot history, migrations, export/import |
 | [GGG Trade integration](docs/trade.md) | Tracked items and price check |

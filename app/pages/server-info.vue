@@ -28,7 +28,7 @@ definePageMeta({
     }
     if (config?.serverInfoAccess !== 'admin') return
     const session = await request<AuthSessionResponse>('/api/auth/session').catch(() => null)
-    if (!session?.enabled) {
+    if (!session?.method) {
       return abortNavigation(createError({ statusCode: 503, statusMessage: 'Login is not configured' }))
     }
     if (!hasRole(session.role, 'admin')) return navigateTo(adminLoginRoute(session, to.fullPath), { replace: true })

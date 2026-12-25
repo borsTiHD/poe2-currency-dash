@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const toast = useToast()
-const { endAllSessions } = useAuthSession()
+const { endAllSessions, loginMethod } = useAuthSession()
 
 const open = ref(false)
 const ending = ref(false)
@@ -27,7 +27,7 @@ async function endAll() {
     </header>
     <div class="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
       <p class="max-w-2xl text-sm leading-6 text-muted">
-        {{ t('admin.sessions.description') }}
+        {{ t(loginMethod === 'password' ? 'admin.sessions.descriptionPassword' : 'admin.sessions.description') }}
       </p>
       <UButton
         color="error"
