@@ -1,13 +1,12 @@
 import type { TrackedItemErrors, TrackedItemField, TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
+import { MAX_CONFIG_ID_LENGTH, isConfigEntryId, suggestConfigEntryId } from '~~/shared/utils/configEntryId'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 
 export const TRADE_ITEM_RARITIES: readonly TradeItemRarity[] = ['normal', 'magic', 'rare', 'unique', 'any']
-export const MAX_TRACKED_ITEM_ID_LENGTH = 80
+export const MAX_TRACKED_ITEM_ID_LENGTH = MAX_CONFIG_ID_LENGTH
 export const MAX_TRACKED_ITEM_TEXT_LENGTH = 120
 /** Highest item level and quality the form and the admin API accept. */
 export const MAX_TRACKED_ITEM_NUMBER = 100
-
-const ID_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/
 
 /** Every field except the id, which never changes after an item was created. */
 const EDITABLE_FIELDS = [
@@ -107,7 +106,7 @@ export function validateTrackedItem(input: unknown): { profile: TrackedItemProfi
 
   const id = text('id', MAX_TRACKED_ITEM_ID_LENGTH)
   if (!id) errors.id ??= 'required'
-  else if (!errors.id && !ID_PATTERN.test(id)) errors.id = 'idFormat'
+  else if (!errors.id && !isConfigEntryId(id)) errors.id = 'idFormat'
   // Snapshots store the reference currencies next to the tracked items under these ids.
   else if (!errors.id && (TYPICAL_CURRENCY_IDS as readonly string[]).includes(id)) errors.id = 'reserved'
 
@@ -159,14 +158,8 @@ export function changesTrackedItemSearch(before: TrackedItemProfile, after: Trac
   return SEARCH_FIELDS.some(field => before[field] !== after[field])
 }
 
-function slug(value: string): string {
-  return value.normalize('NFKD').toLowerCase().replace(/\p{M}|['’]/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-}
-
 /** Id like `heavy-belt-normal-ilvl82` from the search fields, with a number when it is already taken. */
 export function suggestTrackedItemId(profile: Omit<TrackedItemProfile, 'id'>, taken: readonly string[]): string {
-  const base = slug(profile.name ?? profile.baseType ?? '')
-  if (!base) return ''
   const suffix = [
     profile.rarity ?? defaultTrackedItemRarity(profile.name),
     profile.minItemLevel ? `ilvl${profile.minItemLevel}` : '',
@@ -174,11 +167,5 @@ export function suggestTrackedItemId(profile: Omit<TrackedItemProfile, 'id'>, ta
     profile.minQuality ? `q${profile.minQuality}` : '',
     profile.corrupted ? 'corrupted' : ''
   ].filter(Boolean).join('-')
-  // Leaves room for the suffix and a number.
-  const start = base.slice(0, MAX_TRACKED_ITEM_ID_LENGTH - suffix.length - 5).replace(/-+$/, '')
-  const id = `${start}-${suffix}`
-  if (!taken.includes(id)) return id
-  let number = 2
-  while (taken.includes(`${id}-${number}`)) number++
-  return `${id}-${number}`
+  return suggestConfigEntryId(profile.name ?? profile.baseType ?? '', suffix, taken)
 }

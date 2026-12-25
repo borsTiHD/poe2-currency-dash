@@ -98,6 +98,7 @@ People in neither group never get a session, but who turns them away depends on 
 Signed-in admins find the admin area (`/admin`) in the settings menu of the header:
 
 - **Tracked items:** add, change, turn off and delete the items of `tracked-items.json`, see [GGG Trade](trade.md#editing-in-the-admin-area).
+- **Price alerts:** add, change, turn off and delete the rules of `alerts.json`, see [Price alerts](alerts.md#editing-in-the-admin-area). Webhook addresses and tokens are never shown.
 - **End all sessions:** signs out everyone on every device, including copied cookies. Everyone has to sign in again and the group is checked anew.
 
 Every admin may change these settings. Without a working login the page does not exist (404). With the password login, ending all sessions only means that the password is needed again.

@@ -1,6 +1,14 @@
 import type { AdminErrorCode, AdminErrorData, AuthSessionResponse, AppConfigResponse, LoginFailureReason, PasswordErrorData, TrackedItemErrors } from '~~/shared/types/poe'
 import { ADMIN_REQUIRED_CODE, hasRole } from '~~/shared/utils/authRole'
 
+/** Tabs of `/admin`; the first one has no `?tab=` in the address. */
+export const ADMIN_TABS = ['items', 'alerts'] as const
+export type AdminTab = (typeof ADMIN_TABS)[number]
+
+export function parseAdminTab(value: unknown): AdminTab {
+  return ADMIN_TABS.find(tab => tab === value) ?? ADMIN_TABS[0]
+}
+
 const FAILURE_REASONS: readonly LoginFailureReason[] = ['expired', 'denied', 'unavailable', 'failed', 'noGroups', 'noAccess', 'forbidden']
 
 export function parseLoginFailure(value: unknown): LoginFailureReason | null {
@@ -47,10 +55,11 @@ const ADMIN_ERROR_CODES: readonly AdminErrorCode[] = ['conflict', 'readOnly', 'i
 export type AdminFailure = AdminErrorCode | 'login' | 'gone' | 'failed'
 
 /** Reason of a refused change from the error of `$fetch` (the response body carries `AdminErrorData` as `data`). */
-export function readAdminError(error: unknown): { failure: AdminFailure, errors: TrackedItemErrors } {
-  if (isLoginRequiredError(error)) return { failure: 'login', errors: {} }
+export function readAdminError<Errors extends object = TrackedItemErrors>(error: unknown): { failure: AdminFailure, errors: Errors } {
+  const none = {} as Errors
+  if (isLoginRequiredError(error)) return { failure: 'login', errors: none }
   const details = (error as { data?: { data?: Partial<AdminErrorData> } } | null | undefined)?.data?.data
   const code = ADMIN_ERROR_CODES.find(entry => entry === details?.code)
-  if (code) return { failure: code, errors: details?.errors ?? {} }
-  return { failure: (error as { statusCode?: unknown } | null | undefined)?.statusCode === 404 ? 'gone' : 'failed', errors: {} }
+  if (code) return { failure: code, errors: (details?.errors as Errors | undefined) ?? none }
+  return { failure: (error as { statusCode?: unknown } | null | undefined)?.statusCode === 404 ? 'gone' : 'failed', errors: none }
 }

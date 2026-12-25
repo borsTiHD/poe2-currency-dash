@@ -11,10 +11,13 @@ const ORIGIN = 'https://poe2.example.test'
 const NOW = Date.UTC(2026, 11, 25, 12, 10, 0)
 const db = useTempDatabase('admin')
 const configPath = join(db.dir, 'tracked-items.json')
+const alertsPath = join(db.dir, 'alerts.json')
 const runtime = {
   serverLogLevel: 'silent',
   exchangeProvider: 'poe.ninja',
   trade: { enabled: true, itemIntervalMinutes: 120, itemsConfig: configPath, maxTrackedItems: 3 },
+  snapshot: { leagues: 'Rise' },
+  alerts: { enabled: true, config: alertsPath, maxRules: 100 },
   oidc: {
     issuer: 'https://id.example.test',
     clientId: 'dashboard-client',
@@ -113,19 +116,27 @@ afterAll(() => {
 
 describe('protection of all admin endpoints', () => {
   const url = (path: string) => path.replace(':id', 'belt')
+  const alertsFile = JSON.stringify({ rules: [{ id: 'belt', itemId: 'divine', condition: 'above', value: 1, channels: ['hook'] }] })
+  const readFiles = () => [readFileSync(configPath, 'utf8'), readFileSync(alertsPath, 'utf8')]
+
+  beforeEach(() => writeFileSync(alertsPath, alertsFile))
 
   it('finds the endpoints', () => {
     expect(endpoints.map(({ method, path }) => `${method} ${path}`).sort()).toEqual([
+      'delete /api/admin/alerts/rules/:id',
       'delete /api/admin/tracked-items/:id',
+      'get /api/admin/alerts/rules',
       'get /api/admin/tracked-items',
+      'post /api/admin/alerts/rules',
       'post /api/admin/sessions/end',
       'post /api/admin/tracked-items',
+      'put /api/admin/alerts/rules/:id',
       'put /api/admin/tracked-items/:id'
     ])
   })
 
   it.each(endpoints)('$method $path needs an admin session and a configured login', async ({ method, path }) => {
-    const before = readFileSync(configPath, 'utf8')
+    const before = readFiles()
     const body = method === 'get' || method === 'delete' ? undefined : {}
     const visitor = await send(createTestBrowser(handle), method, url(path), body)
     expect(visitor.status).toBe(401)
@@ -142,11 +153,11 @@ describe('protection of all admin endpoints', () => {
     } finally {
       runtime.oidc.sessionSecret = secret
     }
-    expect(readFileSync(configPath, 'utf8')).toBe(before)
+    expect(readFiles()).toEqual(before)
   })
 
   it.each(writing)('$method $path refuses other origins, other content types and large bodies', async ({ method, path }) => {
-    const before = readFileSync(configPath, 'utf8')
+    const before = readFiles()
     const body = method === 'delete' ? undefined : {}
     for (const origin of ['https://evil.example.test', 'null', '']) {
       expect((await send(admin, method, url(path), body, { origin })).status, origin).toBe(403)
@@ -157,7 +168,7 @@ describe('protection of all admin endpoints', () => {
       expect((await send(admin, method, url(path), '[]')).status).toBe(400)
       expect((await send(admin, method, url(path), { text: 'x'.repeat(MAX_ADMIN_BODY_BYTES) })).status).toBe(413)
     }
-    expect(readFileSync(configPath, 'utf8')).toBe(before)
+    expect(readFiles()).toEqual(before)
     expect((await admin.request('/api/admin/tracked-items')).status).toBe(200)
   })
 })

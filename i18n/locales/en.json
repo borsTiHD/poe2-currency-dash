@@ -1565,13 +1565,13 @@
       "unreadable": "The config file cannot be read.",
       "writeFailed": "The config file could not be written. The server log names the cause.",
       "login": "Your login has ended. Sign in again.",
-      "gone": "This item no longer exists. The list is up to date again.",
+      "gone": "This entry no longer exists. The list is up to date again.",
       "failed": "The server did not accept the change. Please try again."
     },
     "fileStatus": {
       "readOnly": {
         "title": "Only for reading",
-        "description": "The server may not write the config file or its folder. Give the user of the container (uid 1000) write access to change items here."
+        "description": "The server may not write the config file or its folder. Give the user of the container (uid 1000) write access to change anything here."
       },
       "invalid": {
         "title": "Config file is damaged",
@@ -1675,6 +1675,109 @@
       "description": "This is meant for private use. Set up the OIDC login if the server should be reachable from the internet.",
       "publicTitle": "Public address, but only a password as protection",
       "publicDescription": "You opened this page under a public address. Set up the OIDC login or remove POE2_ADMIN_PASSWORD."
+    },
+    "tabs": {
+      "label": "Parts of the admin area",
+      "items": "Tracked items",
+      "alerts": "Price alerts"
+    },
+    "alerts": {
+      "title": "Price alerts",
+      "manage": "Edit rules",
+      "add": "Add rule",
+      "edit": "Edit rule",
+      "create": "Add",
+      "save": "Save",
+      "toggle": "Turn on {name}",
+      "empty": "No rules yet.",
+      "formDescription": "The server checks the rule with every new price and reports through the chosen channels.",
+      "deleteDescription": "The rule no longer reports anything. The price history stays.",
+      "item": "Item",
+      "league": "League",
+      "allLeagues": "All recorded leagues",
+      "condition": "Condition",
+      "target": "Comparison currency",
+      "targetGggHelp": "Only for the rate in the message.",
+      "direction": "Direction",
+      "directions": {
+        "up": "More",
+        "down": "Less"
+      },
+      "conditions": {
+        "above": "Price above",
+        "below": "Price below",
+        "changePercent": "Price change in %",
+        "gggVolumeChange": "GGG exchange: traded amount",
+        "gggStockBelow": "GGG exchange: supply below",
+        "gggSwingAbove": "GGG exchange: swing above"
+      },
+      "value": "Threshold ({unit})",
+      "unitItems": "units",
+      "windowHours": "Time window (h)",
+      "cooldown": "Cooldown (min)",
+      "preview": "Reports when:",
+      "previewEmpty": "Choose an item and a threshold.",
+      "firesAtOnce": "If this is already the case, the first message comes with the next check.",
+      "firesAgain": "The rule starts over with this change. If this is already the case, a message comes with the next check.",
+      "sentence": {
+        "above": "1 {item} costs more than {value} {target}.",
+        "below": "1 {item} costs less than {value} {target}.",
+        "rise": "The price of {item} in {target} rose by at least {value} % within {hours} h.",
+        "drop": "The price of {item} in {target} fell by at least {value} % within {hours} h.",
+        "volumeUp": "At least {value} % more {item} was traded on the GGG exchange in 24 h than on an average day.",
+        "volumeDown": "At least {value} % less {item} was traded on the GGG exchange in 24 h than on an average day.",
+        "gggStockBelow": "Fewer than {value} units of {item} are offered on the GGG exchange.",
+        "gggSwingAbove": "The rate of {item} on the GGG exchange typically swung by more than {value} % in 24 h."
+      },
+      "channels": "Channels",
+      "channelTypes": {
+        "discord": "Discord",
+        "ntfy": "ntfy",
+        "generic": "Webhook"
+      },
+      "channelStatus": {
+        "off": "turned off in the file",
+        "invalid": "invalid type or address",
+        "missing": "missing in the file"
+      },
+      "noChannels": "The config file has no channel yet.",
+      "noActiveChannelTitle": "No active channel, nothing is reported",
+      "noActiveChannelDescription": "Enter the address of your Discord, ntfy or own webhook below \"channels\" in the config file and remove \"enabled\": false. Addresses and tokens stay on the server and cannot be viewed or changed here.",
+      "label": "Display name",
+      "labelHelp": "Optional, used as the title of the message.",
+      "id": "ID",
+      "idHelp": "Cannot be changed later.",
+      "idFixed": "Fixed. Duplicate the rule for another ID.",
+      "enabled": "Turned on",
+      "enabledHelp": "Turned off, the rule stays in the list but is not checked.",
+      "lastTriggered": "last triggered {time}",
+      "neverTriggered": "never triggered",
+      "notChecked": "Not checked yet.",
+      "deliveryError": "Delivery failed: {error}",
+      "obstacles": {
+        "channel": "None of the channels of this rule is active, so it is not checked.",
+        "exchangeOff": "The GGG exchange data is turned off on this server, so the rule is never checked.",
+        "league": "The server does not record this league, so the rule is never checked.",
+        "category": "The server does not record this category, so the rule is never checked."
+      },
+      "fileOnlyReasons": {
+        "invalid": "required fields are missing or values do not fit together. The server log names the exact reason once the rule is turned on.",
+        "duplicate": "the ID appears more than once. Give every rule its own."
+      },
+      "errors": {
+        "required": "Required.",
+        "invalid": "Invalid value.",
+        "tooLong": "At most {max} characters.",
+        "range": "Number up to {max}.",
+        "positive": "Must be greater than 0.",
+        "changeRange": "Must be greater than 0, and below 100 for \"Less\".",
+        "sameItem": "Must differ from the item.",
+        "notOnExchange": "These items are not traded on the GGG exchange.",
+        "unknownChannel": "One of the channels no longer exists.",
+        "idFormat": "Only lowercase letters, digits and single hyphens or underscores between them.",
+        "taken": "This ID already exists.",
+        "limit": "At most {max} rules can be turned on. Turn another one off first."
+      }
     }
   }
 }

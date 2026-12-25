@@ -1565,13 +1565,13 @@
       "unreadable": "Die Konfigurationsdatei ist nicht lesbar.",
       "writeFailed": "Die Konfigurationsdatei konnte nicht geschrieben werden. Die Ursache steht im Server-Log.",
       "login": "Deine Anmeldung ist abgelaufen. Melde dich erneut an.",
-      "gone": "Dieses Item gibt es nicht mehr. Die Liste ist wieder aktuell.",
+      "gone": "Diesen Eintrag gibt es nicht mehr. Die Liste ist wieder aktuell.",
       "failed": "Der Server hat die Änderung nicht angenommen. Bitte versuche es erneut."
     },
     "fileStatus": {
       "readOnly": {
         "title": "Nur lesbar",
-        "description": "Der Server darf die Konfigurationsdatei oder ihren Ordner nicht beschreiben. Gib dem Benutzer des Containers (uid 1000) Schreibrechte, um Items hier zu ändern."
+        "description": "Der Server darf die Konfigurationsdatei oder ihren Ordner nicht beschreiben. Gib dem Benutzer des Containers (uid 1000) Schreibrechte, um hier etwas zu ändern."
       },
       "invalid": {
         "title": "Konfigurationsdatei ist beschädigt",
@@ -1675,6 +1675,109 @@
       "description": "Das ist für den privaten Betrieb gedacht. Soll der Server aus dem Internet erreichbar sein, richte die Anmeldung über OIDC ein.",
       "publicTitle": "Öffentliche Adresse, aber nur ein Passwort als Schutz",
       "publicDescription": "Du hast diese Seite über eine öffentliche Adresse geöffnet. Richte die Anmeldung über OIDC ein oder entferne POE2_ADMIN_PASSWORD."
+    },
+    "tabs": {
+      "label": "Teile des Admin-Bereichs",
+      "items": "Verfolgte Items",
+      "alerts": "Preisalarme"
+    },
+    "alerts": {
+      "title": "Preisalarme",
+      "manage": "Regeln bearbeiten",
+      "add": "Regel hinzufügen",
+      "edit": "Regel bearbeiten",
+      "create": "Hinzufügen",
+      "save": "Speichern",
+      "toggle": "{name} einschalten",
+      "empty": "Noch keine Regeln.",
+      "formDescription": "Der Server prüft die Regel bei jedem neuen Preis und meldet sich über die gewählten Kanäle.",
+      "deleteDescription": "Die Regel meldet sich danach nicht mehr. Der Preisverlauf bleibt.",
+      "item": "Item",
+      "league": "Liga",
+      "allLeagues": "Alle aufgezeichneten Ligen",
+      "condition": "Bedingung",
+      "target": "Vergleichswährung",
+      "targetGggHelp": "Nur für den Kurs in der Nachricht.",
+      "direction": "Richtung",
+      "directions": {
+        "up": "Mehr",
+        "down": "Weniger"
+      },
+      "conditions": {
+        "above": "Preis über",
+        "below": "Preis unter",
+        "changePercent": "Preisänderung in %",
+        "gggVolumeChange": "GGG-Börse: Handelsmenge",
+        "gggStockBelow": "GGG-Börse: Angebot unter",
+        "gggSwingAbove": "GGG-Börse: Schwankung über"
+      },
+      "value": "Schwelle ({unit})",
+      "unitItems": "Stück",
+      "windowHours": "Zeitfenster (h)",
+      "cooldown": "Wartezeit (min)",
+      "preview": "Meldet, wenn:",
+      "previewEmpty": "Wähle ein Item und eine Schwelle.",
+      "firesAtOnce": "Ist das schon jetzt so, kommt die erste Meldung bei der nächsten Prüfung.",
+      "firesAgain": "Die Regel beginnt damit von vorn. Ist das schon jetzt so, kommt eine Meldung bei der nächsten Prüfung.",
+      "sentence": {
+        "above": "1 {item} kostet mehr als {value} {target}.",
+        "below": "1 {item} kostet weniger als {value} {target}.",
+        "rise": "Der Preis von {item} in {target} ist innerhalb von {hours} h um mindestens {value} % gestiegen.",
+        "drop": "Der Preis von {item} in {target} ist innerhalb von {hours} h um mindestens {value} % gefallen.",
+        "volumeUp": "An der GGG-Börse wurde in 24 h mindestens {value} % mehr {item} gehandelt als an einem Durchschnittstag.",
+        "volumeDown": "An der GGG-Börse wurde in 24 h mindestens {value} % weniger {item} gehandelt als an einem Durchschnittstag.",
+        "gggStockBelow": "An der GGG-Börse werden weniger als {value} Stück {item} angeboten.",
+        "gggSwingAbove": "Der Kurs von {item} an der GGG-Börse schwankte in 24 h typischerweise um mehr als {value} %."
+      },
+      "channels": "Kanäle",
+      "channelTypes": {
+        "discord": "Discord",
+        "ntfy": "ntfy",
+        "generic": "Webhook"
+      },
+      "channelStatus": {
+        "off": "in der Datei ausgeschaltet",
+        "invalid": "Typ oder Adresse ungültig",
+        "missing": "fehlt in der Datei"
+      },
+      "noChannels": "In der Konfigurationsdatei steht noch kein Kanal.",
+      "noActiveChannelTitle": "Kein aktiver Kanal, es wird nichts gemeldet",
+      "noActiveChannelDescription": "Trage in der Konfigurationsdatei unter „channels“ die Adresse deines Discord-, ntfy- oder eigenen Webhooks ein und entferne \"enabled\": false. Adressen und Tokens bleiben auf dem Server und lassen sich hier nicht ansehen oder ändern.",
+      "label": "Anzeigename",
+      "labelHelp": "Optional, steht als Titel in der Nachricht.",
+      "id": "ID",
+      "idHelp": "Später nicht änderbar.",
+      "idFixed": "Fest. Für eine andere ID die Regel duplizieren.",
+      "enabled": "Eingeschaltet",
+      "enabledHelp": "Ausgeschaltet bleibt die Regel in der Liste, wird aber nicht geprüft.",
+      "lastTriggered": "zuletzt ausgelöst {time}",
+      "neverTriggered": "noch nie ausgelöst",
+      "notChecked": "Noch nicht geprüft.",
+      "deliveryError": "Zustellung fehlgeschlagen: {error}",
+      "obstacles": {
+        "channel": "Keiner der Kanäle dieser Regel ist aktiv, sie wird nicht geprüft.",
+        "exchangeOff": "Die Daten der GGG-Börse sind auf diesem Server ausgeschaltet, die Regel wird nie geprüft.",
+        "league": "Diese Liga zeichnet der Server nicht auf, die Regel wird nie geprüft.",
+        "category": "Diese Kategorie zeichnet der Server nicht auf, die Regel wird nie geprüft."
+      },
+      "fileOnlyReasons": {
+        "invalid": "Pflichtfelder fehlen oder Werte passen nicht zusammen. Den genauen Grund nennt das Server-Log, sobald die Regel eingeschaltet ist.",
+        "duplicate": "Die ID kommt mehrfach vor. Gib jeder Regel eine eigene."
+      },
+      "errors": {
+        "required": "Pflichtfeld.",
+        "invalid": "Ungültiger Wert.",
+        "tooLong": "Höchstens {max} Zeichen.",
+        "range": "Zahl bis höchstens {max}.",
+        "positive": "Muss größer als 0 sein.",
+        "changeRange": "Muss größer als 0 sein, bei „Weniger“ unter 100.",
+        "sameItem": "Muss sich vom Item unterscheiden.",
+        "notOnExchange": "Diese Items werden nicht an der GGG-Börse gehandelt.",
+        "unknownChannel": "Einen der Kanäle gibt es nicht mehr.",
+        "idFormat": "Nur Kleinbuchstaben, Ziffern und dazwischen einzelne Binde- oder Unterstriche.",
+        "taken": "Diese ID gibt es schon.",
+        "limit": "Höchstens {max} Regeln können eingeschaltet sein. Schalte zuerst eine andere aus."
+      }
     }
   }
 }
