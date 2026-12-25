@@ -1434,6 +1434,7 @@
     "statusDisabled": "The GGG Currency Exchange recording is disabled on this server.",
     "statusNotRecorded": "This league is not recorded.",
     "statusEmpty": "No recorded exchange hours with comparisons yet.",
+    "converted": "This page uses no converted prices (≈). Every step is calculated with the rate from the trades of exactly that pair. That an item has a different rate directly than through another currency is the difference the ≈ points to on the other pages.",
     "methodTitle": "How is this calculated?",
     "method": "Per time window: direct = base currency received per item in a direct trade. Detour = detour currency received per item times base currency per detour currency in the same window. All rates are volume weighted averages of the hourly GGG exchange values. Deviation = direct ÷ detour − 1. Notability = distance of the deviation from the median of all filtered items with the same detour; positive when that distance favours the direction of the loop. The time window decides about filters, notability and the direction of the loop. The loop itself uses the average rates of the last completed hour, or those of the window if one of the ways had no trades in it, so it can also end in a loss. All amounts are whole units because the exchange trades nothing else: every step is rounded down, left over units do not count towards the result. Limit = worst purchase rate that still returns the start amount. The history shows the notability of the last 6 windows, each against the median of the current window. The bars compare the amount of each step with one hour of trades: up to 10 % busy, up to 50 % moderate, above that little trade; a ban sign means not enough on offer.",
     "profitPerGold": "{value} {base} per {unit} gold",
@@ -1929,7 +1930,9 @@
       "direct": "Hover over the ≈ or open the item. The direct rate is shown there when enough was traded.",
       "tip": "The price is most accurate in the currency the item is mostly traded against.",
       "unmarked": "Prices whose source names no trade currency also have no ≈: uniques, precursor tablets and tracked items.",
-      "unmarkedScout": "{provider} names no trade currency. The ≈ is therefore missing on this server, even where prices are converted."
+      "unmarkedScout": "{provider} names no trade currency. The ≈ is therefore missing on this server, even where prices are converted.",
+      "arbitrage": "The arbitrage check uses no converted prices: it calculates every step with the rate from the trades of exactly that pair and shows how far the direct trade and the detour are apart. These are averages too, not a safe profit.",
+      "arbitrageLink": "Open the arbitrage check"
     },
     "history": {
       "title": "History and traded volume",

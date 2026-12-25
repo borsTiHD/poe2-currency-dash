@@ -1434,6 +1434,7 @@
     "statusDisabled": "Die Aufzeichnung der GGG Currency Exchange ist auf diesem Server deaktiviert.",
     "statusNotRecorded": "Diese Liga wird nicht aufgezeichnet.",
     "statusEmpty": "Noch keine aufgezeichneten Börsenstunden mit Vergleichen.",
+    "converted": "Diese Seite nutzt keine umgerechneten Preise (≈). Jeder Schritt rechnet mit dem Kurs aus den Handeln genau dieses Paars. Dass ein Item direkt anders steht als über eine andere Währung, ist der Unterschied, auf den das ≈ auf den anderen Seiten hinweist.",
     "methodTitle": "Wie wird gerechnet?",
     "method": "Pro Zeitfenster: Direkt = erhaltene Basiswährung pro Item im direkten Tausch. Umweg = erhaltene Umwegwährung pro Item mal Basiswährung pro Umwegwährung im selben Fenster. Alle Kurse sind volumengewichtete Durchschnitte der Stundenwerte der GGG-Börse. Abweichung = Direkt ÷ Umweg − 1. Auffälligkeit = Abstand der Abweichung vom Median aller gefilterten Items mit demselben Umweg; positiv, wenn der Abstand in Richtung des Kreislaufs günstig ist. Das Zeitfenster bestimmt Filter, Auffälligkeit und die Richtung des Kreislaufs. Der Kreislauf selbst rechnet mit den Durchschnittskursen der letzten abgeschlossenen Stunde; fehlt dort Handel auf einem der Wege, mit denen des Fensters. Er kann deshalb auch im Minus enden. Alle Mengen sind ganze Stück, weil die Börse nur diese handelt: Jeder Schritt wird abgerundet, übrige Stück zählen nicht zum Ergebnis. Grenze = schlechtester Kaufkurs, bei dem am Ende noch der Startbetrag herauskommt. Der Verlauf zeigt die Auffälligkeit der letzten 6 Fenster, jeweils gegen den Median des aktuellen Fensters. Die Balken vergleichen den Betrag jedes Schritts mit dem Handel einer Stunde: bis 10 % viel Handel, bis 50 % mäßig, darüber wenig; fehlt das Angebot, steht dort ein Verbotszeichen.",
     "profitPerGold": "{value} {base} je {unit} Gold",
@@ -1929,7 +1930,9 @@
       "direct": "Fahre über das ≈ oder öffne das Item. Dort steht der direkte Kurs, wenn genug gehandelt wurde.",
       "tip": "Am genauesten ist der Preis in der Währung, gegen die das Item vor allem gehandelt wird.",
       "unmarked": "Ohne ≈ stehen auch Preise, bei denen die Quelle keine Handelswährung nennt: Uniques, Precursor Tablets und getrackte Items.",
-      "unmarkedScout": "{provider} nennt keine Handelswährung. Auf diesem Server fehlt das ≈ deshalb, auch wenn Preise umgerechnet sind."
+      "unmarkedScout": "{provider} nennt keine Handelswährung. Auf diesem Server fehlt das ≈ deshalb, auch wenn Preise umgerechnet sind.",
+      "arbitrage": "Die Arbitrage-Prüfung nutzt keine umgerechneten Preise: Sie rechnet jeden Schritt mit dem Kurs aus den Handeln genau dieses Paars und zeigt, wie weit direkter Tausch und Umweg auseinanderliegen. Auch das sind Durchschnitte, kein sicherer Gewinn.",
+      "arbitrageLink": "Zur Arbitrage-Prüfung"
     },
     "history": {
       "title": "Verlauf und Handelsvolumen",

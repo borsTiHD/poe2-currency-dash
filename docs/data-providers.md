@@ -63,6 +63,7 @@ Every price is made from one pair, the one with the most traded units (`tradeCur
 - **Marking:** the UI puts a `≈` in front of converted prices. The hover card (on the detail page a line below the prices) names the currency the item is mostly traded against and the rate of the direct trades. The rule is `priceConversion` in `shared/utils/priceOrigin.ts`.
 - **Direct rate** (`directRates`): made like the price, but only given when at least 20 Divine Orbs were traded in that pair within the 6 hours. It is informational; charts, changes, alerts and the portfolio use the converted price.
 - **Exalted and Chaos Orbs** are always priced against the Divine Orb, so between Exalted and Chaos the price is converted too.
+- **Arbitrage check:** `/arbitrage` uses no converted prices. Every step is calculated with the rate from the trades of exactly that pair, so it shows the difference the `≈` points to.
 - **Provider prices:** poe.ninja names the main currency of exchange items (`maxVolumeCurrency`), so its prices are marked as well, without a direct rate. Uniques, Precursor Tablets, tracked items and all prices from poe2scout have no such information and are never marked.
 - **History:** snapshots do not store the currency, so charts carry no mark. The market table over all categories takes it from the newest GGG hours; categories priced by the provider are not marked there.
 

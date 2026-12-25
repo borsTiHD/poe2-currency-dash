@@ -304,6 +304,13 @@ useSeoMeta({
           <p v-else>
             {{ t('dataInfo.converted.unmarkedScout', { provider }) }}
           </p>
+          <p v-if="features.gggExchangeEnabled.value">
+            {{ t('dataInfo.converted.arbitrage') }}
+            <NuxtLink
+              to="/arbitrage"
+              :class="linkClass"
+            >{{ t('dataInfo.converted.arbitrageLink') }}</NuxtLink>
+          </p>
         </section>
 
         <section
