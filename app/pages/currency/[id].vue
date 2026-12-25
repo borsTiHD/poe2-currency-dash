@@ -279,13 +279,12 @@ function changeClass(value: number | undefined): string {
         :description="errorMessage ?? undefined"
       />
 
-      <UAlert
+      <DashboardMissingItem
         v-else-if="notFound"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-search-x"
-        :title="t('detail.notFoundTitle')"
-        :description="t('detail.notFoundDescription', { id: currencyId, type: typeLabel, league })"
+        :id="currencyId"
+        :key="currencyId"
+        :type="type"
+        :league="league"
       />
 
       <div

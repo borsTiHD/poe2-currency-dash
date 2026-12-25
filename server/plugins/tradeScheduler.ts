@@ -1,6 +1,7 @@
 import { resolveSchedulerRetryLimits } from '~~/server/utils/limits'
 import { ensureTrackedItemsConfigFile, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
+import { runTrackedItemRefresh, setTrackedItemRefreshQueue } from '~~/server/utils/tradeItemRefresh'
 
 const TASK_NAME = 'snapshot:trade-items'
 const STARTUP_DELAY_MS = 5000
@@ -19,16 +20,21 @@ export default defineNitroPlugin((nitroApp) => {
   let stopped = false
   let taskChain: Promise<unknown> = Promise.resolve()
 
-  function enqueueTask(payload: Record<string, unknown>): Promise<unknown> {
+  function enqueue(execute: () => Promise<unknown>): Promise<unknown> {
     const run = taskChain.then(async () => {
+      if (stopped) return
       try {
-        await runTask(TASK_NAME, { payload })
+        await execute()
       } catch (err) {
         serverLog.error('[trade] scheduled tracked items task failed', err)
       }
     })
     taskChain = run.then(() => undefined, () => undefined)
     return run
+  }
+
+  function enqueueTask(payload: Record<string, unknown>): Promise<unknown> {
+    return enqueue(() => runTask(TASK_NAME, { payload }))
   }
 
   function scheduleNext() {
@@ -57,9 +63,13 @@ export default defineNitroPlugin((nitroApp) => {
     scheduleNext()
   }, STARTUP_DELAY_MS)
   scheduleRetry()
+  setTrackedItemRefreshQueue(() => {
+    void enqueue(() => runTrackedItemRefresh(profileIds => runTask(TASK_NAME, { payload: { profileIds } })))
+  })
 
   nitroApp.hooks.hook('close', () => {
     stopped = true
+    setTrackedItemRefreshQueue(null)
     if (timer) clearTimeout(timer)
     if (retryTimer) clearTimeout(retryTimer)
     timer = null

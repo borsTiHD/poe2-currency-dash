@@ -18,7 +18,7 @@ const demoBuild = useDemoBuild()
 const { tradeMinListingAgeSeconds } = useAppFeatures()
 const { data: trackedItemsData } = useFetch<TrackedItemsResponse>('/api/tracked-items', {
   key: 'tracked-items',
-  default: () => ({ items: [] })
+  default: () => ({ items: [], refreshing: [], nextRunAt: null })
 })
 const trackedItems = computed(() => trackedItemsData.value?.items ?? [])
 const route = useRoute()

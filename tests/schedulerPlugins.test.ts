@@ -20,6 +20,8 @@ type Plugin = (nitroApp: { hooks: { hook: (name: string, fn: () => void) => void
 const snapshotPlugin = (await import('~~/server/plugins/snapshotScheduler')).default as unknown as Plugin
 const tradePlugin = (await import('~~/server/plugins/tradeScheduler')).default as unknown as Plugin
 
+const { readRefreshingTrackedItems, requestTrackedItemRefresh } = await import('~~/server/utils/tradeItemRefresh')
+
 const START = Date.UTC(2026, 11, 17, 10, 59, 50)
 let closeHooks: Array<() => void> = []
 
@@ -128,5 +130,43 @@ describe('trade scheduler plugin', () => {
     await vi.advanceTimersByTimeAsync(60 * 1000)
     expect(regularPayloads('snapshot:trade-items')[2]).toEqual({ scheduledTime: Date.UTC(2026, 11, 17, 14, 0, 0) })
     expect(retryCount('snapshot:trade-items')).toBeGreaterThan(0)
+  })
+
+  it('fetches changed items at once, in one run and never next to another run', async () => {
+    startPlugin(tradePlugin)
+    let finishStartup: () => void = () => {}
+    runTask.mockImplementationOnce(() => new Promise((resolve) => {
+      finishStartup = () => resolve({ result: {} })
+    }))
+    await vi.advanceTimersByTimeAsync(5000)
+
+    requestTrackedItemRefresh('belt')
+    requestTrackedItemRefresh('ring')
+    requestTrackedItemRefresh('belt')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(runTask).toHaveBeenCalledTimes(1)
+    expect(readRefreshingTrackedItems()).toEqual(['belt', 'ring'])
+
+    let finishRefresh: () => void = () => {}
+    runTask.mockImplementationOnce(() => new Promise((_, reject) => {
+      finishRefresh = () => reject(new Error('boom'))
+    }))
+    finishStartup()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(runTask).toHaveBeenCalledTimes(2)
+    expect(runTask.mock.calls[1]).toEqual(['snapshot:trade-items', { payload: { profileIds: ['belt', 'ring'] } }])
+
+    // Changed again while its old search is still running.
+    requestTrackedItemRefresh('ring')
+    expect(readRefreshingTrackedItems()).toEqual(['belt', 'ring'])
+    finishRefresh()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(runTask.mock.calls[2]).toEqual(['snapshot:trade-items', { payload: { profileIds: ['ring'] } }])
+    expect(readRefreshingTrackedItems()).toEqual([])
+  })
+
+  it('ignores changed items while no scheduler runs', () => {
+    requestTrackedItemRefresh('belt')
+    expect(readRefreshingTrackedItems()).toEqual([])
   })
 })

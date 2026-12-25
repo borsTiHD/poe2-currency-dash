@@ -31,6 +31,8 @@ Object.assign(globalThis, h3)
 const { startAuthSession, requireOidcConfig } = await import('~~/server/utils/authSession')
 const { MAX_ADMIN_BODY_BYTES } = await import('~~/server/utils/adminRequest')
 const { upsertTrackedItemQuote } = await import('~~/server/utils/tradeItemQuotes')
+const { readRefreshingTrackedItems, setTrackedItemRefreshQueue } = await import('~~/server/utils/tradeItemRefresh')
+const { enqueueSchedulerRetry } = await import('~~/server/utils/schedulerRetryQueue')
 const { loadTrackedItemsConfig } = await import('~~/server/utils/tradeConfig')
 
 /** Every file below `server/api/admin` with its method and route, so a new endpoint is checked without being listed here. */
@@ -261,6 +263,34 @@ describe('tracked items in the admin area', () => {
     expect(testStorage.items.has(cacheKey)).toBe(true)
     await change('delete', 'off')
     expect(testStorage.items.has(cacheKey)).toBe(false)
+  })
+
+  it('fetches the price at once when an item becomes active or gets another search, not for a new name', async () => {
+    const refreshed = async (method: 'post' | 'put' | 'delete', id: string, body?: Record<string, unknown>) => {
+      setTrackedItemRefreshQueue(null)
+      setTrackedItemRefreshQueue(() => {})
+      const { state } = await change(method, id, body)
+      return state.refreshing
+    }
+    try {
+      expect(await refreshed('post', '', { item: { id: 'ring', baseType: 'Ring' } })).toEqual(['ring'])
+      expect(await refreshed('post', '', { item: { id: 'later', baseType: 'Ring', enabled: false } })).toEqual([])
+      expect(await refreshed('put', 'ring', { item: { baseType: 'Ring', label: 'My ring' } })).toEqual([])
+      expect(await refreshed('put', 'ring', { item: { baseType: 'Ring', label: 'My ring', minItemLevel: 80 } })).toEqual(['ring'])
+      expect(await refreshed('put', 'off', { item: { name: 'Mageblood', enabled: false } })).toEqual([])
+      expect(await refreshed('put', 'off', { enabled: true })).toEqual(['off'])
+      expect(await refreshed('put', 'off', { enabled: false })).toEqual([])
+      expect(await refreshed('delete', 'ring')).toEqual([])
+      expect(await refreshed('post', '', { item: { id: 'Bad Id', baseType: 'Ring' } })).toBeUndefined()
+      expect(readRefreshingTrackedItems()).toEqual([])
+    } finally {
+      setTrackedItemRefreshQueue(null)
+    }
+  })
+
+  it('names failed price requests without secrets', async () => {
+    await enqueueSchedulerRetry({ task: 'snapshot:trade-items', league: 'Rise', queryKey: 'belt', error: null, errorMessage: 'failed token=abc', expiresAt: NOW + 60 * 60 * 1000, now: NOW })
+    expect((await readState()).retries).toEqual([{ id: 'belt', league: 'Rise', error: 'failed token=***', nextRetryAt: expect.any(Number) }])
   })
 
   it('works without the trade integration', async () => {

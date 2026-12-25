@@ -1,4 +1,4 @@
-import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { NO_TRADE_LISTINGS_ERROR, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { resolveScheduledLeagues } from '~~/server/utils/leagues'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
 import { appendSnapshot, recordItemCatalog } from '~~/server/utils/snapshotStore'
@@ -69,7 +69,7 @@ async function executeTradeProfile(
           league,
           profileId: profile.id,
           ok: false,
-          error: 'No matching listings found',
+          error: NO_TRADE_LISTINGS_ERROR,
           durationMs: Date.now() - itemStartedAt
         }
       }
@@ -167,6 +167,42 @@ async function clearQueuedRetry(league: string, profileId: string): Promise<void
     await removeSchedulerRetry(TRADE_SNAPSHOT_TASK, league, profileId)
   } catch (err) {
     serverLog.warn('[trade] failed to clear retry queue entry', err)
+  }
+}
+
+/** Fetches one profile; a failed one goes into the retry queue until `expiresAt`. */
+async function fetchProfileOrQueueRetry(
+  league: string,
+  profile: TrackedItemProfile,
+  currencyContext: TradeCurrencyContext,
+  expiresAt: number
+): Promise<{ result: SchedulerRunResult, rateLimited: boolean }> {
+  const outcome = await executeTradeProfile(league, profile, currencyContext)
+  if (outcome.ok) {
+    await clearQueuedRetry(league, profile.id)
+    return { result: outcome.result, rateLimited: false }
+  }
+  let queueResult: Awaited<ReturnType<typeof enqueueSchedulerRetry>> | null = null
+  try {
+    queueResult = await enqueueSchedulerRetry({
+      task: TRADE_SNAPSHOT_TASK,
+      league,
+      queryKey: profile.id,
+      error: outcome.error,
+      errorMessage: outcome.result.error ?? 'Unknown error',
+      expiresAt
+    })
+  } catch (err) {
+    serverLog.warn('[trade] failed to enqueue failed profile for retry', err)
+  }
+  return {
+    result: {
+      ...outcome.result,
+      attempts: queueResult?.attempts,
+      queued: queueResult?.queued ?? false,
+      nextRetryAt: queueResult?.nextRetryAt ?? undefined
+    },
+    rateLimited: outcome.rateLimited
   }
 }
 
@@ -275,32 +311,9 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
     let leagueRateLimited = false
     for (const profile of pendingProfiles) {
       if (leagueRateLimited) break
-      const outcome = await executeTradeProfile(league, profile, currencyContext)
-      if (outcome.rateLimited) leagueRateLimited = true
-      if (outcome.ok) {
-        await clearQueuedRetry(league, profile.id)
-        results.push(outcome.result)
-        continue
-      }
-      let queueResult: Awaited<ReturnType<typeof enqueueSchedulerRetry>> | null = null
-      try {
-        queueResult = await enqueueSchedulerRetry({
-          task: TRADE_SNAPSHOT_TASK,
-          league,
-          queryKey: profile.id,
-          error: outcome.error,
-          errorMessage: outcome.result.error ?? 'Unknown error',
-          expiresAt
-        })
-      } catch (err) {
-        serverLog.warn('[trade] failed to enqueue failed profile for retry', err)
-      }
-      results.push({
-        ...outcome.result,
-        attempts: queueResult?.attempts,
-        queued: queueResult?.queued ?? false,
-        nextRetryAt: queueResult?.nextRetryAt ?? undefined
-      })
+      const { result, rateLimited } = await fetchProfileOrQueueRetry(league, profile, currencyContext, expiresAt)
+      if (rateLimited) leagueRateLimited = true
+      results.push(result)
     }
     if (leagueRateLimited) rateLimitedSeen = true
     await appendTrackedSnapshot(league, currencyContext, items)
@@ -339,6 +352,50 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
       results: reportedResults
     }
   }
+}
+
+/** Fetches only the given profiles, outside the interval (items added or changed in the admin area). */
+async function runProfiles(startedAt: number, profileIds: string[]) {
+  const { path: configPath, items } = await loadTrackedItemsConfig()
+  const profiles = items.filter(item => profileIds.includes(item.id))
+  if (!resolveTradeEnabled() || !profiles.length) {
+    return { result: { ranAt: new Date().toISOString(), configPath, skipped: 'nothing to refresh', results: [] as SchedulerRunResult[] } }
+  }
+  const leagues = (await resolveScheduledLeagues('[trade]')).leagues
+  const intervalMinutes = resolveTradeItemIntervalMinutes()
+  const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
+  const results: SchedulerRunResult[] = []
+  let rateLimitedSeen = false
+  for (const league of leagues) {
+    const currencyContext = await readTradeCurrencyContext(league, { ensure: true })
+    let stored = false
+    // No stop after a rate limit: the trade client refuses further requests by itself, so all of them get queued.
+    for (const profile of profiles) {
+      // Failed attempts of the previous search do not count for the new one.
+      await clearQueuedRetry(league, profile.id)
+      const { result, rateLimited } = await fetchProfileOrQueueRetry(league, profile, currencyContext, expiresAt)
+      if (rateLimited) rateLimitedSeen = true
+      if (result.ok) stored = true
+      results.push(result)
+    }
+    if (stored) await appendTrackedSnapshot(league, currencyContext, items)
+  }
+
+  const finishedAt = Date.now()
+  const status = summarizeSchedulerStatus(results)
+  await recordSchedulerRunSafely({
+    task: TRADE_SNAPSHOT_TASK,
+    startedAt,
+    finishedAt,
+    status,
+    intervalMinutes,
+    details: { configPath, leagues, rateLimited: rateLimitedSeen, refreshRun: true, results }
+  })
+  serverLog.info(`[trade] changed tracked items fetched (${status})`, {
+    durationMs: finishedAt - startedAt,
+    results: results.map(({ league, profileId, ok, price, queued, error }) => ({ league, profileId, ok, price, queued, error }))
+  })
+  return { result: { ranAt: new Date(finishedAt).toISOString(), configPath, leagues, results } }
 }
 
 async function runRetryQueue(startedAt: number) {
@@ -458,6 +515,9 @@ export default defineTask<TradeTaskResult>({
       }
     }
     try {
+      if (Array.isArray(event.payload?.profileIds)) {
+        return await runProfiles(startedAt, event.payload.profileIds.map(String))
+      }
       return await runRegular(startedAt, { startup: event.payload?.startup === true })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)

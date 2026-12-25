@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { ExchangeOverviewResponse, SchedulerRunResult } from '~~/shared/types/poe'
 import type { TradePriceEstimate } from '~~/server/utils/tradeApi'
 import type { TradeQueryParams } from '~~/shared/utils/tradeQuery'
+import { NO_TRADE_LISTINGS_ERROR } from '~~/shared/types/constants'
 import { installNitroGlobals, testStorage, useTempDatabase } from './helpers/nitro'
 
 const getTradePriceEstimate = vi.fn<(league: string, params: TradeQueryParams, values: Record<string, number>) => Promise<TradePriceEstimate | null>>()
@@ -193,6 +194,50 @@ describe('snapshot:trade-items task', () => {
     expect(getTradePriceEstimate).toHaveBeenCalledTimes(1)
     expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ baseType: 'Gold Amulet' })
     expect(result.results.map(r => r.profileId)).toEqual(['belt', 'ring', 'amulet'])
+  })
+})
+
+describe('snapshot:trade-items task for changed items', () => {
+  const LATER = BASE_TIME + 10 * 60 * 1000
+
+  it('fetches only these items and keeps the others in the snapshot', async () => {
+    vi.setSystemTime(LATER)
+    writeConfig([
+      { id: 'belt', baseType: 'Heavy Belt' },
+      { id: 'hunter', name: 'Headhunter' },
+      { id: 'off', name: 'Mageblood', enabled: false }
+    ])
+    getTradePriceEstimate.mockResolvedValueOnce(estimate(90))
+    testStorage.items.set(TRACKED_CACHE_KEY, { value: 'stale' })
+
+    const { result } = await task.run({ payload: { profileIds: ['hunter', 'off', 'gone'] } })
+
+    expect(getTradePriceEstimate).toHaveBeenCalledTimes(1)
+    expect(getTradePriceEstimate.mock.calls[0]?.[1]).toMatchObject({ name: 'Headhunter' })
+    expect(result.results).toEqual([expect.objectContaining({ profileId: 'hunter', ok: true, price: 90 })])
+    expect(testStorage.items.has(TRACKED_CACHE_KEY)).toBe(false)
+    expect((await readLatestSnapshot('Rise', 'TrackedItems'))?.rates).toMatchObject({ belt: 0.04, hunter: 90 })
+  })
+
+  it('queues every failed item with fresh attempts', async () => {
+    vi.setSystemTime(LATER)
+    writeConfig([{ id: 'typo', name: 'Hedhunter' }, { id: 'other', name: 'Mageblood' }])
+    getTradePriceEstimate.mockResolvedValueOnce(null).mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
+    await task.run({ payload: { profileIds: ['typo', 'other'] } })
+    getTradePriceEstimate.mockResolvedValueOnce(null)
+    await task.run({ payload: { profileIds: ['typo'] } })
+
+    const retries = await listSchedulerRetries(TRADE_TASK)
+    expect(retries.map(({ queryKey, attempts, lastError }) => ({ queryKey, attempts, lastError })).sort((a, b) => a.queryKey.localeCompare(b.queryKey))).toEqual([
+      { queryKey: 'other', attempts: 1, lastError: 'limited' },
+      { queryKey: 'typo', attempts: 1, lastError: NO_TRADE_LISTINGS_ERROR }
+    ])
+  })
+
+  it('does nothing when the items are gone by then', async () => {
+    writeConfig([{ id: 'belt', baseType: 'Heavy Belt' }])
+    await expect(task.run({ payload: { profileIds: ['gone'] } })).resolves.toMatchObject({ result: { results: [] } })
+    expect(getTradePriceEstimate).not.toHaveBeenCalled()
   })
 })
 

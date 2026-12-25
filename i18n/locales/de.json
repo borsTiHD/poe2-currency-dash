@@ -366,6 +366,15 @@
     "backToMarket": "Zurück zum Markt",
     "notFoundTitle": "Währung nicht gefunden",
     "notFoundDescription": "„{id}“ ist nicht Teil der geladenen {type}-Liste für {league}.",
+    "missing": {
+      "noPriceTitle": "Noch kein Preis für {name}",
+      "fetching": "Der Server fragt den Preis gerade bei GGG Trade ab. Diese Seite aktualisiert sich von selbst.",
+      "noPriceUntil": "Das Item wird verfolgt, aber der Server hat noch keinen Preis dafür. Entweder ist es neu, oder GGG Trade hatte keine passenden Angebote. Die nächste Abfrage läuft spätestens um {time}.",
+      "noPrice": "Das Item wird verfolgt, aber der Server hat noch keinen Preis dafür.",
+      "otherLeague": "Für {league} fragt der Server keine Preise verfolgter Items ab, nur für: {leagues}.",
+      "untrackedTitle": "Item wird nicht verfolgt",
+      "untracked": "„{id}“ gehört auf diesem Server nicht zu den aktiven verfolgten Items."
+    },
     "loadingCurrency": "Währung wird geladen…",
     "compareWith": "Vergleichen mit",
     "selectComparison": "Vergleichswährung auswählen",
@@ -1592,7 +1601,13 @@
       "saved": "{name} gespeichert",
       "deleted": "{name} gelöscht",
       "empty": "Noch keine Items.",
-      "nextRun": "Preise werden alle {interval} abgefragt. Neue und geänderte Items bekommen ihren Preis beim nächsten Lauf um {time}.",
+      "nextRun": "Preise werden alle {interval} abgefragt, das nächste Mal um {time}. Neue Items und geänderte Suchen fragt der Server sofort ab.",
+      "price": {
+        "fetching": "Preis wird abgefragt…",
+        "noListings": "Keine passenden Angebote in {league}. Stimmen Name und Filter? Nächster Versuch um {time}.",
+        "failed": "Abfrage für {league} fehlgeschlagen: {error}. Nächster Versuch um {time}.",
+        "none": "Noch kein Preis. Bleibt das so, prüfe Name und Filter."
+      },
       "formDescription": "Der Server sucht dieses Item auf GGG Trade und speichert den Preis.",
       "name": "Item-Name",
       "nameHelp": "Mindestens eines von beiden, auf Englisch und genau wie auf GGG Trade. Namen gibt es nur bei Uniques.",

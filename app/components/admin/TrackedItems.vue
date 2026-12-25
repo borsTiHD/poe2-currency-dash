@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TrackedItemProfile } from '~~/shared/types/poe'
-import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { formatSnapshotIntervalLabel, NO_TRADE_LISTINGS_ERROR } from '~~/shared/types/constants'
 import type { AdminSaveResult } from '~/composables/useAdminTrackedItems'
 import { currencyDetailLink } from '~/utils/routes'
 import { trackedProfileLabel } from '~/utils/trackedProfile'
@@ -12,6 +12,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const toast = useToast()
 const { formatTime } = useLocalDateTime()
+const clock = (time: number) => formatTime(time, { hour: '2-digit', minute: '2-digit' })
 
 const state = computed(() => props.items.data.value)
 const saving = computed(() => props.items.saving.value)
@@ -76,6 +77,27 @@ async function confirmDelete() {
   else reportFailure(result)
 }
 
+/** What is going on with the price; nothing for items that are off or have one. */
+function priceState(item: TrackedItemProfile): { text: string, icon: string, tone: string } | null {
+  if (!state.value?.tradeEnabled || !item.enabled) return null
+  if (state.value.refreshing.includes(item.id)) {
+    return { text: t('admin.items.price.fetching'), icon: 'i-lucide-loader-circle', tone: 'text-muted' }
+  }
+  const retry = state.value.retries.find(entry => entry.id === item.id)
+  if (retry) {
+    const time = clock(retry.nextRetryAt)
+    return {
+      text: retry.error === NO_TRADE_LISTINGS_ERROR
+        ? t('admin.items.price.noListings', { league: retry.league, time })
+        : t('admin.items.price.failed', { league: retry.league, error: retry.error, time }),
+      icon: 'i-lucide-triangle-alert',
+      tone: 'text-warning'
+    }
+  }
+  if (state.value.idsWithHistory.includes(item.id)) return null
+  return { text: t('admin.items.price.none'), icon: 'i-lucide-clock', tone: 'text-muted' }
+}
+
 function badges(item: TrackedItemProfile): string[] {
   const parts = [t(`tradeSearch.rarities.${item.rarity ?? 'normal'}`)]
   if (item.minItemLevel) parts.push(t('serverInfo.trackedLevel', { value: item.minItemLevel }))
@@ -131,7 +153,7 @@ function badges(item: TrackedItemProfile): string[] {
         v-else-if="state.nextRunAt"
         class="text-xs leading-5 text-muted"
       >
-        {{ t('admin.items.nextRun', { interval: formatSnapshotIntervalLabel(state.intervalMinutes), time: formatTime(state.nextRunAt, { hour: '2-digit', minute: '2-digit' }) }) }}
+        {{ t('admin.items.nextRun', { interval: formatSnapshotIntervalLabel(state.intervalMinutes), time: clock(state.nextRunAt) }) }}
       </p>
 
       <p
@@ -178,6 +200,19 @@ function badges(item: TrackedItemProfile): string[] {
                 {{ badge }}
               </UBadge>
             </div>
+            <p
+              v-if="priceState(item)"
+              role="status"
+              class="flex items-start gap-1.5 text-xs leading-5 wrap-anywhere"
+              :class="priceState(item)?.tone"
+            >
+              <UIcon
+                :name="priceState(item)!.icon"
+                class="mt-0.5 size-4 shrink-0"
+                :class="{ 'animate-spin': state.refreshing.includes(item.id) }"
+              />
+              {{ priceState(item)?.text }}
+            </p>
           </div>
           <div class="flex w-full justify-end gap-1 sm:w-auto">
             <UButton

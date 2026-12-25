@@ -1,7 +1,8 @@
-import { useQueries, useQuery, type QueryKey } from '@tanstack/vue-query'
-import type { ExchangeApiResponse, ExchangeType, GggDropsResponse, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggStabilityResponse, GggVolumesResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, MoversApiResponse, PoeLeague } from '~~/shared/types/poe'
-import type { ChangeRangeMode, RangeMode } from '~~/shared/types/constants'
+import { useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/vue-query'
+import type { ExchangeApiResponse, ExchangeType, GggDropsResponse, GggItemExchangeResponse, GggArbitrageCurrency, GggArbitrageResponse, GggArbitrageWindow, GggStabilityResponse, GggVolumesResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, MoversApiResponse, PoeLeague, TrackedItemsResponse } from '~~/shared/types/poe'
+import { TRACKED_ITEMS_TYPE, type ChangeRangeMode, type RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
+import { TRACKED_ITEM_POLL_MS } from '~/utils/trackedPrices'
 import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
 /**
@@ -24,7 +25,8 @@ export function useLeagues() {
 const EXCHANGE_STALE_MS = 5 * 60 * 1000
 
 function fetchExchange(league: string, type: ExchangeType) {
-  return $fetch<ExchangeApiResponse>('/api/exchange', { query: { league, type } })
+  // Asks the server every time: its cache headers let browsers answer from their own cache, even with old prices.
+  return $fetch<ExchangeApiResponse>('/api/exchange', { query: { league, type }, cache: 'no-cache' })
 }
 
 function fetchMovers(league: string, type: ExchangeType, range: ChangeRangeMode) {
@@ -48,6 +50,27 @@ export function useCurrencyReference(league: Ref<string>, type: Ref<ExchangeType
   const needed = computed(() => (enabled?.value ?? true) && type.value !== 'Currency' && external.value)
   const query = useExchange(league, ref<ExchangeType>('Currency'), needed)
   return computed(() => needed.value && query.data.value?.league === league.value ? query.data.value : undefined)
+}
+
+/** Tracked items with their price requests; keeps asking while `id` is being fetched. */
+export function useTrackedItems(id: Ref<string>, enabled: Ref<boolean>) {
+  return useQuery({
+    queryKey: ['tracked-items'],
+    queryFn: () => $fetch<TrackedItemsResponse>('/api/tracked-items'),
+    enabled,
+    staleTime: 0,
+    // An old list would call a new item untracked until the answer is there.
+    gcTime: 0,
+    refetchInterval: query => query.state.data?.refreshing.includes(id.value) ? TRACKED_ITEM_POLL_MS : false
+  })
+}
+
+/** Loads everything again that can contain tracked items, after their prices changed on the server. */
+export function useReloadTrackedPrices() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey.includes(TRACKED_ITEMS_TYPE) || queryKey[0] === 'items' || queryKey[0] === 'market'
+  })
 }
 
 /** Every item of a league over all recorded categories (`/api/items`, stored catalog only, never upstream). */

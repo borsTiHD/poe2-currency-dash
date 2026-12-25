@@ -49,6 +49,9 @@ export const TRACKED_ITEMS_SOURCE_NAME = 'GGG Trade'
 export const DEFAULT_TRADE_ITEM_INTERVAL_MINUTES = 120
 export const DEFAULT_EXCHANGE_CACHE_MINUTES = 10
 export const TRACKED_ITEMS_SOURCE_URL = 'https://www.pathofexile.com/trade2'
+
+/** Stored as the error of a price request without any usable offer, so the UI can translate it. */
+export const NO_TRADE_LISTINGS_ERROR = 'No matching listings found'
 export const GGG_EXCHANGE_SOURCE_NAME = 'GGG Currency Exchange'
 export const GGG_EXCHANGE_SOURCE_URL = 'https://www.pathofexile.com/developer/docs/reference#currencyexchange'
 export const GOLD_FEE_SOURCE_NAME = 'poe2db'
