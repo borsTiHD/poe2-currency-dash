@@ -91,7 +91,7 @@ scrape_configs:
 | `poe2_dash_upstream_requests_total{host,priority,result}`, `…_rate_limited_total{host}`, `…_rejected_total{host}` | Provider requests (`2xx`, `4xx`, `429`, `error`, …), 429 responses, user requests rejected for lack of a free slot. |
 | `poe2_dash_upstream_wait_seconds_sum/_count{host,priority}`, `…_queue_length{host}`, `…_cooldown_seconds{host}` | Queue wait, current queue and 429 cooldown per provider host. |
 | `poe2_dash_trade_requests_total{kind,result}`, `poe2_dash_trade_cooldown_seconds` | GGG Trade requests and current rate-limit cooldown. |
-| `poe2_dash_trade_searches_total{result}` | Free item searches: `ok`, `empty`, `cached`, `rejected_cooldown`, `rejected_busy`, `rate_limited`, `error`. |
+| `poe2_dash_trade_searches_total{result}` | Price checks: `ok`, `empty`, `cached`, `rejected_cooldown`, `rejected_busy`, `rate_limited`, `error`. |
 | `poe2_dash_alert_deliveries_total{channel_type,result}`, `poe2_dash_alerts_active` | Alert notifications and rules whose condition currently holds. |
 | `poe2_dash_history_cache_total{result}` | `/api/history` requests served from the in-memory cache (`hit`) or the database (`miss`). |
 | `poe2_dash_exchange_requests_total` | `/api/exchange` requests (without tracked items), cached or not. |

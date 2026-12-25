@@ -1,6 +1,6 @@
 # GGG Trade integration
 
-The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Item search** page. It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
+The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Price check** page (`/item-search`). It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
 
 > [!WARNING]
 > The Trade website API is not a documented public developer-platform API and has no stability guarantee. Keep usage conservative.
@@ -53,7 +53,7 @@ The task stores the latest quotes in `tracked_item_quotes` and appends snapshots
 
 ## Price estimate
 
-For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest listings (default 20, in chunks of 10) and converts them via the latest Currency snapshot rates. Listings indexed less than `POE2_TRADE_MIN_LISTING_AGE_SECONDS` ago (default 30, `0` = off, based on the listing's `indexed` time) are skipped, because fresh underpriced Instant Buyout offers are usually bought within seconds; to keep the sample size, one extra fetch chunk of 10 listings may be requested. The free item search always uses Instant Buyout listings. The stored/displayed estimate follows `POE2_TRADE_PRICE_METHOD`:
+For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest listings (default 20, in chunks of 10) and converts them via the latest Currency snapshot rates. Listings indexed less than `POE2_TRADE_MIN_LISTING_AGE_SECONDS` ago (default 30, `0` = off, based on the listing's `indexed` time) are skipped, because fresh underpriced Instant Buyout offers are usually bought within seconds; to keep the sample size, one extra fetch chunk of 10 listings may be requested. The price check always uses Instant Buyout listings. The stored/displayed estimate follows `POE2_TRADE_PRICE_METHOD`:
 
 - `trimmed` (default) – interquartile mean (average of the middle 50 %)
 - `median`
@@ -61,9 +61,9 @@ For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest 
 
 Median and minimum are always returned as additional information.
 
-## Free item search
+## Price check
 
-The dedicated **Item search** page (`/item-search`) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns the estimate in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
+The dedicated **Price check** page (`/item-search`) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns the estimate in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
 
 - Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically.
 - Even when the API is rate-limited or busy, the server returns a pre-filled official `tradeUrl`, so the UI can offer **Open on GGG Trade** immediately.

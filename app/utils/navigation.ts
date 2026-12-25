@@ -28,7 +28,7 @@ export const MARKET_NAV_LINKS: NavLink[] = [
 export const PRIMARY_NAV_LINKS: NavLink[] = [
   { to: '/watchlist', labelKey: 'header.watchlist', icon: 'i-lucide-star' },
   { to: '/portfolio', labelKey: 'header.portfolio', icon: 'i-lucide-wallet' },
-  { to: '/item-search', labelKey: 'header.itemSearch', icon: 'i-lucide-store' }
+  { to: '/item-search', labelKey: 'header.itemSearch', icon: 'i-lucide-tag' }
 ]
 
 export const SERVER_INFO_NAV_LINK: NavLink = { to: '/server-info', labelKey: 'header.serverInfo', icon: 'i-lucide-server' }
