@@ -40,6 +40,7 @@ The frontend only talks to these local routes.
   - `POST /api/admin/tracked-items` with `{ version, item }`, `PUT /api/admin/tracked-items/{id}` with `{ version, item }` or `{ version, enabled }`, `DELETE /api/admin/tracked-items/{id}?version={version}` – change the file and return the new state. 409 when the file has changed or cannot be written, 422 with `data.errors` (code per field) for invalid values.
   - `GET /api/admin/alerts/rules` – all usable rules of `alerts.json` including disabled ones, each with the names of `item` and `target` and its `states` per league, plus `version`, `status` and `fileOnly` as above, `enabled` (`POE2_ALERTS_ENABLED`), `maxRules` and `channels` (`id`, `type`, `status` `active`, `off` or `invalid`). Never contains webhook addresses or tokens.
   - `POST /api/admin/alerts/rules` with `{ version, rule }`, `PUT /api/admin/alerts/rules/{id}` with `{ version, rule }` or `{ version, enabled }`, `DELETE /api/admin/alerts/rules/{id}?version={version}` – like the tracked items. Channels cannot be changed here.
+  - `POST /api/admin/alerts/channels/{id}/test` with `{}` – sends a test message to an active channel of the file and returns `{ ok: true }` or `{ ok: false, reason }` (`http` with `status`, `timeout`, `network` with `code`). 404 for unknown channels, channels that are off, and while alerts are disabled.
   - `POST /api/admin/sessions/end` with `{}` – ends all sessions.
 
 ## External interfaces used by the server

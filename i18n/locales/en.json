@@ -1777,6 +1777,18 @@
         "idFormat": "Only lowercase letters, digits and single hyphens or underscores between them.",
         "taken": "This ID already exists.",
         "limit": "At most {max} rules can be turned on. Turn another one off first."
+      },
+      "test": {
+        "send": "Test",
+        "sendTo": "Send a test message to {name}",
+        "sent": "Test message sent to {name}",
+        "sentHint": "If it does not arrive, check the channel or topic at the service.",
+        "failed": "Test message to {name} failed",
+        "http": "The service answered with HTTP {status}. Are the address and token in the config file right?",
+        "timeout": "The service did not answer in time.",
+        "network": "The service cannot be reached. Is the address in the config file right?",
+        "inactive": "This channel no longer exists or is turned off. The list is up to date again.",
+        "refused": "The server did not accept the request. Please try again."
       }
     }
   }

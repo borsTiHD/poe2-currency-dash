@@ -35,6 +35,7 @@ const route = useRoute()
 const bare = computed(() => route.path === '/mini')
 const { exchangeProvider, tradeEnabled, gggExchangeEnabled } = useAppFeatures()
 const { serverInfoVisible } = useAuthSession()
+useSessionSync()
 const footerSources = computed(() => [
   { name: exchangeProvider.value, url: EXCHANGE_PROVIDER_URLS[exchangeProvider.value] },
   ...(tradeEnabled.value ? [{ name: TRACKED_ITEMS_SOURCE_NAME, url: TRACKED_ITEMS_SOURCE_URL }] : []),
@@ -48,10 +49,8 @@ function footerSeparator(index: number): string {
 }
 const footerLinkClass = 'text-toned underline decoration-(--ui-border-accented) underline-offset-4 transition-colors hover:text-highlighted hover:decoration-primary'
 
-const serverStatusLabel = computed(() => demoBuild ? t('header.demoData') : t('header.serverCached'))
-const serverButtonLabel = computed(() => serverInfoVisible.value
-  ? t('header.serverStatusLink', { status: serverStatusLabel.value })
-  : serverStatusLabel.value)
+const serverButtonLabel = computed(() =>
+  t('header.serverStatusLink', { status: demoBuild ? t('header.demoData') : t('header.serverCached') }))
 
 const { navStyle, rememberMarketView } = useNavPreferences()
 const { marketLinks } = useNavLinks()
@@ -134,9 +133,11 @@ useSeoMeta({
                 />
               </template>
             </ClientOnly>
-            <UTooltip :text="serverButtonLabel">
+            <UTooltip
+              v-if="serverInfoVisible"
+              :text="serverButtonLabel"
+            >
               <UButton
-                v-if="serverInfoVisible"
                 to="/server-info"
                 icon="i-lucide-server"
                 color="neutral"
@@ -153,17 +154,6 @@ useSeoMeta({
                   aria-hidden="true"
                 />
               </UButton>
-              <span
-                v-else
-                role="img"
-                class="inline-flex size-8 items-center justify-center"
-                :aria-label="serverButtonLabel"
-              >
-                <span
-                  class="size-1.5 rounded-full"
-                  :class="demoBuild ? 'bg-warning' : 'bg-success'"
-                />
-              </span>
             </UTooltip>
             <span
               class="mx-1 h-5 w-px bg-(--ui-border-accented)"

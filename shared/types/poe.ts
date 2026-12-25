@@ -500,6 +500,13 @@ export interface AdminAlertChannel {
   status: 'active' | 'off' | 'invalid'
 }
 
+/** Result of a test message; `code` is the error code of the connection, e.g. `ENOTFOUND`. */
+export type AlertChannelTestResponse
+  = | { ok: true }
+    | { ok: false, reason: 'timeout' }
+    | { ok: false, reason: 'http', status: number }
+    | { ok: false, reason: 'network', code: string | null }
+
 export interface AdminAlertRule extends AlertRuleEntry {
   item: { name: string, image?: string }
   target: { name: string, image?: string }

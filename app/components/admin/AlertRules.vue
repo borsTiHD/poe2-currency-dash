@@ -27,6 +27,47 @@ const CHANNEL_ICONS: Record<AdminAlertChannel['status'], string> = {
   invalid: 'i-lucide-triangle-alert'
 }
 
+const CHANNEL_COLORS: Record<AdminAlertChannel['status'], string> = {
+  active: 'text-success',
+  off: 'text-dimmed',
+  invalid: 'text-warning'
+}
+
+function channelNote(channel: AdminAlertChannel): string {
+  return [
+    channel.type ? t(`admin.alerts.channelTypes.${channel.type}`) : '',
+    channel.status === 'active' ? '' : t(`admin.alerts.channelStatus.${channel.status}`)
+  ].filter(Boolean).join(' · ')
+}
+
+const testing = ref<string | null>(null)
+
+async function sendTest(channel: AdminAlertChannel) {
+  testing.value = channel.id
+  const result = await props.rules.testChannel(channel.id)
+  testing.value = null
+  if (result.ok) {
+    toast.add({ title: t('admin.alerts.test.sent', { name: channel.id }), description: t('admin.alerts.test.sentHint'), color: 'success', icon: 'i-lucide-send' })
+    return
+  }
+  if (result.reason === 'refused' && result.failure === 'login') return
+  toast.add({
+    title: t('admin.alerts.test.failed', { name: channel.id }),
+    description: testFailureText(result),
+    color: 'error',
+    icon: 'i-lucide-circle-alert'
+  })
+}
+
+function testFailureText(result: Exclude<Awaited<ReturnType<typeof props.rules.testChannel>>, { ok: true }>): string {
+  switch (result.reason) {
+    case 'http': return t('admin.alerts.test.http', { status: result.status })
+    case 'timeout': return t('admin.alerts.test.timeout')
+    case 'network': return t('admin.alerts.test.network') + (result.code ? ` (${result.code})` : '')
+    case 'refused': return t(result.failure === 'gone' ? 'admin.alerts.test.inactive' : 'admin.alerts.test.refused')
+  }
+}
+
 const formOpen = ref(false)
 const formMode = ref<'create' | 'edit'>('create')
 const formSource = ref<AdminAlertRule>()
@@ -163,25 +204,39 @@ function badges(rule: AdminAlertRule): string[] {
         />
         <div
           v-if="state.channels.length"
-          class="flex flex-wrap items-center gap-1.5 text-xs text-muted"
+          class="space-y-1.5 text-xs text-muted"
         >
-          <span class="mr-1">{{ t('admin.alerts.channels') }}:</span>
-          <UBadge
-            v-for="channel in state.channels"
-            :key="channel.id"
-            :color="channel.status === 'invalid' ? 'warning' : 'neutral'"
-            variant="subtle"
-            size="sm"
-            :icon="CHANNEL_ICONS[channel.status]"
-            class="max-w-full wrap-anywhere"
-          >
-            {{ channel.id }}<template v-if="channel.type">
-              ({{ t(`admin.alerts.channelTypes.${channel.type}`) }})
-            </template>
-            <template v-if="channel.status !== 'active'">
-              · {{ t(`admin.alerts.channelStatus.${channel.status}`) }}
-            </template>
-          </UBadge>
+          <p>{{ t('admin.alerts.channels') }}</p>
+          <ul class="flex flex-wrap gap-2">
+            <li
+              v-for="channel in state.channels"
+              :key="channel.id"
+              class="flex max-w-full flex-wrap items-center gap-x-2 border border-default bg-default py-1 pr-1 pl-2.5"
+            >
+              <UIcon
+                :name="CHANNEL_ICONS[channel.status]"
+                class="size-3.5 shrink-0"
+                :class="CHANNEL_COLORS[channel.status]"
+              />
+              <span class="min-w-0 py-1 pr-1.5 wrap-anywhere">
+                <span class="font-medium text-toned">{{ channel.id }}</span>
+                {{ channelNote(channel) }}
+              </span>
+              <UButton
+                v-if="channel.status === 'active' && state.enabled"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                icon="i-lucide-send"
+                :loading="testing === channel.id"
+                :disabled="testing !== null"
+                :aria-label="t('admin.alerts.test.sendTo', { name: channel.id })"
+                @click="sendTest(channel)"
+              >
+                {{ t('admin.alerts.test.send') }}
+              </UButton>
+            </li>
+          </ul>
         </div>
 
         <p

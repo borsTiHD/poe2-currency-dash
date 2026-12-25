@@ -76,6 +76,8 @@ Names and icons come from the item catalog of the league (the provider's item li
 
 ### Sending a test message
 
+In the [admin area](#editing-in-the-admin-area) every active channel has a **Test** button. It posts one short message without prices and names the reason if that fails (HTTP status, timeout or connection error). For `generic` channels the `event` is `poe2-currency-dash.test`, with `triggeredAt`, `headline` and `message`.
+
 From a checkout of the repository you can send sample alerts to your channels to see how they look. The test only runs when `TEST_ALERTS_CONFIG` is set and really posts to the webhooks:
 
 ```bash
