@@ -16,12 +16,15 @@ definePageMeta({
 })
 
 const { t } = useI18n()
-const { loginMethod } = useAuthSession()
+const { loginMethod, refreshSession } = useAuthSession()
 const route = useRoute()
 const router = useRouter()
 const trackedItems = useAdminTrackedItems()
 const alertRules = useAdminAlertRules()
 const loginRequired = computed(() => trackedItems.loginRequired.value || alertRules.loginRequired.value)
+watch(loginRequired, (required) => {
+  if (required) void refreshSession()
+})
 
 const TAB_ICONS: Record<AdminTab, string> = { items: 'i-lucide-crosshair', alerts: 'i-lucide-bell-ring' }
 const tabs = computed(() => ADMIN_TABS.map(id => ({ id, label: t(`admin.tabs.${id}`), icon: TAB_ICONS[id] })))

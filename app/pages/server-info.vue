@@ -44,6 +44,10 @@ const { data: info, pending, error, refresh } = useFetch<ServerInfoResponse>('/a
 })
 const rateLimits = useServerRateLimits()
 const loginRequired = computed(() => isLoginRequiredError(error.value) || isLoginRequiredError(rateLimits.error.value))
+const { refreshSession } = useAuthSession()
+watch(loginRequired, (required) => {
+  if (required) void refreshSession()
+})
 
 const nowMs = ref<number | null>(null)
 const clockOffsetMs = ref(0)

@@ -1777,6 +1777,18 @@
         "idFormat": "Nur Kleinbuchstaben, Ziffern und dazwischen einzelne Binde- oder Unterstriche.",
         "taken": "Diese ID gibt es schon.",
         "limit": "Höchstens {max} Regeln können eingeschaltet sein. Schalte zuerst eine andere aus."
+      },
+      "test": {
+        "send": "Testen",
+        "sendTo": "Testnachricht an {name} senden",
+        "sent": "Testnachricht an {name} gesendet",
+        "sentHint": "Kommt sie nicht an, prüfe Kanal oder Topic beim Dienst.",
+        "failed": "Testnachricht an {name} fehlgeschlagen",
+        "http": "Der Dienst antwortete mit HTTP {status}. Stimmen Adresse und Token in der Konfigurationsdatei?",
+        "timeout": "Der Dienst antwortete nicht rechtzeitig.",
+        "network": "Der Dienst ist nicht erreichbar. Stimmt die Adresse in der Konfigurationsdatei?",
+        "inactive": "Diesen Kanal gibt es nicht mehr oder er ist ausgeschaltet. Die Liste ist wieder aktuell.",
+        "refused": "Der Server hat die Anfrage nicht angenommen. Bitte versuche es erneut."
       }
     }
   }

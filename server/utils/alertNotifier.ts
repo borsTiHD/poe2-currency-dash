@@ -1,4 +1,4 @@
-import type { AlertRule, ExchangeType } from '~~/shared/types/poe'
+import type { AlertChannelTestResponse, AlertRule, ExchangeType } from '~~/shared/types/poe'
 import { incCounter } from '~~/server/utils/metrics'
 import type { AlertChannel } from '~~/server/utils/alertConfig'
 import type { AlertSubject } from '~~/server/utils/alertSubjects'
@@ -175,24 +175,30 @@ function ntfyBody(message: AlertMessage): string {
   return [`**${message.headline}**`, '', ...message.fields.map(field => `- ${field.name}: ${field.value}`)].join('\n')
 }
 
-function buildRequest(channel: AlertChannel, trigger: AlertTrigger): { headers: Record<string, string>, body: string } {
-  const message = buildAlertMessage(trigger)
-  const headers: Record<string, string> = { 'User-Agent': resolveAppUserAgent({ contact: false }) }
-  if (channel.token) headers.Authorization = `Bearer ${channel.token}`
-  if (channel.type === 'discord') {
-    headers['Content-Type'] = 'application/json'
-    return { headers, body: JSON.stringify(discordBody(trigger, message)) }
+interface ChannelRequest {
+  headers: Record<string, string>
+  body: string
+}
+
+function channelHeaders(channel: AlertChannel, title: string, tag: string): Record<string, string> {
+  return {
+    'User-Agent': resolveAppUserAgent({ contact: false }),
+    ...(channel.token ? { Authorization: `Bearer ${channel.token}` } : {}),
+    ...(channel.type === 'ntfy'
+      ? { 'Content-Type': 'text/plain; charset=utf-8', 'Title': encodeNtfyHeader(title), 'Tags': tag, 'Markdown': 'yes' }
+      : { 'Content-Type': 'application/json' })
   }
+}
+
+function buildRequest(channel: AlertChannel, trigger: AlertTrigger): ChannelRequest {
+  const message = buildAlertMessage(trigger)
+  const headers = channelHeaders(channel, message.title, NTFY_TAGS[message.tone])
+  if (channel.type === 'discord') return { headers, body: JSON.stringify(discordBody(trigger, message)) }
   if (channel.type === 'ntfy') {
-    headers['Content-Type'] = 'text/plain; charset=utf-8'
-    headers.Title = encodeNtfyHeader(message.title)
-    headers.Tags = NTFY_TAGS[message.tone]
-    headers.Markdown = 'yes'
     if (trigger.item?.image) headers.Icon = trigger.item.image
     if (trigger.url) headers.Click = trigger.url
     return { headers, body: ntfyBody(message) }
   }
-  headers['Content-Type'] = 'application/json'
   return {
     headers,
     body: JSON.stringify({
@@ -222,15 +228,48 @@ function buildRequest(channel: AlertChannel, trigger: AlertTrigger): { headers: 
   }
 }
 
-async function postOnce(channel: AlertChannel, trigger: AlertTrigger): Promise<void> {
-  const { headers, body } = buildRequest(channel, trigger)
-  const response = await fetch(channel.url, {
+/** Says what it is and carries no made-up prices; automations tell it apart by the event name. */
+function buildTestRequest(channel: AlertChannel, now: number): ChannelRequest {
+  const title = 'Test message'
+  const headline = 'Price alerts will arrive here.'
+  const headers = channelHeaders(channel, title, 'white_check_mark')
+  if (channel.type === 'ntfy') return { headers, body: headline }
+  if (channel.type === 'generic') {
+    return { headers, body: JSON.stringify({ event: 'poe2-currency-dash.test', triggeredAt: now, headline, message: `${title}: ${headline}` }) }
+  }
+  return {
+    headers,
+    body: JSON.stringify({
+      allowed_mentions: { parse: [] },
+      embeds: [{ title, description: headline, color: DISCORD_COLORS.up, footer: { text: 'poe2-currency-dash' }, timestamp: new Date(now).toISOString() }]
+    })
+  }
+}
+
+async function postRequest(channel: AlertChannel, { headers, body }: ChannelRequest): Promise<Response> {
+  return await fetch(channel.url, {
     method: 'POST',
     headers,
     body,
     signal: AbortSignal.timeout(resolveAlertLimits().notifyTimeoutMs)
   })
+}
+
+async function postOnce(channel: AlertChannel, trigger: AlertTrigger): Promise<void> {
+  const response = await postRequest(channel, buildRequest(channel, trigger))
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
+}
+
+/** Posts a test message once and reports what went wrong, without the webhook URL. */
+export async function sendTestMessage(channel: AlertChannel): Promise<AlertChannelTestResponse> {
+  try {
+    const { ok, status } = await postRequest(channel, buildTestRequest(channel, Date.now()))
+    return ok ? { ok } : { ok, reason: 'http', status }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'TimeoutError') return { ok: false, reason: 'timeout' }
+    const code = ((err as { cause?: { code?: unknown } } | null)?.cause)?.code
+    return { ok: false, reason: 'network', code: typeof code === 'string' && /^[A-Z][A-Z0-9_]*$/.test(code) ? code : null }
+  }
 }
 
 /** Posts one alert to one channel with a single retry; errors never contain the webhook URL. */

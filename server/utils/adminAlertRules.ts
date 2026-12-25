@@ -1,14 +1,16 @@
-import type { AdminAlertRule, AdminAlertRulesResponse, AlertRuleEntry, AlertRuleErrors } from '~~/shared/types/poe'
+import type { AdminAlertRule, AdminAlertRulesResponse, AlertChannelTestResponse, AlertRuleEntry, AlertRuleErrors } from '~~/shared/types/poe'
 import { changesAlertTrigger, classifyAlertRules, isRecord, mergeAlertRuleEntry, validateAlertRule } from '~~/shared/utils/alertRules'
 import { changeAdminConfigFile, hasEntryId } from '~~/server/utils/adminConfigFile'
 import { adminError } from '~~/server/utils/adminRequest'
 import {
   ensureAlertsConfigFile,
   listAlertChannels,
+  loadAlertsConfig,
   resetAlertsConfigCache,
   resolveAlertsConfigPath,
   resolveAlertsEnabled
 } from '~~/server/utils/alertConfig'
+import { sendTestMessage } from '~~/server/utils/alertNotifier'
 import { deleteAlertStates, groupAlertStates, readAlertStates } from '~~/server/utils/alertState'
 import { alertSubject } from '~~/server/utils/alertSubjects'
 import { ConfigFileError, readConfigFile } from '~~/server/utils/configFileStore'
@@ -188,4 +190,13 @@ export async function deleteAlertRule(id: string, version: unknown): Promise<Adm
   })
   serverLog.info(`[admin] alert rule "${id}" deleted`)
   return response
+}
+
+/** Only for channels of the file that are on: the request never carries an address. */
+export async function testAlertChannel(id: string): Promise<AlertChannelTestResponse> {
+  const channel = resolveAlertsEnabled() ? (await loadAlertsConfig()).channels.get(id) : undefined
+  if (!channel) throw createError({ statusCode: 404, statusMessage: 'Unknown or inactive channel' })
+  const result = await sendTestMessage(channel)
+  serverLog.info(`[admin] test message to alert channel "${id}" ${result.ok ? 'sent' : `failed (${result.reason})`}`)
+  return result
 }

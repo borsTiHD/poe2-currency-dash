@@ -127,6 +127,7 @@ describe('protection of all admin endpoints', () => {
       'delete /api/admin/tracked-items/:id',
       'get /api/admin/alerts/rules',
       'get /api/admin/tracked-items',
+      'post /api/admin/alerts/channels/:id/test',
       'post /api/admin/alerts/rules',
       'post /api/admin/sessions/end',
       'post /api/admin/tracked-items',

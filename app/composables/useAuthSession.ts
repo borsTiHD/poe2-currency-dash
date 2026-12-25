@@ -17,6 +17,14 @@ export function useAuthSession() {
     immediate: !useDemoBuild()
   })
   const session = computed(() => data.value ?? signedOut())
+  const signedIn = computed(() => session.value.role !== null)
+
+  /** Asks whether this visitor is still signed in, e.g. after the server refused a request. Keeps the last answer when offline. */
+  async function refreshSession() {
+    if (!signedIn.value) return
+    const current = await $fetch<AuthSessionResponse>('/api/auth/session').catch(() => null)
+    if (current) data.value = current
+  }
 
   /** Leaves the app for the provider and comes back to `returnTo`. */
   async function signIn(returnTo: string) {
@@ -44,10 +52,11 @@ export function useAuthSession() {
 
   return {
     loginMethod: computed(() => session.value.method),
-    signedIn: computed(() => session.value.role !== null),
+    signedIn,
     isAdmin: computed(() => hasRole(session.value.role, 'admin')),
     userName: computed(() => session.value.name),
     serverInfoVisible: computed(() => canOpenServerInfo(config.value, session.value)),
+    refreshSession,
     signIn,
     signInWithPassword,
     signOut,

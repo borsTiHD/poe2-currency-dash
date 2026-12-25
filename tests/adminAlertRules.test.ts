@@ -13,8 +13,8 @@ const runtime = {
 }
 installNitroGlobals(runtime)
 
-const { createAlertRule, deleteAlertRule, readAdminAlertRules, updateAlertRule } = await import('~~/server/utils/adminAlertRules')
-const { loadAlertsConfig } = await import('~~/server/utils/alertConfig')
+const { createAlertRule, deleteAlertRule, readAdminAlertRules, testAlertChannel, updateAlertRule } = await import('~~/server/utils/adminAlertRules')
+const { loadAlertsConfig, resetAlertsConfigCache } = await import('~~/server/utils/alertConfig')
 const { evaluateAlertsForSnapshot } = await import('~~/server/utils/alertEvaluator')
 const { flushAlertDeliveries } = await import('~~/server/utils/alertNotifier')
 const { deleteAlertStates, readAlertStates, writeAlertCheck, writeAlertDelivery } = await import('~~/server/utils/alertState')
@@ -197,5 +197,54 @@ describe('alert rules in the admin area', () => {
     const state = await readAdminAlertRules()
     expect(state.channels).toEqual([{ id: 'discord', type: 'discord', status: 'off' }])
     expect(state.rules.every(rule => !rule.enabled)).toBe(true)
+  })
+})
+
+describe('test messages', () => {
+  const channels = {
+    discord: CHANNELS.discord,
+    phone: { type: 'ntfy', url: 'https://hooks.example/secret-path', token: 'tk_secret' },
+    hook: { type: 'generic', url: 'https://hooks.example/secret-path' },
+    off: { ...CHANNELS.discord, enabled: false }
+  }
+  const sent = () => {
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string>, body: string }]
+    return { url, ...init }
+  }
+
+  beforeEach(() => {
+    writeConfig({ channels, rules: [] })
+    resetAlertsConfigCache()
+  })
+
+  it('posts a message of its own kind to every channel type', async () => {
+    expect(await testAlertChannel('discord')).toEqual({ ok: true })
+    expect(sent().url).toBe(channels.discord.url)
+    expect(JSON.parse(sent().body)).toMatchObject({ allowed_mentions: { parse: [] }, embeds: [{ title: 'Test message' }] })
+    fetchMock.mockClear()
+    await testAlertChannel('phone')
+    expect(sent().headers).toMatchObject({ Title: 'Test message', Authorization: 'Bearer tk_secret' })
+    fetchMock.mockClear()
+    await testAlertChannel('hook')
+    expect(JSON.parse(sent().body)).toMatchObject({ event: 'poe2-currency-dash.test', triggeredAt: expect.any(Number) })
+  })
+
+  it('names the reason of a failure without the address and does not try again', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    expect(await testAlertChannel('discord')).toEqual({ ok: false, reason: 'http', status: 404 })
+    fetchMock.mockRejectedValueOnce(new DOMException('late', 'TimeoutError'))
+    expect(await testAlertChannel('discord')).toEqual({ ok: false, reason: 'timeout' })
+    fetchMock.mockRejectedValueOnce(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } }))
+    expect(await testAlertChannel('discord')).toEqual({ ok: false, reason: 'network', code: 'ENOTFOUND' })
+    fetchMock.mockRejectedValueOnce(new TypeError('bad https://hooks.example/secret-path'))
+    expect(await testAlertChannel('discord')).toEqual({ ok: false, reason: 'network', code: null })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('refuses channels that are off or unknown and everything while alerts are off', async () => {
+    for (const id of ['off', 'gone', '__proto__']) await expect(testAlertChannel(id), id).rejects.toMatchObject({ statusCode: 404 })
+    runtime.alerts.enabled = false
+    await expect(testAlertChannel('discord')).rejects.toMatchObject({ statusCode: 404 })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
