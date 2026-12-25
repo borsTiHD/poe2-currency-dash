@@ -1,5 +1,7 @@
 import type { AdminTrackedItemsResponse, TrackedItemErrors, TrackedItemProfile } from '~~/shared/types/poe'
+import { useReloadTrackedPrices } from '~/composables/usePoeApi'
 import { isLoginRequiredError, readAdminError, type AdminFailure } from '~/utils/adminAccess'
+import { trackedPriceUpdateDelay } from '~/utils/trackedPrices'
 
 export type AdminSaveResult = { ok: true } | { ok: false, failure: AdminFailure, errors: TrackedItemErrors }
 
@@ -24,6 +26,43 @@ export function useAdminTrackedItems() {
       saving.value = false
     }
   }
+
+  const reloadPrices = useReloadTrackedPrices()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
+
+  /** Takes over the state of the price requests only: a newer list would hide changes made by hand from an open form. */
+  async function updatePrices() {
+    const before = data.value
+    if (before && !saving.value) {
+      try {
+        const next = await $fetch<AdminTrackedItemsResponse>('/api/admin/tracked-items')
+        if (data.value === before && !saving.value) {
+          const { refreshing, retries, idsWithHistory, nextRunAt } = next
+          data.value = { ...before, refreshing, retries, idsWithHistory, nextRunAt }
+          if (refreshing.length < before.refreshing.length || retries.length < before.retries.length) void reloadPrices()
+        }
+      } catch (err) {
+        if (readAdminError(err).failure === 'login') {
+          sessionEnded.value = true
+          return
+        }
+      }
+    }
+    scheduleUpdate()
+  }
+
+  function scheduleUpdate() {
+    clearTimeout(timer)
+    const delay = data.value && !disposed ? trackedPriceUpdateDelay(data.value, Date.now()) : null
+    if (delay !== null) timer = setTimeout(updatePrices, delay)
+  }
+
+  onMounted(() => watch(data, scheduleUpdate, { immediate: true }))
+  onScopeDispose(() => {
+    disposed = true
+    clearTimeout(timer)
+  })
 
   const version = () => data.value?.version ?? ''
   const itemUrl = (id: string) => `/api/admin/tracked-items/${encodeURIComponent(id)}`

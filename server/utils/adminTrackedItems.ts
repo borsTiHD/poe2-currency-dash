@@ -1,10 +1,13 @@
-import type { AdminTrackedItemsResponse, TrackedItemErrors, TrackedItemProfile } from '~~/shared/types/poe'
+import type { AdminTrackedItemRetry, AdminTrackedItemsResponse, TrackedItemErrors, TrackedItemProfile } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
-import { classifyTrackedItems, mergeTrackedItemEntry, validateTrackedItem } from '~~/shared/utils/trackedItems'
+import { changesTrackedItemSearch, classifyTrackedItems, mergeTrackedItemEntry, validateTrackedItem } from '~~/shared/utils/trackedItems'
 import { adminError } from '~~/server/utils/adminRequest'
 import { ConfigFileError, readConfigFile, updateConfigFile } from '~~/server/utils/configFileStore'
+import { redactErrorText } from '~~/server/utils/diagnosticRedaction'
 import { invalidateExchangeCache } from '~~/server/utils/exchangeCache'
 import { resolveMaxTrackedItems } from '~~/server/utils/limits'
+import { TRADE_SNAPSHOT_TASK } from '~~/server/utils/schedulerDiagnostics'
+import { listSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 import { serverLog } from '~~/server/utils/serverLog'
 import {
@@ -14,6 +17,7 @@ import {
   resolveTradeItemIntervalMinutes
 } from '~~/server/utils/tradeConfig'
 import { readTrackedItemQuoteKeys } from '~~/server/utils/tradeItemQuotes'
+import { readRefreshingTrackedItems, requestTrackedItemRefresh } from '~~/server/utils/tradeItemRefresh'
 
 /** Raw entries of the file; null when `items` is something else than a list, which is never overwritten. */
 function rawItems(data: Record<string, unknown>): unknown[] | null {
@@ -26,6 +30,20 @@ async function readQuoteKeys() {
     return await readTrackedItemQuoteKeys()
   } catch (err) {
     serverLog.warn('[admin] stored quotes of the tracked items cannot be read', err)
+    return []
+  }
+}
+
+async function readRetries(): Promise<AdminTrackedItemRetry[]> {
+  try {
+    return (await listSchedulerRetries(TRADE_SNAPSHOT_TASK)).map(item => ({
+      id: item.queryKey,
+      league: item.league,
+      error: redactErrorText(item.lastError ?? ''),
+      nextRetryAt: item.nextRetryAt
+    }))
+  } catch (err) {
+    serverLog.warn('[admin] retry queue of the tracked items cannot be read', err)
     return []
   }
 }
@@ -56,7 +74,9 @@ export async function readAdminTrackedItems(now = Date.now()): Promise<AdminTrac
     idsWithHistory: Array.from(new Set((await readQuoteKeys()).map(key => key.profileId))),
     maxActive: resolveMaxTrackedItems(),
     intervalMinutes,
-    nextRunAt: tradeEnabled ? nextIntervalStart(now, intervalMinutes) : null
+    nextRunAt: tradeEnabled ? nextIntervalStart(now, intervalMinutes) : null,
+    refreshing: readRefreshingTrackedItems(),
+    retries: tradeEnabled ? await readRetries() : []
   }
 }
 
@@ -68,20 +88,30 @@ const FILE_ERROR_STATUS: Record<ConfigFileError['code'], number> = {
   writeFailed: 500
 }
 
-/** Applies `change` to the raw entries, stores the file and drops cached prices of the category. */
-async function changeItems(version: unknown, change: (items: unknown[]) => unknown[]): Promise<AdminTrackedItemsResponse> {
+/**
+ * Applies `change` to the raw entries, stores the file and drops cached prices of the category. `refreshId` names
+ * the item whose price has to be fetched because of the change.
+ */
+async function changeItems(
+  version: unknown,
+  change: (items: unknown[]) => { items: unknown[], refreshId?: string }
+): Promise<AdminTrackedItemsResponse> {
+  let refreshId: string | undefined
   if (typeof version !== 'string' || !version) throw createError({ statusCode: 400, statusMessage: 'Missing version' })
   try {
     await updateConfigFile(resolveTrackedItemsConfigPath(), version, (data) => {
       const items = rawItems(data)
       if (!items) throw new ConfigFileError('invalid')
-      return { ...data, items: change(items) }
+      const changed = change(items)
+      refreshId = changed.refreshId
+      return { ...data, items: changed.items }
     })
   } catch (err) {
     if (!(err instanceof ConfigFileError)) throw err
     if (err.code === 'writeFailed') serverLog.error('[admin] tracked items config could not be written', err.cause)
     throw adminError(FILE_ERROR_STATUS[err.code], 'Config file not changed', { code: err.code })
   }
+  if (refreshId !== undefined) requestTrackedItemRefresh(refreshId)
   const leagues = new Set((await readQuoteKeys()).map(key => key.league))
   await Promise.all(Array.from(leagues, league => invalidateExchangeCache(league, TRACKED_ITEMS_TYPE)))
   return await readAdminTrackedItems()
@@ -121,7 +151,7 @@ export async function createTrackedItem(body: Record<string, unknown>): Promise<
     // Unusable entries count too: after a repair in the file there would be two items with this id.
     if (items.some(entry => hasId(entry, item.id))) refuse({ id: 'taken' })
     if (item.enabled) assertRoomForActiveItem(items)
-    return [...items, mergeTrackedItemEntry(null, item)]
+    return { items: [...items, mergeTrackedItemEntry(null, item)], refreshId: item.enabled ? item.id : undefined }
   })
   serverLog.info(`[admin] tracked item "${item.id}" created`)
   return response
@@ -134,7 +164,11 @@ export async function updateTrackedItem(id: string, body: Record<string, unknown
     const { index, profile } = findItem(items, id)
     const next = item === undefined ? { ...profile, enabled: enabled as boolean } : parseChangedItem(item, id)
     if (next.enabled && !profile.enabled) assertRoomForActiveItem(items)
-    return items.map((entry, position) => position === index ? mergeTrackedItemEntry(entry, next) : entry)
+    return {
+      items: items.map((entry, position) => position === index ? mergeTrackedItemEntry(entry, next) : entry),
+      // A renamed or unchanged item keeps its price.
+      refreshId: next.enabled && (!profile.enabled || changesTrackedItemSearch(profile, next)) ? id : undefined
+    }
   })
   serverLog.info(`[admin] tracked item "${id}" changed`)
   return response
@@ -151,7 +185,7 @@ function parseChangedItem(item: unknown, id: string): TrackedItemProfile {
 export async function deleteTrackedItem(id: string, version: unknown): Promise<AdminTrackedItemsResponse> {
   const response = await changeItems(version, (items) => {
     const { index } = findItem(items, id)
-    return items.filter((_, position) => position !== index)
+    return { items: items.filter((_, position) => position !== index) }
   })
   serverLog.info(`[admin] tracked item "${id}" deleted`)
   return response

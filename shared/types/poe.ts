@@ -184,6 +184,8 @@ export interface SchedulerRunDetails {
   error?: string
   rateLimited?: boolean
   retryRun?: boolean
+  /** Only the items that were just added or changed. */
+  refreshRun?: boolean
   results: SchedulerRunResult[]
 }
 
@@ -431,6 +433,10 @@ export interface AlertsInfo {
 
 export interface TrackedItemsResponse {
   items: TrackedItemProfile[]
+  /** Ids whose price is being fetched right now, because they were just added or changed. */
+  refreshing: string[]
+  /** Next regular price run, null while trade is off. */
+  nextRunAt: number | null
 }
 
 export type TrackedItemField = keyof TrackedItemProfile
@@ -465,6 +471,18 @@ export interface AdminTrackedItemsResponse {
   maxActive: number
   intervalMinutes: number
   nextRunAt: number | null
+  /** Ids whose price is being fetched right now, because they were just added or changed. */
+  refreshing: string[]
+  /** Items whose last price request failed and will be repeated. */
+  retries: AdminTrackedItemRetry[]
+}
+
+export interface AdminTrackedItemRetry {
+  id: string
+  league: string
+  /** `NO_TRADE_LISTINGS_ERROR` or a message of the trade API. */
+  error: string
+  nextRetryAt: number
 }
 
 export interface AdminTrackedItemRequest {

@@ -59,7 +59,9 @@ With a [login](authentication.md) the same file can be edited at `/admin`, witho
 - **Deleting** keeps the price history until the retention ends. A new item with the same id continues it; the form warns about that.
 - At most `POE2_TRADE_MAX_TRACKED_ITEMS` (30) items can be active there.
 
-New and changed items get their price with the next run.
+The server fetches the price of an item right away when it was added, switched on or got another search; the other items keep their schedule. This costs up to 4 requests per league and goes through the same queue as all GGG Trade requests. Several changes in a row share one run. If the request fails or finds no offers, the page shows the reason while the server tries again (a few attempts, see `POE2_SCHEDULER_RETRY_*` in the [configuration](configuration.md)). Changes made by hand in the file get their price with the next run.
+
+Until the first price arrives, the item page says so and names the next query.
 
 Tracked profiles are not limited to crafting bases — unique items or other trade-searchable items can be configured too.
 

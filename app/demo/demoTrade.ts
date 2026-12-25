@@ -1,4 +1,4 @@
-import type { ExchangeApiResponse, ExchangeLine, TrackedItemProfile, TradeItemRarity, TradeSearchResponse } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeLine, TrackedItemProfile, TrackedItemsResponse, TradeItemRarity, TradeSearchResponse } from '~~/shared/types/poe'
 import { DEFAULT_TRADE_PRICE_METHOD, DEFAULT_TRADE_PRICE_SAMPLE_SIZE, TRACKED_ITEMS_TYPE, UNIQUE_ITEM_TYPES } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
 import { demoHash, demoHistoryWindow, demoRandom } from '~~/shared/utils/demoHistory'
@@ -51,8 +51,8 @@ function pseudoPrice(key: string, params: TradeQueryParams): { price: number, to
   return { price: Number(price.toPrecision(4)), totalMatches }
 }
 
-export async function demoTrackedItems(): Promise<{ items: TrackedItemProfile[] }> {
-  return { items: DEMO_TRACKED_PROFILES }
+export async function demoTrackedItems(): Promise<TrackedItemsResponse> {
+  return { items: DEMO_TRACKED_PROFILES, refreshing: [], nextRunAt: null }
 }
 
 /** Static counterpart of /api/exchange?type=TrackedItems: one line per demo profile. */

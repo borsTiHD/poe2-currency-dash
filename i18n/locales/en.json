@@ -366,6 +366,15 @@
     "backToMarket": "Back to market",
     "notFoundTitle": "Currency not found",
     "notFoundDescription": "“{id}” is not part of the loaded {type} list for {league}.",
+    "missing": {
+      "noPriceTitle": "No price for {name} yet",
+      "fetching": "The server is asking GGG Trade for the price right now. This page updates by itself.",
+      "noPriceUntil": "The item is tracked, but the server has no price for it yet. Either it is new, or GGG Trade had no matching offers. The next query runs at {time} at the latest.",
+      "noPrice": "The item is tracked, but the server has no price for it yet.",
+      "otherLeague": "The server does not query prices of tracked items for {league}, only for: {leagues}.",
+      "untrackedTitle": "Item is not tracked",
+      "untracked": "“{id}” is not one of the active tracked items on this server."
+    },
     "loadingCurrency": "Loading currency…",
     "compareWith": "Compare with",
     "selectComparison": "Select comparison currency",
@@ -1592,7 +1601,13 @@
       "saved": "{name} saved",
       "deleted": "{name} deleted",
       "empty": "No items yet.",
-      "nextRun": "Prices are fetched every {interval}. New and changed items get their price with the next run at {time}.",
+      "nextRun": "Prices are queried every {interval}, next at {time}. The server queries new items and changed searches right away.",
+      "price": {
+        "fetching": "Fetching the price…",
+        "noListings": "No matching offers in {league}. Are the name and filters right? Next attempt at {time}.",
+        "failed": "Query for {league} failed: {error}. Next attempt at {time}.",
+        "none": "No price yet. If it stays that way, check the name and filters."
+      },
       "formDescription": "The server searches GGG Trade for this item and stores its price.",
       "name": "Item name",
       "nameHelp": "At least one of the two, in English and exactly as on GGG Trade. Names are only for uniques.",
