@@ -20,8 +20,8 @@ Unlike poe.ninja itself, it keeps its own local snapshot history (hourly, OHLC-a
 
 ## Operating Context
 
-- Data from poe.ninja (default) or poe2scout via a server-side proxy/cache; GGG Trade API for item searches. The client only talks to the local `/api/*`.
-- Pages: market overview (`/`), currency pair detail (`/currency/:id`), item search (`/item-search`), server info (`/server-info`, can be disabled).
+- Data from poe.ninja (default) or poe2scout via a server-side proxy/cache; GGG Trade API for price checks. The client only talks to the local `/api/*`.
+- Pages: market overview (`/`), currency pair detail (`/currency/:id`), price check (`/price-check`), server info (`/server-info`, can be disabled).
 - UI language English and German; light and dark mode.
 - A demo mode with synthetic history exists for empty installs.
 

@@ -94,7 +94,7 @@ services:
       # GGG Trade: min gap between requests (ms) and request timeout (ms).
       # POE2_TRADE_REQUEST_SPACING_MS: 750
       # POE2_TRADE_REQUEST_TIMEOUT_MS: 15000
-      # Free item search: per-client cooldown (s, 0 = off), server-wide parallel and per-minute
+      # Price check: per-client cooldown (s, 0 = off), server-wide parallel and per-minute
       # uncached searches, result cache (min), "no listings" cache (min), max cached results.
       # POE2_TRADE_SEARCH_COOLDOWN_SECONDS: 10
       # POE2_TRADE_SEARCH_MAX_CONCURRENT: 2
@@ -131,12 +131,12 @@ services:
       # POE2_DATABASE_IMPORT_SQLITE: "true"
 
       # ---------------------------------------------------------------------
-      # GGG Trade integration (tracked crafting items + item search page)
+      # GGG Trade integration (tracked crafting items + price check page)
       # ---------------------------------------------------------------------
       # [optional] Enable the whole trade integration. Default "true".
       # POE2_TRADE_ENABLED: "true"
 
-      # [optional] Enable the free item search page. Default "true".
+      # [optional] Enable the price check page (/price-check). Default "true".
       # Every search uses the shared rate-limit budget of this server's IP.
       # POE2_TRADE_SEARCH_ENABLED: "true"
 

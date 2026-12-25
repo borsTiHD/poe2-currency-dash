@@ -123,7 +123,8 @@ useSeoMeta({
 
           <HeaderNav class="hidden lg:flex" />
 
-          <div class="ml-auto flex items-center gap-1 sm:gap-1.5">
+          <div class="ml-auto flex min-w-0 items-center justify-end gap-1 sm:gap-1.5 md:flex-1">
+            <HeaderSearch />
             <ClientOnly>
               <BrowserAlertsMenu />
               <template #fallback>

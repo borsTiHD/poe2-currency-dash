@@ -43,7 +43,7 @@ describe('metrics registry', () => {
     collector.gauge('test_gauge', 'A gauge.', 1.23456)
     collector.gauge('test_gauge_nan', 'Skipped.', Number.NaN)
     expect(collector.render()).toBe([
-      '# HELP poe2_dash_trade_searches_total Free item searches by result.',
+      '# HELP poe2_dash_trade_searches_total Price checks by result.',
       '# TYPE poe2_dash_trade_searches_total counter',
       'poe2_dash_trade_searches_total{result="ok"} 3',
       'poe2_dash_trade_searches_total{result="we\\"ird\\\\\\nvalue"} 1',

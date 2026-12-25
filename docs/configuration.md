@@ -16,8 +16,8 @@ Older `NUXT_*` names (e.g. `NUXT_DATABASE_PATH`) keep working; if both are set, 
 | `POE2_SNAPSHOT_TYPES` | `Currency` | Comma-separated categories for the snapshot scheduler; presets see below. |
 | `POE2_SNAPSHOT_INTERVAL_MINUTES` | `60` | Snapshot cadence and bucket size. |
 | `POE2_SNAPSHOT_RETENTION_DAYS` | `125` | Snapshots older than this are pruned per league/category. |
-| `POE2_TRADE_ENABLED` | `true` | GGG Trade integration (tracked items + item search), see [Trade integration](trade.md). |
-| `POE2_TRADE_SEARCH_ENABLED` | `true` | Free item search page. |
+| `POE2_TRADE_ENABLED` | `true` | GGG Trade integration (tracked items + price check), see [Trade integration](trade.md). |
+| `POE2_TRADE_SEARCH_ENABLED` | `true` | Price check page (`/price-check`). |
 | `POE2_TRADE_ITEMS_CONFIG` | `tracked-items.json` next to the database | Tracked items config file. |
 | `POE2_TRADE_ITEM_INTERVAL_MINUTES` | `120` | Tracked items scheduler interval. |
 | `POE2_TRADE_PRICE_SAMPLE_SIZE` | `20` | Cheapest listings used for a price estimate (1–50). |
@@ -85,9 +85,9 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `POE2_HISTORY_RATE_LIMIT_PER_MINUTE` | `120` | `/api/history` requests per client IP and minute (429 + `Retry-After` above it). |
 | `POE2_TRADE_REQUEST_SPACING_MS` | `750` | Minimum gap between two GGG Trade requests (in addition to GGG's `X-Rate-Limit-*` headers). |
 | `POE2_TRADE_REQUEST_TIMEOUT_MS` | `15000` | Timeout of a single GGG Trade request (min 1000). |
-| `POE2_TRADE_SEARCH_COOLDOWN_SECONDS` | `10` | Wait time per client between two uncached free item searches (`0` = no per-client cooldown). |
-| `POE2_TRADE_SEARCH_MAX_CONCURRENT` | `2` | Uncached free item searches running at the same time, server-wide. |
-| `POE2_TRADE_SEARCH_MAX_PER_MINUTE` | `5` | Uncached free item searches per minute, server-wide (keeps the GGG budget free for tracked items). |
+| `POE2_TRADE_SEARCH_COOLDOWN_SECONDS` | `10` | Wait time per client between two uncached price checks (`0` = no per-client cooldown). |
+| `POE2_TRADE_SEARCH_MAX_CONCURRENT` | `2` | Uncached price checks running at the same time, server-wide. |
+| `POE2_TRADE_SEARCH_MAX_PER_MINUTE` | `5` | Uncached price checks per minute, server-wide (keeps the GGG budget free for tracked items). |
 | `POE2_TRADE_SEARCH_CACHE_MINUTES` | `10` | How long a free search result is reused for identical searches. |
 | `POE2_TRADE_SEARCH_EMPTY_CACHE_MINUTES` | `2` | How long a "no listings found" result is reused. |
 | `POE2_TRADE_SEARCH_CACHE_MAX_ENTRIES` | `500` | Max cached free search results in memory (oldest dropped first). |

@@ -2,7 +2,7 @@
 version: 1
 slug: "app-pages-index-vue"
 primary_target: "app/pages/index.vue"
-related_targets: ["app/pages/currency/[id].vue","app/pages/item-search.vue","app/pages/server-info.vue","app/app.vue"]
+related_targets: ["app/pages/currency/[id].vue","app/pages/price-check.vue","app/pages/server-info.vue","app/app.vue"]
 ---
 
 # Surface: whole app (market overview, currency detail, item search, server info)

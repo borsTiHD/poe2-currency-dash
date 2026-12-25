@@ -131,7 +131,8 @@ export function parseDashboardSettings(raw: string | null): Partial<DashboardSet
   }
 }
 
-function loadSettings(): Partial<DashboardSettings> {
+/** Stored settings for places outside the pages; `useDashboardSettings` keeps its own copy and would write it back. */
+export function loadDashboardSettings(): Partial<DashboardSettings> {
   if (!import.meta.client) return {}
   try {
     return parseDashboardSettings(localStorage.getItem(SETTINGS_KEY))
@@ -141,7 +142,7 @@ function loadSettings(): Partial<DashboardSettings> {
 }
 
 export function loadTargetPreference(): TargetPreference {
-  const saved = loadSettings()
+  const saved = loadDashboardSettings()
   return {
     typicalTargetId: saved.typicalTargetId ?? DEFAULT_TYPICAL_TARGET_ID,
     targetIdByType: saved.targetIdByType ?? {}
@@ -149,7 +150,7 @@ export function loadTargetPreference(): TargetPreference {
 }
 
 export function loadTargetAmount(): number {
-  return loadSettings().targetAmount ?? 1
+  return loadDashboardSettings().targetAmount ?? 1
 }
 
 function mergeStoredSettings(patch: Record<string, unknown>) {
@@ -270,7 +271,7 @@ export function useDashboardSettings(options?: { leagueOverride?: string }) {
   }
 
   onMounted(() => {
-    const saved = loadSettings()
+    const saved = loadDashboardSettings()
     if (options?.leagueOverride) league.value = options.leagueOverride
     else if (saved.league !== undefined) league.value = saved.league
     if (saved.type !== undefined) type.value = saved.type

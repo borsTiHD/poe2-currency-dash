@@ -2,8 +2,8 @@
   "meta": {
     "title": "PoE2 Currency Dashboard",
     "description": "Self-hosted Path of Exile 2 currency tracker with live exchange rates and its own price history.",
-    "itemSearchTitle": "Item search · PoE2 Currency Dashboard",
-    "itemSearchDescription": "Search Path of Exile 2 base items and other tradeable items via the GGG Trade API.",
+    "priceCheckTitle": "Price check · PoE2 Currency Dashboard",
+    "priceCheckDescription": "Check prices of Path of Exile 2 base items, uniques and other tradeable items via the GGG Trade API.",
     "watchlistTitle": "Watchlist · PoE2 Currency Dashboard",
     "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items.",
     "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
@@ -35,7 +35,7 @@
     "title": "PoE2 Currency Dashboard",
     "mainNavigation": "Main navigation",
     "marketOverview": "Market overview",
-    "itemSearch": "Item search",
+    "priceCheck": "Price check",
     "serverCached": "Server cached",
     "language": "Language",
     "serverInfo": "Server info",
@@ -68,6 +68,28 @@
     "arbitrage": "Arbitrage check",
     "arbitrageShort": "Arbitrage",
     "arbitrageDescription": "Trade directly or over another currency? Experimental"
+  },
+  "globalSearch": {
+    "open": "Find an item in all categories",
+    "trigger": "Find an item…",
+    "title": "Find an item",
+    "description": "Searches the items of all recorded categories and opens their price page.",
+    "placeholder": "Name, base type or category",
+    "placeholderCategory": "Search in {category}",
+    "category": "Category",
+    "league": "League: {league}",
+    "recent": "Recently opened",
+    "watchlist": "Watchlist",
+    "popular": "Popular currencies",
+    "results": "Items",
+    "resultsMore": "Items · first {shown} of {total}, keep typing to narrow it down",
+    "start": "Type a name, a base type or a category.",
+    "error": "The item list could not be loaded. Choose a category to search there.",
+    "errorCategory": "This category could not be loaded. Please try again in a moment.",
+    "empty": "No items are stored for this league. Choose a category to search there.",
+    "emptyCategory": "No items in this category.",
+    "unsearchable": "{count} categories are not recorded on this server. Choose one above to search it.",
+    "unsearchableOne": "{category} is not recorded on this server. Choose this category above to search it."
   },
   "footer": {
     "dataFrom": "Data from",
@@ -355,12 +377,12 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "itemSearch": {
-    "title": "Item search",
+  "priceCheck": {
+    "title": "Price check",
     "badge": "GGG Trade",
     "subtitle": "Price-check base items, uniques, or other tradeable items using the official Path of Exile 2 trade data.",
-    "disabledTitle": "Trade search is disabled",
-    "disabledDescription": "The free item search is disabled on this server. You can still use the tracked item categories in the market overview.",
+    "disabledTitle": "Price check is disabled",
+    "disabledDescription": "The free price check is disabled on this server. You can still use the tracked item categories in the market overview.",
     "league": "League",
     "selectLeague": "Select league"
   },
@@ -627,14 +649,14 @@
       "totalsValue": "{requests} req. · {limited} × 429 · {rejected} rejected",
       "averageWait": "Avg. queue wait",
       "tradeTitle": "GGG Trade API",
-      "tradeHelp": "Limits announced by GGG in the response headers; tracked items and the item search share them.",
+      "tradeHelp": "Limits announced by GGG in the response headers; tracked items and the price check share them.",
       "tradeKind": {
         "search": "Search",
         "fetch": "Fetch"
       },
       "tradeDefaultRule": "default until the first response",
       "tradeTotalsValue": "{requests} req. · {limited} × 429",
-      "searchTitle": "Item search",
+      "searchTitle": "Price check",
       "searchRunning": "Running searches",
       "searchPerMinute": "Searches in the last minute",
       "searchHelp": "Uncached searches only; each visitor additionally waits {seconds} s between two searches.",

@@ -20,9 +20,10 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 
 - **Live exchange rates** for all PoE2 currency markets and unique item categories, shown as cross-rates against any target currency (Divine, Exalted, Chaos or any item of the category)
 - **Charts** with zoom/pan, log scale, change in % for comparing items of very different prices, min/max bands, candlesticks with indicators (moving average, Bollinger bands, RSI, volatility), a per-interval change bar chart and a trade volume chart
+- **Item search in the header** (`Ctrl`/`⌘`+`K` or `/`): find any item of all recorded categories from every page and open its price page
 - **Compare across categories**: currencies, runes, uniques and tracked items together in one chart, with movers of the whole market
 - **Own snapshot history** beyond the provider's 7 days (24h up to "all collected"), stored in SQLite or PostgreSQL; gaps while the server was off are filled from the GGG Currency Exchange data
-- **Tracked items & item search** with price estimates from the official GGG Trade site
+- **Tracked items & price check** (`/price-check`) with price estimates from the official GGG Trade site
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Value stable** ranking on the dashboard: items from all categories that kept their value best over the last three days, from the trades on the GGG Currency Exchange
 - **Market table** (`/market`): the whole market in one sortable, paginated table, one category live or all server-tracked categories at once from own snapshots
@@ -69,7 +70,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 | [Admin login](docs/authentication.md) | Optional OIDC login for the server info |
 | [Data providers](docs/data-providers.md) | poe.ninja vs. poe2scout, caching and rate limits |
 | [Database & history](docs/database.md) | Snapshot history, migrations, export/import |
-| [GGG Trade integration](docs/trade.md) | Tracked items and item search |
+| [GGG Trade integration](docs/trade.md) | Tracked items and price check |
 | [API & interfaces](docs/api.md) | App endpoints and upstream APIs |
 | [Data flow](docs/data-flow.md) | What happens on each user action |
 | [Development](docs/development.md) | Local setup, tests, demo build, CI/CD |

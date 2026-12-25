@@ -41,7 +41,7 @@ export function acquireTradeSearchSlot(clientKey: string, now = Date.now()): Tra
   }
 }
 
-/** Current admission state of the free item search (no per-client data). */
+/** Current admission state of the price check (no per-client data). */
 export function readTradeSearchStatus(now = Date.now()) {
   const limits = resolveTradeSearchLimits()
   return {

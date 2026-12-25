@@ -2,8 +2,8 @@
   "meta": {
     "title": "PoE2 Währungs-Dashboard",
     "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit Live-Wechselkursen und eigener Preishistorie.",
-    "itemSearchTitle": "Item-Suche · PoE2 Währungs-Dashboard",
-    "itemSearchDescription": "Durchsuche Basis-Items und andere handelbare Items in Path of Exile 2 über die GGG-Trade-API.",
+    "priceCheckTitle": "Preis-Check · PoE2 Währungs-Dashboard",
+    "priceCheckDescription": "Prüfe Preise von Basis-Items, Uniques und anderen handelbaren Items in Path of Exile 2 über die GGG-Trade-API.",
     "watchlistTitle": "Watchlist · PoE2 Währungs-Dashboard",
     "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items.",
     "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
@@ -35,7 +35,7 @@
     "title": "PoE2 Währungs-Dashboard",
     "mainNavigation": "Hauptnavigation",
     "marketOverview": "Marktübersicht",
-    "itemSearch": "Item-Suche",
+    "priceCheck": "Preis-Check",
     "serverCached": "Server gecacht",
     "language": "Sprache",
     "serverInfo": "Server-Info",
@@ -68,6 +68,28 @@
     "arbitrage": "Arbitrage-Prüfung",
     "arbitrageShort": "Arbitrage",
     "arbitrageDescription": "Direkt tauschen oder über eine andere Währung? Experimentell"
+  },
+  "globalSearch": {
+    "open": "Item in allen Kategorien finden",
+    "trigger": "Item finden…",
+    "title": "Item finden",
+    "description": "Durchsucht die Items aller aufgezeichneten Kategorien und öffnet ihre Kursseite.",
+    "placeholder": "Name, Basistyp oder Kategorie",
+    "placeholderCategory": "In {category} suchen",
+    "category": "Kategorie",
+    "league": "Liga: {league}",
+    "recent": "Zuletzt geöffnet",
+    "watchlist": "Watchlist",
+    "popular": "Gängige Währungen",
+    "results": "Items",
+    "resultsMore": "Items · die ersten {shown} von {total}, weiter tippen zum Eingrenzen",
+    "start": "Gib einen Namen, einen Basistyp oder eine Kategorie ein.",
+    "error": "Die Item-Liste konnte nicht geladen werden. Wähle eine Kategorie, um dort zu suchen.",
+    "errorCategory": "Diese Kategorie konnte nicht geladen werden. Bitte versuche es gleich noch einmal.",
+    "empty": "Für diese Liga sind keine Items gespeichert. Wähle eine Kategorie, um dort zu suchen.",
+    "emptyCategory": "Keine Items in dieser Kategorie.",
+    "unsearchable": "{count} Kategorien zeichnet dieser Server nicht auf. Wähle oben eine davon aus, um sie zu durchsuchen.",
+    "unsearchableOne": "{category} zeichnet dieser Server nicht auf. Wähle die Kategorie oben aus, um sie zu durchsuchen."
   },
   "footer": {
     "dataFrom": "Daten von",
@@ -355,17 +377,17 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "itemSearch": {
-    "title": "Item-Suche",
+  "priceCheck": {
+    "title": "Preis-Check",
     "badge": "GGG Trade",
     "subtitle": "Prüfe Preise von Basis-Items, Uniques oder anderen handelbaren Items anhand der offiziellen Path-of-Exile-2-Tradedaten.",
-    "disabledTitle": "Trade-Suche deaktiviert",
-    "disabledDescription": "Die freie Item-Suche ist auf diesem Server deaktiviert. Die verfolgten Item-Kategorien in der Marktübersicht bleiben verfügbar.",
+    "disabledTitle": "Preis-Check deaktiviert",
+    "disabledDescription": "Der freie Preis-Check ist auf diesem Server deaktiviert. Die verfolgten Item-Kategorien in der Marktübersicht bleiben verfügbar.",
     "league": "Liga",
     "selectLeague": "Liga auswählen"
   },
   "tradeSearch": {
-    "title": "Trade-Preischeck",
+    "title": "Trade-Preis-Check",
     "badge": "GGG Trade",
     "subtitle": "Durchsuche Basis-Items oder andere Items auf der offiziellen Path-of-Exile-2-Trade-Seite über diesen Server.",
     "disclaimer": "Diese Suche fragt die GGG-Trade-API über unseren Server ab. Sie nutzt das gemeinsame, gedrosselte Server-Budget und gecachte Ergebnisse — nicht dein persönliches Rate-Limit. Ergebnisse sind Preisschätzungen ohne Garantie; nicht mit Grinding Gear Games verbunden.",
@@ -627,14 +649,14 @@
       "totalsValue": "{requests} Anfr. · {limited} × 429 · {rejected} abgelehnt",
       "averageWait": "Ø Wartezeit",
       "tradeTitle": "GGG Trade API",
-      "tradeHelp": "Von GGG in den Antwort-Headern vorgegebene Limits; Tracked Items und die Itemsuche teilen sie sich.",
+      "tradeHelp": "Von GGG in den Antwort-Headern vorgegebene Limits; Tracked Items und der Preis-Check teilen sie sich.",
       "tradeKind": {
         "search": "Suche",
         "fetch": "Abruf"
       },
       "tradeDefaultRule": "Standardwert bis zur ersten Antwort",
       "tradeTotalsValue": "{requests} Anfr. · {limited} × 429",
-      "searchTitle": "Itemsuche",
+      "searchTitle": "Preis-Check",
       "searchRunning": "Laufende Suchen",
       "searchPerMinute": "Suchen in der letzten Minute",
       "searchHelp": "Nur ungecachte Suchen; jeder Besucher wartet zusätzlich {seconds} s zwischen zwei Suchen.",
