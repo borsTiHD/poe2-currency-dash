@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import type { ServerInfoAccess } from '~~/shared/types/poe'
 import { requireAdmin } from '~~/server/utils/authSession'
-import { resolveOidcState } from '~~/server/utils/oidcConfig'
+import { resolveLoginState } from '~~/server/utils/loginConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { parseBoolean } from '~~/server/utils/tradeConfig'
 
@@ -33,7 +33,7 @@ export function warnAboutServerInfoAccess(): void {
   if (!resolveServerInfoEnabled()) return
   const { access, valid } = readServerInfoAccess()
   if (!valid) serverLog.warn('[config] POE2_SERVER_INFO_ACCESS must be "public" or "admin", using "admin"')
-  if (access === 'admin' && resolveOidcState().status !== 'ready') {
-    serverLog.warn('[config] the server info is limited to admins, but the OIDC login is not configured: nobody can open it (see docs/authentication.md)')
+  if (access === 'admin' && resolveLoginState().status !== 'ready') {
+    serverLog.warn('[config] the server info is limited to admins, but no login is configured: nobody can open it (see docs/authentication.md)')
   }
 }

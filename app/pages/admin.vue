@@ -6,7 +6,7 @@ import { adminLoginRoute } from '~/utils/adminAccess'
 definePageMeta({
   middleware: async (to) => {
     const session = await useRequestFetch()<AuthSessionResponse>('/api/auth/session').catch(() => null)
-    if (!session?.enabled) {
+    if (!session?.method) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
     }
     if (!hasRole(session.role, 'admin')) return navigateTo(adminLoginRoute(session, to.fullPath), { replace: true })
@@ -14,6 +14,7 @@ definePageMeta({
 })
 
 const { t } = useI18n()
+const { loginMethod } = useAuthSession()
 const trackedItems = useAdminTrackedItems()
 const { loginRequired, error, pending, data } = trackedItems
 
@@ -43,6 +44,7 @@ useSeoMeta({
     </section>
 
     <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
+      <AdminPasswordNotice v-if="loginMethod === 'password'" />
       <UAlert
         v-if="loginRequired"
         color="warning"

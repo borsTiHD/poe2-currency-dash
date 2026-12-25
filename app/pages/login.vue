@@ -6,7 +6,7 @@ import { parseLoginFailure, skipsLoginPage } from '~/utils/adminAccess'
 definePageMeta({
   middleware: async (to) => {
     const session = await useRequestFetch()<AuthSessionResponse>('/api/auth/session').catch(() => null)
-    if (!session?.enabled) {
+    if (!session?.method) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
     }
     if (skipsLoginPage(session, to.query.reason)) return navigateTo(sanitizeReturnTo(to.query.returnTo), { replace: true })
@@ -15,7 +15,7 @@ definePageMeta({
 
 const { t } = useI18n()
 const route = useRoute()
-const { signIn } = useAuthSession()
+const { signIn, loginMethod } = useAuthSession()
 
 const failure = computed(() => parseLoginFailure(route.query.reason))
 const returnTo = computed(() => sanitizeReturnTo(route.query.returnTo))
@@ -48,25 +48,31 @@ useSeoMeta({
           {{ t('auth.title') }}
         </h1>
         <p class="text-sm leading-6 text-muted">
-          {{ t('auth.subtitle') }}
+          {{ t(loginMethod === 'password' ? 'auth.password.subtitle' : 'auth.subtitle') }}
         </p>
       </div>
-      <UAlert
-        v-if="failure"
-        :color="failure === 'expired' || failure === 'denied' ? 'warning' : 'error'"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :title="t(`auth.reasons.${failure}.title`)"
-        :description="t(`auth.reasons.${failure}.description`)"
+      <AuthPasswordForm
+        v-if="loginMethod === 'password'"
+        :return-to="returnTo"
       />
-      <UButton
-        block
-        icon="i-lucide-log-in"
-        :loading="leaving"
-        @click="start"
-      >
-        {{ failure ? t('auth.retry') : t('auth.signIn') }}
-      </UButton>
+      <template v-else>
+        <UAlert
+          v-if="failure"
+          :color="failure === 'expired' || failure === 'denied' ? 'warning' : 'error'"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="t(`auth.reasons.${failure}.title`)"
+          :description="t(`auth.reasons.${failure}.description`)"
+        />
+        <UButton
+          block
+          icon="i-lucide-log-in"
+          :loading="leaving"
+          @click="start"
+        >
+          {{ failure ? t('auth.retry') : t('auth.signIn') }}
+        </UButton>
+      </template>
     </section>
   </UContainer>
 </template>

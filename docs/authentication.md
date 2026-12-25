@@ -1,6 +1,37 @@
-# Login (OIDC)
+# Login
 
-Optional. With an OpenID Connect provider such as [Pocket ID](https://pocket-id.org), Authentik or Keycloak, administrators get an [admin area](#admin-area), and the [server info page](configuration.md#core-settings) can be limited to them. Everything else stays public, and without the `POE2_OIDC_*` variables nothing changes.
+Optional. A login opens the [admin area](#admin-area), and the [server info page](configuration.md#core-settings) can be limited to admins. Everything else stays public, and without the variables below nothing changes. There are two ways, only one of them at a time:
+
+| Way | For |
+|---|---|
+| [OIDC provider](#oidc) (`POE2_OIDC_*`) | Servers that can be reached from the internet, several people, single sign-on |
+| [Admin password](#admin-password) (`POE2_ADMIN_PASSWORD`) | Private use on your own computer or in the home network |
+
+## Admin password
+
+Set a password with at least 12 characters and restart the dashboard, then sign in from the settings menu in the header:
+
+```bash
+POE2_ADMIN_PASSWORD=<openssl rand -hex 16>
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `POE2_ADMIN_PASSWORD` | empty | Turns the password login on. Everyone who knows it is an admin. |
+| `POE2_ADMIN_SESSION_HOURS` | `168` | Hours until the password is needed again (0.25–720), not extended by activity. |
+
+**Do not use it for a public server.** There is no second factor and only one password for everyone. The admin area and a warning at start remind you of that. These limits reduce the damage if the server becomes public by accident:
+
+- Without `https` the login only works under `localhost`, private IP addresses and local names (`nas`, `*.local`, `*.lan`, `*.internal`, `*.home.arpa`), otherwise others could read the password.
+- 10 attempts per client in 5 minutes, 100 for the whole server in 10 minutes. The correct password counts too, so during an attack you may have to wait yourself. Existing sessions keep working. Behind a reverse proxy set [`POE2_TRUST_PROXY`](deployment.md#public-deployments), otherwise all visitors share one limit.
+- Any `POE2_OIDC_*` login setting turns the password off, also while the OIDC configuration is incomplete.
+- A new password ends all sessions.
+
+A reverse proxy has to pass on the original `Host` header (nginx: `proxy_set_header Host $http_host;`), otherwise the login reports that the address does not match. Values that consist only of digits, `true` or `false` are rejected.
+
+## OIDC
+
+Works with any OpenID Connect provider such as [Pocket ID](https://pocket-id.org), Authentik or Keycloak. To try it on your own computer, see [Development](development.md#login-in-development).
 
 The group at the provider decides the role:
 
@@ -12,7 +43,7 @@ The group at the provider decides the role:
 
 Without a user group only admins can sign in. Members of both groups are admins. The app stores no users.
 
-## Settings
+### Settings
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -36,7 +67,7 @@ Create a session secret:
 openssl rand -hex 32
 ```
 
-## Pocket ID
+### Pocket ID
 
 1. Create a user group, e.g. `poe2_admins`, and add yourself. `POE2_OIDC_ADMIN_GROUP` needs its **Name**, not the friendly name.
 2. Create an OIDC client. Keep it confidential (not public) and turn on PKCE.
@@ -56,6 +87,12 @@ POE2_SERVER_INFO_ACCESS: admin
 
 Sign in from the settings menu in the header or by opening `/server-info`. Do not deselect the groups on the consent screen, the app cannot recognize admins without them.
 
+### Other providers
+
+The app needs OIDC discovery (`/.well-known/openid-configuration`) and a claim with the group names, in the ID token or the user info. If the provider rejects the scope `groups`, remove it from `POE2_OIDC_SCOPES` and add the groups to another scope there. If the groups are in another claim, set `POE2_OIDC_GROUPS_CLAIM` (top-level claims only).
+
+People in neither group never get a session, but who turns them away depends on the provider. Pocket ID refuses them itself when none of their groups may use the client. If the provider lets them through, the dashboard checks the group and shows "No admin rights", or "No access" with a user group.
+
 ## Admin area
 
 Signed-in admins find the admin area (`/admin`) in the settings menu of the header:
@@ -63,13 +100,7 @@ Signed-in admins find the admin area (`/admin`) in the settings menu of the head
 - **Tracked items:** add, change, turn off and delete the items of `tracked-items.json`, see [GGG Trade](trade.md#editing-in-the-admin-area).
 - **End all sessions:** signs out everyone on every device, including copied cookies. Everyone has to sign in again and the group is checked anew.
 
-Every admin may change these settings. Without a working login the page does not exist (404).
-
-## Other providers
-
-The app needs OIDC discovery (`/.well-known/openid-configuration`) and a claim with the group names, in the ID token or the user info. If the provider rejects the scope `groups`, remove it from `POE2_OIDC_SCOPES` and add the groups to another scope there. If the groups are in another claim, set `POE2_OIDC_GROUPS_CLAIM` (top-level claims only).
-
-People in neither group never get a session, but who turns them away depends on the provider. Pocket ID refuses them itself when none of their groups may use the client. If the provider lets them through, the dashboard checks the group and shows "No admin rights", or "No access" with a user group.
+Every admin may change these settings. Without a working login the page does not exist (404). With the password login, ending all sessions only means that the password is needed again.
 
 ## Good to know
 
@@ -87,7 +118,9 @@ The login page names the reason of a failed login, the server log the technical 
 
 | Message | Check |
 |---|---|
-| No login entry in the settings menu | The configuration is incomplete, see the warning at start. |
+| No login entry in the settings menu | The configuration is incomplete, or the admin password is too short. See the warning at start. |
+| Login only with HTTPS | Password login under a public address without `https`. |
+| Address does not match | The reverse proxy does not pass on the original `Host` header. |
 | Login service not reachable | Issuer URL, DNS and certificate **from inside the container**. |
 | The login took too long | More than 10 minutes, another browser, or the dashboard was opened under a different address than the callback URL. |
 | Login failed | Client ID and secret, server clock, database. |

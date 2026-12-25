@@ -4,7 +4,7 @@
 |---|---|
 | [Deployment](deployment.md) | Docker Compose, persistent volume, PostgreSQL, public deployment hardening |
 | [Configuration](configuration.md) | Environment variables, limits, server logging |
-| [Login (OIDC)](authentication.md) | Admin area and protected server info with Pocket ID or another OIDC provider |
+| [Login](authentication.md) | Admin area and protected server info with an OIDC provider or an admin password |
 | [Data providers](data-providers.md) | poe.ninja vs. poe2scout, caching and rate-limit strategy |
 | [Database & snapshot history](database.md) | How history is collected and stored, cross-rate math, migrations, export/import, demo history |
 | [Database size & performance](database-size.md) | Expected size per configuration, when SQLite gets slow, rating on the Server info page, self-assessment, maintenance |

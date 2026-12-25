@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adminLoginRoute, canOpenServerInfo, isLoginRequiredError, parseLoginFailure, readAdminError, skipsLoginPage } from '~/utils/adminAccess'
+import { adminLoginRoute, canOpenServerInfo, isLoginRequiredError, parseLoginFailure, readAdminError, readPasswordFailure, skipsLoginPage } from '~/utils/adminAccess'
 
 describe('admin access', () => {
   it('shows the server info links only to those who can open the page', () => {
@@ -43,5 +43,13 @@ describe('admin access', () => {
     expect(refused(404).failure).toBe('gone')
     expect(refused(500, { code: 'other' }).failure).toBe('failed')
     expect(readAdminError(new TypeError('offline')).failure).toBe('failed')
+  })
+
+  it('reads the reason of a refused password login', () => {
+    const refused = (statusCode: number, code?: string) => readPasswordFailure({ statusCode, data: { statusCode, data: { code } } })
+    for (const [status, code] of [[401, 'wrong'], [429, 'tooMany'], [403, 'insecure']] as const) expect(refused(status, code)).toBe(code)
+    expect(refused(403)).toBe('origin')
+    expect(refused(500)).toBe('failed')
+    expect(readPasswordFailure(new TypeError('offline'))).toBe('failed')
   })
 })

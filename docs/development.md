@@ -21,6 +21,18 @@ pnpm build
 pnpm preview
 ```
 
+## Login in development
+
+The [admin area](authentication.md) needs a login. The quickest way is a password in `.env`:
+
+```bash
+POE2_ADMIN_PASSWORD=<at least 12 characters>
+```
+
+To test the OIDC login, create a separate client at your provider, so the one of the live server stays untouched. Register `http://localhost:3000/api/auth/callback` as callback URL and add the [`POE2_OIDC_*` settings](authentication.md#settings) with this URL to `.env`. The port must be the one of the dev server, which moves on when 3000 is taken; `pnpm dev --port 3001` picks another one. Open the dashboard under `localhost` then, not under an IP address.
+
+Changes in the admin area are written to the files next to your local database (`.data/` by default).
+
 ## Quality checks
 
 ```bash

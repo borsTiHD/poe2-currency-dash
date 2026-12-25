@@ -5,9 +5,9 @@ import { canOpenServerInfo } from '~/utils/adminAccess'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoBuild } from '~/composables/useDemoMode'
 
-const signedOut = (): AuthSessionResponse => ({ enabled: false, role: null, name: null })
+const signedOut = (): AuthSessionResponse => ({ method: null, role: null, name: null })
 
-/** Login of this visitor (docs/authentication.md); everything stays off without a configured OIDC provider. */
+/** Login of this visitor (docs/authentication.md); everything stays off without a configured login. */
 export function useAuthSession() {
   const { config } = useAppFeatures()
   const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
@@ -24,6 +24,12 @@ export function useAuthSession() {
     await navigateTo(`${baseURL}/api/auth/login?${query.toString()}`, { external: true })
   }
 
+  /** Loads the next page from the server, so it is rendered for the new session. */
+  async function signInWithPassword(password: string, returnTo: string) {
+    await $fetch('/api/auth/password', { method: 'POST', body: { password } })
+    await navigateTo(`${baseURL}${sanitizeReturnTo(returnTo)}`, { external: true })
+  }
+
   /** Reloads the page afterwards, so no protected data stays in memory. */
   async function signOut() {
     await $fetch('/api/auth/logout', { method: 'POST' })
@@ -37,12 +43,13 @@ export function useAuthSession() {
   }
 
   return {
-    loginEnabled: computed(() => session.value.enabled),
+    loginMethod: computed(() => session.value.method),
     signedIn: computed(() => session.value.role !== null),
     isAdmin: computed(() => hasRole(session.value.role, 'admin')),
     userName: computed(() => session.value.name),
     serverInfoVisible: computed(() => canOpenServerInfo(config.value, session.value)),
     signIn,
+    signInWithPassword,
     signOut,
     endAllSessions
   }

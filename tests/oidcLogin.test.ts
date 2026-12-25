@@ -133,7 +133,7 @@ describe('OIDC login', () => {
       code_challenge_method: 'S256'
     })
     expect(await login(browser)).toBe('/server-info?tab=alerts')
-    expect(await readSession(browser)).toEqual({ enabled: true, role: 'admin', name: 'Exile' })
+    expect(await readSession(browser)).toEqual({ method: 'oidc', role: 'admin', name: 'Exile' })
     expect(await serverInfoStatus(browser)).toEqual([200, 200])
   })
 
@@ -160,7 +160,7 @@ describe('OIDC login', () => {
 
   it('gives visitors no cookie', async () => {
     const browser = createBrowser()
-    expect(await readSession(browser)).toEqual({ enabled: true, role: null, name: null })
+    expect(await readSession(browser)).toEqual({ method: 'oidc', role: null, name: null })
     expect(await serverInfoStatus(browser)).toEqual([401, 401])
     expect(browser.setCookies).toEqual([])
   })
@@ -283,7 +283,7 @@ describe('users without admin rights', () => {
   it('may sign in, but get no admin access', async () => {
     const browser = createBrowser()
     expect(await login(browser)).toBe('/server-info?tab=alerts')
-    expect(await readSession(browser)).toEqual({ enabled: true, role: 'user', name: 'Guest' })
+    expect(await readSession(browser)).toEqual({ method: 'oidc', role: 'user', name: 'Guest' })
     expect(await serverInfoStatus(browser)).toEqual([403, 403])
     expect(await (await browser.request('/api/server-info')).json()).toMatchObject({ data: { code: 'adminRequired' } })
     expect(await (await browser.request('/test/user')).json()).toEqual({ subject: 'user-1', name: 'Guest', role: 'user' })
@@ -430,7 +430,7 @@ describe('server info access', () => {
     for (const oidc of [{}, { ...oidcSettings(), adminGroup: '' }, { ...oidcSettings(), sessionSecret: 'short' }]) {
       runtime.oidc = oidc
       expect(await serverInfoStatus(browser)).toEqual([503, 503])
-      expect(await readSession(browser)).toEqual({ enabled: false, role: null, name: null })
+      expect(await readSession(browser)).toEqual({ method: null, role: null, name: null })
       expect((await browser.request('/api/auth/login')).status).toBe(404)
       expect((await browser.request('/api/auth/callback?code=x&state=y')).status).toBe(404)
       expect((await browser.request('/api/auth/logout', { method: 'POST', headers: { origin: ORIGIN } })).status).toBe(404)

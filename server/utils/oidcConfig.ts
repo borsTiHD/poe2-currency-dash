@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { AuthRole } from '~~/shared/types/poe'
 import { resolveOidcSessionSeconds } from '~~/server/utils/limits'
-import { serverLog } from '~~/server/utils/serverLog'
+import type { SessionConfig } from '~~/server/utils/loginConfig'
 
 export const OIDC_CALLBACK_PATH = '/api/auth/callback'
 export const MIN_SESSION_SECRET_LENGTH = 32
@@ -9,7 +9,7 @@ const DEFAULT_SCOPES = 'openid profile groups'
 const DEFAULT_GROUPS_CLAIM = 'groups'
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-export interface OidcConfig {
+export interface OidcConfig extends SessionConfig {
   issuer: URL
   clientId: string
   clientSecret: string
@@ -17,18 +17,12 @@ export interface OidcConfig {
   redirectUrl: string
   /** Public origin of the dashboard, taken from the callback URL and never from request headers. */
   origin: string
-  /** Path prefix of the dashboard (`NUXT_APP_BASE_URL`) without a trailing slash, usually empty. */
-  basePath: string
   secureCookies: boolean
   adminGroup: string
   /** Members may sign in without admin rights; empty = only admins can sign in. */
   userGroup: string
-  sessionSecret: string
   scopes: string
   groupsClaim: string
-  sessionSeconds: number
-  /** Changes with the settings that decide who may sign in with which role; sessions of an older configuration are not accepted. */
-  fingerprint: string
 }
 
 export type OidcState
@@ -126,11 +120,4 @@ export function resolveOidcState(): OidcState {
 export function resolveAuthRole(config: Pick<OidcConfig, 'adminGroup' | 'userGroup'>, groups: string[]): AuthRole | null {
   if (groups.includes(config.adminGroup)) return 'admin'
   return config.userGroup && groups.includes(config.userGroup) ? 'user' : null
-}
-
-export function warnAboutOidc(): void {
-  const state = resolveOidcState()
-  if (state.status === 'incomplete') {
-    serverLog.warn(`[auth] OIDC login is off, the configuration is incomplete: ${state.problems.join('; ')} (see docs/authentication.md)`)
-  }
 }

@@ -11,7 +11,7 @@ const { showHints, hiddenNav, setNavHidden } = useLayoutPreferences()
 
 const route = useRoute()
 const toast = useToast()
-const { loginEnabled, signedIn, isAdmin, userName, signOut } = useAuthSession()
+const { loginMethod, signedIn, isAdmin, userName, signOut } = useAuthSession()
 
 async function endSession() {
   try {
@@ -124,7 +124,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
       ]
     }
   ],
-  ...(loginEnabled.value ? [accountItems.value] : [])
+  ...(loginMethod.value ? [accountItems.value] : [])
 ])
 </script>
 

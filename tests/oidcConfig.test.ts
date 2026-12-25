@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeReturnTo } from '~~/shared/utils/returnTo'
-import { resolveOidcState, warnAboutOidc, type OidcConfig } from '~~/server/utils/oidcConfig'
+import { warnAboutLogin } from '~~/server/utils/loginConfig'
+import { resolveOidcState, type OidcConfig } from '~~/server/utils/oidcConfig'
 import { resolveServerInfoAccess, warnAboutServerInfoAccess } from '~~/server/utils/serverInfoConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -80,10 +81,10 @@ describe('resolveOidcState', () => {
   it('warns about an incomplete configuration without any value', () => {
     const warn = vi.spyOn(serverLog, 'warn').mockImplementation(() => {})
     ready()
-    warnAboutOidc()
+    warnAboutLogin()
     expect(warn).not.toHaveBeenCalled()
     runtime = { oidc: { ...complete, issuer: 'http://id.example.com', sessionSecret: 'my-short-secret' } }
-    warnAboutOidc()
+    warnAboutLogin()
     const text = JSON.stringify(warn.mock.calls)
     expect(text).toContain('POE2_OIDC_SESSION_SECRET')
     for (const value of ['id.example.com', 'my-short-secret', complete.clientSecret]) expect(text).not.toContain(value)
