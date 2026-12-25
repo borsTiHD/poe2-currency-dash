@@ -3,7 +3,7 @@ import type { ExchangeType, GggGapFillState } from '~~/shared/types/poe'
 import { SNAPSHOT_DAY_MS, isUniqueItemType, snapshotBucket, snapshotBucketMs } from '~~/shared/types/constants'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
 import { GGG_HOUR_MS } from '~~/shared/utils/gggItemSeries'
-import { GGG_PRICE_WINDOW_HOURS, calculateGggPrices, type GggReferenceIndexes } from '~~/shared/utils/gggPrices'
+import { GGG_PRICE_WINDOW_HOURS, calculateGggPrices, calculateRecentGggPrices, type GggReferenceIndexes } from '~~/shared/utils/gggPrices'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { useDb, type DatabaseTables } from '~~/server/utils/db'
 import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
@@ -114,7 +114,10 @@ async function fillLeague(league: string, types: ExchangeType[], indexes: Map<st
 
   // GGG publishes hours, so a shorter snapshot interval is filled with one snapshot per hour.
   const stepMs = Math.max(snapshotBucketMs(resolveSnapshotIntervalMinutes()), GGG_HOUR_MS)
-  const delayHours = resolveGggPricesSetting() === 'active' ? OWN_DELAY_HOURS : PROVIDER_DELAY_HOURS
+  // Calculated like the snapshots around them: the way of the current prices, or the one of poe.ninja.
+  const ownPrices = resolveGggPricesSetting() === 'active'
+  const calculate = ownPrices ? calculateRecentGggPrices : calculateGggPrices
+  const delayHours = ownPrices ? OWN_DELAY_HOURS : PROVIDER_DELAY_HOURS
   const startHours = delayHours + GGG_PRICE_WINDOW_HOURS - 1
   const from = Math.max(firstHour + startHours * GGG_HOUR_MS, now - resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS)
   const missing = new Map<number, ExchangeType[]>()
@@ -143,7 +146,7 @@ async function fillLeague(league: string, types: ExchangeType[], indexes: Map<st
         if (pairs) window.push(pairs)
       }
       if (window.length < GGG_PRICE_WINDOW_HOURS) continue
-      const prices = calculateGggPrices(window, references)
+      const prices = calculate(window, references)
       const values: SnapshotInsert[] = []
       for (const type of missing.get(t)!) {
         const rates: Record<string, number> = {}

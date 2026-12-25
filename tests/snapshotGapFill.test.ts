@@ -117,13 +117,13 @@ describe('fillSnapshotGaps', () => {
     expect((await history({})).points.annul?.[1]).toMatchObject({ t: START + 8 * HOUR_MS, n: 4, g: 3 })
   })
 
-  it('uses the window of its own prices while the current prices come from the exchange hours', async () => {
+  it('calculates like the current prices while those come from the exchange hours', async () => {
     runtime.gggExchange.prices = true
     query = { league: 'Rise', type: 'Currency', target: 'divine', ids: 'annul', resolution: '60' }
     await fillSnapshotGaps(NOW)
     expect((await history({})).points.annul).toEqual([6, 7, 8, 9, 10, 11].map((hour, index) => ({
       t: START + hour * HOUR_MS,
-      v: [0.4, 0.4667, 0.5333, 0.6, 0.6667, 0.7333][index],
+      v: [0.4, 0.5, 0.6667, 0.8, 0.8, 0.8][index],
       g: 1
     })))
   })

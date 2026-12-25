@@ -2,7 +2,7 @@ import type { ExchangeLine, ExchangeOverviewResponse, ExchangeType, GggPricesSta
 import { TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
 import { GGG_DAY_MS, GGG_HOUR_MS } from '~~/shared/utils/gggItemSeries'
-import { GGG_PRICE_WINDOW_HOURS, calculateGggPrices, type GggPrice, type GggReferenceIndexes } from '~~/shared/utils/gggPrices'
+import { GGG_PRICE_WINDOW_HOURS, calculateRecentGggPrices, type GggPrice, type GggReferenceIndexes } from '~~/shared/utils/gggPrices'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { invalidateExchangeCache } from '~~/server/utils/exchangeCache'
 import { resolveGggExchangeEnabled } from '~~/server/utils/gggExchange'
@@ -91,7 +91,7 @@ async function readLeaguePrices(league: string, now: number): Promise<LeaguePric
   if (!references) return null
   const window = await readWindow(league, latestHour)
   if (window.length < GGG_PRICE_WINDOW_HOURS) return null
-  const prices = calculateGggPrices(window, references)
+  const prices = calculateRecentGggPrices(window, references)
   if (!Object.values(references).every(idx => prices.has(idx))) return null
 
   const earlier: LeaguePrices['earlier'] = []
@@ -99,7 +99,7 @@ async function readLeaguePrices(league: string, now: number): Promise<LeaguePric
     // node:sqlite and the calculation are synchronous: let requests through between two windows.
     await new Promise(resolve => setImmediate(resolve))
     const past = await readWindow(league, latestHour - days * GGG_DAY_MS)
-    earlier.push(past.length ? calculateGggPrices(past, references) : new Map())
+    earlier.push(past.length ? calculateRecentGggPrices(past, references) : new Map())
   }
   const entry = { latestHour, prices, earlier, indexes }
   priceCache.delete(league)
