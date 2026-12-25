@@ -46,7 +46,7 @@ TEST_ALERTS_CONFIG=.data/alerts.json pnpm test:alerts
 
 ```text
 app/
-  pages/                          # Dashboard, currency detail, price check (item-search), server info
+  pages/                          # Dashboard, currency detail, price check, server info
   components/dashboard/           # Controls, charts, stats, table, trade search
   composables/usePoeApi.ts        # TanStack Query hooks (client -> /api/* only)
   composables/useCurrencyDashboard.ts  # Main dashboard state

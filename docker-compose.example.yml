@@ -136,7 +136,7 @@ services:
       # [optional] Enable the whole trade integration. Default "true".
       # POE2_TRADE_ENABLED: "true"
 
-      # [optional] Enable the price check page (/item-search). Default "true".
+      # [optional] Enable the price check page (/price-check). Default "true".
       # Every search uses the shared rate-limit budget of this server's IP.
       # POE2_TRADE_SEARCH_ENABLED: "true"
 

@@ -170,6 +170,10 @@ export default defineNuxtConfig({
     }
   },
 
+  routeRules: {
+    '/item-search': { redirect: { to: '/price-check', statusCode: 301 } }
+  },
+
   compatibilityDate: '2026-06-30',
 
   nitro: {

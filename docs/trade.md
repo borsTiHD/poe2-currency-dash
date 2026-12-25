@@ -1,6 +1,6 @@
 # GGG Trade integration
 
-The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Price check** page (`/item-search`). It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
+The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Price check** page (`/price-check`). It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
 
 > [!WARNING]
 > The Trade website API is not a documented public developer-platform API and has no stability guarantee. Keep usage conservative.
@@ -63,7 +63,7 @@ Median and minimum are always returned as additional information.
 
 ## Price check
 
-The dedicated **Price check** page (`/item-search`) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns the estimate in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
+The dedicated **Price check** page (`/price-check`) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns the estimate in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
 
 - Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically.
 - Even when the API is rate-limited or busy, the server returns a pre-filled official `tradeUrl`, so the UI can offer **Open on GGG Trade** immediately.

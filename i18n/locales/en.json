@@ -2,8 +2,8 @@
   "meta": {
     "title": "PoE2 Currency Dashboard",
     "description": "Self-hosted Path of Exile 2 currency tracker with live exchange rates and its own price history.",
-    "itemSearchTitle": "Price check · PoE2 Currency Dashboard",
-    "itemSearchDescription": "Check prices of Path of Exile 2 base items, uniques and other tradeable items via the GGG Trade API.",
+    "priceCheckTitle": "Price check · PoE2 Currency Dashboard",
+    "priceCheckDescription": "Check prices of Path of Exile 2 base items, uniques and other tradeable items via the GGG Trade API.",
     "watchlistTitle": "Watchlist · PoE2 Currency Dashboard",
     "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items.",
     "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
@@ -35,7 +35,7 @@
     "title": "PoE2 Currency Dashboard",
     "mainNavigation": "Main navigation",
     "marketOverview": "Market overview",
-    "itemSearch": "Price check",
+    "priceCheck": "Price check",
     "serverCached": "Server cached",
     "language": "Language",
     "serverInfo": "Server info",
@@ -377,7 +377,7 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "itemSearch": {
+  "priceCheck": {
     "title": "Price check",
     "badge": "GGG Trade",
     "subtitle": "Price-check base items, uniques, or other tradeable items using the official Path of Exile 2 trade data.",

@@ -2,8 +2,8 @@
   "meta": {
     "title": "PoE2 Währungs-Dashboard",
     "description": "Selbstgehosteter Path-of-Exile-2-Währungstracker mit Live-Wechselkursen und eigener Preishistorie.",
-    "itemSearchTitle": "Preis-Check · PoE2 Währungs-Dashboard",
-    "itemSearchDescription": "Prüfe Preise von Basis-Items, Uniques und anderen handelbaren Items in Path of Exile 2 über die GGG-Trade-API.",
+    "priceCheckTitle": "Preis-Check · PoE2 Währungs-Dashboard",
+    "priceCheckDescription": "Prüfe Preise von Basis-Items, Uniques und anderen handelbaren Items in Path of Exile 2 über die GGG-Trade-API.",
     "watchlistTitle": "Watchlist · PoE2 Währungs-Dashboard",
     "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items.",
     "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
@@ -35,7 +35,7 @@
     "title": "PoE2 Währungs-Dashboard",
     "mainNavigation": "Hauptnavigation",
     "marketOverview": "Marktübersicht",
-    "itemSearch": "Preis-Check",
+    "priceCheck": "Preis-Check",
     "serverCached": "Server gecacht",
     "language": "Sprache",
     "serverInfo": "Server-Info",
@@ -377,7 +377,7 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "itemSearch": {
+  "priceCheck": {
     "title": "Preis-Check",
     "badge": "GGG Trade",
     "subtitle": "Prüfe Preise von Basis-Items, Uniques oder anderen handelbaren Items anhand der offiziellen Path-of-Exile-2-Tradedaten.",
