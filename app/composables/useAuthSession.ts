@@ -1,17 +1,18 @@
-import type { AdminSessionResponse } from '~~/shared/types/poe'
+import type { AuthSessionResponse } from '~~/shared/types/poe'
 import { sanitizeReturnTo } from '~~/shared/utils/returnTo'
+import { hasRole } from '~~/shared/utils/authRole'
 import { canOpenServerInfo } from '~/utils/adminAccess'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoBuild } from '~/composables/useDemoMode'
 
-const signedOut = (): AdminSessionResponse => ({ enabled: false, admin: false, name: null })
+const signedOut = (): AuthSessionResponse => ({ enabled: false, role: null, name: null })
 
-/** Admin login of this visitor (docs/authentication.md); everything stays off without a configured OIDC provider. */
-export function useAdminSession() {
+/** Login of this visitor (docs/authentication.md); everything stays off without a configured OIDC provider. */
+export function useAuthSession() {
   const { config } = useAppFeatures()
   const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
-  const { data } = useFetch<AdminSessionResponse>('/api/auth/session', {
-    key: 'admin-session',
+  const { data } = useFetch<AuthSessionResponse>('/api/auth/session', {
+    key: 'auth-session',
     default: signedOut,
     immediate: !useDemoBuild()
   })
@@ -29,7 +30,7 @@ export function useAdminSession() {
     reloadNuxtApp({ force: true })
   }
 
-  /** Ends the sessions of all admins, this one included; the page then leads back to the login. */
+  /** Ends the sessions of everyone, this one included; the page then leads back to the login. */
   async function endAllSessions() {
     await $fetch('/api/admin/sessions/end', { method: 'POST', body: {} })
     reloadNuxtApp({ force: true })
@@ -37,8 +38,9 @@ export function useAdminSession() {
 
   return {
     loginEnabled: computed(() => session.value.enabled),
-    isAdmin: computed(() => session.value.admin),
-    adminName: computed(() => session.value.name),
+    signedIn: computed(() => session.value.role !== null),
+    isAdmin: computed(() => hasRole(session.value.role, 'admin')),
+    userName: computed(() => session.value.name),
     serverInfoVisible: computed(() => canOpenServerInfo(config.value, session.value)),
     signIn,
     signOut,

@@ -3,7 +3,7 @@ import { ADMIN_NAV_LINK, SERVER_INFO_NAV_LINK, isNavLinkActive, type NavLink } f
 
 const { t } = useI18n()
 const route = useRoute()
-const { isAdmin, serverInfoVisible } = useAdminSession()
+const { isAdmin, serverInfoVisible } = useAuthSession()
 const open = ref(false)
 const { marketLinks, primaryLinks } = useNavLinks()
 

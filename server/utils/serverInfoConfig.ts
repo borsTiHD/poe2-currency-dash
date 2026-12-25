@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import type { ServerInfoAccess } from '~~/shared/types/poe'
-import { requireAdmin } from '~~/server/utils/adminSession'
+import { requireAdmin } from '~~/server/utils/authSession'
 import { resolveOidcState } from '~~/server/utils/oidcConfig'
 import { serverLog } from '~~/server/utils/serverLog'
 import { parseBoolean } from '~~/server/utils/tradeConfig'

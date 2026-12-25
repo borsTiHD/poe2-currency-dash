@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const toast = useToast()
-const { endAllSessions } = useAdminSession()
+const { endAllSessions } = useAuthSession()
 
 const open = ref(false)
 const ending = ref(false)

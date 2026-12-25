@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { isAdmin } = useAdminSession()
+const { isAdmin } = useAuthSession()
 const info = computed(() => props.info)
 const snapshotInterval = computed(() => formatSnapshotIntervalLabel(info.value.snapshots.intervalMinutes))
 const trackedInterval = computed(() =>

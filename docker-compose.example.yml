@@ -204,8 +204,8 @@ services:
       # [optional] "admin" limits the server info to admins of the OIDC login below. Default "public".
       # POE2_SERVER_INFO_ACCESS: "admin"
 
-      # [optional] Admin login with an OIDC provider (Pocket ID, Authentik, Keycloak, ...), see
-      # docs/authentication.md. The first six are all required, otherwise the login stays off.
+      # [optional] Login with an OIDC provider (Pocket ID, Authentik, Keycloak, ...), see
+      # docs/authentication.md. All settings without a default or "Optional" are required.
       # It also opens the admin area (/admin), where admins edit the tracked items.
       # POE2_OIDC_ISSUER: https://id.example.com
       # POE2_OIDC_CLIENT_ID: "<client id>"
@@ -214,6 +214,8 @@ services:
       # POE2_OIDC_REDIRECT_URL: https://poe2.example.com/api/auth/callback
       # Members of this group are admins (exact name).
       # POE2_OIDC_ADMIN_GROUP: poe2_admins
+      # Optional: members of this group may sign in without admin rights; empty = only admins can sign in.
+      # POE2_OIDC_USER_GROUP: poe2_users
       # At least 32 random characters (openssl rand -hex 32); a new value ends all sessions.
       # POE2_OIDC_SESSION_SECRET: "<long random string>"
       # Defaults: scopes "openid profile groups", claim "groups", 8 hours per session.

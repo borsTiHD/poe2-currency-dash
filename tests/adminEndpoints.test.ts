@@ -28,7 +28,7 @@ const runtime = {
 installNitroGlobals(runtime)
 Object.assign(globalThis, h3)
 
-const { startAdminSession, requireOidcConfig } = await import('~~/server/utils/adminSession')
+const { startAuthSession, requireOidcConfig } = await import('~~/server/utils/authSession')
 const { MAX_ADMIN_BODY_BYTES } = await import('~~/server/utils/adminRequest')
 const { upsertTrackedItemQuote } = await import('~~/server/utils/tradeItemQuotes')
 const { loadTrackedItemsConfig } = await import('~~/server/utils/tradeConfig')
@@ -47,7 +47,8 @@ const writing = endpoints.filter(endpoint => endpoint.method !== 'get')
 const router = h3.createRouter()
 for (const { path, method, handler } of endpoints) router.use(path, handler, method)
 router.get('/test/sign-in', h3.defineEventHandler(async (event) => {
-  await startAdminSession(event, requireOidcConfig(), { subject: 'user-1', name: 'Exile' })
+  const role = getQuery(event).role === 'user' ? 'user' : 'admin'
+  await startAuthSession(event, requireOidcConfig(), { subject: 'user-1', name: 'Exile' }, role)
   return 'ok'
 }))
 const app = h3.createApp({ onError: () => {} })
@@ -127,6 +128,11 @@ describe('protection of all admin endpoints', () => {
     const visitor = await send(createTestBrowser(handle), method, url(path), body)
     expect(visitor.status).toBe(401)
     expect(visitor.headers.get('cache-control')).toBe('no-store')
+    const user = createTestBrowser(handle)
+    await user.request('/test/sign-in?role=user')
+    const refused = await send(user, method, url(path), body)
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toMatchObject({ data: { code: 'adminRequired' } })
     const secret = runtime.oidc.sessionSecret
     runtime.oidc.sessionSecret = ''
     try {

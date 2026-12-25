@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { canOpenServerInfo, isLoginRequiredError, parseLoginFailure, readAdminError } from '~/utils/adminAccess'
+import { adminLoginRoute, canOpenServerInfo, isLoginRequiredError, parseLoginFailure, readAdminError, skipsLoginPage } from '~/utils/adminAccess'
 
 describe('admin access', () => {
   it('shows the server info links only to those who can open the page', () => {
-    const visitor = { admin: false }
-    const admin = { admin: true }
+    const visitor = { role: null }
+    const user = { role: 'user' as const }
+    const admin = { role: 'admin' as const }
     expect(canOpenServerInfo({ serverInfoEnabled: true, serverInfoAccess: 'public' }, visitor)).toBe(true)
     expect(canOpenServerInfo({ serverInfoEnabled: true, serverInfoAccess: 'admin' }, visitor)).toBe(false)
+    expect(canOpenServerInfo({ serverInfoEnabled: true, serverInfoAccess: 'admin' }, user)).toBe(false)
     expect(canOpenServerInfo({ serverInfoEnabled: true, serverInfoAccess: 'admin' }, admin)).toBe(true)
     expect(canOpenServerInfo({ serverInfoEnabled: false, serverInfoAccess: 'public' }, admin)).toBe(false)
+  })
+
+  it('explains missing rights on the login page instead of sending users back and forth', () => {
+    expect(adminLoginRoute({ role: null }, '/admin')).toEqual({ path: '/login', query: { returnTo: '/admin' } })
+    const { query } = adminLoginRoute({ role: 'user' }, '/admin')
+    expect(query).toEqual({ returnTo: '/admin', reason: 'forbidden' })
+    expect(skipsLoginPage({ role: 'user' }, query.reason)).toBe(false)
+    expect(skipsLoginPage({ role: 'user' }, 'failed')).toBe(false)
+    expect(skipsLoginPage({ role: 'user' }, undefined)).toBe(true)
+    expect(skipsLoginPage({ role: 'admin' }, 'forbidden')).toBe(true)
+    expect(skipsLoginPage({ role: null }, undefined)).toBe(false)
   })
 
   it('only knows its own failure reasons', () => {
@@ -18,7 +31,8 @@ describe('admin access', () => {
 
   it('tells an ended login from other errors', () => {
     expect(isLoginRequiredError({ statusCode: 401 })).toBe(true)
-    for (const error of [null, undefined, { statusCode: 503 }, new Error('x')]) expect(isLoginRequiredError(error)).toBe(false)
+    expect(isLoginRequiredError({ statusCode: 403, data: { statusCode: 403, data: { code: 'adminRequired' } } })).toBe(true)
+    for (const error of [null, undefined, { statusCode: 403 }, { statusCode: 503 }, new Error('x')]) expect(isLoginRequiredError(error)).toBe(false)
   })
 
   it('reads the reason of a refused change', () => {

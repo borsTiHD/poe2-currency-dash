@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import type { AuthRole } from '~~/shared/types/poe'
 import { resolveOidcSessionSeconds } from '~~/server/utils/limits'
 import { serverLog } from '~~/server/utils/serverLog'
 
@@ -20,11 +21,13 @@ export interface OidcConfig {
   basePath: string
   secureCookies: boolean
   adminGroup: string
+  /** Members may sign in without admin rights; empty = only admins can sign in. */
+  userGroup: string
   sessionSecret: string
   scopes: string
   groupsClaim: string
   sessionSeconds: number
-  /** Changes with the settings that decide who is an admin; sessions of an older configuration are not accepted. */
+  /** Changes with the settings that decide who may sign in with which role; sessions of an older configuration are not accepted. */
   fingerprint: string
 }
 
@@ -80,6 +83,7 @@ export function resolveOidcState(): OidcState {
   const sessionSecret = required('sessionSecret', 'POE2_OIDC_SESSION_SECRET')
   if (!anySet) return { status: 'off' }
 
+  const userGroup = text('userGroup', 'POE2_OIDC_USER_GROUP')
   const scopes = text('scopes', 'POE2_OIDC_SCOPES') || DEFAULT_SCOPES
   const groupsClaim = text('groupsClaim', 'POE2_OIDC_GROUPS_CLAIM') || DEFAULT_GROUPS_CLAIM
 
@@ -108,13 +112,20 @@ export function resolveOidcState(): OidcState {
       basePath: redirect.pathname.slice(0, -OIDC_CALLBACK_PATH.length),
       secureCookies: redirect.protocol === 'https:',
       adminGroup,
+      userGroup,
       sessionSecret,
       scopes,
       groupsClaim,
       sessionSeconds: resolveOidcSessionSeconds(),
-      fingerprint: createHash('sha256').update(JSON.stringify([issuer.href, clientId, groupsClaim, adminGroup])).digest('base64url')
+      fingerprint: createHash('sha256').update(JSON.stringify([issuer.href, clientId, groupsClaim, adminGroup, userGroup])).digest('base64url')
     }
   }
+}
+
+/** Role of someone with these groups, null = may not sign in. */
+export function resolveAuthRole(config: Pick<OidcConfig, 'adminGroup' | 'userGroup'>, groups: string[]): AuthRole | null {
+  if (groups.includes(config.adminGroup)) return 'admin'
+  return config.userGroup && groups.includes(config.userGroup) ? 'user' : null
 }
 
 export function warnAboutOidc(): void {

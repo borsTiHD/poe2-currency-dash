@@ -1,5 +1,5 @@
 import { sanitizeReturnTo } from '~~/shared/utils/returnTo'
-import { requireOidcConfig, startLoginAttempt } from '~~/server/utils/adminSession'
+import { requireOidcConfig, startLoginAttempt } from '~~/server/utils/authSession'
 import { assertAuthRateLimit, redirectToLoginPage } from '~~/server/utils/authResponse'
 import { createOidcLoginRequest, describeOidcError, type OidcLoginRequest } from '~~/server/utils/oidcClient'
 import { serverLog } from '~~/server/utils/serverLog'

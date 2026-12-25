@@ -1469,13 +1469,19 @@
     "source": "Gebührentabelle:"
   },
   "auth": {
-    "title": "Admin-Anmeldung",
+    "title": "Anmeldung",
     "subtitle": "Einige Seiten dieses Servers sind nur für seine Administratoren. Du meldest dich über den Anmeldedienst dieses Servers an.",
     "signIn": "Anmelden",
     "signOut": "Abmelden",
     "retry": "Erneut versuchen",
-    "signedIn": "Als Admin angemeldet",
-    "signedInAs": "Admin: {name}",
+    "signedIn": {
+      "admin": "Als Admin angemeldet",
+      "user": "Angemeldet"
+    },
+    "signedInAs": {
+      "admin": "Admin: {name}",
+      "user": "Angemeldet: {name}"
+    },
     "signOutFailed": "Abmelden fehlgeschlagen. Bitte versuche es erneut.",
     "sessionEndedTitle": "Deine Anmeldung ist abgelaufen",
     "sessionEndedDescription": "Melde dich erneut an, um die Server-Info zu sehen.",
@@ -1499,6 +1505,10 @@
       "noGroups": {
         "title": "Keine Gruppen erhalten",
         "description": "Der Anmeldedienst hat deine Gruppen nicht übermittelt. Erlaube den Zugriff darauf bei der Anmeldung oder prüfe die Scopes dieses Servers."
+      },
+      "noAccess": {
+        "title": "Kein Zugang",
+        "description": "Du bist beim Anmeldedienst angemeldet, aber in keiner Gruppe, die sich an diesem Dashboard anmelden darf. Für ein anderes Konto melde dich dort zuerst ab."
       },
       "forbidden": {
         "title": "Keine Admin-Rechte",
@@ -1611,8 +1621,8 @@
       }
     },
     "sessions": {
-      "title": "Admin-Sitzungen",
-      "description": "Meldet alle Admins auf allen Geräten ab, auch dich. Alle müssen sich neu anmelden, dabei wird ihre Gruppe erneut geprüft. Sinnvoll, nachdem du jemanden aus der Admin-Gruppe entfernt hast.",
+      "title": "Sitzungen",
+      "description": "Meldet alle auf allen Geräten ab, auch dich. Alle müssen sich neu anmelden, dabei wird ihre Gruppe erneut geprüft. Sinnvoll, nachdem du jemanden aus einer Gruppe entfernt hast.",
       "end": "Alle Sitzungen beenden",
       "confirmTitle": "Alle Sitzungen beenden?",
       "confirmDescription": "Du wirst dabei ebenfalls abgemeldet.",

@@ -477,15 +477,18 @@ export interface AdminTrackedItemRequest {
 
 export type ServerInfoAccess = 'public' | 'admin'
 
-/** `enabled` = the OIDC login is configured; `name` only for a signed-in admin. */
-export interface AdminSessionResponse {
+/** Of someone who is signed in; visitors have none. */
+export type AuthRole = 'user' | 'admin'
+
+/** `enabled` = the OIDC login is configured; `role` and `name` only for someone who is signed in. */
+export interface AuthSessionResponse {
   enabled: boolean
-  admin: boolean
+  role: AuthRole | null
   name: string | null
 }
 
 /** Why a login ended on the login page without a session. */
-export type LoginFailureReason = 'expired' | 'denied' | 'unavailable' | 'failed' | 'noGroups' | 'forbidden'
+export type LoginFailureReason = 'expired' | 'denied' | 'unavailable' | 'failed' | 'noGroups' | 'noAccess' | 'forbidden'
 
 export interface AppConfigResponse {
   exchangeProvider: ExchangeProviderName

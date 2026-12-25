@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { H3Event } from 'h3'
-import type { AdminSessionResponse } from '~~/shared/types/poe'
+import type { AuthRole, AuthSessionResponse } from '~~/shared/types/poe'
+import { ADMIN_REQUIRED_CODE, hasRole, parseAuthRole } from '~~/shared/utils/authRole'
 import { resolveOidcState, type OidcConfig } from '~~/server/utils/oidcConfig'
 import type { OidcIdentity, OidcLoginRequest } from '~~/server/utils/oidcClient'
-import { readSessionGeneration } from '~~/server/utils/adminSessionGeneration'
+import { readSessionGeneration } from '~~/server/utils/authSessionGeneration'
 import { serverLog } from '~~/server/utils/serverLog'
 
 export const SESSION_COOKIE = 'poe2-dashboard-session'
@@ -12,9 +13,13 @@ const LOGIN_MAX_AGE_SECONDS = 10 * 60
 
 type CookiePurpose = 'session' | 'login'
 
-interface AdminSessionData {
+export interface AuthSession {
   subject: string
   name: string
+  role: AuthRole
+}
+
+interface AuthSessionData extends AuthSession {
   fingerprint: string
   /** See `readSessionGeneration`; missing in sessions of older versions. */
   generation?: string
@@ -86,13 +91,13 @@ export async function takeLoginAttempt(event: H3Event, config: OidcConfig): Prom
   return { state, nonce, codeVerifier, returnTo }
 }
 
-export async function startAdminSession(event: H3Event, config: OidcConfig, identity: Pick<OidcIdentity, 'subject' | 'name'>): Promise<void> {
+export async function startAuthSession(event: H3Event, config: OidcConfig, identity: Pick<OidcIdentity, 'subject' | 'name'>, role: AuthRole): Promise<void> {
   const generation = await readSessionGeneration()
-  const data: AdminSessionData = { subject: identity.subject, name: identity.name, fingerprint: config.fingerprint, generation }
+  const data: AuthSessionData = { subject: identity.subject, name: identity.name, role, fingerprint: config.fingerprint, generation }
   await writeSealedCookie(event, config, 'session', data)
 }
 
-export function endAdminSession(event: H3Event, config: OidcConfig): void {
+export function endAuthSession(event: H3Event, config: OidcConfig): void {
   clearSealedCookie(event, config, 'session')
 }
 
@@ -101,32 +106,45 @@ async function isCurrentGeneration(generation: unknown): Promise<boolean> {
   try {
     return (generation ?? '') === await readSessionGeneration()
   } catch (err) {
-    serverLog.warn('[auth] admin sessions cannot be checked, the database is not readable', err)
+    serverLog.warn('[auth] sessions cannot be checked, the database is not readable', err)
     return false
   }
 }
 
-/** Only admins get a session, so a valid one is enough. */
-export async function readAdminSession(event: H3Event, config: OidcConfig): Promise<{ subject: string, name: string } | null> {
+/** Session of this browser with its role; a valid session alone says nothing about admin rights. */
+export async function readAuthSession(event: H3Event, config: OidcConfig): Promise<AuthSession | null> {
   const data = await readSealedCookie(event, config, 'session')
   if (!data || typeof data.subject !== 'string' || !data.subject || data.fingerprint !== config.fingerprint) return null
+  const role = parseAuthRole(data.role)
+  if (!role) return null
   if (!await isCurrentGeneration(data.generation)) return null
-  return { subject: data.subject, name: typeof data.name === 'string' ? data.name : '' }
+  return { subject: data.subject, name: typeof data.name === 'string' ? data.name : '', role }
 }
 
-export async function readAdminSessionInfo(event: H3Event): Promise<AdminSessionResponse> {
+export async function readAuthSessionInfo(event: H3Event): Promise<AuthSessionResponse> {
   const state = resolveOidcState()
-  if (state.status !== 'ready') return { enabled: false, admin: false, name: null }
-  const session = await readAdminSession(event, state.config)
-  return { enabled: true, admin: session !== null, name: session?.name || null }
+  if (state.status !== 'ready') return { enabled: false, role: null, name: null }
+  const session = await readAuthSession(event, state.config)
+  return { enabled: true, role: session?.role ?? null, name: session?.name || null }
 }
 
-/** Throws unless the request comes from a signed-in admin. A missing or broken login configuration locks everyone out. */
-export async function requireAdmin(event: H3Event): Promise<OidcConfig> {
+/**
+ * Throws unless the request comes from someone signed in with at least this role: 401 without a session, 403 when the
+ * role is not enough. A missing or broken login configuration locks everyone out (503).
+ */
+export async function requireRole(event: H3Event, role: AuthRole): Promise<{ config: OidcConfig, session: AuthSession }> {
   const state = resolveOidcState()
   if (state.status !== 'ready') throw createError({ statusCode: 503, statusMessage: 'Login is not configured' })
-  if (!await readAdminSession(event, state.config)) throw createError({ statusCode: 401, statusMessage: 'Login required' })
-  return state.config
+  const session = await readAuthSession(event, state.config)
+  if (!session) throw createError({ statusCode: 401, statusMessage: 'Login required' })
+  if (!hasRole(session.role, role)) {
+    throw createError({ statusCode: 403, statusMessage: 'Admin rights required', data: { code: ADMIN_REQUIRED_CODE } })
+  }
+  return { config: state.config, session }
+}
+
+export async function requireAdmin(event: H3Event): Promise<OidcConfig> {
+  return (await requireRole(event, 'admin')).config
 }
 
 /** Protects requests that change something against other sites, together with the `lax` cookie. */

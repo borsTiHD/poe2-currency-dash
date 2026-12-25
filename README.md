@@ -68,7 +68,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 |---|---|
 | [Deployment](docs/deployment.md) | Docker, PostgreSQL, running it publicly |
 | [Configuration](docs/configuration.md) | Environment variables, limits, logging |
-| [Admin login](docs/authentication.md) | Optional OIDC login for the admin area and the server info |
+| [Login](docs/authentication.md) | Optional OIDC login for the admin area and the server info |
 | [Data providers](docs/data-providers.md) | poe.ninja vs. poe2scout, caching and rate limits |
 | [Database & history](docs/database.md) | Snapshot history, migrations, export/import |
 | [GGG Trade integration](docs/trade.md) | Tracked items and price check |

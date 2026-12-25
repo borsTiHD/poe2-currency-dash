@@ -34,7 +34,7 @@ const darkScope = 'dark'
 const route = useRoute()
 const bare = computed(() => route.path === '/mini')
 const { exchangeProvider, tradeEnabled, gggExchangeEnabled } = useAppFeatures()
-const { serverInfoVisible } = useAdminSession()
+const { serverInfoVisible } = useAuthSession()
 const footerSources = computed(() => [
   { name: exchangeProvider.value, url: EXCHANGE_PROVIDER_URLS[exchangeProvider.value] },
   ...(tradeEnabled.value ? [{ name: TRACKED_ITEMS_SOURCE_NAME, url: TRACKED_ITEMS_SOURCE_URL }] : []),

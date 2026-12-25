@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import type { AdminErrorData } from '~~/shared/types/poe'
-import { assertSameOrigin, requireAdmin } from '~~/server/utils/adminSession'
+import { assertSameOrigin, requireAdmin } from '~~/server/utils/authSession'
 
 export const MAX_ADMIN_BODY_BYTES = 16 * 1024
 

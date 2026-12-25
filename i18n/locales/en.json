@@ -1469,13 +1469,19 @@
     "source": "Fee table:"
   },
   "auth": {
-    "title": "Admin login",
+    "title": "Login",
     "subtitle": "Some pages of this server are limited to its administrators. You sign in with the login service of this server.",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "retry": "Try again",
-    "signedIn": "Signed in as admin",
-    "signedInAs": "Admin: {name}",
+    "signedIn": {
+      "admin": "Signed in as admin",
+      "user": "Signed in"
+    },
+    "signedInAs": {
+      "admin": "Admin: {name}",
+      "user": "Signed in: {name}"
+    },
     "signOutFailed": "Could not sign out. Please try again.",
     "sessionEndedTitle": "Your login has ended",
     "sessionEndedDescription": "Sign in again to see the server info.",
@@ -1499,6 +1505,10 @@
       "noGroups": {
         "title": "No groups received",
         "description": "The login service did not send your groups. Allow access to them when signing in, or check the scopes of this server."
+      },
+      "noAccess": {
+        "title": "No access",
+        "description": "You are signed in at the login service, but in no group that may sign in to this dashboard. To use another account, sign out there first."
       },
       "forbidden": {
         "title": "No admin rights",
@@ -1611,8 +1621,8 @@
       }
     },
     "sessions": {
-      "title": "Admin sessions",
-      "description": "Signs out all admins on all devices, including you. Everyone has to sign in again, and their group is checked anew. Useful after removing someone from the admin group.",
+      "title": "Sessions",
+      "description": "Signs out everyone on all devices, including you. Everyone has to sign in again, and their group is checked anew. Useful after removing someone from a group.",
       "end": "End all sessions",
       "confirmTitle": "End all sessions?",
       "confirmDescription": "You will be signed out as well.",

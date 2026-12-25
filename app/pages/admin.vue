@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import type { AdminSessionResponse } from '~~/shared/types/poe'
+import type { AuthSessionResponse } from '~~/shared/types/poe'
+import { hasRole } from '~~/shared/utils/authRole'
+import { adminLoginRoute } from '~/utils/adminAccess'
 
 definePageMeta({
   middleware: async (to) => {
-    const session = await useRequestFetch()<AdminSessionResponse>('/api/auth/session').catch(() => null)
+    const session = await useRequestFetch()<AuthSessionResponse>('/api/auth/session').catch(() => null)
     if (!session?.enabled) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
     }
-    if (!session.admin) return navigateTo({ path: '/login', query: { returnTo: to.fullPath } }, { replace: true })
+    if (!hasRole(session.role, 'admin')) return navigateTo(adminLoginRoute(session, to.fullPath), { replace: true })
   }
 })
 
