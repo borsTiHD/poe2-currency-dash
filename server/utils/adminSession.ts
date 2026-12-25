@@ -3,6 +3,8 @@ import type { H3Event } from 'h3'
 import type { AdminSessionResponse } from '~~/shared/types/poe'
 import { resolveOidcState, type OidcConfig } from '~~/server/utils/oidcConfig'
 import type { OidcIdentity, OidcLoginRequest } from '~~/server/utils/oidcClient'
+import { readSessionGeneration } from '~~/server/utils/adminSessionGeneration'
+import { serverLog } from '~~/server/utils/serverLog'
 
 export const SESSION_COOKIE = 'poe2-dashboard-session'
 export const LOGIN_COOKIE = 'poe2-dashboard-login'
@@ -14,6 +16,8 @@ interface AdminSessionData {
   subject: string
   name: string
   fingerprint: string
+  /** See `readSessionGeneration`; missing in sessions of older versions. */
+  generation?: string
 }
 
 export interface LoginAttempt extends Pick<OidcLoginRequest, 'state' | 'nonce' | 'codeVerifier'> {
@@ -83,7 +87,8 @@ export async function takeLoginAttempt(event: H3Event, config: OidcConfig): Prom
 }
 
 export async function startAdminSession(event: H3Event, config: OidcConfig, identity: Pick<OidcIdentity, 'subject' | 'name'>): Promise<void> {
-  const data: AdminSessionData = { subject: identity.subject, name: identity.name, fingerprint: config.fingerprint }
+  const generation = await readSessionGeneration()
+  const data: AdminSessionData = { subject: identity.subject, name: identity.name, fingerprint: config.fingerprint, generation }
   await writeSealedCookie(event, config, 'session', data)
 }
 
@@ -91,10 +96,21 @@ export function endAdminSession(event: H3Event, config: OidcConfig): void {
   clearSealedCookie(event, config, 'session')
 }
 
+/** False as well when the database cannot be read: then nobody counts as signed in. */
+async function isCurrentGeneration(generation: unknown): Promise<boolean> {
+  try {
+    return (generation ?? '') === await readSessionGeneration()
+  } catch (err) {
+    serverLog.warn('[auth] admin sessions cannot be checked, the database is not readable', err)
+    return false
+  }
+}
+
 /** Only admins get a session, so a valid one is enough. */
 export async function readAdminSession(event: H3Event, config: OidcConfig): Promise<{ subject: string, name: string } | null> {
   const data = await readSealedCookie(event, config, 'session')
   if (!data || typeof data.subject !== 'string' || !data.subject || data.fingerprint !== config.fingerprint) return null
+  if (!await isCurrentGeneration(data.generation)) return null
   return { subject: data.subject, name: typeof data.name === 'string' ? data.name : '' }
 }
 
@@ -106,10 +122,11 @@ export async function readAdminSessionInfo(event: H3Event): Promise<AdminSession
 }
 
 /** Throws unless the request comes from a signed-in admin. A missing or broken login configuration locks everyone out. */
-export async function requireAdmin(event: H3Event): Promise<void> {
+export async function requireAdmin(event: H3Event): Promise<OidcConfig> {
   const state = resolveOidcState()
   if (state.status !== 'ready') throw createError({ statusCode: 503, statusMessage: 'Login is not configured' })
   if (!await readAdminSession(event, state.config)) throw createError({ statusCode: 401, statusMessage: 'Login required' })
+  return state.config
 }
 
 /** Protects requests that change something against other sites, together with the `lax` cookie. */

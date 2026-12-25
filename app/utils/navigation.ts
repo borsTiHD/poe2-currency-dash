@@ -32,6 +32,8 @@ export const PRIMARY_NAV_LINKS: NavLink[] = [
 ]
 
 export const SERVER_INFO_NAV_LINK: NavLink = { to: '/server-info', labelKey: 'header.serverInfo', icon: 'i-lucide-server' }
+/** Only for signed-in admins. */
+export const ADMIN_NAV_LINK: NavLink = { to: '/admin', labelKey: 'header.admin', icon: 'i-lucide-shield-check' }
 
 export function availableNavLinks(links: NavLink[], features: Record<NavFeature, boolean>): NavLink[] {
   return links.filter(link => !link.feature || features[link.feature])

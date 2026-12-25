@@ -67,7 +67,8 @@
     "display": "Display",
     "arbitrage": "Arbitrage check",
     "arbitrageShort": "Arbitrage",
-    "arbitrageDescription": "Trade directly or over another currency? Experimental"
+    "arbitrageDescription": "Trade directly or over another currency? Experimental",
+    "admin": "Admin area"
   },
   "globalSearch": {
     "open": "Find an item in all categories",
@@ -1484,8 +1485,8 @@
         "description": "It has expired or was started in another browser or under another address. Please start again."
       },
       "denied": {
-        "title": "Login cancelled",
-        "description": "The login service did not get your consent."
+        "title": "Login refused or cancelled",
+        "description": "The login service did not let you through: you cancelled, or your account may not use this dashboard."
       },
       "unavailable": {
         "title": "Login service not reachable",
@@ -1503,6 +1504,119 @@
         "title": "No admin rights",
         "description": "You are signed in at the login service, but not in the admin group of this server. To use another account, sign out there first."
       }
+    }
+  },
+  "admin": {
+    "title": "Admin area",
+    "subtitle": "Change settings of this server without editing files or restarting it.",
+    "cancel": "Cancel",
+    "notSaved": "Not saved",
+    "loadError": "The admin area could not be loaded.",
+    "sessionEnded": "Sign in again to continue.",
+    "failures": {
+      "conflict": "The file was changed in the meantime. The list is up to date again, please check it and save once more.",
+      "readOnly": "The server may not change the config file.",
+      "invalid": "The config file is not usable and has to be repaired first.",
+      "unreadable": "The config file cannot be read.",
+      "writeFailed": "The config file could not be written. The server log names the cause.",
+      "login": "Your login has ended. Sign in again.",
+      "gone": "This item no longer exists. The list is up to date again.",
+      "failed": "The server did not accept the change. Please try again."
+    },
+    "fileStatus": {
+      "readOnly": {
+        "title": "Only for reading",
+        "description": "The server may not write the config file or its folder. Give the user of the container (uid 1000) write access to change items here."
+      },
+      "invalid": {
+        "title": "Config file is damaged",
+        "description": "The file is not valid JSON or has another structure. It is never overwritten: repair it by hand, then reload this page."
+      },
+      "unreadable": {
+        "title": "Config file not readable",
+        "description": "The file is missing or the server may not read it. Check the path and its permissions."
+      }
+    },
+    "items": {
+      "title": "Tracked items",
+      "manage": "Edit items",
+      "active": "{count} active, at most {max}",
+      "add": "Add item",
+      "edit": "Edit item",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "create": "Add",
+      "save": "Save",
+      "editNamed": "Edit {name}",
+      "duplicateNamed": "Duplicate {name}",
+      "deleteNamed": "Delete {name}",
+      "toggle": "Track {name}",
+      "history": "Price history of {name}",
+      "copyLabel": "{name} (copy)",
+      "saved": "{name} saved",
+      "deleted": "{name} deleted",
+      "empty": "No items yet.",
+      "nextRun": "Prices are fetched every {interval}. New and changed items get their price with the next run at {time}.",
+      "formDescription": "The server searches GGG Trade for this item and stores its price.",
+      "name": "Item name",
+      "nameHelp": "At least one of the two, in English and exactly as on GGG Trade. Names are only for uniques.",
+      "minItemLevel": "Min ilvl",
+      "maxItemLevel": "Max ilvl",
+      "minQuality": "Min quality (%)",
+      "noLimit": "any",
+      "corrupted": "Corrupted",
+      "corruptedOptions": {
+        "any": "Does not matter",
+        "no": "Not corrupted",
+        "yes": "Only corrupted"
+      },
+      "notCorrupted": "Not corrupted",
+      "maxLevelBadge": "Max ilvl {value}",
+      "onlineListing": "Also in person",
+      "anyListing": "Also in person, offline too",
+      "label": "Display name",
+      "labelHelp": "Optional, otherwise name or base type.",
+      "id": "ID",
+      "idHelp": "Cannot be changed later. Price history, alerts and watchlists use it.",
+      "idFixed": "Fixed. Duplicate the item for another ID.",
+      "instantBuyout": "Instant buyout only",
+      "instantBuyoutHelp": "Same offers as the in-game market. In-person offers are often outdated.",
+      "onlineOnly": "Only sellers who are online",
+      "onlineOnlyHelp": "Applies to in-person offers.",
+      "enabled": "Track",
+      "enabledHelp": "Turned off, the item stays in the list but gets no new prices.",
+      "mixesHistoryTitle": "Mixes two items in one history",
+      "mixesHistoryDescription": "This ID already has prices. With another search, old and new prices no longer belong together. Better duplicate the item and turn this one off.",
+      "reusesHistoryTitle": "This ID was used before",
+      "reusesHistoryDescription": "The new item takes over the stored price and history of the old one. Choose another ID if it is a different item.",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "The item disappears from the dashboard. Its price history stays in the database until the retention time ends.",
+      "fileOnlyTitle": "Can only be edited in the file",
+      "fileOnlyEntry": "Entry {position} ({name}):",
+      "fileOnlyReasons": {
+        "invalid": "ID or base type/name is missing.",
+        "duplicate": "the ID appears twice, only the first entry counts."
+      },
+      "errors": {
+        "required": "Required.",
+        "baseTypeOrName": "Enter a base type or an item name.",
+        "invalid": "Invalid value.",
+        "tooLong": "At most {max} characters.",
+        "range": "Whole number from 0 to {max}.",
+        "belowMin": "Lower than the minimum.",
+        "idFormat": "Only lowercase letters, digits and single hyphens or underscores between them.",
+        "reserved": "This ID belongs to a currency.",
+        "taken": "This ID already exists.",
+        "limit": "At most {max} items can be active. Turn another one off first."
+      }
+    },
+    "sessions": {
+      "title": "Admin sessions",
+      "description": "Signs out all admins on all devices, including you. Everyone has to sign in again, and their group is checked anew. Useful after removing someone from the admin group.",
+      "end": "End all sessions",
+      "confirmTitle": "End all sessions?",
+      "confirmDescription": "You will be signed out as well.",
+      "failed": "The sessions could not be ended. Please try again."
     }
   }
 }

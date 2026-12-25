@@ -69,7 +69,7 @@ export default defineNuxtConfig({
     // POE2_METRICS_TOKEN=<secret> (optional; requires Authorization: Bearer <secret>)
     // Limits (defaults below; explanations in .env.example, resolved in server/utils/limits.ts):
     // POE2_UPSTREAM_* (exchange provider requests), POE2_CACHE_* (server response caches),
-    // POE2_HISTORY_RATE_LIMIT_PER_MINUTE, POE2_TRADE_REQUEST_* / POE2_TRADE_SEARCH_* (GGG Trade),
+    // POE2_HISTORY_RATE_LIMIT_PER_MINUTE, POE2_TRADE_REQUEST_* / POE2_TRADE_SEARCH_* (GGG Trade), POE2_TRADE_MAX_TRACKED_ITEMS,
     // POE2_SCHEDULER_RETRY_* (scheduler retry queue), POE2_ALERTS_MAX_RULES / POE2_ALERTS_NOTIFY_TIMEOUT_MS
     // POE2_ALERTS_ENABLED=true | false (default true; price alerts from alerts.json, see docs/alerts.md)
     // POE2_ALERTS_CONFIG= (default: alerts.json next to POE2_DATABASE_PATH)
@@ -122,7 +122,8 @@ export default defineNuxtConfig({
       searchMaxPerMinute: 5,
       searchCacheMinutes: 10,
       searchEmptyCacheMinutes: 2,
-      searchCacheMaxEntries: 500
+      searchCacheMaxEntries: 500,
+      maxTrackedItems: 30
     },
     upstream: {
       minIntervalMs: 5000,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { NavStyle } from '~/utils/navigation'
+import { ADMIN_NAV_LINK } from '~/utils/navigation'
 import { isNavPathHideable } from '~/utils/layoutSections'
 
 const { t, locale, setLocale } = useI18n()
@@ -23,6 +24,7 @@ async function endSession() {
 const accountItems = computed<DropdownMenuItem[]>(() => isAdmin.value
   ? [
       { type: 'label', label: adminName.value ? t('auth.signedInAs', { name: adminName.value }) : t('auth.signedIn') },
+      { label: t(ADMIN_NAV_LINK.labelKey), icon: ADMIN_NAV_LINK.icon, to: ADMIN_NAV_LINK.to },
       { label: t('auth.signOut'), icon: 'i-lucide-log-out', onSelect: () => void endSession() }
     ]
   : [{ label: t('auth.signIn'), icon: 'i-lucide-log-in', to: { path: '/login', query: { returnTo: route.fullPath } } }])

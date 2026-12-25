@@ -34,6 +34,10 @@ The frontend only talks to these local routes.
 - `GET /api/auth/login?returnTo={path}` – starts the login and redirects to the provider. `returnTo` only accepts pages of the app.
 - `GET /api/auth/callback` – callback of the provider; sets the session cookie or redirects to `/login?reason=…`. Login and callback are limited to 40 requests per minute and client together.
 - `POST /api/auth/logout` – ends the session; the `Origin` header must match the origin of `POE2_OIDC_REDIRECT_URL` (403 otherwise). All `/api/auth/*` routes except `session` return 404 without a configured login.
+- `/api/admin/*` – only with an admin session (401 otherwise, 503 without a configured login), always `no-store`. Requests that change something also need the matching `Origin` header (403) and, with a body, `content-type: application/json` (415) and at most 16 KB (413). Refused changes carry a reason in `data.code`.
+  - `GET /api/admin/tracked-items` – all entries of `tracked-items.json` including disabled ones, `version` (hash of the file), `status` (`ok`, `readOnly`, `invalid`, `unreadable`), `fileOnly` (unusable or repeated entries), `idsWithHistory`, limit and next run.
+  - `POST /api/admin/tracked-items` with `{ version, item }`, `PUT /api/admin/tracked-items/{id}` with `{ version, item }` or `{ version, enabled }`, `DELETE /api/admin/tracked-items/{id}?version={version}` – change the file and return the new state. 409 when the file has changed or cannot be written, 422 with `data.errors` (code per field) for invalid values.
+  - `POST /api/admin/sessions/end` with `{}` – ends all admin sessions.
 
 ## External interfaces used by the server
 

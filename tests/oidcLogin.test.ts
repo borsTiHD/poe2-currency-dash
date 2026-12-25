@@ -1,12 +1,22 @@
 import * as h3 from 'h3'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSessionResponse } from '~~/shared/types/poe'
+import { createTestBrowser, type TestBrowser } from './helpers/browser'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 import { TEST_CLIENT_ID, TEST_ISSUER, createTestProvider } from './helpers/oidcProvider'
 
 const ORIGIN = 'https://poe2.example.test'
 const NOW = Date.UTC(2026, 11, 23, 12, 0, 0)
 const db = useTempDatabase('oidc-login')
+
+const generation = vi.hoisted(() => ({ readable: true }))
+vi.mock('~~/server/utils/adminSessionGeneration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('~~/server/utils/adminSessionGeneration')>()
+  return {
+    ...actual,
+    readSessionGeneration: () => generation.readable ? actual.readSessionGeneration() : Promise.reject(new Error('database is gone'))
+  }
+})
 
 function oidcSettings(): Record<string, unknown> {
   return {
@@ -40,6 +50,8 @@ const { authRateLimiter } = await import('~~/server/utils/authResponse')
 const { resetOidcClientCache } = await import('~~/server/utils/oidcClient')
 const { LOGIN_COOKIE, SESSION_COOKIE } = await import('~~/server/utils/adminSession')
 
+const { startNewSessionGeneration } = await import('~~/server/utils/adminSessionGeneration')
+
 const router = h3.createRouter()
   .get('/api/auth/login', (await import('~~/server/api/auth/login.get')).default)
   .get('/api/auth/callback', (await import('~~/server/api/auth/callback.get')).default)
@@ -54,29 +66,8 @@ const handle = h3.toWebHandler(app)
 let provider: ReturnType<typeof createTestProvider>
 let warn: ReturnType<typeof vi.spyOn>
 
-/** Browser with a cookie jar that never follows redirects. */
-function createBrowser() {
-  const jar = new Map<string, string>()
-  const setCookies: string[] = []
-  return {
-    jar,
-    setCookies,
-    async request(path: string, init: RequestInit = {}): Promise<Response> {
-      const headers = new Headers(init.headers)
-      if (jar.size) headers.set('cookie', Array.from(jar, ([name, value]) => `${name}=${value}`).join('; '))
-      const response = await handle(new Request(new URL(path, 'http://10.0.0.5:3000'), { ...init, headers }))
-      for (const cookie of response.headers.getSetCookie()) {
-        setCookies.push(cookie)
-        const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie)!
-        if (!value || /max-age=0/i.test(cookie)) jar.delete(name!)
-        else jar.set(name!, value)
-      }
-      return response
-    }
-  }
-}
-
-type Browser = ReturnType<typeof createBrowser>
+const createBrowser = () => createTestBrowser(handle)
+type Browser = TestBrowser
 
 async function startLogin(browser: Browser, returnTo = '/server-info?tab=alerts'): Promise<URL> {
   const response = await browser.request(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`)
@@ -108,6 +99,7 @@ async function serverInfoStatus(browser: Browser): Promise<number[]> {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
+  generation.readable = true
   runtime.oidc = oidcSettings()
   runtime.serverInfo = { enabled: true, access: 'admin' }
   authRateLimiter.reset()
@@ -316,6 +308,34 @@ describe('admin session', () => {
     }
     const viaHeader = await createBrowser().request('/api/server-info', { headers: { [`x-${SESSION_COOKIE}-session`]: sealed } })
     expect(viaHeader.status).toBe(401)
+  })
+
+  it('ends for everyone with a new generation, also for copied cookies; new logins work', async () => {
+    const first = createBrowser()
+    const second = createBrowser()
+    await login(first)
+    await login(second)
+    await startNewSessionGeneration()
+    expect(await serverInfoStatus(first)).toEqual([401, 401])
+    expect((await readSession(second)).admin).toBe(false)
+    // A clock that was set back must neither keep the old session alive nor lock out new ones.
+    vi.setSystemTime(NOW - 3_600_000)
+    expect(await serverInfoStatus(first)).toEqual([401, 401])
+    await login(first)
+    expect(await serverInfoStatus(first)).toEqual([200, 200])
+    expect(await serverInfoStatus(second)).toEqual([401, 401])
+  })
+
+  it('counts nobody as signed in while the database is not readable', async () => {
+    const browser = createBrowser()
+    await login(browser)
+    generation.readable = false
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    expect((await readSession(browser)).admin).toBe(false)
+    expect(await login(createBrowser())).toContain('reason=failed')
+    generation.readable = true
+    expect(await serverInfoStatus(browser)).toEqual([200, 200])
   })
 
   it('signs out only on requests from the dashboard itself', async () => {

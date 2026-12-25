@@ -29,12 +29,19 @@ export function useAdminSession() {
     reloadNuxtApp({ force: true })
   }
 
+  /** Ends the sessions of all admins, this one included; the page then leads back to the login. */
+  async function endAllSessions() {
+    await $fetch('/api/admin/sessions/end', { method: 'POST', body: {} })
+    reloadNuxtApp({ force: true })
+  }
+
   return {
     loginEnabled: computed(() => session.value.enabled),
     isAdmin: computed(() => session.value.admin),
     adminName: computed(() => session.value.name),
     serverInfoVisible: computed(() => canOpenServerInfo(config.value, session.value)),
     signIn,
-    signOut
+    signOut,
+    endAllSessions
   }
 }

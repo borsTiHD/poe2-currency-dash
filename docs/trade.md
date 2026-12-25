@@ -47,6 +47,20 @@ Supported profile fields:
 | `onlineOnly` | Only used with `instantBuyout: false`: `true` (default) = online sellers (`available`), `false` = any status. |
 | `enabled` | Disable a profile without removing it. |
 
+### Editing in the admin area
+
+With the [admin login](authentication.md) the same file can be edited at `/admin`, without a restart. Editing by hand still works, also side by side:
+
+- **Only the changed entry is touched.** Disabled entries, unknown fields and entries the server cannot use stay in the file. The latter and repeated ids are listed, but can only be repaired by hand.
+- **Changes by hand win:** if the file changed since the page was loaded, nothing is saved and the list is reloaded.
+- **Backup:** the previous content is kept next to the file as `tracked-items.json.bak`.
+- **Write access:** the file and its folder must be writable for the server (uid 1000 in Docker). Otherwise the page is read-only and says why. A file with invalid JSON is never overwritten.
+- **The id is fixed** after an item was created, because price history, alerts and watchlists use it. New ids consist of lowercase letters, digits, `-` and `_`.
+- **Deleting** keeps the price history until the retention ends. A new item with the same id continues it; the form warns about that.
+- At most `POE2_TRADE_MAX_TRACKED_ITEMS` (30) items can be active there.
+
+New and changed items get their price with the next run.
+
 Tracked profiles are not limited to crafting bases — unique items or other trade-searchable items can be configured too.
 
 The task stores the latest quotes in `tracked_item_quotes` and appends snapshots under type `TrackedItems` (including Divine/Exalted/Chaos reference values and the listing count). `TrackedItems` appears as the **Tracked Items** category in the dashboard. If a trade request is rate-limited, the remaining profiles in that run are skipped and the last stored values remain visible.

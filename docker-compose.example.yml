@@ -102,6 +102,8 @@ services:
       # POE2_TRADE_SEARCH_CACHE_MINUTES: 10
       # POE2_TRADE_SEARCH_EMPTY_CACHE_MINUTES: 2
       # POE2_TRADE_SEARCH_CACHE_MAX_ENTRIES: 500
+      # Active tracked items allowed in the admin area (longer lists written by hand keep working).
+      # POE2_TRADE_MAX_TRACKED_ITEMS: 30
       # Scheduler retry queue: attempts per query and interval, first delay (s, doubles),
       # min delay after 429 (s), max delay (s), check cadence (s).
       # POE2_SCHEDULER_RETRY_MAX_ATTEMPTS: 4
@@ -204,6 +206,7 @@ services:
 
       # [optional] Admin login with an OIDC provider (Pocket ID, Authentik, Keycloak, ...), see
       # docs/authentication.md. The first six are all required, otherwise the login stays off.
+      # It also opens the admin area (/admin), where admins edit the tracked items.
       # POE2_OIDC_ISSUER: https://id.example.com
       # POE2_OIDC_CLIENT_ID: "<client id>"
       # POE2_OIDC_CLIENT_SECRET: "<client secret>"

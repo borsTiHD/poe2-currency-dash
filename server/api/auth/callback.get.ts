@@ -28,7 +28,12 @@ export default defineEventHandler(async (event) => {
     serverLog.warn('[auth] login refused: user is not in the group of POE2_OIDC_ADMIN_GROUP')
     return await redirectToLoginPage(event, config, 'forbidden', attempt.returnTo)
   }
-  await startAdminSession(event, config, identity)
+  try {
+    await startAdminSession(event, config, identity)
+  } catch (err) {
+    serverLog.error('[auth] login failed: the session could not be created', err)
+    return await redirectToLoginPage(event, config, 'failed', attempt.returnTo)
+  }
   serverLog.info('[auth] admin signed in')
   return await sendRedirect(event, `${config.basePath}${attempt.returnTo}`)
 })

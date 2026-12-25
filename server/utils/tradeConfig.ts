@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import type { TrackedItemProfile, TradeItemRarity } from '~~/shared/types/poe'
+import type { TrackedItemProfile } from '~~/shared/types/poe'
 import {
   DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
   DEFAULT_TRADE_MIN_LISTING_AGE_SECONDS,
@@ -10,6 +10,7 @@ import {
   TRADE_PRICE_METHODS,
   type TradePriceMethod
 } from '~~/shared/types/constants'
+import { classifyTrackedItems } from '~~/shared/utils/trackedItems'
 import { serverLog } from '~~/server/utils/serverLog'
 import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
 
@@ -89,44 +90,6 @@ export async function ensureTrackedItemsConfigFile(): Promise<{ path: string, cr
   })
 }
 
-function parseProfile(raw: unknown, index: number): TrackedItemProfile | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    serverLog.warn(`[trade] skipped invalid item profile #${index}`)
-    return null
-  }
-  const item = raw as Record<string, unknown>
-  const id = typeof item.id === 'string' ? item.id.trim() : ''
-  const baseType = typeof item.baseType === 'string' && item.baseType.trim() ? item.baseType.trim() : undefined
-  const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : undefined
-  if (!id || (!baseType && !name)) {
-    serverLog.warn(`[trade] skipped item profile #${index}: missing id or baseType/name`)
-    return null
-  }
-  const defaultRarity: TradeItemRarity = name ? 'unique' : 'normal'
-  const rarity = typeof item.rarity === 'string' && ['normal', 'magic', 'rare', 'unique', 'any'].includes(item.rarity)
-    ? item.rarity as TradeItemRarity
-    : defaultRarity
-  const numberOrUndefined = (value: unknown) => {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
-    return Math.max(0, Math.floor(value))
-  }
-  const profile: TrackedItemProfile = {
-    id,
-    label: typeof item.label === 'string' && item.label.trim() ? item.label.trim() : undefined,
-    baseType,
-    name,
-    rarity,
-    minItemLevel: numberOrUndefined(item.minItemLevel),
-    maxItemLevel: numberOrUndefined(item.maxItemLevel),
-    minQuality: numberOrUndefined(item.minQuality),
-    corrupted: typeof item.corrupted === 'boolean' ? item.corrupted : undefined,
-    instantBuyout: typeof item.instantBuyout === 'boolean' ? item.instantBuyout : true,
-    onlineOnly: typeof item.onlineOnly === 'boolean' ? item.onlineOnly : true,
-    enabled: typeof item.enabled === 'boolean' ? item.enabled : true
-  }
-  return profile
-}
-
 export async function loadTrackedItemsConfig(): Promise<{ path: string, items: TrackedItemProfile[] }> {
   const { path } = await ensureTrackedItemsConfigFile()
   try {
@@ -136,18 +99,12 @@ export async function loadTrackedItemsConfig(): Promise<{ path: string, items: T
       ? parsed as { items?: unknown }
       : undefined
     const list = Array.isArray(record?.items) ? record.items : []
-    const seen = new Set<string>()
     const items: TrackedItemProfile[] = []
-    list.forEach((entry, index) => {
-      const profile = parseProfile(entry, index)
-      if (!profile) return
-      if (seen.has(profile.id)) {
-        serverLog.warn(`[trade] skipped duplicate item profile id "${profile.id}"`)
-        return
-      }
-      seen.add(profile.id)
-      if (profile.enabled !== false) items.push(profile)
-    })
+    for (const entry of classifyTrackedItems(list)) {
+      if (entry.status === 'invalid') serverLog.warn(`[trade] skipped item profile #${entry.index}: missing id or baseType/name`)
+      else if (entry.status === 'duplicate') serverLog.warn(`[trade] skipped duplicate item profile id "${entry.profile.id}"`)
+      else if (entry.profile.enabled !== false) items.push(entry.profile)
+    }
     return { path, items }
   } catch (err) {
     serverLog.warn(`[trade] failed to parse tracked items config at ${path}; treating as empty`, err)

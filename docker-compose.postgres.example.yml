@@ -55,6 +55,7 @@ services:
       # POE2_SECURITY_FRAME_ANCESTORS: "self"
       POE2_SERVER_INFO_ENABLED: "true"
       # "admin" needs the OIDC login (POE2_OIDC_*), see docker-compose.example.yml and docs/authentication.md.
+      # The login also opens the admin area (/admin), where admins edit the tracked items.
       # POE2_SERVER_INFO_ACCESS: "admin"
       # POE2_ALERTS_ENABLED: "true"
       # POE2_METRICS_ENABLED: "true"
