@@ -25,6 +25,7 @@ export type ExchangeType
     | 'Delirium'
     | 'Breach'
     | 'Verisium'
+    | 'Forgemarks'
     | 'UniqueWeapons'
     | 'UniqueArmours'
     | 'UniqueAccessories'

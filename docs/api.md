@@ -42,7 +42,7 @@ All upstream requests are made server-side through the rate-limited/backoff-awar
 **poe.ninja PoE2 Economy API** (`https://poe.ninja/poe2/api/economy`)
 
 - `GET /leagues`
-- `GET /exchange/current/overview?league={league}&type={type}` – currency-market categories: `Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`, `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`
+- `GET /exchange/current/overview?league={league}&type={type}` – currency-market categories: `Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`, `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`, `Forgemarks`
 - `GET /stash/current/item/overview?league={league}&type={type}` – unique categories: `UniqueWeapons`, `UniqueArmours`, `UniqueAccessories`, `UniqueFlasks`, `UniqueCharms`, `UniqueJewels`, `UniqueSanctumRelics`, `UniqueTablets`, `PrecursorTablets`
 
 **poe2scout API** (`https://api.poe2scout.com`)

@@ -60,7 +60,7 @@ services:
       # [recommended] Comma-separated categories the scheduler snapshots.
       # Each league x category costs one upstream request per interval, so keep it small.
       # Categories: Currency, Fragments, Abyss, UncutGems, LineageSupportGems, Essences,
-      #   SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium,
+      #   SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium, Forgemarks,
       #   UniqueWeapons, UniqueArmours, UniqueAccessories, UniqueFlasks, UniqueCharms,
       #   UniqueJewels, UniqueSanctumRelics, UniqueTablets, PrecursorTablets
       # Presets (combinable, e.g. "preset:market,Breach"): preset:basic, preset:market
