@@ -1,9 +1,9 @@
 # GGG Trade integration
 
-The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category and the **Price check** page (`/price-check`). It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
+The GGG Trade integration is optional (`POE2_TRADE_ENABLED`, default `true`). It powers the **Tracked Items** category. It uses the Trade website API `https://www.pathofexile.com/api/trade2` via server-side Search + Fetch requests with dynamic `X-Rate-Limit-*` header parsing, `Retry-After` backoff, a global request queue and the app's User-Agent (set [`POE2_CONTACT`](configuration.md#contact)).
 
 > [!WARNING]
-> The Trade website API is not a documented public developer-platform API and has no stability guarantee. Keep usage conservative.
+> The Trade website API is not a documented public developer-platform API and has no stability guarantee. GGG's [terms of use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy) also restrict automated access to the website, and GGG support does not approve individual tools. Keep usage conservative; `POE2_TRADE_ENABLED=false` switches all of these requests off, the [price check](#price-check) keeps working.
 
 ## Tracked items
 
@@ -69,7 +69,7 @@ The task stores the latest quotes in `tracked_item_quotes` and appends snapshots
 
 ## Price estimate
 
-For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest listings (default 20, in chunks of 10) and converts them via the latest Currency snapshot rates. Listings indexed less than `POE2_TRADE_MIN_LISTING_AGE_SECONDS` ago (default 30, `0` = off, based on the listing's `indexed` time) are skipped, because fresh underpriced Instant Buyout offers are usually bought within seconds; to keep the sample size, one extra fetch chunk of 10 listings may be requested. The price check always uses Instant Buyout listings. The stored/displayed estimate follows `POE2_TRADE_PRICE_METHOD`:
+For every search the server fetches the `POE2_TRADE_PRICE_SAMPLE_SIZE` cheapest listings (default 20, in chunks of 10) and converts them via the latest Currency snapshot rates. Listings indexed less than `POE2_TRADE_MIN_LISTING_AGE_SECONDS` ago (default 30, `0` = off, based on the listing's `indexed` time) are skipped, because fresh underpriced Instant Buyout offers are usually bought within seconds; to keep the sample size, one extra fetch chunk of 10 listings may be requested. The stored/displayed estimate follows `POE2_TRADE_PRICE_METHOD`:
 
 - `trimmed` (default) – interquartile mean (average of the middle 50 %)
 - `median`
@@ -79,9 +79,22 @@ Median and minimum are always returned as additional information.
 
 ## Price check
 
-The dedicated **Price check** page (`/price-check`) calls `GET /api/trade/search`. The browser never calls GGG directly: the server performs the search/fetch through the shared trade limiter (so GGG counts the server IP, not the individual browser), caches results for 10 minutes, allows one live search per client every 10 seconds, and returns the estimate in Divine/Exalted/Chaos plus counts and a link to GGG Trade. The UI clearly explains this and that estimates are not guaranteed.
+The **Price check** page (`/price-check`) prepares a search and opens it on the official trade site. The server sends nothing to GGG for it: the search runs in the visitor's browser on GGG's page, with their own connection and limits. A search from our page itself is not possible, because GGG does not allow requests from other websites (no CORS headers).
 
-- Search inputs and league are synced to the URL query (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable and opening a link with search criteria runs the search automatically.
-- Even when the API is rate-limited or busy, the server returns a pre-filled official `tradeUrl`, so the UI can offer **Open on GGG Trade** immediately.
-- While typing, the criteria are matched against the configured tracked-item profiles; exact/possible matches show a **View history** link to the tracked item's detail page.
-- Disable the page with `POE2_TRADE_SEARCH_ENABLED=false`; the server-wide limits are listed in [Configuration → Limits](configuration.md#limits).
+**Paste an item:** copy an item in the game with `Ctrl+C` (or `Ctrl+Alt+C` with modifier names and roll ranges) and paste it on the page. The text is read in the browser and never sent to the server. Only the English item text is supported.
+
+- **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but not searched again.
+- **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance.
+- **Modifiers:** everything else is searched one by one. Runes, implicits and enchantments start unselected.
+- **Minimum values:** the slider (50-110 %, default 80 %) sets the minimum of every value, each one can also be changed by hand.
+- **Required modifiers:** all selected ones or only some of them.
+- Uniques are searched by name, normal items by base type and item level.
+- Only Instant Buyout listings are searched.
+
+**Enter by hand:** base type, name, rarity, item level and quality. These are kept in the URL (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable.
+
+If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link.
+
+### Modifier list
+
+`shared/data/tradeStats.json` maps modifier texts to GGG's stat ids. It is part of the repository, so neither the server nor the browser asks GGG for it. After a patch with new modifiers run `pnpm trade:stats` once by hand and commit the result (one request; `--file <stats.json>` reads a saved answer of `/api/trade2/data/stats`). Modifiers missing in the list are named on the page and left out of the search.

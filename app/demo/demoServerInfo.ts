@@ -127,7 +127,6 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
     databaseSize: { totalBytes: 48_234_496, walBytes: 4_120_032, freeBytes: 1_048_576, tables: [], snapshotCount: 6_480, projectedBytes: 231_735_296, retentionDays: 125 },
     demoEnabled: true,
     tradeEnabled: true,
-    tradeSearchEnabled: true,
     snapshots: {
       intervalMinutes: SNAPSHOT_INTERVAL_MINUTES,
       retentionDays: 125,
@@ -376,8 +375,7 @@ export function demoRateLimits(seed: number, now = Date.now()): RateLimitStatusR
         { kind: 'fetch', maxHits: 12, periodMs: 4_000, used: 1, fromServer: true },
         { kind: 'fetch', maxHits: 16, periodMs: 12_000, used: 4, fromServer: true }
       ],
-      totals: { requests: 5120, rateLimited: 2 },
-      search: { enabled: true, running: 1, maxConcurrent: 2, startedLastMinute: 3, maxPerMinute: 5, cooldownSeconds: 10 }
+      totals: { requests: 5120, rateLimited: 2 }
     },
     caches: {
       history: { hits: 1874, misses: 412, entries: 96, points: 48_200 },

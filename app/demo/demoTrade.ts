@@ -1,8 +1,8 @@
-import type { ExchangeApiResponse, ExchangeLine, TrackedItemProfile, TrackedItemsResponse, TradeItemRarity, TradeSearchResponse } from '~~/shared/types/poe'
-import { DEFAULT_TRADE_PRICE_METHOD, DEFAULT_TRADE_PRICE_SAMPLE_SIZE, TRACKED_ITEMS_TYPE, UNIQUE_ITEM_TYPES } from '~~/shared/types/constants'
-import { TYPICAL_CURRENCY_IDS, resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
+import type { ExchangeApiResponse, ExchangeLine, TrackedItemProfile, TrackedItemsResponse } from '~~/shared/types/poe'
+import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { demoHash, demoHistoryWindow, demoRandom } from '~~/shared/utils/demoHistory'
 import { buildTradeSearchBody, type TradeQueryParams } from '~~/shared/utils/tradeQuery'
+import { buildTradeLink } from '~/utils/tradeLink'
 import { DemoApiError } from './errors'
 import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
@@ -13,24 +13,6 @@ export const DEMO_TRACKED_PROFILES: TrackedItemProfile[] = [
   { id: 'amethyst-ring-normal-ilvl82', label: 'Amethyst Ring (Normal, ilvl 82+)', baseType: 'Amethyst Ring', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, instantBuyout: true, onlineOnly: true, enabled: true },
   { id: 'stellar-amulet-normal-ilvl82', label: 'Stellar Amulet (Normal, ilvl 82+)', baseType: 'Stellar Amulet', rarity: 'normal', minItemLevel: 82, minQuality: 0, corrupted: false, instantBuyout: true, onlineOnly: true, enabled: true }
 ]
-
-const RARITIES: TradeItemRarity[] = ['normal', 'magic', 'rare', 'unique', 'any']
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-/** Same official trade URL as the server (`buildTradeSearchUrl`), gzipped with the browser CompressionStream. */
-export async function buildDemoTradeUrl(league: string, params: TradeQueryParams): Promise<string> {
-  const base = `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}`
-  if (typeof CompressionStream === 'undefined') return base
-  const json = JSON.stringify(buildTradeSearchBody(params).query)
-  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
-  return `${base}/${bytesToBase64Url(bytes)}`
-}
 
 async function demoCurrencyCore() {
   const currency = await loadDemoFixtureCategory('Currency')
@@ -67,7 +49,7 @@ export async function demoTrackedItemsExchange(league: string, now = Date.now())
       category: 'Tracked Item',
       primaryValue: price,
       listingCount: Math.max(5, totalMatches),
-      tradeUrl: await buildDemoTradeUrl(demoFixtureIndex.sourceLeague, profile)
+      tradeUrl: await buildTradeLink(demoFixtureIndex.sourceLeague, buildTradeSearchBody(profile).query)
     }
   }))
   return {
@@ -79,101 +61,5 @@ export async function demoTrackedItemsExchange(league: string, now = Date.now())
     core,
     lines,
     items: lines.map(line => ({ id: line.id, name: line.name ?? line.id, category: line.category }))
-  }
-}
-
-async function findUniqueLine(name: string): Promise<ExchangeLine | null> {
-  const needle = name.trim().toLowerCase()
-  for (const type of UNIQUE_ITEM_TYPES) {
-    const category = await loadDemoFixtureCategory(type)
-    const line = category?.lines.find(l => l.name?.toLowerCase() === needle)
-    if (line) return line
-  }
-  return null
-}
-
-function parseOptionalInt(value: string | null): number | undefined {
-  if (!value?.trim()) return undefined
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? Math.min(100, Math.max(0, Math.floor(parsed))) : undefined
-}
-
-function parseOptionalBoolean(value: string | null): boolean | undefined {
-  const normalized = value?.trim().toLowerCase()
-  if (normalized && ['true', '1', 'yes', 'on'].includes(normalized)) return true
-  if (normalized && ['false', '0', 'no', 'off'].includes(normalized)) return false
-  return undefined
-}
-
-/**
- * Static counterpart of /api/trade/search: validates like the server and answers with
- * a deterministic pseudo quote (known uniques from the fixture keep their price/icon),
- * plus a real prefilled official trade URL for the fixture's source league.
- */
-export async function demoTradeSearch(query: URLSearchParams, now = Date.now()): Promise<TradeSearchResponse> {
-  const league = query.get('league')?.trim() ?? ''
-  if (!league) throw new DemoApiError(400, 'Missing required query parameter: league')
-  if (league !== demoFixtureIndex.league.id) throw new DemoApiError(404, 'Unknown league')
-  const baseType = query.get('baseType')?.trim().slice(0, 120) || undefined
-  const name = query.get('name')?.trim().slice(0, 120) || undefined
-  if (!baseType && !name) throw new DemoApiError(400, 'Enter at least a base type or an item name.')
-  const rarityRaw = (query.get('rarity') ?? 'normal').trim().toLowerCase()
-  if (!RARITIES.includes(rarityRaw as TradeItemRarity)) {
-    throw new DemoApiError(400, 'Invalid rarity. Use normal, magic, rare, unique, or any.')
-  }
-  const rarity = rarityRaw as TradeItemRarity
-  const params: TradeQueryParams = {
-    baseType,
-    name,
-    rarity,
-    minItemLevel: parseOptionalInt(query.get('minItemLevel')),
-    maxItemLevel: parseOptionalInt(query.get('maxItemLevel')),
-    minQuality: parseOptionalInt(query.get('minQuality')),
-    corrupted: parseOptionalBoolean(query.get('corrupted')),
-    instantBuyout: true,
-    onlineOnly: true
-  }
-  const tradeUrl = await buildDemoTradeUrl(demoFixtureIndex.sourceLeague, params)
-  const response: Omit<TradeSearchResponse, 'quote'> = {
-    league,
-    query: { baseType, name, rarity, minItemLevel: params.minItemLevel, minQuality: params.minQuality },
-    tradeUrl
-  }
-
-  const key = JSON.stringify(params).toLowerCase()
-  const unique = name ? await findUniqueLine(name) : null
-  const pseudo = pseudoPrice(key, params)
-  if (!unique && pseudo.totalMatches < 15) {
-    return { ...response, quote: null, message: 'No matching listings found.' }
-  }
-
-  const core = await demoCurrencyCore()
-  const rng = demoRandom(demoHash(`${key}:spread`))
-  const estimate = unique ? unique.primaryValue : pseudo.price
-  const typical = resolveTypicalCurrencyPrimaryValues(core)
-  const prices: Record<string, number> = {}
-  for (const id of TYPICAL_CURRENCY_IDS) {
-    const value = typical[id]
-    if (value) prices[id] = Number((estimate / value).toPrecision(4))
-  }
-  const totalMatches = unique?.listingCount ?? pseudo.totalMatches
-  const sampleCount = Math.min(DEFAULT_TRADE_PRICE_SAMPLE_SIZE, totalMatches)
-  return {
-    ...response,
-    quote: {
-      primary: core.primary,
-      estimate,
-      method: DEFAULT_TRADE_PRICE_METHOD,
-      median: Number((estimate * (1 + rng() * 0.08)).toPrecision(4)),
-      min: Number((estimate * (0.6 + rng() * 0.3)).toPrecision(4)),
-      prices,
-      listingCount: sampleCount,
-      sampleCount,
-      totalMatches,
-      fetchedAt: now,
-      tradeUrl,
-      icon: unique?.image,
-      cached: false
-    }
   }
 }

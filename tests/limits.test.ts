@@ -9,12 +9,10 @@ const {
   resolveHistoryRateLimit,
   resolveSchedulerRetryLimits,
   resolveTradeApiLimits,
-  resolveTradeSearchLimits,
   resolveUpstreamLimits
 } = await import('~~/server/utils/limits')
 const { createRateLimiter } = await import('~~/server/utils/rateLimit')
 const { computeRetryDelayMs } = await import('~~/server/utils/schedulerRetryQueue')
-const { acquireTradeSearchSlot, resetTradeSearchLimiterForTests } = await import('~~/server/utils/tradeSearchLimiter')
 
 beforeEach(() => {
   runtime.upstream = undefined
@@ -22,7 +20,6 @@ beforeEach(() => {
   runtime.history = undefined
   runtime.trade = undefined
   runtime.scheduler = undefined
-  resetTradeSearchLimiterForTests()
 })
 
 describe('limits config', () => {
@@ -38,14 +35,6 @@ describe('limits config', () => {
     expect(resolveCacheLimits()).toEqual({ exchangeSeconds: 600, leaguesSeconds: 21_600 })
     expect(resolveHistoryRateLimit()).toBe(120)
     expect(resolveTradeApiLimits()).toEqual({ requestSpacingMs: 750, requestTimeoutMs: 15_000 })
-    expect(resolveTradeSearchLimits()).toEqual({
-      cooldownMs: 10_000,
-      maxConcurrent: 2,
-      maxPerMinute: 5,
-      cacheMs: 600_000,
-      emptyCacheMs: 120_000,
-      cacheMaxEntries: 500
-    })
     expect(resolveSchedulerRetryLimits()).toEqual({
       maxAttempts: 4,
       baseDelayMs: 15_000,
@@ -59,13 +48,13 @@ describe('limits config', () => {
     runtime.upstream = { minIntervalMs: '10000', interactiveRequestLimit: '0', interactiveWindowMinutes: '10', interactiveMaxWaitSeconds: '5' }
     runtime.cache = { exchangeMinutes: '15', leaguesMinutes: '60' }
     runtime.history = { rateLimitPerMinute: '30' }
-    runtime.trade = { searchCooldownSeconds: '0', searchMaxPerMinute: '3', searchCacheMinutes: '30' }
+    runtime.trade = { requestSpacingMs: '1500' }
     runtime.scheduler = { retryMaxAttempts: '2', retryBaseDelaySeconds: '30' }
 
     expect(resolveUpstreamLimits()).toMatchObject({ minIntervalMs: 10_000, interactiveRequestLimit: 0, interactiveWindowMs: 600_000, interactiveMaxWaitMs: 5000 })
     expect(resolveCacheLimits()).toEqual({ exchangeSeconds: 900, leaguesSeconds: 3600 })
     expect(resolveHistoryRateLimit()).toBe(30)
-    expect(resolveTradeSearchLimits()).toMatchObject({ cooldownMs: 0, maxPerMinute: 3, cacheMs: 1_800_000 })
+    expect(resolveTradeApiLimits()).toEqual({ requestSpacingMs: 1500, requestTimeoutMs: 15_000 })
     expect(resolveSchedulerRetryLimits()).toMatchObject({ maxAttempts: 2, baseDelayMs: 30_000 })
   })
 
@@ -88,16 +77,6 @@ describe('limits applied', () => {
     expect(limiter.hit('a', 1)).toEqual({ ok: false, retryAfterMs: 999 })
     max = 2
     expect(limiter.hit('a', 2).ok).toBe(true)
-  })
-
-  it('uses configured trade search cooldown, concurrency and per-minute cap', () => {
-    runtime.trade = { searchCooldownSeconds: '0', searchMaxConcurrent: '1', searchMaxPerMinute: '2' }
-    const first = acquireTradeSearchSlot('client', 0)
-    expect(first.ok).toBe(true)
-    expect(acquireTradeSearchSlot('client', 1)).toMatchObject({ ok: false, reason: 'busy' })
-    if (first.ok) first.release()
-    expect(acquireTradeSearchSlot('client', 2).ok).toBe(true)
-    expect(acquireTradeSearchSlot('other', 3)).toMatchObject({ ok: false, reason: 'busy' })
   })
 
   it('uses configured scheduler retry delays', () => {

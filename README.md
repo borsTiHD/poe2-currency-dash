@@ -23,7 +23,8 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It shows 
 - **Item search in the header** (`Ctrl`/`⌘`+`K` or `/`): find any item of all recorded categories from every page and open its price page
 - **Compare across categories**: currencies, runes, uniques and tracked items together in one chart, with movers of the whole market
 - **Own snapshot history** beyond the provider's 7 days (24h up to "all collected"), stored in SQLite or PostgreSQL; gaps while the server was off are filled from the GGG Currency Exchange data
-- **Tracked items & price check** (`/price-check`) with price estimates from the official GGG Trade site
+- **Tracked items** with price estimates from the official GGG Trade site
+- **Price check** (`/price-check`): paste an item copied in the game and open the matching search for similar items on GGG Trade, with your own connection and limits
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Value stable** ranking on the dashboard: items from all categories that kept their value best over the last three days, from the trades on the GGG Currency Exchange
 - **Market table** (`/market`): the whole market in one sortable, paginated table, one category live or all server-tracked categories at once from own snapshots

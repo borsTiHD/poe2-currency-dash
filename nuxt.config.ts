@@ -51,7 +51,6 @@ export default defineNuxtConfig({
     // POE2_SNAPSHOT_RETENTION_DAYS=125 (default 125; e.g. 90)
     // POE2_DEMO_ENABLED=false (default true; show/hide the synthetic demo history toggle)
     // POE2_TRADE_ENABLED=true | false
-    // POE2_TRADE_SEARCH_ENABLED=true | false
     // POE2_TRADE_ITEM_INTERVAL_MINUTES=120
     // POE2_TRADE_PRICE_SAMPLE_SIZE=20 (1-50 cheapest listings per price estimate; every 10 cost one fetch request)
     // POE2_TRADE_PRICE_METHOD=trimmed | median | min (default trimmed = mean of the middle 50%)
@@ -71,7 +70,7 @@ export default defineNuxtConfig({
     // POE2_METRICS_TOKEN=<secret> (optional; requires Authorization: Bearer <secret>)
     // Limits (defaults below; explanations in .env.example, resolved in server/utils/limits.ts):
     // POE2_UPSTREAM_* (exchange provider requests), POE2_CACHE_* (server response caches),
-    // POE2_HISTORY_RATE_LIMIT_PER_MINUTE, POE2_TRADE_REQUEST_* / POE2_TRADE_SEARCH_* (GGG Trade), POE2_TRADE_MAX_TRACKED_ITEMS,
+    // POE2_HISTORY_RATE_LIMIT_PER_MINUTE, POE2_TRADE_REQUEST_* (GGG Trade), POE2_TRADE_MAX_TRACKED_ITEMS,
     // POE2_SCHEDULER_RETRY_* (scheduler retry queue), POE2_ALERTS_MAX_RULES / POE2_ALERTS_NOTIFY_TIMEOUT_MS
     // POE2_ALERTS_ENABLED=true | false (default true; price alerts from alerts.json, see docs/alerts.md)
     // POE2_ALERTS_CONFIG= (default: alerts.json next to POE2_DATABASE_PATH)
@@ -116,7 +115,6 @@ export default defineNuxtConfig({
     },
     trade: {
       enabled: true,
-      searchEnabled: true,
       itemIntervalMinutes: 120,
       priceSampleSize: 20,
       priceMethod: 'trimmed',
@@ -124,12 +122,6 @@ export default defineNuxtConfig({
       itemsConfig: '',
       requestSpacingMs: 750,
       requestTimeoutMs: 15000,
-      searchCooldownSeconds: 10,
-      searchMaxConcurrent: 2,
-      searchMaxPerMinute: 5,
-      searchCacheMinutes: 10,
-      searchEmptyCacheMinutes: 2,
-      searchCacheMaxEntries: 500,
       maxTrackedItems: 30
     },
     upstream: {

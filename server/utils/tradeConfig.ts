@@ -34,11 +34,6 @@ export function resolveTradeEnabled(): boolean {
   return parseBoolean(raw, true)
 }
 
-export function resolveTradeSearchEnabled(): boolean {
-  const raw: unknown = useRuntimeConfig().trade.searchEnabled
-  return parseBoolean(raw, true)
-}
-
 export function resolveTradeItemIntervalMinutes(): number {
   const env = process.env.NUXT_TRADE_ITEM_INTERVAL_MINUTES?.trim()
   const raw: unknown = env || useRuntimeConfig().trade.itemIntervalMinutes

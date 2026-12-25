@@ -35,18 +35,18 @@ afterAll(() => {
 
 describe('metrics registry', () => {
   it('renders the Prometheus text format with escaped labels', () => {
-    incCounter('poe2_dash_trade_searches_total', { result: 'ok' })
-    incCounter('poe2_dash_trade_searches_total', { result: 'ok' }, 2)
-    incCounter('poe2_dash_trade_searches_total', { result: 'we"ird\\\nvalue' })
-    incCounter('poe2_dash_trade_searches_total', { result: 'ok' }, -5)
+    incCounter('poe2_dash_history_cache_total', { result: 'ok' })
+    incCounter('poe2_dash_history_cache_total', { result: 'ok' }, 2)
+    incCounter('poe2_dash_history_cache_total', { result: 'we"ird\\\nvalue' })
+    incCounter('poe2_dash_history_cache_total', { result: 'ok' }, -5)
     const collector = new MetricsCollector()
     collector.gauge('test_gauge', 'A gauge.', 1.23456)
     collector.gauge('test_gauge_nan', 'Skipped.', Number.NaN)
     expect(collector.render()).toBe([
-      '# HELP poe2_dash_trade_searches_total Price checks by result.',
-      '# TYPE poe2_dash_trade_searches_total counter',
-      'poe2_dash_trade_searches_total{result="ok"} 3',
-      'poe2_dash_trade_searches_total{result="we\\"ird\\\\\\nvalue"} 1',
+      '# HELP poe2_dash_history_cache_total History requests answered from the in-memory cache (hit) or the database (miss).',
+      '# TYPE poe2_dash_history_cache_total counter',
+      'poe2_dash_history_cache_total{result="ok"} 3',
+      'poe2_dash_history_cache_total{result="we\\"ird\\\\\\nvalue"} 1',
       '# HELP test_gauge A gauge.',
       '# TYPE test_gauge gauge',
       'test_gauge 1.235',

@@ -24,6 +24,7 @@
     "demo:fixture": "node scripts/demo-fixture.mjs",
     "ggg:item-map": "node scripts/ggg-item-map.mjs",
     "ggg:gold-fees": "node scripts/ggg-gold-fees.mjs",
+    "trade:stats": "node scripts/trade-stats.mjs",
     "ggg:changelog": "node scripts/ggg-changelog.mjs",
     "db:studio": "drizzle-kit studio --config drizzle.config.ts",
     "test": "vitest run",

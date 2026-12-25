@@ -94,14 +94,6 @@ services:
       # GGG Trade: min gap between requests (ms) and request timeout (ms).
       # POE2_TRADE_REQUEST_SPACING_MS: 750
       # POE2_TRADE_REQUEST_TIMEOUT_MS: 15000
-      # Price check: per-client cooldown (s, 0 = off), server-wide parallel and per-minute
-      # uncached searches, result cache (min), "no listings" cache (min), max cached results.
-      # POE2_TRADE_SEARCH_COOLDOWN_SECONDS: 10
-      # POE2_TRADE_SEARCH_MAX_CONCURRENT: 2
-      # POE2_TRADE_SEARCH_MAX_PER_MINUTE: 5
-      # POE2_TRADE_SEARCH_CACHE_MINUTES: 10
-      # POE2_TRADE_SEARCH_EMPTY_CACHE_MINUTES: 2
-      # POE2_TRADE_SEARCH_CACHE_MAX_ENTRIES: 500
       # Active tracked items allowed in the admin area (longer lists written by hand keep working).
       # POE2_TRADE_MAX_TRACKED_ITEMS: 30
       # Scheduler retry queue: attempts per query and interval, first delay (s, doubles),
@@ -133,14 +125,10 @@ services:
       # POE2_DATABASE_IMPORT_SQLITE: "true"
 
       # ---------------------------------------------------------------------
-      # GGG Trade integration (tracked crafting items + price check page)
+      # GGG Trade integration (prices of the tracked items)
       # ---------------------------------------------------------------------
       # [optional] Enable the whole trade integration. Default "true".
       # POE2_TRADE_ENABLED: "true"
-
-      # [optional] Enable the price check page (/price-check). Default "true".
-      # Every search uses the shared rate-limit budget of this server's IP.
-      # POE2_TRADE_SEARCH_ENABLED: "true"
 
       # [optional] Refresh interval for tracked items in minutes (min 5). Default 120.
       # POE2_TRADE_ITEM_INTERVAL_MINUTES: 120

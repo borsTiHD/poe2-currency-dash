@@ -47,7 +47,7 @@ services:
       # [recommended] See docker-compose.example.yml for all other options.
       POE2_SNAPSHOT_LEAGUES: ""
       POE2_SNAPSHOT_TYPES: Currency
-      # Limits (POE2_UPSTREAM_*, POE2_CACHE_*, POE2_HISTORY_*, POE2_TRADE_SEARCH_*, POE2_SCHEDULER_RETRY_*):
+      # Limits (POE2_UPSTREAM_*, POE2_CACHE_*, POE2_HISTORY_*, POE2_TRADE_REQUEST_*, POE2_SCHEDULER_RETRY_*):
       # see docker-compose.example.yml / .env.example, e.g.
       # POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT: 8
       # POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS: 30

@@ -338,45 +338,6 @@ const legend = computed(() => [
               </dd>
             </dl>
           </div>
-
-          <div class="flex flex-col gap-3 border border-default bg-default p-3">
-            <h3 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
-              {{ t('serverInfo.rateLimits.searchTitle') }}
-            </h3>
-            <p
-              v-if="!data.trade.search.enabled"
-              class="text-sm text-muted"
-            >
-              {{ t('serverInfo.disabled') }}
-            </p>
-            <template v-else>
-              <div class="space-y-1">
-                <div class="flex items-baseline justify-between gap-2 text-xs">
-                  <span class="text-muted">{{ t('serverInfo.rateLimits.searchRunning') }}</span>
-                  <span class="font-mono tabular-nums text-highlighted">{{ data.trade.search.running }} / {{ data.trade.search.maxConcurrent }}</span>
-                </div>
-                <UProgress
-                  :model-value="usageShare(data.trade.search.running, data.trade.search.maxConcurrent) * 100"
-                  :color="usageColor(data.trade.search.running, data.trade.search.maxConcurrent)"
-                  size="sm"
-                />
-              </div>
-              <div class="space-y-1">
-                <div class="flex items-baseline justify-between gap-2 text-xs">
-                  <span class="text-muted">{{ t('serverInfo.rateLimits.searchPerMinute') }}</span>
-                  <span class="font-mono tabular-nums text-highlighted">{{ data.trade.search.startedLastMinute }} / {{ data.trade.search.maxPerMinute }}</span>
-                </div>
-                <UProgress
-                  :model-value="usageShare(data.trade.search.startedLastMinute, data.trade.search.maxPerMinute) * 100"
-                  :color="usageColor(data.trade.search.startedLastMinute, data.trade.search.maxPerMinute)"
-                  size="sm"
-                />
-              </div>
-              <p class="layout-hint text-xs text-muted">
-                {{ t('serverInfo.rateLimits.searchHelp', { seconds: data.trade.search.cooldownSeconds }) }}
-              </p>
-            </template>
-          </div>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">

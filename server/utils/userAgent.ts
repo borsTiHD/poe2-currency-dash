@@ -15,6 +15,13 @@ export function resolveContactStatus(): ContactStatus {
   return parseContact(useRuntimeConfig().contact).status
 }
 
+/** Settings of the former server side price check; the page opens the search on GGG Trade instead. */
+export function warnAboutRemovedSettings(): void {
+  const removed = Object.keys(process.env).filter(name => name.startsWith('NUXT_TRADE_SEARCH_'))
+  if (!removed.length) return
+  serverLog.warn(`[config] no longer used and can be removed: ${removed.map(name => name.replace('NUXT_', 'POE2_')).sort().join(', ')}`)
+}
+
 export function warnAboutContact(): void {
   const status = resolveContactStatus()
   if (process.env.NUXT_TRADE_USER_AGENT?.trim()) {

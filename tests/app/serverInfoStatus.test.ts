@@ -40,8 +40,7 @@ function rateLimits(overrides: { hosts?: Partial<RateLimitStatusResponse['upstre
       lastRequestAt: null,
       spacingMs: 750,
       rules: [{ kind: 'search', maxHits: 5, periodMs: 10_000, used: overrides.ruleUsed ?? 0, fromServer: true }],
-      totals: { requests: 0, rateLimited: 0 },
-      search: { enabled: true, running: 0, maxConcurrent: 2, startedLastMinute: 0, maxPerMinute: 5, cooldownSeconds: 10 }
+      totals: { requests: 0, rateLimited: 0 }
     },
     caches: { history: { hits: 0, misses: 0, entries: 0, points: 0 }, exchange: { requests: 0, upstreamFetches: 0 } },
     activity: { bucketMs: 60_000, buckets: [] }

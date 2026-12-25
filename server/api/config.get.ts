@@ -5,8 +5,7 @@ import {
   resolveTradeItemIntervalMinutes,
   resolveTradeMinListingAgeSeconds,
   resolveTradePriceMethod,
-  resolveTradePriceSampleSize,
-  resolveTradeSearchEnabled
+  resolveTradePriceSampleSize
 } from '~~/server/utils/tradeConfig'
 import { resolveServerInfoAccess, resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
@@ -19,7 +18,6 @@ export default defineEventHandler(async (): Promise<AppConfigResponse> => {
     exchangeProvider: resolveExchangeProviderName(useRuntimeConfig().exchangeProvider),
     demoEnabled: resolveDemoEnabled(),
     tradeEnabled: resolveTradeEnabled(),
-    tradeSearchEnabled: resolveTradeEnabled() && resolveTradeSearchEnabled(),
     tradeIntervalMinutes: resolveTradeItemIntervalMinutes(),
     tradePriceMethod: resolveTradePriceMethod(),
     tradePriceSampleSize: resolveTradePriceSampleSize(),
