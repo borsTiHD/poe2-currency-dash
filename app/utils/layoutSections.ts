@@ -107,10 +107,11 @@ export function visibleNavLinks<T extends { to: string }>(links: T[], hidden: st
   return links.filter(link => !hidden.includes(link.to) || active(link))
 }
 
-/** Optional table columns; the name column is never listed. */
+/** Optional table columns; the name column and other fixed ones are never listed. */
 export const TABLE_COLUMNS = {
   currency: ['price', 'comparison', 'change', 'volume'],
-  market: ['category', 'price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings']
+  market: ['category', 'price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings'],
+  portfolio: ['category', 'price', 'change', 'share']
 } as const satisfies Record<string, readonly string[]>
 export type LayoutTable = keyof typeof TABLE_COLUMNS
 export const HIDDEN_COLUMNS_COOKIE = 'poe2-dashboard:hidden-columns'

@@ -9,6 +9,7 @@
 | [Database & snapshot history](database.md) | How history is collected and stored, cross-rate math, migrations, export/import, demo history |
 | [Database size & performance](database-size.md) | Expected size per configuration, when SQLite gets slow, rating on the Server info page, self-assessment, maintenance |
 | [GGG Trade integration](trade.md) | Tracked items config, price estimate, price check |
+| [Stash screenshots](stash-screenshots.md) | Filling the portfolio from screenshots of the special stash tabs, how the recognition works, limits |
 | [Price alerts](alerts.md) | Alert rules, Discord/ntfy/webhook channels, trigger semantics |
 | [API & interfaces](api.md) | App endpoints, upstream APIs, internal interfaces |
 | [Data flow](data-flow.md) | Which user action triggers which request, what is cached and persisted |

@@ -37,6 +37,13 @@ export const ARBITRAGE_TABLE_FIT: TableFit<ArbitrageColumnId> = {
   dropOrder: ['span', 'indirect', 'volume', 'deviation', 'direct', 'cycle', 'history', 'gold']
 }
 
+export type PortfolioColumnId = 'name' | 'category' | 'amount' | 'price' | 'change' | 'value' | 'share' | 'actions'
+
+export const PORTFOLIO_TABLE_FIT: TableFit<PortfolioColumnId> = {
+  widths: { name: 290, category: 175, amount: 120, price: 116, change: 128, value: 120, share: 148, actions: 60 },
+  dropOrder: ['category', 'share', 'price', 'change']
+}
+
 /** Space of the sparkline in a change column. */
 export const SPARKLINE_COLUMN_WIDTH = 115
 

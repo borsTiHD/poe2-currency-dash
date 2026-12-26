@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARBITRAGE_TABLE_FIT, CURRENCY_TABLE_FIT, fitColumns, MARKET_TABLE_FIT, SPARKLINE_COLUMN_WIDTH, type MarketColumnId } from '~/utils/tableColumns'
+import { ARBITRAGE_TABLE_FIT, CURRENCY_TABLE_FIT, fitColumns, MARKET_TABLE_FIT, PORTFOLIO_TABLE_FIT, SPARKLINE_COLUMN_WIDTH, type MarketColumnId } from '~/utils/tableColumns'
 
 const ALL: MarketColumnId[] = ['name', 'category', 'price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings']
 const fit = (columns: MarketColumnId[], width: number, extra = 0) => fitColumns(columns, width, MARKET_TABLE_FIT, extra)
@@ -33,6 +33,7 @@ describe('fitColumns', () => {
       expect(MARKET_TABLE_FIT.dropOrder).not.toContain(id)
       expect(CURRENCY_TABLE_FIT.dropOrder).not.toContain(id)
     }
+    for (const id of ['name', 'amount', 'value', 'actions'] as const) expect(PORTFOLIO_TABLE_FIT.dropOrder).not.toContain(id)
     for (const id of ['item', 'result', 'excess'] as const) expect(ARBITRAGE_TABLE_FIT.dropOrder).not.toContain(id)
   })
 })

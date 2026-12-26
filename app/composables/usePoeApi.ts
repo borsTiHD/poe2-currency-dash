@@ -22,6 +22,7 @@ export function useLeagues() {
   })
 }
 
+const HISTORY_IDS_PER_REQUEST = 100
 const EXCHANGE_STALE_MS = 5 * 60 * 1000
 
 function fetchExchange(league: string, type: ExchangeType) {
@@ -142,6 +143,18 @@ export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, r
   })
 }
 
+/** Loads the history of any number of items; the server answers at most `HISTORY_IDS_PER_REQUEST` per request. */
+async function fetchHistory(query: Record<string, string | number>, ids: string[]): Promise<HistoryApiResponse> {
+  const chunks = Array.from({ length: Math.ceil(ids.length / HISTORY_IDS_PER_REQUEST) }, (_, index) =>
+    ids.slice(index * HISTORY_IDS_PER_REQUEST, (index + 1) * HISTORY_IDS_PER_REQUEST))
+  const responses = await Promise.all(chunks.map(chunk => $fetch<HistoryApiResponse>('/api/history', { query: { ...query, ids: chunk.join(',') } })))
+  return {
+    ...responses[0]!,
+    points: Object.assign({}, ...responses.map(response => response.points)),
+    volumes: Object.assign({}, ...responses.map(response => response.volumes))
+  }
+}
+
 /** One `/api/history` query per category for a fixed id list (portfolio value history); demo mode generates locally. */
 export function useHistories(options: {
   league: Ref<string>
@@ -180,16 +193,13 @@ export function useHistories(options: {
               seed: options.demoSeed.value || 1,
               since: options.since.value
             }))
-          : $fetch<HistoryApiResponse>('/api/history', {
-              query: {
-                league: options.league.value,
-                type,
-                target: options.target.value,
-                ids: ids.join(','),
-                ...(options.since.value ? { since: options.since.value } : {}),
-                resolution: String(options.resolutionMinutes.value)
-              }
-            }),
+          : fetchHistory({
+              league: options.league.value,
+              type,
+              target: options.target.value,
+              ...(options.since.value ? { since: options.since.value } : {}),
+              resolution: String(options.resolutionMinutes.value)
+            }, ids),
         enabled: Boolean(options.league.value) && ids.length > 0 && (!demo || Boolean(exchange)),
         staleTime: 5 * 60 * 1000
       }

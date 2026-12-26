@@ -3,8 +3,8 @@ import { EXCHANGE_TYPES } from '~~/shared/types/constants'
 import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 
-export const MAX_PORTFOLIO_POSITIONS = 100
-export const MAX_PORTFOLIO_CATEGORIES = 6
+export const MAX_PORTFOLIO_POSITIONS = 500
+export const MAX_PORTFOLIO_CATEGORIES = 15
 export const MAX_PORTFOLIO_AMOUNT = 1e9
 /** A position's last known history value is carried forward this long before a bucket counts as incomplete. */
 export const PORTFOLIO_FILL_FORWARD_MS = 3 * 60 * 60 * 1000
@@ -262,15 +262,6 @@ export function findPortfolioDrops(rows: PortfolioRow[], percentByKey: Record<st
     if (level === 'warning') share += row.share ?? 0
   }
   return { drops: drops.sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name)), share, unchecked }
-}
-
-export type PortfolioSort = 'value' | 'name' | 'category'
-
-export function sortPortfolioRows(rows: PortfolioRow[], sort: PortfolioSort): PortfolioRow[] {
-  const out = [...rows]
-  if (sort === 'name') return out.sort((a, b) => a.name.localeCompare(b.name))
-  if (sort === 'category') return out.sort((a, b) => a.position.type.localeCompare(b.position.type) || (b.value ?? -1) - (a.value ?? -1))
-  return out.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name))
 }
 
 export interface PortfolioHistoryPoint {
