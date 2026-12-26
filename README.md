@@ -74,6 +74,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 | [Data sources](docs/data-providers.md) | GGG exchange data, poe.ninja and poe2scout, how prices are made, caching and rate limits |
 | [Database & history](docs/database.md) | Snapshot history, migrations, export/import |
 | [GGG Trade integration](docs/trade.md) | Tracked items and price check |
+| [Stash screenshots](docs/stash-screenshots.md) | Filling the portfolio from a screenshot and how it is recognized |
 | [API & interfaces](docs/api.md) | App endpoints and upstream APIs |
 | [Data flow](docs/data-flow.md) | What happens on each user action |
 | [Development](docs/development.md) | Local setup, tests, demo build, CI/CD |
