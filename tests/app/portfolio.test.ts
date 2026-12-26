@@ -15,7 +15,6 @@ import {
   portfolioChange,
   portfolioDropLevel,
   serializePortfolioStore,
-  sortPortfolioRows,
   upsertPosition,
   valuePortfolio,
   type PortfolioPosition,
@@ -136,8 +135,6 @@ describe('valuePortfolio', () => {
     expect(valuation.total).toBeCloseTo(1500)
     expect(valuation.valuedCount).toBe(3)
     expect(byId.divine!.share).toBeCloseTo(1 / 3)
-    expect(sortPortfolioRows(valuation.rows, 'value')[0]!.value).toBeCloseTo(500)
-    expect(sortPortfolioRows(valuation.rows, 'name').map(row => row.name)[0]).toBe('Divine Orb')
   })
 })
 

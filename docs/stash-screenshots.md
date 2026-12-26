@@ -32,6 +32,8 @@ The app remembers the last content of every tab per league and compares the next
 
 The portfolio holds the sum: if an item lies in several tabs, their amounts are added up. A tab you did not photograph again counts with its last known content.
 
+Above the positions table, the stash tab filter shows all positions, one remembered tab, or only the positions that are in no tab. The amounts stay those of the whole portfolio; if an item also lies in another tab, the row names how many are in the chosen one. The filter appears after the first imported screenshot.
+
 The remembered tabs are stored in this browser only (`localStorage`, key `poe2-dashboard:stash-tabs:v1`). Clearing the portfolio or importing a JSON file also forgets the tabs of that league.
 
 ## Limits

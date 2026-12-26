@@ -7,17 +7,17 @@ import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useItemPicker } from '~/composables/useItemPicker'
 import { usePortfolio } from '~/composables/usePortfolio'
+import { useStashTabs } from '~/composables/useStashTabs'
 import { compareText } from '~/utils/sort'
 import {
   buildPortfolioHistory,
   findPortfolioDrops,
   portfolioChange,
   portfolioTypes,
-  sortPortfolioRows,
   valuePortfolio,
-  type PortfolioCategoryState,
-  type PortfolioSort
+  type PortfolioCategoryState
 } from '~/utils/portfolio'
+import { buildPortfolioTableRows, filterPortfolioRows, stashFilterCounts, type StashFilter } from '~/utils/portfolioTable'
 
 const HOUR_MINUTES = 60
 
@@ -35,7 +35,6 @@ export function usePortfolioPage() {
   const portfolio = usePortfolio(league)
   const leaguesQuery = useLeagues()
   const range = ref<RangeMode>('7d')
-  const sort = ref<PortfolioSort>('value')
 
   watchEffect(() => {
     if (!settingsLoaded.value) return
@@ -74,7 +73,6 @@ export function usePortfolioPage() {
   })
 
   const valuation = computed(() => valuePortfolio(visiblePositions.value, categories.value, typicalTargetId.value))
-  const rows = computed(() => sortPortfolioRows(valuation.value.rows, sort.value))
   const exchangesLoading = computed(() => types.value.some(type => categories.value[type]?.loading))
 
   const dropsQuery = useGggDrops(league, computed(() => gggExchangeEnabled.value && !demoBuild && visiblePositions.value.length > 0))
@@ -128,6 +126,25 @@ export function usePortfolioPage() {
 
   const picker = useItemPicker(league)
 
+  const rows = computed(() => buildPortfolioTableRows(valuation.value.rows, {
+    histories: histories.value,
+    targetId: typicalTargetId.value,
+    categoryLabel: type => t(`categories.${type}`),
+    rarityLabel: picker.rarityLabel
+  }))
+  const search = ref('')
+  const { leagues: stashLeagues } = useStashTabs()
+  const stashRecords = computed(() => stashLeagues.value[league.value] ?? {})
+  const stashFilters = computed(() => stashFilterCounts(valuation.value.rows, stashRecords.value))
+  const chosenStash = ref<StashFilter>('all')
+  const stashFilter = computed<StashFilter>({
+    get: () => stashFilters.value.some(filter => filter.id === chosenStash.value) ? chosenStash.value : 'all',
+    set: (value) => {
+      chosenStash.value = value
+    }
+  })
+  const filteredRows = computed(() => filterPortfolioRows(rows.value, stashRecords.value, { query: search.value, stash: stashFilter.value }))
+
   const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
   const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)
   const targetOptions = computed(() => TYPICAL_CURRENCY_IDS.map(id => ({
@@ -144,20 +161,18 @@ export function usePortfolioPage() {
     label: t(`portfolio.ranges.${value}`),
     value
   })))
-  const sortOptions = computed(() => [
-    { label: t('portfolio.sortValue'), value: 'value' as PortfolioSort },
-    { label: t('portfolio.sortCategory'), value: 'category' as PortfolioSort },
-    { label: t('portfolio.sortName'), value: 'name' as PortfolioSort }
-  ])
 
   return {
     league,
     range,
-    sort,
     typicalTargetId,
     portfolio,
     types,
     rows,
+    stashFilter,
+    stashFilters,
+    search,
+    filteredRows,
     valuation,
     drops,
     exchangesLoading,
@@ -178,7 +193,6 @@ export function usePortfolioPage() {
     targetOptions,
     leagueOptions,
     rangeOptions,
-    sortOptions,
     leaguesQuery
   }
 }

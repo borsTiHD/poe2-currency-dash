@@ -4,7 +4,7 @@ import { usePortfolioPage } from '~/composables/usePortfolioPage'
 import type { StashImportResult } from '~/composables/useStashImport'
 import { useStashTabs } from '~/composables/useStashTabs'
 import { currencyDetailLink } from '~/utils/routes'
-import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
+import { formatChange, formatCompact } from '~/utils/rates'
 import {
   MAX_PORTFOLIO_CATEGORIES,
   MAX_PORTFOLIO_POSITIONS,
@@ -15,6 +15,7 @@ import {
   type PortfolioDrop,
   type PortfolioRow
 } from '~/utils/portfolio'
+import { PORTFOLIO_DEFAULT_PAGE_SIZE, type StashFilter } from '~/utils/portfolioTable'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -23,11 +24,14 @@ const stashTabs = useStashTabs()
 const {
   league,
   range,
-  sort,
   typicalTargetId,
   portfolio,
   types,
   rows,
+  stashFilter,
+  stashFilters,
+  search,
+  filteredRows,
   valuation,
   drops,
   exchangesLoading,
@@ -41,14 +45,12 @@ const {
   pickerLoading,
   pickerError,
   unsearchableTypes,
-  rarityLabel,
   categoryOptions,
   targetName,
   targetImage,
   targetOptions,
   leagueOptions,
   rangeOptions,
-  sortOptions,
   leaguesQuery
 } = usePortfolioPage()
 
@@ -130,6 +132,33 @@ function addPosition() {
     itemSelect.value?.triggerRef?.focus()
   }
 }
+
+const page = ref(1)
+const pageSize = ref(PORTFOLIO_DEFAULT_PAGE_SIZE)
+watch([search, stashFilter, league], () => {
+  page.value = 1
+})
+
+const changeHeader = computed(() => range.value === 'all'
+  ? t('table.columns.allTimeChange')
+  : t('table.columns.rangeChange', { range: range.value }))
+const columnLabels = computed(() => ({
+  category: t('layout.columnNames.category'),
+  price: t('layout.columnNames.price'),
+  change: t('layout.columnNames.change'),
+  share: t('layout.columnNames.share')
+}))
+
+function stashFilterLabel(id: StashFilter): string {
+  if (id === 'all') return t('portfolio.stashFilterAll')
+  if (id === 'none') return t('portfolio.stashFilterNone')
+  return t(`portfolio.stash.tabs.${id}`)
+}
+
+const stashFilterOptions = computed(() => stashFilters.value.map(({ id, count }) => ({ label: `${stashFilterLabel(id)} (${count})`, value: id })))
+const isFiltered = computed(() => stashFilter.value !== 'all' || search.value.trim() !== '')
+const filteredValue = computed(() => filteredRows.value.reduce((sum, row) => sum + (row.value ?? 0), 0))
+const filteredShare = computed(() => valuation.value.total > 0 ? filteredValue.value / valuation.value.total : null)
 
 function updateAmount(row: PortfolioRow, value: string | number) {
   const amount = normalizeAmount(value)
@@ -413,13 +442,6 @@ useSeoMeta({
             <span class="text-xs text-dimmed">· {{ t('watchlist.categoryCount', { count: types.length, max: MAX_PORTFOLIO_CATEGORIES }) }}</span>
           </div>
           <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <USelect
-              v-model="sort"
-              :items="sortOptions"
-              size="sm"
-              class="w-40"
-              :aria-label="t('portfolio.sortLabel')"
-            />
             <PortfolioStashImport
               :league="league"
               :positions="portfolio.positions.value"
@@ -555,117 +577,67 @@ useSeoMeta({
           </p>
         </div>
 
-        <ul
-          v-else
-          class="divide-y divide-(--ui-border-muted)"
-        >
-          <li
-            v-for="row in rows"
-            :key="row.key"
-            class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:px-5"
-          >
-            <img
-              v-if="row.image"
-              :src="row.image"
-              :alt="row.name"
-              class="size-7 shrink-0 object-contain"
-              loading="lazy"
-            >
-            <UIcon
-              v-else
-              name="i-lucide-coins"
-              class="size-5 shrink-0 text-dimmed"
-            />
-            <div class="min-w-0 flex-1 basis-48 sm:basis-0">
-              <NuxtLink
-                v-if="row.status === 'ok'"
-                :to="linkFor(row)"
-                class="block truncate text-sm font-medium text-highlighted hover:underline hover:decoration-primary"
-              >
-                {{ row.name }}
-              </NuxtLink>
-              <span
-                v-else
-                class="block truncate text-sm font-medium text-toned"
-              >{{ row.name }}</span>
-              <p class="truncate text-[11px] text-dimmed">
-                {{ categoryLabel(row.position.type) }}<template v-if="row.hint && row.hint !== row.name">
-                  · {{ row.hint }}
-                </template><template v-if="rarityLabel(row.position)">
-                  · {{ rarityLabel(row.position) }}
-                </template>
-              </p>
-              <p
-                v-if="dropByKey.get(row.key)"
-                class="flex items-center gap-1 text-[11px]"
-                :class="dropByKey.get(row.key)!.level === 'warning' ? 'font-semibold text-error' : 'text-toned'"
-              >
-                <UIcon
-                  :name="dropByKey.get(row.key)!.level === 'warning' ? 'i-lucide-triangle-alert' : 'i-lucide-trending-down'"
-                  class="size-3 shrink-0"
-                  :class="dropByKey.get(row.key)!.level === 'warning' ? '' : 'text-warning'"
-                />
-                {{ t('portfolio.dropRow', { percent: Math.round(dropByKey.get(row.key)!.percent) }) }}
-              </p>
-            </div>
-
+        <template v-else>
+          <div class="flex flex-wrap items-center gap-3 border-b border-default px-4 py-3 sm:px-5">
             <UInput
-              :model-value="String(row.position.amount)"
-              type="number"
-              min="0"
-              step="any"
-              inputmode="decimal"
+              v-model="search"
+              icon="i-lucide-search"
+              :placeholder="t('portfolio.searchPlaceholder')"
+              :aria-label="t('portfolio.searchPlaceholder')"
               size="sm"
-              class="w-24 shrink-0"
-              :aria-label="t('portfolio.amountFor', { name: row.name })"
-              @change="updateAmount(row, ($event.target as HTMLInputElement).value)"
+              class="w-full sm:w-64"
             />
-
-            <template v-if="row.status === 'ok'">
-              <span class="hidden w-28 shrink-0 text-right text-xs text-muted md:block">
-                <ConvertedMark
-                  :conversion="row.conversion"
-                  :item-name="row.name"
-                  :target-name="targetName"
-                />
-                {{ t('portfolio.unitValue', { value: formatRateDisplay(row.unitValue) }) }}
-              </span>
-              <span class="w-32 shrink-0 text-right whitespace-nowrap">
-                <span class="font-semibold text-highlighted tabular-nums">{{ formatCompact(row.value) }}</span>
-                <span class="ml-1 text-xs text-dimmed">{{ targetName }}</span>
-              </span>
-              <span class="hidden w-28 shrink-0 items-center gap-2 sm:flex">
-                <span class="h-1.5 flex-1 bg-muted">
-                  <span
-                    class="block h-full bg-primary"
-                    :style="{ width: `${Math.min(100, (row.share ?? 0) * 100)}%` }"
-                  />
-                </span>
-                <span class="w-12 text-right text-xs text-muted tabular-nums">{{ formatShare(row.share) }}</span>
-              </span>
-            </template>
-            <USkeleton
-              v-else-if="row.status === 'loading'"
-              class="h-5 w-60"
+            <USelect
+              v-if="stashFilterOptions.length"
+              v-model="stashFilter"
+              :items="stashFilterOptions"
+              icon="i-lucide-archive"
+              size="sm"
+              class="min-w-0 flex-1 sm:w-60 sm:flex-none"
+              :aria-label="t('portfolio.stashFilterLabel')"
             />
-            <span
-              v-else
-              class="text-xs text-muted"
+            <p
+              v-if="isFiltered"
+              class="order-last w-full text-xs text-muted tabular-nums lg:order-none lg:w-auto"
+              aria-live="polite"
             >
-              {{ row.status === 'error' ? t('watchlist.statusError') : t('watchlist.statusMissing') }}
-            </span>
-
-            <UButton
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              icon="i-lucide-x"
-              class="ml-auto sm:ml-0"
-              :aria-label="t('portfolio.remove', { name: row.name })"
-              @click="portfolio.remove(row.position)"
-            />
-          </li>
-        </ul>
+              {{ t('portfolio.filteredSummary', { count: filteredRows.length, total: rows.length }) }} ·
+              <span class="font-semibold text-highlighted">{{ formatCompact(filteredValue) }}</span>
+              <DashboardCurrencyUnit
+                :name="targetName"
+                :image="targetImage"
+                class="ml-1"
+              />
+              ({{ formatShare(filteredShare) }})
+            </p>
+            <div class="ml-auto">
+              <LayoutColumnMenu
+                table="portfolio"
+                :labels="columnLabels"
+              />
+            </div>
+          </div>
+          <PortfolioPositionsTable
+            v-model:page="page"
+            v-model:page-size="pageSize"
+            :rows="filteredRows"
+            :drops="dropByKey"
+            :target-name="targetName"
+            :target-image="targetImage"
+            :change-header="changeHeader"
+            :column-labels="columnLabels"
+            :format-share="formatShare"
+            :link-for="linkFor"
+            @amount="updateAmount"
+            @remove="portfolio.remove($event.position)"
+          />
+          <p
+            v-if="rows.some(row => row.conversion)"
+            class="layout-hint border-t border-default px-4 py-3 text-[11px] leading-5 text-dimmed sm:px-5"
+          >
+            {{ t('conversion.legend', { target: targetName }) }}
+          </p>
+        </template>
       </section>
     </UContainer>
   </div>

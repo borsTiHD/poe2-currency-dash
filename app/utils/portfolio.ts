@@ -264,15 +264,6 @@ export function findPortfolioDrops(rows: PortfolioRow[], percentByKey: Record<st
   return { drops: drops.sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name)), share, unchecked }
 }
 
-export type PortfolioSort = 'value' | 'name' | 'category'
-
-export function sortPortfolioRows(rows: PortfolioRow[], sort: PortfolioSort): PortfolioRow[] {
-  const out = [...rows]
-  if (sort === 'name') return out.sort((a, b) => a.name.localeCompare(b.name))
-  if (sort === 'category') return out.sort((a, b) => a.position.type.localeCompare(b.position.type) || (b.value ?? -1) - (a.value ?? -1))
-  return out.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name))
-}
-
 export interface PortfolioHistoryPoint {
   t: number
   v: number

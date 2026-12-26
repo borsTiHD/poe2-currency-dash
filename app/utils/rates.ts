@@ -385,7 +385,7 @@ export function computePercentChange(values: Array<number | null>): number | und
 }
 
 /** Mini sparkline and change of a series for the range it was built for (`series.external`: provider trend, else snapshots). */
-export function seriesForRange(series: CurrencySeries): { sparkline: Array<number | null>, change?: number } {
+export function seriesForRange(series: Pick<CurrencySeries, 'external' | 'sparkline' | 'history'>): { sparkline: Array<number | null>, change?: number } {
   if (series.external) return { sparkline: series.sparkline, change: computePercentChange(series.sparkline) }
 
   const sparkline = downsampleValues(series.history.map(p => p.v), MINI_SPARKLINE_MAX_POINTS)
