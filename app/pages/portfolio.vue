@@ -11,6 +11,7 @@ import {
   parsePortfolioImport,
   type PortfolioAddResult,
   type PortfolioDrop,
+  type PortfolioPosition,
   type PortfolioRow
 } from '~/utils/portfolio'
 
@@ -160,6 +161,27 @@ async function importPortfolio(event: Event) {
   }
   portfolio.replace(positions)
   toast.add({ title: t('portfolio.importDone', { count: positions.length, league: league.value }), color: 'success', icon: 'i-lucide-check' })
+}
+
+function applyStash(positions: PortfolioPosition[], count: number, skipped: string[]) {
+  const previous = portfolio.positions.value
+  const target = league.value
+  portfolio.replace(positions)
+  toast.add({
+    title: t('portfolio.stash.done', { count }),
+    description: skipped.length ? t('portfolio.stash.skipped', { names: listNames(skipped) }) : undefined,
+    color: skipped.length ? 'warning' : 'success',
+    icon: skipped.length ? 'i-lucide-triangle-alert' : 'i-lucide-check',
+    actions: [{
+      label: t('portfolio.stash.undo'),
+      icon: 'i-lucide-undo-2',
+      color: 'neutral',
+      variant: 'outline',
+      onClick: () => {
+        if (league.value === target) portfolio.replace(previous)
+      }
+    }]
+  })
 }
 
 function linkFor(row: PortfolioRow) {
@@ -386,6 +408,11 @@ useSeoMeta({
               size="sm"
               class="w-40"
               :aria-label="t('portfolio.sortLabel')"
+            />
+            <PortfolioStashImport
+              :league="league"
+              :positions="portfolio.positions.value"
+              @apply="applyStash"
             />
             <UButton
               color="neutral"

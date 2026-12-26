@@ -1165,6 +1165,40 @@
     "dropsHint": "Measured in Divine Orbs from the trades on the GGG currency exchange. A sign of higher risk, not advice to sell: the price can recover as well.",
     "dropRow": "{percent}% below 3 day high",
     "dropsUnchecked": "Price drop not checked (too little exchange trading): {names}",
+    "stash": {
+      "button": "From screenshot",
+      "title": "Read stash screenshot",
+      "description": "Takes over the amounts of your currency tab in {league}.",
+      "step1": "Open the currency tab in the game and take a screenshot of it. Nothing may cover the tab, including tooltips.",
+      "step2": "Paste it here with Ctrl+V or choose the file. A full screenshot works as well as a cut-out.",
+      "step3": "Check the amounts and apply them. Only items of this tab change.",
+      "privacy": "The screenshot is read in your browser and never uploaded. Experimental: tested with 2560×1440, smaller resolutions are less reliable.",
+      "chooseFile": "Choose screenshot",
+      "otherFile": "Other screenshot",
+      "invalidImage": "This file could not be read as an image.",
+      "notFound": "No currency tab was found in this picture. The whole tab has to be visible with at least five filled slots.",
+      "pricesError": "The currency list of this league could not be loaded. Try again later.",
+      "uncertainCount": "{count} numbers are not clear. Compare them with the picture.",
+      "uncertain": "Number not clear, please check",
+      "unreadable": "Number not readable, please enter",
+      "noPrice": "No price in this league, cannot be added",
+      "freeSlot": "free slot",
+      "accept": "Apply {name}",
+      "apply": "Apply {count} changes",
+      "done": "{count} changes applied from the screenshot",
+      "skipped": "Not added because of the portfolio limits: {names}",
+      "undo": "Undo",
+      "groups": {
+        "changes": "New and changed",
+        "emptied": "No longer in the tab",
+        "free": "Free slots",
+        "same": "Unchanged"
+      },
+      "groupHints": {
+        "emptied": "Will be removed from the portfolio. Deselect what you keep elsewhere or what was covered in the picture.",
+        "free": "Any item can lie here. Choose which one it is to add it."
+      }
+    },
     "ranges": {
       "1h": "1 h",
       "6h": "6 h",
