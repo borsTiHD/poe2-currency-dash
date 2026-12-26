@@ -1,27 +1,32 @@
 <script setup lang="ts">
 import type { PortfolioPosition } from '~/utils/portfolio'
-import { useStashImport } from '~/composables/useStashImport'
+import { useStashImport, type StashImportResult } from '~/composables/useStashImport'
 import { searchItems } from '~/utils/itemSearch'
 import type { StashImportRow } from '~/utils/stashImport'
+import { portfolioKey } from '~/utils/portfolio'
 
 const props = defineProps<{
   league: string
   positions: PortfolioPosition[]
 }>()
-const emit = defineEmits<{ apply: [positions: PortfolioPosition[], changes: number, skipped: string[]] }>()
+const emit = defineEmits<{ apply: [result: StashImportResult] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { formatDateTime } = useLocalDateTime()
 const open = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const itemSearch = ref('')
 
 const {
   status,
+  layoutId,
+  lastScanAt,
   rows,
   cutOuts,
   loading,
   pricesError,
   picker,
+  selectedCount,
   changeCount,
   read,
   reset,
@@ -29,23 +34,24 @@ const {
   amountOf,
   itemKeyOf,
   changeOf,
+  deltaOf,
   isSelected,
   apply
 } = useStashImport(toRef(props, 'league'), toRef(props, 'positions'))
 
-const groups = computed(() => {
-  const same = rows.value.filter(row => row.kind === 'same' && !row.uncertain)
-  const changes = rows.value.filter(row => row.kind === 'added' || row.kind === 'changed' || (row.kind === 'same' && row.uncertain))
-  return [
-    { id: 'changes', rows: changes },
-    { id: 'emptied', rows: rows.value.filter(row => row.kind === 'emptied') },
-    { id: 'free', rows: rows.value.filter(row => row.kind === 'free') },
-    { id: 'same', rows: same }
-  ].filter(group => group.rows.length > 0)
-})
+const GROUPS = ['more', 'less', 'unknown', 'same'] as const
+const groups = computed(() => GROUPS
+  .map(id => ({ id, rows: rows.value.filter(row => row.kind === id) }))
+  .filter(group => group.rows.length > 0))
 const uncertainCount = computed(() => rows.value.filter(row => row.uncertain).length)
 const { options: pickerOptions, loading: pickerLoading, used: pickerUsed } = picker
 const itemOptions = computed(() => searchItems(pickerOptions.value, itemSearch.value))
+/** Items recognized in a free slot are shown before the item list is loaded for a search. */
+function optionsFor(row: StashImportRow) {
+  const item = row.item
+  if (!item || pickerOptions.value.length) return itemOptions.value
+  return [{ label: item.name ?? item.id, value: portfolioKey(item), avatar: item.image ? { src: item.image, alt: '' } : undefined }]
+}
 const problem = computed(() => {
   if (status.value === 'invalidImage' || status.value === 'notFound') return t(`portfolio.stash.${status.value}`)
   return pricesError.value ? t('portfolio.stash.pricesError') : null
@@ -88,16 +94,24 @@ function onItemOpen(value: boolean) {
 }
 
 function accept() {
-  const count = changeCount.value
-  const { positions, skipped } = apply()
-  emit('apply', positions, count, skipped)
+  const result = apply()
+  if (result) emit('apply', result)
   open.value = false
 }
 
 function hint(row: StashImportRow): string | null {
-  if (row.kind !== 'free' && !row.item) return t('portfolio.stash.noPrice')
-  if (row.kind !== 'emptied' && row.count === null) return t('portfolio.stash.unreadable')
+  if (row.slot?.name && !row.item) return t('portfolio.stash.noPrice')
+  if (row.slot && row.count === null) return t('portfolio.stash.unreadable')
   return row.uncertain ? t('portfolio.stash.uncertain') : null
+}
+
+function deltaText(row: StashImportRow): string {
+  const delta = deltaOf(row)
+  return delta ? delta.toLocaleString(locale.value, { signDisplay: 'always' }) : ''
+}
+
+function deltaClass(row: StashImportRow): string {
+  return (deltaOf(row) ?? 0) > 0 ? 'text-success' : 'text-error'
 }
 </script>
 
@@ -159,10 +173,25 @@ function hint(row: StashImportRow): string | null {
           </div>
           <template v-else>
             <p
+              v-if="layoutId && !problem"
+              class="text-sm text-muted"
+            >
+              <span class="font-medium text-highlighted">{{ t(`portfolio.stash.tabs.${layoutId}`) }}</span>
+              · {{ lastScanAt
+                ? t('portfolio.stash.comparedWithScan', { time: formatDateTime(lastScanAt, { dateStyle: 'medium', timeStyle: 'short' }) })
+                : t('portfolio.stash.comparedWithPortfolio') }}
+            </p>
+            <p
               v-if="uncertainCount"
               class="text-sm text-warning"
             >
               {{ t('portfolio.stash.uncertainCount', { count: uncertainCount }) }}
+            </p>
+            <p
+              v-if="layoutId && !problem && !rows.length"
+              class="text-sm text-muted"
+            >
+              {{ t('portfolio.stash.empty') }}
             </p>
             <section
               v-for="group in groups"
@@ -174,7 +203,7 @@ function hint(row: StashImportRow): string | null {
                 <span class="font-normal text-dimmed">{{ group.rows.length }}</span>
               </h3>
               <p
-                v-if="group.id === 'emptied' || group.id === 'free'"
+                v-if="group.id === 'less' || group.id === 'unknown'"
                 class="text-xs text-muted"
               >
                 {{ t(`portfolio.stash.groupHints.${group.id}`) }}
@@ -205,10 +234,10 @@ function hint(row: StashImportRow): string | null {
                   >
                   <div class="min-w-0 flex-1">
                     <USelectMenu
-                      v-if="row.kind === 'free'"
+                      v-if="row.slot && !row.slot.name"
                       v-model:search-term="itemSearch"
                       :model-value="itemKeyOf(row)"
-                      :items="itemOptions"
+                      :items="optionsFor(row)"
                       value-key="value"
                       label-key="label"
                       ignore-filter
@@ -232,12 +261,13 @@ function hint(row: StashImportRow): string | null {
                     >{{ hint(row) }}</span>
                   </div>
                   <span
-                    v-if="row.previous !== null && row.kind !== 'same'"
-                    class="shrink-0 text-sm text-dimmed tabular-nums"
-                  >{{ row.previous }} →</span>
+                    v-if="deltaText(row)"
+                    :class="deltaClass(row)"
+                    class="shrink-0 text-sm font-medium tabular-nums"
+                  >{{ deltaText(row) }}</span>
                   <span
-                    v-if="row.kind === 'emptied'"
-                    class="w-20 shrink-0 text-right text-sm text-muted tabular-nums"
+                    v-if="!row.slot"
+                    class="w-20 shrink-0 px-2.5 text-sm text-muted tabular-nums"
                   >0</span>
                   <UInput
                     v-else
@@ -269,8 +299,8 @@ function hint(row: StashImportRow): string | null {
         />
         <UButton
           v-if="status === 'ready'"
-          :disabled="loading || !changeCount"
-          :label="t('portfolio.stash.apply', { count: changeCount })"
+          :disabled="loading || !selectedCount"
+          :label="changeCount ? t('portfolio.stash.apply', { count: changeCount }, changeCount) : t('portfolio.stash.applyUnchanged')"
           @click="accept"
         />
       </template>

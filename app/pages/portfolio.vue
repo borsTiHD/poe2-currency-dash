@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ExchangeType } from '~~/shared/types/poe'
 import { usePortfolioPage } from '~/composables/usePortfolioPage'
+import type { StashImportResult } from '~/composables/useStashImport'
+import { useStashTabs } from '~/composables/useStashTabs'
 import { currencyDetailLink } from '~/utils/routes'
 import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
 import {
@@ -11,12 +13,12 @@ import {
   parsePortfolioImport,
   type PortfolioAddResult,
   type PortfolioDrop,
-  type PortfolioPosition,
   type PortfolioRow
 } from '~/utils/portfolio'
 
 const { t, locale } = useI18n()
 const toast = useToast()
+const stashTabs = useStashTabs()
 
 const {
   league,
@@ -160,15 +162,16 @@ async function importPortfolio(event: Event) {
     return
   }
   portfolio.replace(positions)
+  stashTabs.forgetLeague(league.value)
   toast.add({ title: t('portfolio.importDone', { count: positions.length, league: league.value }), color: 'success', icon: 'i-lucide-check' })
 }
 
-function applyStash(positions: PortfolioPosition[], count: number, skipped: string[]) {
+function applyStash({ positions, skipped, changes, tab, restoreTab }: StashImportResult) {
   const previous = portfolio.positions.value
   const target = league.value
   portfolio.replace(positions)
   toast.add({
-    title: t('portfolio.stash.done', { count }),
+    title: t('portfolio.stash.done', { count: changes, tab: t(`portfolio.stash.tabs.${tab}`) }, changes),
     description: skipped.length ? t('portfolio.stash.skipped', { names: listNames(skipped) }) : undefined,
     color: skipped.length ? 'warning' : 'success',
     icon: skipped.length ? 'i-lucide-triangle-alert' : 'i-lucide-check',
@@ -178,10 +181,18 @@ function applyStash(positions: PortfolioPosition[], count: number, skipped: stri
       color: 'neutral',
       variant: 'outline',
       onClick: () => {
-        if (league.value === target) portfolio.replace(previous)
+        if (league.value !== target) return
+        portfolio.replace(previous)
+        restoreTab()
       }
     }]
   })
+}
+
+/** Empties the portfolio; the remembered stash tabs belong to it. */
+function clearPortfolio() {
+  portfolio.clear()
+  stashTabs.forgetLeague(league.value)
 }
 
 function linkFor(row: PortfolioRow) {
@@ -439,7 +450,7 @@ useSeoMeta({
               size="sm"
               icon="i-lucide-trash-2"
               :label="t('watchlist.clear')"
-              @click="portfolio.clear()"
+              @click="clearPortfolio"
             />
             <input
               ref="fileInput"

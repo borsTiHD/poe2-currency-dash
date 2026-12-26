@@ -33,7 +33,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It calcul
 - **Data sources explained** (`/data-info`): where every price comes from, how old and how accurate it is; prices converted from another currency carry a `≈`
 - **Watchlist** across categories (currencies, runes, uniques, tracked items) in one shared target currency
 - **Mini view** (`/mini`): compact auto-refreshing rate list for a second screen or an OBS browser source; installable as an app (web app manifest)
-- **Portfolio** value calculator with an item search over all recorded categories and value history, per league, stored in the browser (JSON import/export), with a warning for positions far below their 3 day high; amounts of the currency stash tab can be read from a pasted screenshot (experimental, evaluated in the browser)
+- **Portfolio** value calculator with an item search over all recorded categories and value history, per league, stored in the browser (JSON import/export), with a warning for positions far below their 3 day high; the special stash tabs (currency, essence, socketables, delirium, ritual, abyss, expedition, breach, fragments) can be read from pasted screenshots, showing what was added and removed per tab (experimental, evaluated in the browser)
 - **Prometheus metrics** (optional `/metrics`) and snapshot category presets with an upstream budget check
 - **Price alerts** via Discord, ntfy or generic webhooks (threshold and % change rules), plus personal browser alerts with system notifications
 - **Server info** page with scheduler status, uptime timeline and retry queue
