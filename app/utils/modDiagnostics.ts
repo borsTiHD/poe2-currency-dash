@@ -1,7 +1,6 @@
 import type { ItemModKind, ParsedItemText } from './itemText'
-import type { ItemSearchModel } from './tradeItemSearch'
-import { statGroupsOf, type ModMatchResult, type TradeStatIndex, type UnmatchedMod } from './tradeStatMatch'
-import { tradeStatKey, type TradeStatGroupKey } from '~~/shared/utils/tradeStats'
+import { statKindsOf, type ModMatchResult, type TradeStatIndex, type UnmatchedMod } from './tradeStatMatch'
+import { tradeStatKey } from '~~/shared/utils/tradeStats'
 
 /**
  * `otherKind`: GGG lists the text, but not for this kind of mod. `fixedNumber`: only with another number that is
@@ -19,18 +18,6 @@ export interface ModProblem extends UnmatchedMod {
 
 const MAX_SIMILAR = 3
 const MIN_SIMILARITY = 0.5
-
-const KIND_OF_GROUP: Record<TradeStatGroupKey, ItemModKind> = {
-  e: 'explicit',
-  i: 'implicit',
-  n: 'enchant',
-  r: 'rune',
-  d: 'desecrated',
-  f: 'fractured',
-  c: 'crafted',
-  s: 'skill',
-  l: 'relic'
-}
 
 function wordsOf(key: string): Set<string> {
   return new Set(key.split(/[^a-z#%']+/).filter(Boolean))
@@ -51,7 +38,7 @@ function similarStats(text: string, index: TradeStatIndex): string[] {
 }
 
 export function explainUnmatchedMod(mod: UnmatchedMod, index: TradeStatIndex): ModProblem {
-  const listedAs = statGroupsOf(mod.text, index).map(group => KIND_OF_GROUP[group])
+  const listedAs = statKindsOf(mod.text, index)
   if (listedAs.length) return { ...mod, reason: 'otherKind', listedAs, similar: [] }
   const sameWords = index.get(tradeStatKey(mod.text))
   if (sameWords) return { ...mod, reason: 'fixedNumber', listedAs: [], similar: [...new Set(sameWords.map(candidate => candidate.text))].slice(0, MAX_SIMILAR) }
@@ -62,7 +49,8 @@ export interface ModReportInput {
   item: ParsedItemText
   mods: ModMatchResult
   problems: ModProblem[]
-  model: ItemSearchModel
+  /** Item class of GGG Trade. */
+  category?: string
   /** Text as it was pasted. */
   source: string
   appVersion: string
@@ -71,13 +59,13 @@ export interface ModReportInput {
 }
 
 /** Plain text for a bug report, always in English. */
-export function buildModReport({ item, mods, problems, model, source, appVersion, listDate }: ModReportInput): string {
+export function buildModReport({ item, mods, problems, category, source, appVersion, listDate }: ModReportInput): string {
   const line = (text: string) => text.replace(/\n/g, ' / ')
   const section = (title: string, rows: string[]) => rows.length ? ['', `${title} (${rows.length})`, ...rows.map(row => `- ${row}`)] : []
   return [
     `Price check report, app ${appVersion}, modifier list ${listDate}`,
     `Item: ${[item.name, item.baseType ?? 'base type unknown', item.itemClass, item.rarity].filter(Boolean).join(' | ')}`,
-    `Category: ${model.category ?? 'unknown'}`,
+    `Category: ${category ?? 'unknown'}`,
     ...section('Not recognized', problems.map(problem => [
       `[${problem.kind}] ${line(problem.text)}: ${problem.reason}`,
       problem.listedAs.length ? `listed as ${problem.listedAs.join(', ')}` : '',

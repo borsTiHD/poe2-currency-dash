@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import statFile from '~~/shared/data/tradeStats.json'
 import { parseItemText } from '~/utils/itemText'
 import { buildModReport, explainUnmatchedMod } from '~/utils/modDiagnostics'
-import { buildItemSearch } from '~/utils/tradeItemSearch'
 import { buildTradeStatIndex, matchItemMods } from '~/utils/tradeStatMatch'
 
 const index = buildTradeStatIndex(statFile)
@@ -27,7 +26,7 @@ describe('explanation of mods that were not recognized', () => {
     if (!parsed.ok) throw new Error(parsed.problem)
     const mods = matchItemMods(parsed.item, index)
     const report = buildModReport({
-      item: parsed.item, mods, model: buildItemSearch(parsed.item, mods), source, appVersion: '1.2.3', listDate: '2026-12-28',
+      item: parsed.item, mods, category: 'flask.charm', source, appVersion: '1.2.3', listDate: '2026-12-28',
       problems: mods.unmatched.map(mod => explainUnmatchedMod(mod, index))
     })
     expect(report).toContain('app 1.2.3, modifier list 2026-12-28')

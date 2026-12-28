@@ -60,7 +60,8 @@ TEST_ALERTS_CONFIG=.data/alerts.json pnpm test:alerts
 app/
   pages/                          # Dashboard, currency detail, market, price check, data info, server info
   components/dashboard/           # Controls, charts, stats, table
-  components/price-check/         # Paste an item, manual search, link to GGG Trade
+  components/item-editor/         # Search editor: paste an item, find modifiers, limits
+  components/price-check/         # Link to GGG Trade, known prices
   composables/usePoeApi.ts        # TanStack Query hooks (client -> /api/* only)
   composables/useCurrencyDashboard.ts  # Main dashboard state
   utils/rates.ts                  # Cross-rate math + formatting

@@ -44,6 +44,13 @@ const TRADE_CATEGORIES: Record<string, string> = {
   'Relics': 'sanctum.relic'
 }
 
+/** Item classes in the order of the table above, for a choice by hand. */
+export const ITEM_CLASS_OPTIONS = Object.entries(TRADE_CATEGORIES).map(([label, value]) => ({ label, value }))
+
+export function itemClassOf(category: string): string | undefined {
+  return ITEM_CLASS_OPTIONS.find(option => option.value === category)?.label
+}
+
 export function tradeCategoryOf(itemClass: string): string | undefined {
   return Object.hasOwn(TRADE_CATEGORIES, itemClass) ? TRADE_CATEGORIES[itemClass] : undefined
 }

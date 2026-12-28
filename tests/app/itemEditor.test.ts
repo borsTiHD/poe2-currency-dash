@@ -2,38 +2,52 @@ import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import statFile from '~~/shared/data/tradeStats.json'
 import { parseItemText } from '~/utils/itemText'
-import { buildItemSearch, buildItemTradeQuery, canSearch, filterLimit, totalsOf, type ItemSearchModel, type ItemSearchOptions } from '~/utils/tradeItemSearch'
+import {
+  addRow,
+  buildEditorQuery,
+  canSearch,
+  editorFromItem,
+  emptyEditor,
+  labelRow,
+  rowLimit,
+  statRow,
+  totalsOf,
+  withRowLimit,
+  withRowOrigin,
+  type ItemEditorState
+} from '~/utils/itemEditor'
 import { buildTradeLink } from '~/utils/tradeLink'
-import { buildTradeStatIndex, matchItemMods } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex, listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)
+const stats = listTradeStats(statFile)
 
-function model(text: string): ItemSearchModel {
+function model(text: string): ItemEditorState {
   const result = parseItemText(text)
   if (!result.ok) throw new Error(result.problem)
-  return buildItemSearch(result.item, matchItemMods(result.item, index))
+  return editorFromItem(result.item, matchItemMods(result.item, index))
 }
 
-function query(search: ItemSearchModel, looseness = 80, options: Partial<ItemSearchOptions> = {}) {
-  return buildItemTradeQuery(search, {
-    scope: 'category',
-    corrupted: 'any',
-    selected: new Set(search.filters.filter(filter => filter.selected).map(filter => filter.key)),
-    limits: Object.fromEntries(search.filters.map(filter => [filter.key, filterLimit(filter, looseness)])),
-    ...options
-  })
+/** Query at a slider position, optionally with another selection of rows. */
+function query(state: ItemEditorState, looseness = 80, { selected, ...changes }: Partial<ItemEditorState> & { selected?: string[] } = {}) {
+  const rows = selected ? state.rows.map(row => ({ ...row, selected: selected.includes(row.key) })) : state.rows
+  return buildEditorQuery({ ...state, looseness, rows, ...changes })
 }
+
+const modRows = (state: ItemEditorState) => state.rows.filter(row => row.group === 'mod')
+const stat = (text: string) => stats.find(entry => entry.text === text)!
 
 const itemText = (itemClass: string, ...mods: string[]) =>
   [`Item Class: ${itemClass}`, 'Rarity: Rare', 'Some Name', 'Some Base', '--------', 'Item Level: 80', '--------', ...mods].join('\n')
 
-describe('item search of the price check', () => {
+describe('item editor', () => {
   it('sums up the chest and leaves out what its armour already contains', () => {
     const search = model(CHEST_TEXT)
     expect(search.unmatched).toEqual([])
-    expect(search.contained).toEqual(['36% increased Armour, Evasion and Energy Shield', '+188 to Armour', '77% increased Armour'])
-    expect(search.filters.map(filter => [filter.key, filter.value, filter.selected])).toEqual([
+    expect(search.rows.filter(row => row.contained).map(row => row.text)).toEqual(['36% increased Armour, Evasion and Energy Shield', '+188 to Armour', '77% increased Armour'])
+    expect(search.rows.some(row => row.contained && row.selected)).toBe(false)
+    expect(search.rows.filter(row => !row.contained).map(row => [row.key, row.value, row.selected])).toEqual([
       ['property.ar', 1748, true],
       ['total.life', 250, true],
       ['total.elementalResistance', 73, true],
@@ -58,8 +72,8 @@ describe('item search of the price check', () => {
 
   it('asks for some of the mods and for the base type when wanted', () => {
     const search = model(CHEST_TEXT)
-    const selected = new Set(['total.life', 'total.elementalResistance', 'total.strength', 'item.sockets', 'item.ilvl'])
-    const result = query(search, 100, { scope: 'base', selected, minMatches: 2, corrupted: 'no' })
+    const selected = ['total.life', 'total.elementalResistance', 'total.strength', 'item.sockets', 'item.ilvl']
+    const result = query(search, 100, { baseType: 'Soldier Cuirass', selected, minMatches: 2, corrupted: 'no' })
     expect(result).toMatchObject({
       type: 'Soldier Cuirass',
       filters: {
@@ -75,28 +89,27 @@ describe('item search of the price check', () => {
   })
 
   it('treats the same text as local on weapons and global elsewhere', () => {
-    expect(model(itemText('Bows', '10% increased Attack Speed', '+150 to Accuracy Rating'))).toMatchObject({
-      contained: ['10% increased Attack Speed'],
-      filters: [{ ids: ['explicit.stat_691932474'] }, { key: 'item.ilvl' }]
-    })
+    expect(modRows(model(itemText('Bows', '10% increased Attack Speed', '+150 to Accuracy Rating')))).toMatchObject([
+      { ids: ['explicit.stat_691932474'], contained: false, selected: true },
+      { ids: ['explicit.stat_210067635'], contained: true, selected: false }
+    ])
     const gloves = model(itemText('Gloves', '10% increased Attack Speed', '+150 to Accuracy Rating'))
-    expect(gloves.contained).toEqual([])
-    expect(gloves.filters.filter(filter => filter.group === 'mod').map(filter => filter.ids)).toEqual([['explicit.stat_681332047'], ['explicit.stat_803737631']])
-    expect(model(itemText('Jewels', '15% increased Armour')).contained).toEqual([])
+    expect(modRows(gloves).map(row => row.ids)).toEqual([['explicit.stat_681332047'], ['explicit.stat_803737631']])
+    expect(modRows(gloves).concat(modRows(model(itemText('Jewels', '15% increased Armour')))).some(row => row.contained)).toBe(false)
   })
 
   it('compares damage ranges by their mean and turns reduced values around', () => {
     const ring = model(itemText('Rings', 'Adds 5 to 10 Fire damage to Attacks', '15% reduced Attribute Requirements'))
-    const [damage, requirements] = ring.filters
+    const [damage, requirements] = ring.rows
     expect(damage).toMatchObject({ value: 7.5, selected: true })
     expect(requirements).toMatchObject({ value: -15, upperBound: true, selected: false })
-    expect(filterLimit(requirements!, 80)).toBe(-12)
-    expect(query(ring, 80, { selected: new Set([requirements!.key]) }).stats).toMatchObject([{ filters: [{ value: { max: -12 } }] }])
+    expect(rowLimit(requirements!, 'max', 80)).toBe(-12)
+    expect(query(ring, 80, { selected: [requirements!.key] }).stats).toMatchObject([{ filters: [{ value: { max: -12 } }] }])
   })
 
   it('searches uniques by name and lists unknown mods', () => {
     const unique = model(['Item Class: Belts', 'Rarity: Unique', 'Headhunter', 'Heavy Belt', '--------', 'Item Level: 80', '--------', '+50 to maximum Life', 'Grants 7 Bananas per Minute', '--------', 'A man\'s soul rules from a cavern of bone'].join('\n'))
-    expect(unique.unmatched).toEqual([{ kind: 'explicit', text: 'Grants 7 Bananas per Minute' }])
+    expect(unique.unmatched).toEqual(['Grants 7 Bananas per Minute'])
     expect(query(unique)).toEqual({ status: { option: 'securable' }, name: 'Headhunter', type: 'Heavy Belt', filters: { type_filters: { filters: { rarity: { option: 'unique' } } } } })
   })
 
@@ -105,8 +118,7 @@ describe('item search of the price check', () => {
   })
 
   it('searches corruptions, granted skills and jewel affinities with their own stats', () => {
-    const mods = (text: string) => model(text).filters.filter(filter => filter.group === 'mod')
-      .map(filter => [filter.text, filter.ids, filter.value, filter.selected])
+    const mods = (text: string) => modRows(model(text)).map(row => [row.text, row.ids, row.value, row.selected])
     // GGG has no listing with this Spirit as an explicit mod.
     expect(mods(EXAMPLE_ITEMS.helmet)).toContainEqual(['+20 to Spirit', ['enchant.stat_3981240776'], 20, false])
     // Skills mostly come with the base type, so they start unselected.
@@ -119,15 +131,15 @@ describe('item search of the price check', () => {
 
   it('turns "fewer" into a negative value of "additional"', () => {
     const helmet = model(EXAMPLE_ITEMS.helmet)
-    const surrounded = helmet.filters.find(filter => filter.ids[0] === 'explicit.stat_2267564181')!
+    const surrounded = helmet.rows.find(row => row.ids[0] === 'explicit.stat_2267564181')!
     expect(surrounded).toMatchObject({ text: 'Require 3 fewer enemies to be Surrounded', value: -3, upperBound: true })
-    expect(query(helmet, 100, { selected: new Set([surrounded.key]) }).stats).toEqual([{ type: 'and', filters: [{ id: 'explicit.stat_2267564181', value: { max: -3 } }] }])
+    expect(query(helmet, 100, { selected: [surrounded.key] }).stats).toEqual([{ type: 'and', filters: [{ id: 'explicit.stat_2267564181', value: { max: -3 } }] }])
   })
 
   it('finds mods whose wording depends on the value', () => {
     const search = model(itemText('Crossbows', 'Loads 2 additional bolts', 'Lose 5 Life per enemy killed', 'Always Poison on Hit', 'Loads an additional bolt'))
     expect(search.unmatched).toEqual([])
-    expect(search.filters.filter(filter => filter.group === 'mod').map(filter => [filter.ids, filter.value, filter.upperBound])).toEqual([
+    expect(modRows(search).map(row => [row.ids, row.value, row.upperBound])).toEqual([
       [['explicit.stat_1967051901'], 2, false],
       [['explicit.stat_3695891184'], -5, true],
       [['explicit.stat_795138349'], 100, false],
@@ -136,7 +148,7 @@ describe('item search of the price check', () => {
   })
 
   it('prefers the separate stats GGG has for some item classes', () => {
-    const ids = (itemClass: string, mod: string) => model(itemText(itemClass, mod)).filters.filter(filter => filter.group === 'mod').flatMap(filter => filter.ids)
+    const ids = (itemClass: string, mod: string) => modRows(model(itemText(itemClass, mod))).flatMap(row => row.ids)
     expect(ids('Charms', '20% increased Duration')).toEqual(['explicit.stat_2541588185'])
     expect(ids('Life Flasks', '20% increased Duration')).toEqual(['explicit.stat_1256719186'])
     expect(ids('Rings', '20% increased Duration')).toEqual([])
@@ -148,15 +160,18 @@ describe('item search of the price check', () => {
   it('searches relics in their own group', () => {
     const relic = model(itemText('Relics', '{ Prefix Modifier "X" (Tier: 1) }', '12(9-12)% increased maximum Honour', '10% increased Movement Speed'))
     expect(relic.unmatched).toEqual([])
-    expect(relic.filters.filter(filter => filter.ids[0]?.startsWith('sanctum.'))).not.toHaveLength(0)
-    expect(relic.filters.some(filter => filter.ids.some(id => id.startsWith('explicit.')))).toBe(false)
+    expect(relic.rows.filter(row => row.ids[0]?.startsWith('sanctum.'))).not.toHaveLength(0)
+    expect(relic.rows.some(row => row.ids.some(id => id.startsWith('explicit.')))).toBe(false)
   })
 
   it('knows when a search is not possible', () => {
     const magic = model(['Item Class: Belts', 'Rarity: Magic', 'Prime Heavy Belt', '--------', 'Item Level: 82'].join('\n'))
-    expect([canSearch(magic, 'base'), canSearch(magic, 'category')]).toEqual([false, true])
+    expect([magic.baseType, magic.category, canSearch(magic)]).toEqual(['', 'accessory.belt', true])
     const unknown = model(['Item Class: Stackable Currency', 'Rarity: Currency', 'Divine Orb', '--------', 'Stack Size: 3/10'].join('\n'))
-    expect([canSearch(unknown, 'base'), canSearch(unknown, 'category')]).toEqual([true, false])
+    expect([unknown.baseType, unknown.category, canSearch(unknown)]).toEqual(['Divine Orb', '', true])
+    expect(canSearch(emptyEditor())).toBe(false)
+    expect(canSearch(addRow(emptyEditor(), labelRow('item', 'ilvl')))).toBe(false)
+    expect(canSearch(addRow(emptyEditor(), labelRow('total', 'life')))).toBe(true)
   })
 
   it('counts combined resistances and keeps small values searchable', () => {
@@ -165,7 +180,48 @@ describe('item search of the price check', () => {
     expect(totalsOf('# to Strength and Dexterity')).toEqual({ strength: 1, dexterity: 1 })
     expect(totalsOf('Minions have #% to all Elemental Resistances')).toEqual({})
     const amulet = model(itemText('Amulets', '+1 to Level of all Cold Skills'))
-    expect(filterLimit(amulet.filters[0]!, 80)).toBe(1)
+    expect(rowLimit(amulet.rows[0]!, 'min', 80)).toBe(1)
+  })
+
+  it('moves limits set by hand along with the slider', () => {
+    const life = withRowLimit(labelRow('total', 'life'), 'min', 100, 80)
+    expect([50, 80, 100].map(looseness => rowLimit(life, 'min', looseness))).toEqual([62, 100, 125])
+    // A range keeps its order, decimals are kept as typed.
+    const range = withRowLimit(withRowLimit(life, 'max', 100, 80), 'min', 99.5, 80)
+    for (const looseness of [50, 65, 80, 95, 110]) expect(rowLimit(range, 'min', looseness)!).toBeLessThanOrEqual(rowLimit(range, 'max', looseness)!)
+    expect(rowLimit(range, 'min', 80)).toBe(99.5)
+    // Lower minimums find more, also below zero.
+    const negative = withRowLimit(labelRow('total', 'chaosResistance'), 'min', -10, 100)
+    expect(rowLimit(negative, 'min', 80)).toBe(-13)
+    expect(rowLimit(withRowLimit(labelRow('item', 'ilvl'), 'min', 82, 80), 'min', 50)).toBe(82)
+    expect(rowLimit(withRowLimit(life, 'min', undefined, 80), 'min', 80)).toBeUndefined()
+  })
+
+  it('reads every typed limit back unchanged at any slider position', () => {
+    for (let looseness = 50; looseness <= 110; looseness += 5) {
+      for (const value of [1, 2, 7, 33, 0.29, 1.15, 1398, -3, -17, 0]) {
+        for (const row of [labelRow('total', 'life'), labelRow('property', 'reload_time')]) {
+          expect(rowLimit(withRowLimit(row, 'min', value, looseness), 'min', looseness)).toBe(value)
+          expect(rowLimit(withRowLimit(row, 'max', value, looseness), 'max', looseness)).toBe(value)
+        }
+      }
+    }
+  })
+
+  it('adds mods by hand and searches one kind only when wanted', () => {
+    let state = { ...emptyEditor(), category: 'accessory.ring' }
+    state = addRow(state, statRow(stat('# to maximum Life'), state.rows))
+    state = addRow(state, statRow(stat('#% increased Rarity of Items found'), state.rows))
+    // The same mod again only selects the existing row.
+    state = addRow({ ...state, rows: state.rows.map(row => ({ ...row, selected: false })) }, statRow(stat('# to maximum Life'), state.rows))
+    expect(state.rows.map(row => [row.key, row.origin, row.selected])).toEqual([['mod.0', 'explicit', true], ['mod.1', 'explicit', false]])
+    const fractured = withRowOrigin(withRowLimit(state.rows[0]!, 'min', 80, 100), 'fractured')
+    expect(buildEditorQuery({ ...state, rows: [withRowLimit(fractured, 'max', 120, 100)] })).toEqual({
+      status: { option: 'securable' },
+      filters: { type_filters: { filters: { category: { option: 'accessory.ring' } } } },
+      stats: [{ type: 'and', filters: [{ id: 'fractured.stat_3299347043', value: { min: 80, max: 120 } }] }]
+    })
+    expect(withRowOrigin(fractured, 'skill')).toBe(fractured)
   })
 
   it('builds the link in the format of the server', async () => {

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useLeagues } from '~/composables/usePoeApi'
-import type { PriceCheckSearch } from '~/utils/priceCheck'
+import { useTradeStats } from '~/composables/useTradeStats'
+import type { ItemEditorState } from '~/utils/itemEditor'
+import { editorFromHash, editorFromQuery, editorToHash, isEditorHash } from '~/utils/itemEditorLink'
+import { priceCheckSearch } from '~/utils/priceCheck'
 import { compareText } from '~/utils/sort'
-import { parseTradeSearchRouteQuery } from '~/utils/tradeSearchForm'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -42,30 +44,49 @@ watchEffect(() => {
   league.value = preferred?.name ?? ''
 })
 
-type SearchMode = 'item' | 'manual'
+const editor = ref<ItemEditorState | null>(editorFromQuery(route.query))
+const search = computed(() => priceCheckSearch(editor.value))
+const { load: loadStats } = useTradeStats()
 
-/** Shared links and older bookmarks carry the criteria of the form. */
-function hasFormQuery(): boolean {
-  const form = parseTradeSearchRouteQuery(route.query)
-  return Boolean(form.baseType || form.name)
+/** Opens the search of a link. The part behind `#` never reaches the server, so this only happens in the browser. */
+let opening = false
+async function openLink(hash: string) {
+  if (!isEditorHash(hash)) return
+  opening = true
+  const stats = await loadStats()
+  if (route.hash !== hash) return
+  opening = false
+  editor.value = editorFromHash(hash, stats?.stats ?? null)
 }
 
-const search = shallowRef<PriceCheckSearch | null>(null)
-const mode = ref<SearchMode>(hasFormQuery() ? 'manual' : 'item')
-const modes = computed(() => [
-  { value: 'item' as const, label: t('priceCheck.modes.item'), icon: 'i-lucide-clipboard-paste' },
-  { value: 'manual' as const, label: t('priceCheck.modes.manual'), icon: 'i-lucide-keyboard' }
-])
-
-function setMode(next: SearchMode) {
-  if (mode.value === next) return
-  mode.value = next
-  if (next === 'item' && Object.keys(route.query).length) void router.replace({ query: {} })
+/**
+ * Keeps the search in the address, so it can be shared and survives a reload. Written past the router, which would
+ * look for an element of that name to scroll to; `current` keeps the address when it writes the entry itself.
+ */
+function syncAddress() {
+  if (opening) return
+  const target = router.resolve({
+    path: route.path,
+    query: editor.value && league.value ? { league: league.value } : {},
+    hash: editor.value ? editorToHash(editor.value) : ''
+  })
+  window.history.replaceState({ ...window.history.state, current: target.fullPath }, '', target.href)
 }
 
-watch(() => route.query, () => {
-  if (hasFormQuery()) mode.value = 'manual'
+let syncTimer: ReturnType<typeof setTimeout> | undefined
+onMounted(() => {
+  void openLink(route.hash)
+  watch(() => route.hash, openLink)
+  watch(() => route.query, (query) => {
+    const linked = editorFromQuery(query)
+    if (route.path === '/price-check' && linked) editor.value = linked
+  })
+  watch([editor, league], () => {
+    clearTimeout(syncTimer)
+    syncTimer = setTimeout(syncAddress, 200)
+  })
 })
+onBeforeUnmount(() => clearTimeout(syncTimer))
 
 const darkScope = 'dark'
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
@@ -110,32 +131,9 @@ useSeoMeta({
     <UContainer class="py-6 lg:py-8">
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
         <section class="min-w-0 border border-default bg-elevated">
-          <div
-            role="group"
-            :aria-label="t('priceCheck.modes.label')"
-            class="flex flex-wrap gap-2 border-b border-default px-4 py-3 sm:px-5"
-          >
-            <UButton
-              v-for="entry in modes"
-              :key="entry.value"
-              :icon="entry.icon"
-              :color="mode === entry.value ? 'primary' : 'neutral'"
-              :variant="mode === entry.value ? 'subtle' : 'ghost'"
-              :aria-pressed="mode === entry.value"
-              size="sm"
-              @click="setMode(entry.value)"
-            >
-              {{ entry.label }}
-            </UButton>
-          </div>
-          <PriceCheckItemSearch
-            v-if="mode === 'item'"
-            v-model:search="search"
-          />
-          <PriceCheckManualSearch
-            v-else
-            v-model:search="search"
-            :league="league"
+          <ItemEditorForm
+            v-model="editor"
+            paste-anywhere
           />
         </section>
 

@@ -1,0 +1,373 @@
+<script setup lang="ts">
+import { useTradeStats } from '~/composables/useTradeStats'
+import { ITEM_CLASS_OPTIONS } from '~/utils/itemClasses'
+import {
+  EDITOR_RARITIES,
+  editorFromItem,
+  editorTitle,
+  effectiveMinMatches,
+  emptyEditor,
+  isStatRow,
+  LOOSENESS_MAX,
+  LOOSENESS_MIN,
+  LOOSENESS_STEP,
+  type EditorRowGroup,
+  type ItemEditorRow,
+  type ItemEditorState
+} from '~/utils/itemEditor'
+import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem, type ParsedItemText } from '~/utils/itemText'
+import { matchItemMods, type ModMatchResult } from '~/utils/tradeStatMatch'
+
+/**
+ * Editor for the search of an item: paste one or start by hand, then change modifiers and values.
+ * Knows nothing about the page around it; `null` = nothing entered yet.
+ */
+const props = defineProps<{
+  /** Take an item that is pasted anywhere on the page, except while typing in another field. */
+  pasteAnywhere?: boolean
+}>()
+const state = defineModel<ItemEditorState | null>({ required: true })
+
+const { t } = useI18n()
+const toast = useToast()
+const id = useId()
+const { data: stats, failed: statsFailed, load: loadStats } = useTradeStats()
+
+const text = ref('')
+const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
+const reading = ref(false)
+/** The pasted item, only to explain how it was read. */
+const pasted = shallowRef<{ source: string, item: ParsedItemText, mods: ModMatchResult } | null>(null)
+
+async function readItem(source: string) {
+  const result = parseItemText(source)
+  if (!result.ok) {
+    const found = result.problem === 'empty' ? null : result.problem
+    // An item that is already open stays, whatever else was in the clipboard.
+    if (state.value && found) toast.add({ title: t(`itemEditor.problems.${found}`), color: 'warning', icon: 'i-lucide-triangle-alert' })
+    else problem.value = found
+    return
+  }
+  problem.value = null
+  text.value = source
+  reading.value = true
+  const list = await loadStats()
+  if (text.value !== source) return
+  reading.value = false
+  if (!list) return
+  const mods = matchItemMods(result.item, list.index)
+  pasted.value = { source, item: result.item, mods }
+  state.value = editorFromItem(result.item, mods)
+}
+
+function reset() {
+  text.value = ''
+  problem.value = null
+  pasted.value = null
+  state.value = null
+}
+
+function onPaste(event: ClipboardEvent) {
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || /^(?:INPUT|TEXTAREA)$/.test(target.tagName))) return
+  const source = event.clipboardData?.getData('text/plain')
+  if (!source?.trim()) return
+  event.preventDefault()
+  void readItem(source.slice(0, MAX_ITEM_TEXT_LENGTH))
+}
+
+onMounted(() => {
+  if (props.pasteAnywhere) document.addEventListener('paste', onPaste)
+})
+onBeforeUnmount(() => document.removeEventListener('paste', onPaste))
+
+function patch(changes: Partial<ItemEditorState>) {
+  if (state.value) state.value = { ...state.value, ...changes }
+}
+
+function setRow(key: string, next: ItemEditorRow | null) {
+  if (state.value) patch({ rows: state.value.rows.flatMap(row => row.key !== key ? [row] : next ? [next] : []) })
+}
+
+const GROUPS: EditorRowGroup[] = ['property', 'total', 'mod', 'item']
+const groups = computed(() => GROUPS
+  .map(group => ({ id: group, rows: state.value?.rows.filter(row => row.group === group) ?? [] }))
+  .filter(group => group.rows.length > 0))
+
+/** The select has no empty value. */
+const ANY_CLASS = 'any'
+const classOptions = computed(() => [{ label: t('itemEditor.anyClass'), value: ANY_CLASS }, ...ITEM_CLASS_OPTIONS])
+const rarityOptions = computed(() => EDITOR_RARITIES.map(value => ({ label: t(`tradeSearch.rarities.${value}`), value })))
+const corruptedOptions = computed(() => (['any', 'no', 'yes'] as const).map(value => ({ label: t(`itemEditor.corrupted.${value}`), value })))
+const showName = computed(() => Boolean(state.value?.name) || state.value?.rarity === 'unique' || state.value?.rarity === 'any')
+/** Base type of the pasted item, offered while the search covers the whole class. */
+const offeredBase = computed(() => state.value && !state.value.baseType ? state.value.item?.baseType : undefined)
+
+const statCount = computed(() => state.value?.rows.filter(row => row.selected && isStatRow(row)).length ?? 0)
+const matchOptions = computed(() => [
+  { label: t('itemEditor.matchAll'), value: 0 },
+  ...Array.from({ length: Math.max(0, statCount.value - 1) }, (_, i) => statCount.value - 1 - i)
+    .map(count => ({ label: t('itemEditor.matchSome', { count, total: statCount.value }), value: count }))
+])
+
+const title = computed(() => state.value ? editorTitle(state.value) || t('itemEditor.byHand') : '')
+const subtitle = computed(() => {
+  const item = state.value?.item
+  if (!item) return ''
+  return [item.name ? item.baseType : undefined, item.itemClass, item.rarity === 'other' ? undefined : t(`tradeSearch.rarities.${item.rarity}`)]
+    .filter(Boolean).join(' · ')
+})
+</script>
+
+<template>
+  <div>
+    <div
+      v-if="!state"
+      class="space-y-3 p-4 sm:p-5"
+    >
+      <label
+        :for="`${id}-item`"
+        class="block text-sm font-medium text-highlighted"
+      >{{ t('itemEditor.pasteLabel') }}</label>
+      <UTextarea
+        :id="`${id}-item`"
+        v-model="text"
+        :rows="8"
+        :maxlength="MAX_ITEM_TEXT_LENGTH"
+        :placeholder="t('itemEditor.pastePlaceholder')"
+        :spellcheck="false"
+        :aria-describedby="problem ? `${id}-problem` : undefined"
+        class="w-full font-mono text-xs"
+        @update:model-value="readItem(String($event ?? ''))"
+      />
+      <UAlert
+        v-if="problem"
+        :id="`${id}-problem`"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        :description="t(`itemEditor.problems.${problem}`)"
+      />
+      <template v-else-if="statsFailed && text">
+        <UAlert
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :description="t('itemEditor.statsFailed')"
+        />
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="xs"
+          @click="readItem(text)"
+        >
+          {{ t('itemEditor.retry') }}
+        </UButton>
+      </template>
+      <p
+        v-else-if="reading"
+        class="text-sm text-muted"
+      >
+        {{ t('common.loading') }}
+      </p>
+      <p class="layout-hint text-xs leading-5 text-muted">
+        {{ t('itemEditor.pasteHelp') }}
+      </p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-default pt-4">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-lucide-sliders-horizontal"
+          @click="state = emptyEditor()"
+        >
+          {{ t('itemEditor.startByHand') }}
+        </UButton>
+        <p class="layout-hint min-w-0 flex-1 basis-56 text-xs leading-5 text-muted">
+          {{ t('itemEditor.startByHandHelp') }}
+        </p>
+      </div>
+    </div>
+
+    <template v-else>
+      <div class="flex items-start justify-between gap-3 border-b border-default p-4 sm:px-5">
+        <div class="min-w-0">
+          <h3 class="font-condensed text-lg font-semibold tracking-wide break-words text-highlighted">
+            {{ title }}
+          </h3>
+          <p
+            v-if="subtitle"
+            class="text-xs text-muted"
+          >
+            {{ subtitle }}
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <ItemEditorModDetails
+            v-if="pasted && state.item && stats"
+            :item="pasted.item"
+            :mods="pasted.mods"
+            :index="stats.index"
+            :source="pasted.source"
+            :list-date="stats.updatedAt"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-clipboard-paste"
+            @click="reset"
+          >
+            {{ t('itemEditor.other') }}
+          </UButton>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 border-b border-default p-4 sm:grid-cols-2 sm:p-5">
+        <UFormField :label="t('itemEditor.itemClass')">
+          <USelectMenu
+            :model-value="state.category || ANY_CLASS"
+            :items="classOptions"
+            value-key="value"
+            label-key="label"
+            :disabled="Boolean(state.baseType)"
+            class="w-full"
+            @update:model-value="patch({ category: $event === ANY_CLASS ? '' : $event })"
+          />
+        </UFormField>
+        <UFormField :label="t('tradeSearch.baseType')">
+          <UInput
+            :model-value="state.baseType"
+            :placeholder="t('tradeSearch.baseTypePlaceholder')"
+            :maxlength="100"
+            class="w-full"
+            @update:model-value="patch({ baseType: String($event ?? '') })"
+          />
+          <UButton
+            v-if="offeredBase"
+            color="primary"
+            variant="link"
+            size="xs"
+            class="mt-1 px-0"
+            @click="patch({ baseType: offeredBase })"
+          >
+            {{ t('itemEditor.useBase', { name: offeredBase }) }}
+          </UButton>
+        </UFormField>
+        <UFormField :label="t('tradeSearch.rarity')">
+          <USelect
+            :model-value="state.rarity"
+            :items="rarityOptions"
+            value-key="value"
+            label-key="label"
+            class="w-full"
+            @update:model-value="patch({ rarity: $event })"
+          />
+        </UFormField>
+        <UFormField
+          v-if="showName"
+          :label="t('tradeSearch.itemName')"
+        >
+          <UInput
+            :model-value="state.name"
+            :placeholder="t('tradeSearch.itemNamePlaceholder')"
+            :maxlength="100"
+            class="w-full"
+            @update:model-value="patch({ name: String($event ?? '') })"
+          />
+        </UFormField>
+        <UFormField :label="t('itemEditor.corruptedLabel')">
+          <USelect
+            :model-value="state.corrupted"
+            :items="corruptedOptions"
+            value-key="value"
+            label-key="label"
+            class="w-full"
+            @update:model-value="patch({ corrupted: $event })"
+          />
+        </UFormField>
+        <UFormField
+          v-if="statCount > 1"
+          :label="t('itemEditor.match')"
+        >
+          <USelect
+            :model-value="effectiveMinMatches(state)"
+            :items="matchOptions"
+            value-key="value"
+            label-key="label"
+            class="w-full"
+            @update:model-value="patch({ minMatches: Number($event) })"
+          />
+        </UFormField>
+        <div
+          v-if="state.rows.length"
+          class="space-y-2 sm:col-span-2"
+        >
+          <div class="flex items-baseline justify-between gap-2 text-sm">
+            <span
+              :id="`${id}-looseness`"
+              class="font-medium text-highlighted"
+            >{{ t('itemEditor.looseness') }}</span>
+            <span class="font-mono tabular-nums text-highlighted">{{ state.looseness }} %</span>
+          </div>
+          <USlider
+            :model-value="state.looseness"
+            :min="LOOSENESS_MIN"
+            :max="LOOSENESS_MAX"
+            :step="LOOSENESS_STEP"
+            :aria-labelledby="`${id}-looseness`"
+            @update:model-value="patch({ looseness: Number($event) })"
+          />
+          <p class="layout-hint text-xs text-muted">
+            {{ t('itemEditor.loosenessHelp') }}
+          </p>
+        </div>
+      </div>
+
+      <p
+        v-if="!state.rows.length"
+        class="px-4 pt-4 text-sm text-muted sm:px-5"
+      >
+        {{ t('itemEditor.empty') }}
+      </p>
+      <fieldset
+        v-for="group in groups"
+        :key="group.id"
+        class="border-b border-default px-4 py-3 sm:px-5"
+      >
+        <legend class="sr-only">
+          {{ t(`itemEditor.groups.${group.id}`) }}
+        </legend>
+        <p
+          aria-hidden="true"
+          class="mb-1 font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase"
+        >
+          {{ t(`itemEditor.groups.${group.id}`) }}
+        </p>
+        <ul>
+          <ItemEditorFilterRow
+            v-for="row in group.rows"
+            :key="row.key"
+            :model-value="row"
+            :looseness="state.looseness"
+            @update:model-value="setRow(row.key, $event)"
+            @remove="setRow(row.key, null)"
+          />
+        </ul>
+      </fieldset>
+
+      <div class="space-y-3 p-4 sm:p-5">
+        <ItemEditorModPicker
+          :model-value="state"
+          @update:model-value="state = $event"
+        />
+        <p
+          v-if="state.unmatched.length"
+          class="text-xs leading-5 break-words text-muted"
+        >
+          {{ t('itemEditor.unmatched', { mods: state.unmatched.join(' · ') }) }}
+        </p>
+      </div>
+    </template>
+  </div>
+</template>

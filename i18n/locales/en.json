@@ -391,46 +391,59 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "priceCheck": {
-    "title": "Price check",
-    "subtitle": "Copy an item in the game, paste it here and open the matching search for similar items on GGG Trade.",
-    "league": "League",
-    "selectLeague": "Select a league",
-    "modes": {
-      "label": "Type of search",
-      "item": "Paste item",
-      "manual": "Enter by hand"
+  "itemEditor": {
+    "pasteLabel": "Item from the game",
+    "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
+    "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item stays in your browser.",
+    "problems": {
+      "language": "This item seems to be copied in another language. Only the English item text can be read, so please switch the game to English for this.",
+      "unknown": "This is not an item text from the game. Point at an item and press Ctrl+C."
     },
-    "item": {
-      "pasteLabel": "Item from the game",
-      "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
-      "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item stays in your browser.",
-      "problems": {
-        "language": "This item seems to be copied in another language. Only the English item text can be read, so please switch the game to English for this.",
-        "unknown": "This is not an item text from the game. Point at an item and press Ctrl+C."
-      },
-      "other": "Another item",
-      "retry": "Try again",
-      "statsFailed": "The list of modifiers could not be loaded.",
-      "looseness": "Minimum values",
-      "loosenessHelp": "100 % = as good as your item or better. Lower values find more, similar items. Moving the slider resets values you entered yourself.",
-      "scope": "Search in",
-      "scopeCategory": "All items of the class {name}",
-      "scopeBase": "Only the base type {name}",
-      "corruptedLabel": "Corrupted",
-      "corrupted": {
-        "any": "Any",
-        "no": "Not corrupted",
-        "yes": "Only corrupted"
-      },
-      "match": "Required modifiers",
-      "matchAll": "All selected",
-      "matchSome": "At least {count} of {total}",
-      "own": "yours: {value}",
-      "minFor": "Minimum for {name}",
-      "maxFor": "Maximum for {name}",
-      "contained": "Already part of the values above: {mods}",
-      "unmatched": "Not searchable, left out: {mods}"
+    "other": "New search",
+    "retry": "Try again",
+    "statsFailed": "The list of modifiers could not be loaded.",
+    "corruptedLabel": "Corrupted",
+    "corrupted": {
+      "any": "Any",
+      "no": "Not corrupted",
+      "yes": "Only corrupted"
+    },
+    "match": "Required modifiers",
+    "matchAll": "All selected",
+    "matchSome": "At least {count} of {total}",
+    "own": "yours: {value}",
+    "minFor": "Minimum for {name}",
+    "maxFor": "Maximum for {name}",
+    "startByHand": "Search by hand",
+    "startByHandHelp": "Or put together the search yourself: item class, base type and any modifiers.",
+    "looseness": "Adjust values",
+    "loosenessHelp": "Shifts all minimum and maximum values, including the ones you entered. For a pasted item 100 % means as good as yours or better, lower values find more, similar items.",
+    "itemClass": "Item class",
+    "anyClass": "Any class",
+    "useBase": "Only {name}",
+    "add": "Add modifier or value",
+    "addPlaceholder": "Search for a modifier, e.g. maximum life",
+    "addHint": "Type at least one word of the English modifier text.",
+    "noMatch": "No entry for \"{term}\"",
+    "limitReached": "At most {count} modifiers per search",
+    "minShort": "Min",
+    "maxShort": "Max",
+    "originFor": "Kind of {name}",
+    "remove": "Remove {name}",
+    "contained": "Already part of the values above",
+    "byHand": "Own search",
+    "empty": "No conditions yet. Add modifiers or values of the item below.",
+    "unmatched": "Not searchable, left out: {mods}",
+    "origins": {
+      "explicit": "Any explicit modifier",
+      "implicit": "Implicit",
+      "enchant": "Enchantment",
+      "rune": "Rune",
+      "crafted": "Only crafted",
+      "fractured": "Only fractured",
+      "desecrated": "Only desecrated",
+      "skill": "Granted skill",
+      "relic": "Relic"
     },
     "groups": {
       "property": "Values",
@@ -494,11 +507,17 @@
       "ilvl": "Item level",
       "quality": "Quality",
       "sockets": "Sockets"
-    },
+    }
+  },
+  "priceCheck": {
+    "title": "Price check",
+    "subtitle": "Paste an item from the game or put together a search yourself, then open it on GGG Trade.",
+    "league": "League",
+    "selectLeague": "Select a league",
     "link": {
       "title": "Search on GGG Trade",
       "open": "Search on GGG Trade",
-      "empty": "Paste an item or enter a base type or name.",
+      "empty": "Paste an item or choose what to search for.",
       "disclaimer": "Opens the official trade site with the filled in search. It runs there with your own connection and limits, this server sends nothing to GGG. The prices are what sellers ask for. Not affiliated with Grinding Gear Games."
     },
     "known": {
@@ -518,10 +537,9 @@
       "any": "Any",
       "magic": "Magic",
       "rare": "Rare",
-      "unique": "Unique"
-    },
-    "minIlvl": "Min ilvl",
-    "minQuality": "Min quality"
+      "unique": "Unique",
+      "nonunique": "Not unique"
+    }
   },
   "serverInfo": {
     "title": "Server info",

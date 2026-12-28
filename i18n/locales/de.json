@@ -391,46 +391,59 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "priceCheck": {
-    "title": "Preis-Check",
-    "subtitle": "Kopiere ein Item im Spiel, füge es hier ein und öffne die passende Suche nach ähnlichen Items auf GGG Trade.",
-    "league": "Liga",
-    "selectLeague": "Liga auswählen",
-    "modes": {
-      "label": "Art der Suche",
-      "item": "Item einfügen",
-      "manual": "Von Hand eingeben"
+  "itemEditor": {
+    "pasteLabel": "Item aus dem Spiel",
+    "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
+    "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Mit Strg+Alt+C nennt der Text auch die Mods beim Namen; magische Items brauchen das, damit der Basistyp erkannt wird. Das Item bleibt in deinem Browser.",
+    "problems": {
+      "language": "Dieses Item wurde offenbar in einer anderen Sprache kopiert. Gelesen wird nur der englische Item-Text, stelle das Spiel dafür bitte auf Englisch um.",
+      "unknown": "Das ist kein Item-Text aus dem Spiel. Zeige auf ein Item und drücke Strg+C."
     },
-    "item": {
-      "pasteLabel": "Item aus dem Spiel",
-      "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
-      "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Mit Strg+Alt+C nennt der Text auch die Mods beim Namen; magische Items brauchen das, damit der Basistyp erkannt wird. Das Item bleibt in deinem Browser.",
-      "problems": {
-        "language": "Dieses Item wurde offenbar in einer anderen Sprache kopiert. Gelesen wird nur der englische Item-Text, stelle das Spiel dafür bitte auf Englisch um.",
-        "unknown": "Das ist kein Item-Text aus dem Spiel. Zeige auf ein Item und drücke Strg+C."
-      },
-      "other": "Anderes Item",
-      "retry": "Erneut versuchen",
-      "statsFailed": "Die Liste der Mods konnte nicht geladen werden.",
-      "looseness": "Mindestwerte",
-      "loosenessHelp": "100 % = so gut wie dein Item oder besser. Niedrigere Werte finden mehr ähnliche Items. Der Regler setzt selbst eingetragene Werte zurück.",
-      "scope": "Suchen in",
-      "scopeCategory": "Alle Items der Klasse {name}",
-      "scopeBase": "Nur der Basistyp {name}",
-      "corruptedLabel": "Verderbt",
-      "corrupted": {
-        "any": "Egal",
-        "no": "Nicht verderbt",
-        "yes": "Nur verderbt"
-      },
-      "match": "Nötige Mods",
-      "matchAll": "Alle ausgewählten",
-      "matchSome": "Mindestens {count} von {total}",
-      "own": "deins: {value}",
-      "minFor": "Mindestwert für {name}",
-      "maxFor": "Höchstwert für {name}",
-      "contained": "Steckt schon in den Werten oben: {mods}",
-      "unmatched": "Nicht suchbar, wird ausgelassen: {mods}"
+    "other": "Neue Suche",
+    "retry": "Erneut versuchen",
+    "statsFailed": "Die Liste der Mods konnte nicht geladen werden.",
+    "corruptedLabel": "Verderbt",
+    "corrupted": {
+      "any": "Egal",
+      "no": "Nicht verderbt",
+      "yes": "Nur verderbt"
+    },
+    "match": "Nötige Mods",
+    "matchAll": "Alle ausgewählten",
+    "matchSome": "Mindestens {count} von {total}",
+    "own": "deins: {value}",
+    "minFor": "Mindestwert für {name}",
+    "maxFor": "Höchstwert für {name}",
+    "startByHand": "Von Hand suchen",
+    "startByHandHelp": "Oder stelle die Suche selbst zusammen: Itemklasse, Basistyp und beliebige Mods.",
+    "looseness": "Werte anpassen",
+    "loosenessHelp": "Verschiebt alle Mindest- und Höchstwerte, auch selbst eingetragene. Bei einem eingefügten Item heißt 100 %: so gut wie deins oder besser. Niedrigere Werte finden mehr ähnliche Items.",
+    "itemClass": "Itemklasse",
+    "anyClass": "Alle Klassen",
+    "useBase": "Nur {name}",
+    "add": "Mod oder Wert hinzufügen",
+    "addPlaceholder": "Mod suchen, z. B. maximum life",
+    "addHint": "Gib mindestens ein Wort des englischen Mod-Texts ein.",
+    "noMatch": "Kein Eintrag für „{term}“",
+    "limitReached": "Höchstens {count} Mods pro Suche",
+    "minShort": "Min",
+    "maxShort": "Max",
+    "originFor": "Art von {name}",
+    "remove": "{name} entfernen",
+    "contained": "Steckt schon in den Werten oben",
+    "byHand": "Eigene Suche",
+    "empty": "Noch keine Bedingungen. Füge unten Mods oder Werte des Items hinzu.",
+    "unmatched": "Nicht suchbar, wird ausgelassen: {mods}",
+    "origins": {
+      "explicit": "Jeder explizite Mod",
+      "implicit": "Implizit",
+      "enchant": "Verzauberung",
+      "rune": "Rune",
+      "crafted": "Nur gecraftet",
+      "fractured": "Nur fraktioniert",
+      "desecrated": "Nur entweiht",
+      "skill": "Gewährter Skill",
+      "relic": "Relikt"
     },
     "groups": {
       "property": "Werte",
@@ -494,11 +507,17 @@
       "ilvl": "Item-Level",
       "quality": "Qualität",
       "sockets": "Fassungen"
-    },
+    }
+  },
+  "priceCheck": {
+    "title": "Preis-Check",
+    "subtitle": "Füge ein Item aus dem Spiel ein oder stelle selbst eine Suche zusammen und öffne sie auf GGG Trade.",
+    "league": "Liga",
+    "selectLeague": "Liga auswählen",
     "link": {
       "title": "Suche auf GGG Trade",
       "open": "Auf GGG Trade suchen",
-      "empty": "Füge ein Item ein oder gib einen Basistyp oder Namen ein.",
+      "empty": "Füge ein Item ein oder wähle, wonach gesucht werden soll.",
       "disclaimer": "Öffnet die offizielle Trade-Seite mit der ausgefüllten Suche. Sie läuft dort über deine eigene Verbindung und deine eigenen Limits, dieser Server schickt nichts an GGG. Die Preise sind Forderungen der Verkäufer. Nicht mit Grinding Gear Games verbunden."
     },
     "known": {
@@ -518,10 +537,9 @@
       "any": "Beliebig",
       "magic": "Magisch",
       "rare": "Selten",
-      "unique": "Unique"
-    },
-    "minIlvl": "Min. ilvl",
-    "minQuality": "Min. Qualität"
+      "unique": "Unique",
+      "nonunique": "Nicht einzigartig"
+    }
   },
   "serverInfo": {
     "title": "Server-Info",
