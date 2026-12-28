@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useModTiers } from '~/composables/useModTiers'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { ITEM_CLASS_OPTIONS } from '~/utils/itemClasses'
 import {
@@ -20,8 +21,9 @@ import {
   type ItemEditorRow,
   type ItemEditorState
 } from '~/utils/itemEditor'
-import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem, type ParsedItemText } from '~/utils/itemText'
-import { matchItemMods, type ModMatchResult } from '~/utils/tradeStatMatch'
+import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem } from '~/utils/itemText'
+import { rowLadders, tierClassOf } from '~/utils/modTiers'
+import { matchItemMods } from '~/utils/tradeStatMatch'
 
 /**
  * Editor for the search of an item: paste one or start by hand, then change modifiers and values.
@@ -32,23 +34,27 @@ const props = defineProps<{
   pasteAnywhere?: boolean
   /** What a search by hand starts with, nothing by default. */
   blank?: ItemEditorState
+  /** The page shows the item card next to the editor from `xl` up. */
+  cardOnPage?: boolean
 }>()
 const state = defineModel<ItemEditorState | null>({ required: true })
+/** Keys of the rows that are pointed at, here or in the item card. */
+const marked = defineModel<string[]>('marked', { default: () => [] })
 
 const { t } = useI18n()
 const toast = useToast()
 const id = useId()
 const { data: stats, failed: statsFailed, load: loadStats } = useTradeStats()
 
+const { data: tiers, load: loadTiers } = useModTiers()
+const tierClass = computed(() => state.value ? tierClassOf(state.value) : undefined)
+onMounted(() => watch(tierClass, value => value && void loadTiers(), { immediate: true }))
+
 const text = ref('')
 const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
 const reading = ref(false)
-const source = computed(() => state.value?.item?.source)
-/** The pasted item, also one from a link, to explain how it was read and for the preview. */
-const pasted = computed<{ source: string, item: ParsedItemText, mods: ModMatchResult } | null>(() => {
-  const result = source.value && stats.value ? parseItemText(source.value) : null
-  return result?.ok ? { source: source.value!, item: result.item, mods: matchItemMods(result.item, stats.value!.index) } : null
-})
+/** To explain how the item was read and for the preview. */
+const pasted = usePastedItem(() => state.value)
 
 async function readItem(source: string) {
   const result = parseItemText(source)
@@ -103,7 +109,11 @@ function runAction(action: 'split' | 'merge') {
 
 const GROUPS: EditorRowGroup[] = ['property', 'total', 'mod', 'item']
 const groups = computed(() => GROUPS
-  .map(group => ({ id: group, rows: state.value?.rows.filter(row => row.group === group && !row.hidden) ?? [] }))
+  .map(group => ({
+    id: group,
+    rows: (state.value?.rows.filter(row => row.group === group && !row.hidden) ?? [])
+      .map(row => ({ row, action: rowAction(state.value!, row), ladders: rowLadders(row, tierClass.value, tiers.value) }))
+  }))
   .filter(group => group.rows.length > 0))
 
 /** The select has no empty value. */
@@ -208,6 +218,7 @@ const subtitle = computed(() => {
           <ItemEditorPreview
             :state="state"
             :pasted="pasted ?? undefined"
+            :card-on-page="cardOnPage"
           />
           <div class="min-w-0">
             <h3 class="font-condensed text-lg font-semibold tracking-wide break-words text-highlighted">
@@ -376,14 +387,17 @@ const subtitle = computed(() => {
         </p>
         <ul>
           <ItemEditorFilterRow
-            v-for="row in group.rows"
+            v-for="{ row, action, ladders } in group.rows"
             :key="row.key"
             :model-value="row"
             :looseness="state.looseness"
-            :action="rowAction(state, row)"
+            :action="action"
+            :ladders="ladders"
+            :marked="marked.includes(row.key)"
             @update:model-value="setRow($event)"
             @remove="state = removeRow(state, row.key)"
             @action="runAction"
+            @point="marked = $event ? [row.key] : []"
           />
         </ul>
       </fieldset>
@@ -391,6 +405,8 @@ const subtitle = computed(() => {
       <div class="space-y-3 p-4 sm:p-5">
         <ItemEditorModPicker
           :model-value="state"
+          :item-class="tierClass"
+          :tiers="tiers"
           @update:model-value="state = $event"
         />
         <p

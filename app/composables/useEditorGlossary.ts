@@ -7,7 +7,7 @@ export function useEditorGlossary() {
   function explain(term: EditorTerm): { id: EditorTerm, name: string, text: string } {
     return {
       id: term,
-      name: term === 'local' ? t('itemEditor.glossary.localName') : t(`itemEditor.${term}`),
+      name: term === 'local' || term === 'tier' ? t(`itemEditor.glossary.${term}Name`) : t(`itemEditor.${term}`),
       text: t(`itemEditor.glossary.${term}`)
     }
   }

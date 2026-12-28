@@ -469,7 +469,13 @@
       "note": "The weakest item this search still finds.",
       "noteSome": "A match needs only {count} of the mods.",
       "noteInactive": "Dimmed lines are not part of the search.",
-      "notSearched": "not part of the search"
+      "notSearched": "not part of the search",
+      "title": "Item preview",
+      "noteTiers": "T1, T2, …: tier of the shown value, T1 is the best.",
+      "fromSocket": "from a socket",
+      "noteSocketed": "from a socket, such as a rune or soul core",
+      "searchedOnly": "Only show what is searched",
+      "nothingSearched": "No condition selected yet."
     },
     "glossary": {
       "open": "Explain groups and kinds of mods",
@@ -498,7 +504,11 @@
         "relic": "Mods of the relics for the Trial of the Sekhemas. They only apply in that trial and have their own list on GGG Trade."
       },
       "localName": "Local",
-      "local": "The mod only changes the item it is on, for example the armour of this body armour. When you search for mods, these often end with \"(Local)\". Its effect is usually already part of the values above; for a pasted item such mods start unselected."
+      "local": "The mod only changes the item it is on, for example the armour of this body armour. When you search for mods, these often end with \"(Local)\". Its effect is usually already part of the values above; for a pasted item such mods start unselected.",
+      "tierName": "Tier",
+      "tier": "Strength of a prefix or suffix, T1 is the best. Which tiers exist depends on the item class, so the choice only appears once it is known. Choosing a tier sets the minimum to the start of its range. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers.",
+      "themesTitle": "Colors and symbols",
+      "themesIntro": "Show what a mod is about, so you find it faster. They do not change the search."
     },
     "details": {
       "open": "Show how the mods were read",
@@ -550,7 +560,39 @@
       "sockets": "Sockets"
     },
     "split": "Search separately",
-    "merge": "Add up again"
+    "merge": "Add up again",
+    "tiers": {
+      "prefix": "Prefix, at least",
+      "suffix": "Suffix, at least",
+      "option": "T{tier}: {range}",
+      "level": "from item level {level}",
+      "own": "your item",
+      "choose": "Choose tier",
+      "chosen": "at least T{tier}",
+      "for": "Tier of {name}",
+      "prefixBest": "Prefix, T1: {range}",
+      "suffixBest": "Suffix, T1: {range}",
+      "prefixList": "Prefixes ({name})",
+      "suffixList": "Suffixes ({name})",
+      "fitting": "Fits {name}",
+      "others": "Other modifiers"
+    },
+    "themes": {
+      "life": "Life",
+      "mana": "Mana",
+      "defence": "Defences",
+      "fire": "Fire",
+      "cold": "Cold",
+      "lightning": "Lightning",
+      "elemental": "Elemental (several)",
+      "chaos": "Chaos and poison",
+      "damage": "Damage",
+      "critical": "Critical hits",
+      "speed": "Speed",
+      "attribute": "Attributes",
+      "skill": "Skills, minions and spirit",
+      "other": "Other"
+    }
   },
   "priceCheck": {
     "title": "Price check",

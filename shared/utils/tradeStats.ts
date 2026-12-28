@@ -169,3 +169,65 @@ export function buildTradeStatVariants(table: TradeStatTable, files: unknown[]):
   }
   return Object.fromEntries([...variants].sort(([a], [b]) => a < b ? -1 : 1))
 }
+
+/** Entry of the stat list a mod text can stand for. */
+export interface TradeStatCandidate {
+  /** Stat text without an addition like `(Local)`. */
+  text: string
+  /** Numbers of the wording this candidate was found by. */
+  tokens: string[]
+  local: boolean
+  /** Addition of a stat with a separate entry for some items, e.g. `Jewel`. */
+  scope?: string
+  stats: string[]
+  /** For other wordings than the one GGG lists, see `TradeStatVariant`. */
+  negate?: boolean
+  value?: number
+}
+
+export type TradeStatIndex = Map<string, TradeStatCandidate[]>
+
+export function buildTradeStatIndex(file: { stats: TradeStatTable, variants: TradeStatVariants }): TradeStatIndex {
+  const index: TradeStatIndex = new Map()
+  const add = (wording: string, raw: string, conversion: Pick<TradeStatCandidate, 'negate' | 'value'> = {}) => {
+    const stats = file.stats[raw]
+    if (!stats) return
+    const scope = raw.match(STAT_SCOPE_SUFFIX)
+    const candidate = {
+      text: raw.replace(STAT_SCOPE_SUFFIX, ''),
+      tokens: wording.replace(STAT_SCOPE_SUFFIX, '').match(STAT_NUMBER) ?? [],
+      local: scope?.[1] === 'Local',
+      scope: scope && !['Local', 'Global'].includes(scope[1]!) ? scope[1] : undefined,
+      stats,
+      ...conversion
+    }
+    const key = tradeStatKey(wording)
+    const list = index.get(key)
+    if (list) list.push(candidate)
+    else index.set(key, [candidate])
+  }
+  for (const text of Object.keys(file.stats)) add(text, text)
+  for (const [wording, entries] of Object.entries(file.variants)) {
+    for (const { to, negate, value } of entries) add(wording, to, { negate, value })
+  }
+  return index
+}
+
+export const isStatValue = (token: string) => token.includes('#')
+
+/** Candidates whose fixed numbers ("within 2m") are the same as in the text. */
+export function fittingTradeStats(text: string, index: TradeStatIndex): TradeStatCandidate[] {
+  const numbers = text.match(STAT_NUMBER) ?? []
+  return (index.get(tradeStatKey(text)) ?? []).filter(candidate => candidate.tokens.length === numbers.length
+    && candidate.tokens.every((token, i) => isStatValue(token) || Number(token) === Number(numbers[i])))
+}
+
+const SCOPE_CLASSES: Record<string, RegExp> = { Charm: /^Charms$/, Flask: /Flasks$/, Jewel: /^Jewels$/ }
+
+/** The separate entry of the item class if there is one, else the general one; entries of other classes never count. */
+export function tradeStatsForClass(candidates: TradeStatCandidate[], itemClass: string): TradeStatCandidate[] {
+  const own = candidates.filter(({ scope }) => scope && SCOPE_CLASSES[scope]?.test(itemClass))
+  if (own.length) return own
+  const general = candidates.filter(({ scope }) => !scope)
+  return general.length ? general : candidates.filter(({ scope }) => !SCOPE_CLASSES[scope!])
+}

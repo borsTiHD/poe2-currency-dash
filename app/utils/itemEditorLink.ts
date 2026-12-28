@@ -1,3 +1,4 @@
+import type { TradeStatIndex } from '~~/shared/utils/tradeStats'
 import { isTradeStatId, MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
 import { itemClassOf } from './itemClasses'
 import {
@@ -22,7 +23,7 @@ import {
   type RowSide
 } from './itemEditor'
 import { parseItemText, type ItemModKind, type ParsedItemText } from './itemText'
-import { matchItemMods, type TradeStat, type TradeStatIndex } from './tradeStatMatch'
+import { matchItemMods, type TradeStat } from './tradeStatMatch'
 
 /** Start of the part behind `#`, which the browser never sends to the server. */
 const HASH_PREFIX = '#search&'

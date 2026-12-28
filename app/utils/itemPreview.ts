@@ -1,7 +1,9 @@
+import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { itemClassOf, itemSlotKind } from './itemClasses'
 import { isActiveRow, modTotals, PROPERTIES, rowLimit, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
 import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
+import { modLadders, rowLadders, tierClassOf, tierOfValue } from './modTiers'
 import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
 
 export interface ItemPreviewLine {
@@ -9,8 +11,20 @@ export interface ItemPreviewLine {
   label?: string
   text: string
   kind?: ItemModKind
+  /** Tier of the shown value, 1 = best; missing when unknown or not certain. */
+  tier?: number
+  /** Number of sockets, on their line only; the item text does not say what is in which. */
+  sockets?: number
+  /** Keys of the editor rows the line belongs to: a mod can count for several totals. */
+  rows?: string[]
   /** Part of the search; everything else is only there because the item has it. */
   active: boolean
+}
+
+/** The item a search was made from. */
+export interface PastedItem {
+  item: ParsedItemText
+  mods: ModMatchResult
 }
 
 /** An item as the game shows it, with the weakest values the search still accepts. */
@@ -84,7 +98,9 @@ function listedText(row: ItemEditorRow, looseness: number): string {
  * The mods of the pasted item, each scaled like the condition it belongs to. The limit of a total is shared by its mods
  * in the proportions of the item; rounding differences move on to the next one, so the mods add up to the limit.
  */
-function pastedMods(state: ItemEditorState, itemClass: string, mods: ModMatchResult, used: Set<string>): ItemPreviewLine[] {
+function pastedMods(state: ItemEditorState, item: ParsedItemText, mods: ModMatchResult, used: Set<string>, tiers: ModTierTable | null): ItemPreviewLine[] {
+  const { itemClass } = item
+  const tierClass = item.rarity === 'unique' ? undefined : itemClass
   const slot = itemSlotKind(itemClass)
   const rows = new Map(state.rows.map(row => [row.key, row]))
   const sums = new Map<ItemTotalId, number>()
@@ -94,21 +110,32 @@ function pastedMods(state: ItemEditorState, itemClass: string, mods: ModMatchRes
   const rest = new Map<ItemTotalId, number>()
 
   const lines = mods.matched.map((mod, index): ItemPreviewLine => {
-    const line = { kind: mod.kind, text: mod.text, active: false }
+    const ladders = modLadders(mod, tierClass, tiers)
+    // The tier of the item text belongs to the item's own value, a loosened one can be a tier below.
+    const tierOf = (value: number | undefined) => tierOfValue(value, ladders, value === mod.value ? mod.tier : undefined)
     const own = rows.get(`mod.${index}`)
-    if (own?.text === mod.text) {
+    const isOwn = own?.text === mod.text
+    const totals = modTotals(mod, slot)
+    const line = {
+      kind: mod.kind,
+      text: mod.text,
+      tier: tierOf(mod.value),
+      rows: isOwn ? [own.key] : totals.map(([id]) => `total.${id}`).filter(key => rows.has(key)),
+      active: false
+    }
+    if (isOwn) {
       used.add(own.key)
       if (!isActiveRow(own)) return line
       const limit = weakest(own, state.looseness)
       if (!own.hasValue) return { ...line, active: true }
-      if (limit === undefined || !mod.value) return { ...line, active: true, text: withValues(mod, () => undefined) }
+      if (limit === undefined || !mod.value) return { ...line, active: true, tier: undefined, text: withValues(mod, () => undefined) }
       const factor = Math.abs(limit / mod.value)
-      return { ...line, active: true, text: withValues(mod, value => round(value * factor, mod.decimals)) }
+      return { ...line, active: true, tier: tierOf(limit), text: withValues(mod, value => round(value * factor, mod.decimals)) }
     }
 
     // A mod can count for several totals (fire and chaos resistance); it has to be good enough for all of them.
     let decisive: { id: ItemTotalId, share: number, factor?: number } | undefined
-    for (const [id, share] of modTotals(mod, slot)) {
+    for (const [id, share] of totals) {
       const row = rows.get(`total.${id}`)
       const sum = sums.get(id)!
       if (!row || !isActiveRow(row) || sum <= 0) continue
@@ -119,17 +146,15 @@ function pastedMods(state: ItemEditorState, itemClass: string, mods: ModMatchRes
     }
     if (!decisive) return line
     const { id, share, factor } = decisive
-    return {
-      ...line,
-      active: true,
-      text: withValues(mod, (value) => {
-        if (factor === undefined) return undefined
-        const exact = value * factor + (rest.get(id) ?? 0) / share
-        const shown = Math.max(0, round(exact, mod.decimals))
-        rest.set(id, (exact - shown) * share)
-        return shown
-      })
-    }
+    let shown: number | undefined
+    const text = withValues(mod, (value) => {
+      if (factor === undefined) return undefined
+      const exact = value * factor + (rest.get(id) ?? 0) / share
+      shown = Math.max(0, round(exact, mod.decimals))
+      rest.set(id, (exact - shown) * share)
+      return shown
+    })
+    return { ...line, active: true, tier: tierOf(shown), text }
   })
   return [...lines, ...mods.unmatched.map(mod => ({ kind: mod.kind, text: mod.text, active: false }))]
 }
@@ -141,7 +166,7 @@ function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties
     const value = active ? weakest(row!, state.looseness) : own
     if (value === undefined && !active) return []
     const text = value === undefined ? ANY_VALUE : String(round(value, decimals))
-    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active }]
+    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active, ...(row ? { rows: [row.key] } : {}), ...(label === 'sockets' && value !== undefined ? { sockets: value } : {}) }]
   }
   return {
     properties: [
@@ -153,19 +178,24 @@ function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties
   }
 }
 
+function singularClass(itemClass: string): string {
+  return SINGULAR_CLASSES[itemClass] ?? itemClass.replace(/s$/, '')
+}
+
 /** `pasted` = the item the search was made from, as long as it is still known. */
-export function buildItemPreview(state: ItemEditorState, pasted?: { item: ParsedItemText, mods: ModMatchResult }): ItemPreview {
+export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, tiers: ModTierTable | null = null): ItemPreview {
   const item = pasted?.item
   const itemClass = item?.itemClass || itemClassOf(state.category) || ''
   const used = new Set<string>()
-  const lines = pasted ? pastedMods(state, itemClass, pasted.mods, used) : []
+  const lines = pasted ? pastedMods(state, pasted.item, pasted.mods, used, tiers) : []
   for (const row of state.rows) {
     // Mods that were on the item are listed already; the others only belong to the search.
     if (used.has(row.key) || !isActiveRow(row)) continue
-    if (row.group === 'mod') lines.push({ kind: row.origin ?? 'explicit', text: listedText(row, state.looseness), active: true })
+    const tier = tierOfValue(weakest(row, state.looseness), rowLadders(row, tierClassOf(state), tiers))
+    if (row.group === 'mod') lines.push({ kind: row.origin ?? 'explicit', text: listedText(row, state.looseness), tier, rows: [row.key], active: true })
     if (row.group === 'total') {
       const value = weakest(row, state.looseness)
-      lines.push({ kind: 'explicit', text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), active: true })
+      lines.push({ kind: 'explicit', text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), tier, rows: [row.key], active: true })
     }
   }
 
@@ -177,10 +207,30 @@ export function buildItemPreview(state: ItemEditorState, pasted?: { item: Parsed
     rarity: searched ?? own ?? 'rare',
     name: state.name.trim() || item?.name,
     baseType: state.baseType.trim() || item?.baseType,
-    itemClass: SINGULAR_CLASSES[itemClass] ?? itemClass.replace(/s$/, ''),
+    itemClass: singularClass(itemClass),
     properties,
     requirements: [...(item?.requires ? [{ label: 'Requires', text: item.requires, active: false }] : []), ...itemLevel],
     mods: SECTIONS.map(kinds => lines.filter(({ kind }) => kinds.includes(kind!))).filter(section => section.length > 0),
     corrupted: corrupted ? { text: 'Corrupted', active: state.corrupted === 'yes' } : undefined
+  }
+}
+
+export function hasUnsearched({ properties, requirements, mods, corrupted }: ItemPreview): boolean {
+  return [properties, requirements, ...mods, corrupted ? [corrupted] : []].some(section => section.some(line => !line.active))
+}
+
+/** Only what the search asks for: also without name, base type and class, unless they are part of it. */
+export function searchedPreview(preview: ItemPreview, state: ItemEditorState): ItemPreview {
+  const searched = (lines: ItemPreviewLine[]) => lines.filter(line => line.active)
+  const baseType = state.baseType.trim() || undefined
+  return {
+    ...preview,
+    name: state.name.trim() || undefined,
+    baseType,
+    itemClass: baseType ? preview.itemClass : singularClass(itemClassOf(state.category) ?? ''),
+    properties: searched(preview.properties),
+    requirements: searched(preview.requirements),
+    mods: preview.mods.map(searched).filter(section => section.length > 0),
+    corrupted: preview.corrupted?.active ? preview.corrupted : undefined
   }
 }

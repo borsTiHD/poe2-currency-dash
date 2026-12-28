@@ -71,6 +71,23 @@
   --color-item-frame: #8a7430;
 }
 
+/* Themes of the modifiers in the item editor, see modThemes.ts. */
+@theme inline {
+  --color-mod-life: var(--mod-life);
+  --color-mod-mana: var(--mod-mana);
+  --color-mod-defence: var(--mod-defence);
+  --color-mod-fire: var(--mod-fire);
+  --color-mod-cold: var(--mod-cold);
+  --color-mod-lightning: var(--mod-lightning);
+  --color-mod-elemental: var(--mod-elemental);
+  --color-mod-chaos: var(--mod-chaos);
+  --color-mod-damage: var(--mod-damage);
+  --color-mod-critical: var(--mod-critical);
+  --color-mod-speed: var(--mod-speed);
+  --color-mod-attribute: var(--mod-attribute);
+  --color-mod-skill: var(--mod-skill);
+}
+
 @layer theme {
   :root,
   .light {
@@ -95,6 +112,19 @@
     --cabinet-lacquer: #17130f;
     --cabinet-lining: #2b221a;
     --cabinet-rule: #c39340;
+    --mod-life: #b3214a;
+    --mod-mana: #2b52c0;
+    --mod-defence: #4a5a6b;
+    --mod-fire: #b13c0c;
+    --mod-cold: #0b6a8e;
+    --mod-lightning: #7d5e00;
+    --mod-elemental: #0f6e62;
+    --mod-chaos: #7b2fa0;
+    --mod-damage: #7a5230;
+    --mod-critical: #a81e6c;
+    --mod-speed: #3f6d16;
+    --mod-attribute: #5b6010;
+    --mod-skill: #5a45b5;
   }
 
   .dark {
@@ -119,6 +149,19 @@
     --cabinet-lacquer: #100d0b;
     --cabinet-lining: #2b221a;
     --cabinet-rule: #c39340;
+    --mod-life: #f2728f;
+    --mod-mana: #86a2ff;
+    --mod-defence: #a9bccf;
+    --mod-fire: #f5854a;
+    --mod-cold: #62c8ec;
+    --mod-lightning: #f2d24b;
+    --mod-elemental: #5fd0bd;
+    --mod-chaos: #c98af0;
+    --mod-damage: #d3a77c;
+    --mod-critical: #f07fc0;
+    --mod-speed: #a3d36a;
+    --mod-attribute: #c5c86a;
+    --mod-skill: #a99bf5;
   }
 }
 

@@ -45,6 +45,9 @@ watchEffect(() => {
 
 const editor = ref<ItemEditorState | null>(editorFromQuery(route.query))
 const search = computed(() => priceCheckSearch(editor.value))
+/** Links the rows of the editor with the lines of the card. */
+const marked = ref<string[]>([])
+const pasted = usePastedItem(() => editor.value)
 const { editorLink, openEditorLink } = useEditorLink()
 const { isAdmin } = useAuthSession()
 
@@ -143,12 +146,15 @@ useSeoMeta({
         <section class="min-w-0 border border-default bg-elevated">
           <ItemEditorForm
             v-model="editor"
+            v-model:marked="marked"
             paste-anywhere
+            card-on-page
           />
         </section>
 
-        <div class="min-w-0 space-y-4 xl:sticky xl:top-24">
+        <div class="flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)]">
           <PriceCheckTradeLink
+            class="shrink-0"
             :league="league"
             :search="search"
           >
@@ -164,10 +170,25 @@ useSeoMeta({
             </UButton>
           </PriceCheckTradeLink>
           <PriceCheckKnownPrices
+            class="shrink-0"
             :league="league"
             :search="search"
             :target-id="typicalTargetId"
           />
+          <!-- Only where it fits next to the editor; below, the picture in the editor opens it. -->
+          <section
+            v-if="editor"
+            class="hidden min-h-72 flex-col xl:flex"
+            :aria-label="t('itemEditor.preview.title')"
+          >
+            <ItemEditorPreviewCard
+              v-model:marked="marked"
+              :state="editor"
+              :pasted="pasted ?? undefined"
+              on-page
+              class="min-h-0"
+            />
+          </section>
         </div>
       </div>
     </UContainer>

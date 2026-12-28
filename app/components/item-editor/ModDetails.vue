@@ -3,7 +3,8 @@ import { copyText } from '~/utils/clipboard'
 import { buildModReport, explainUnmatchedMod } from '~/utils/modDiagnostics'
 import { tradeCategoryOf } from '~/utils/itemClasses'
 import type { ParsedItemText } from '~/utils/itemText'
-import type { MatchedMod, ModMatchResult, TradeStatIndex } from '~/utils/tradeStatMatch'
+import type { TradeStatIndex } from '~~/shared/utils/tradeStats'
+import type { MatchedMod, ModMatchResult } from '~/utils/tradeStatMatch'
 
 const props = defineProps<{
   item: ParsedItemText

@@ -138,16 +138,34 @@ The part behind `#` is not sent to the server. Links of the former form (`baseTy
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link. Tracked items with modifiers or values only count when they have exactly the same search.
 
+### Colors and symbols
+
+Every row of the editor and every entry of the modifier list starts with a colored symbol for what it is about: life, mana, defences, fire, cold, lightning, several elements, chaos, damage, critical hits, speed, attributes, skills, or something else. The info window of the editor (**i**) has the legend. The symbols only help to find a modifier and do not change the search. How a modifier got onto the item (rune, desecrated, ...) still stands behind its name.
+
 ### Item preview
 
-The picture next to the item name shows the item like in the game when you point at it (tap it on touch screens). The card is the **weakest item the search still finds**:
+The price check shows the item like in the game, on wide screens next to the editor below the link to GGG Trade. On narrower ones, and in the admin area, point at the picture next to the item name (tap it on touch screens). The card is the **weakest item the search still finds**:
 
 - Selected values and modifiers have the limits of the search, so they move with the slider. A total is shared by its modifiers: 58 % total elemental resistance of an item with 39 % cold and 34 % fire resistance is shown as 31 % and 27 %.
-- Dimmed lines are on the pasted item, but not part of the search.
+- Dimmed lines are on the pasted item, but not part of the search. The switch "Only show what is searched" in the card hides them, and also the name and base type while the search does not ask for them. The browser remembers the choice.
+- `T1`, `T2`, ... behind a modifier is the [tier](#tiers) of the shown value, so it can be lower than the one of your item. Dimmed lines have the tier of the item.
+- Sockets are shown as rings. The same ring in front of a modifier means that it comes from what is in a socket (runes, soul cores, ...), not from the item itself. The item text of the game does not say what is in which socket, or whether one is empty.
+- Point at a row of the editor to highlight its line in the card next to it, and the other way round. A total highlights all of its modifiers.
 - `#` stands for any value, for conditions without a limit.
 - Without a pasted item (a search by hand, or a link from before links contained the item) the card only shows the conditions, totals as one line.
 
 Frame and font only resemble the game. The pictures come from the [RePoE](https://repoe-fork.github.io/poe2/) export. The browser asks this server for them (`/api/item-art`), which loads each one once and keeps up to 24 MB in memory, so RePoE's host sees neither visitors nor their items. Items without a picture get a neutral icon. `shared/data/itemArt.json` lists the picture of every base type and unique; after a patch with new items run `pnpm item:art` once by hand and commit the result.
+
+### Tiers
+
+Once the item class is known, modifiers that exist as prefix or suffix offer their tiers (T1 is the best, like in the game) with value range and required item level.
+
+- **Choosing a tier** sets the limit to the start of its range, so "at least T2" finds T2 and T1. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers, a rune or an implicit.
+- **The tier of a pasted item** is shown next to its value. Copied with Ctrl+Alt+C the text names the tier, otherwise it follows from the value. Nothing is shown when that is not certain, e.g. for a total of several modifiers.
+- **Adding modifiers:** the ones that exist on the item class come first, without a search term as a list of all prefixes and suffixes.
+- **No tiers** for uniques, runes, implicits, enchantments, the total elemental resistance (search its parts separately instead), waystones and relics (their values depend on the tier or size of the item), and modifiers that do not roll, e.g. from essences.
+
+`shared/data/modTiers.json` holds the tiers, built from the [RePoE](https://repoe-fork.github.io/poe2/) export. After a patch run `pnpm mod:tiers` by hand, after `pnpm trade:stats`, and commit the result. Modifiers with several stats only count where no modifier has the stat alone.
 
 ### Modifier list
 

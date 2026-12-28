@@ -52,6 +52,8 @@ export interface ItemEditorRow {
   sources: string[]
   /** Kinds of these mods, without repeats. */
   sourceKinds?: ItemModKind[]
+  /** Tier the item text names for the mod, see `ownTier`. */
+  tier?: number
   /** Changes only the item it is on. */
   local?: boolean
   /** Local mod that is already part of a value of the item, e.g. local armour. */
@@ -211,7 +213,7 @@ export function isStatRow(row: ItemEditorRow): boolean {
 }
 
 /** What the glossary explains, as the key below `itemEditor.glossary`. */
-export type EditorTerm = `groups.${EditorRowGroup}` | `kinds.${ItemModKind}` | 'local'
+export type EditorTerm = `groups.${EditorRowGroup}` | `kinds.${ItemModKind}` | 'local' | 'tier'
 
 /** Explanations that apply to a total or a mod: how it got onto the item, what the search accepts, whether it is local. */
 export function rowTerms(row: ItemEditorRow): EditorTerm[] {
@@ -353,6 +355,12 @@ export function itemSummary({ itemClass, rarity, name, baseType }: ParsedItemTex
   return { itemClass, rarity, name, baseType, source }
 }
 
+/** Ids a mod of the pasted item is searched with: weapons and values of the item itself have local mods. */
+export function searchedStat(mod: MatchedMod, slot: ItemSlotKind): { local: boolean, ids: string[], origins: StatOrigins } {
+  const local = ((isContained(mod.statText, slot) || slot === 'weapon') && mod.localIds.length > 0) || !mod.ids.length
+  return local ? { local, ids: mod.localIds, origins: mod.localOrigins } : { local, ids: mod.ids, origins: mod.origins }
+}
+
 /** Search for items like the pasted one. */
 export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, source?: string): ItemEditorState {
   const slot = itemSlotKind(item.itemClass)
@@ -365,7 +373,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
     rows.push(withValue(labelRow('property', property.id), value, property.selected && searchValues))
   }
 
-  const totals = new Map<ItemTotalId, { value: number, sources: string[], kinds: Set<ItemModKind>, decimals: number }>()
+  const totals = new Map<ItemTotalId, { value: number, sources: string[], kinds: Set<ItemModKind>, decimals: number, tier?: number }>()
   const single: ItemEditorRow[] = []
   const contained: ItemEditorRow[] = []
   mods.matched.forEach((mod, index) => {
@@ -376,15 +384,14 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
         const total = totals.get(id) ?? { value: 0, sources: [], kinds: new Set<ItemModKind>(), decimals: 0 }
         total.value += mod.value! * share
         total.sources.push(mod.text)
+        total.tier = mod.tier
         total.kinds.add(mod.kind)
         total.decimals = Math.max(total.decimals, mod.decimals)
         totals.set(id, total)
       }
       return
     }
-    const local = ((isPart || slot === 'weapon') && mod.localIds.length > 0) || !mod.ids.length
-    const ids = local ? mod.localIds : mod.ids
-    const origins = local ? mod.localOrigins : mod.origins
+    const { local, ids, origins } = searchedStat(mod, slot)
     const row: ItemEditorRow = {
       key: `mod.${index}`,
       group: 'mod',
@@ -400,6 +407,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
       upperBound: mod.inverted,
       fixed: false,
       sources: [],
+      tier: mod.tier,
       local: local || isPart,
       contained: isPart,
       selected: false
@@ -411,7 +419,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
   for (const id of TOTAL_ORDER) {
     const total = totals.get(id)
     if (!total || total.value <= 0) continue
-    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources, sourceKinds: [...total.kinds] }
+    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources, sourceKinds: [...total.kinds], tier: total.tier }
     rows.push({ ...withValue(row, total.value, searchValues && !OPTIONAL_TOTALS.has(id)), hidden: RESISTANCE_PART_KEYS.has(row.key) })
   }
   rows.push(...single, ...contained)

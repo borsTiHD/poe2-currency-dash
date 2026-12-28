@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ItemEditorRow } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
+import { MOD_THEMES, type ModTheme } from '~/utils/modThemes'
 
 const { t } = useI18n()
 const { explain } = useEditorGlossary()
@@ -8,6 +9,7 @@ const open = ref(false)
 
 const GROUPS: ItemEditorRow['group'][] = ['property', 'total', 'mod', 'item']
 const KINDS: ItemModKind[] = ['explicit', 'implicit', 'enchant', 'rune', 'desecrated', 'fractured', 'crafted', 'skill', 'relic']
+const THEMES = Object.keys(MOD_THEMES) as ModTheme[]
 
 const sections = computed(() => [
   {
@@ -16,7 +18,7 @@ const sections = computed(() => [
   },
   {
     id: 'kinds',
-    terms: [...KINDS.map(id => explain(`kinds.${id}`)), explain('local')]
+    terms: [...KINDS.map(id => explain(`kinds.${id}`)), explain('local'), explain('tier')]
   }
 ])
 </script>
@@ -65,6 +67,24 @@ const sections = computed(() => [
               </dd>
             </div>
           </dl>
+        </section>
+        <section>
+          <h3 class="mb-1.5 font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
+            {{ t('itemEditor.glossary.themesTitle') }}
+          </h3>
+          <p class="mb-2 leading-6 text-muted">
+            {{ t('itemEditor.glossary.themesIntro') }}
+          </p>
+          <ul class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+            <li
+              v-for="theme in THEMES"
+              :key="theme"
+              class="flex items-center gap-2"
+            >
+              <ItemEditorThemeIcon :theme="theme" />
+              {{ t(`itemEditor.themes.${theme}`) }}
+            </li>
+          </ul>
         </section>
       </div>
     </template>

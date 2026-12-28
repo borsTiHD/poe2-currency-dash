@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import tierFile from '~~/shared/data/modTiers.json'
 import statFile from '~~/shared/data/tradeStats.json'
+import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { addRow, editorFromItem, emptyEditor, labelRow, splitResistances, statRow, withRowLimit, type ItemEditorState } from '~/utils/itemEditor'
-import { buildItemPreview, type ItemPreview } from '~/utils/itemPreview'
+import { buildItemPreview, hasUnsearched, searchedPreview, type ItemPreview } from '~/utils/itemPreview'
 import { parseItemText } from '~/utils/itemText'
-import { buildTradeStatIndex, listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
+import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)
@@ -66,6 +69,88 @@ describe('item preview', () => {
     const added = addRow(removed, withRowLimit(labelRow('total', 'chaosResistance'), 'min', 20, 80))
     expect(lines(buildItemPreview(added, pasted)).mods[1]).toEqual(expect.arrayContaining(['- +250 to maximum Life', '+20% to Chaos Resistance']))
     expect(buildItemPreview({ ...state, corrupted: 'yes' }, pasted).corrupted).toEqual({ text: 'Corrupted', active: true })
+  })
+
+  it('names the tier of the shown value, not of the pasted one', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const table = tierFile as unknown as ModTierTable
+    const tiersOf = (next: ItemEditorState, item = pasted) => Object.fromEntries(buildItemPreview(next, item, table).mods.flat().map(line => [line.text, line.tier]))
+    expect(tiersOf(state)).toEqual({
+      // Runes have no tiers.
+      '36% increased Armour, Evasion and Energy Shield': undefined,
+      '5% increased maximum Life': undefined,
+      // 80 % of T1 is the start of T2.
+      '+200 to maximum Life': 2,
+      '+31% to Cold Resistance': 3,
+      '+27% to Fire Resistance': 4,
+      // Not part of the search, so like on the item.
+      '+188 to Armour': 5,
+      '77% increased Armour': 4,
+      '+32 to Strength': 1
+    })
+    expect(tiersOf({ ...state, looseness: 100 })).toMatchObject({ '+250 to maximum Life': 1, '+39% to Cold Resistance': 2, '+34% to Fire Resistance': 3 })
+    const open = { ...state, rows: state.rows.map(row => row.label === 'life' ? withRowLimit(row, 'min', undefined, 80) : row) }
+    expect(tiersOf(open)['+# to maximum Life']).toBeUndefined()
+    expect(tiersOf(state, { ...pasted, item: { ...pasted.item, rarity: 'unique' } })['+200 to maximum Life']).toBeUndefined()
+    // By hand the item class decides, without one there are no tiers.
+    const byHand = addRow({ ...emptyEditor(), category: 'armour.gloves' }, withRowLimit(labelRow('total', 'life'), 'min', 140, 100))
+    expect(buildItemPreview(byHand, undefined, table).mods).toEqual([[{ kind: 'explicit', text: '+140 to maximum Life', tier: 1, rows: ['total.life'], active: true }]])
+    expect(buildItemPreview({ ...byHand, category: '' }, undefined, table).mods[0]![0]!.tier).toBeUndefined()
+  })
+
+  it('counts the sockets and tells which mods come from them', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const sockets = (next: ItemEditorState, item?: typeof pasted) => buildItemPreview(next, item).properties.find(line => line.label === 'Sockets')
+    expect(sockets(state, pasted)).toEqual({ label: 'Sockets', text: '3', sockets: 3, rows: ['item.sockets'], active: false })
+    expect(buildItemPreview(state, pasted).mods.flat().filter(line => line.kind === 'rune').map(line => line.text))
+      .toEqual(['36% increased Armour, Evasion and Energy Shield', '5% increased maximum Life'])
+    // Without a limit nobody knows how many there are.
+    const searched = (min?: number) => addRow(emptyEditor(), { ...withRowLimit(labelRow('item', 'sockets'), 'min', min, 100), selected: true })
+    expect(sockets(searched(2))).toEqual({ label: 'Sockets', text: '2', sockets: 2, rows: ['item.sockets'], active: true })
+    expect(sockets(searched())).toEqual({ label: 'Sockets', text: '#', rows: ['item.sockets'], active: true })
+    expect(sockets(emptyEditor())).toBeUndefined()
+  })
+
+  it('links every line with the rows of the editor it belongs to', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const rowsOf = (next: ItemEditorState, item?: typeof pasted) => {
+      const { properties, mods } = buildItemPreview(next, item)
+      return Object.fromEntries([...properties, ...mods.flat()].map(line => [line.label ?? line.text.replace(/\d+/, '#'), line.rows]))
+    }
+    expect(rowsOf(state, pasted)).toMatchObject({
+      'Armour': ['property.ar'],
+      '+# to maximum Life': ['total.life'],
+      // Counts for the sum and for its own total, which is hidden meanwhile.
+      '+#% to Cold Resistance': expect.arrayContaining(['total.elementalResistance'])
+    })
+    // Also what is not searched, so the row finds its dimmed line.
+    expect(rowsOf(state, pasted)['+# to Strength']).toEqual(['total.strength'])
+    const known = new Set(state.rows.map(row => row.key))
+    const linked = buildItemPreview(state, pasted).mods.flat().flatMap(line => line.rows ?? [])
+    expect(linked.filter(key => !known.has(key))).toEqual([])
+    expect(state.rows.filter(row => row.group === 'mod' && !linked.includes(row.key))).toEqual([])
+    expect(rowsOf({ ...state, rows: state.rows.filter(row => row.label !== 'life') }, pasted)['+# to maximum Life']).toEqual([])
+    expect(rowsOf(addRow(emptyEditor(), withRowLimit(labelRow('total', 'life'), 'min', 90, 100)))).toEqual({ '+# to maximum Life': ['total.life'] })
+  })
+
+  it('can leave out everything that is not searched', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const full = buildItemPreview(state, pasted)
+    expect(hasUnsearched(full)).toBe(true)
+    const searched = searchedPreview(full, state)
+    expect(hasUnsearched(searched)).toBe(false)
+    // The name and the base type are only offered, the search covers the whole class.
+    expect(searched).toMatchObject({ name: undefined, baseType: undefined, itemClass: 'Body Armour', rarity: 'rare' })
+    expect(lines(searched)).toEqual({
+      values: ['Armour: 1398'],
+      requirements: [],
+      mods: [['+200 to maximum Life', '+31% to Cold Resistance', '+27% to Fire Resistance']]
+    })
+    expect(searchedPreview(full, { ...state, baseType: 'Soldier Cuirass' })).toMatchObject({ baseType: 'Soldier Cuirass', itemClass: 'Body Armour' })
+    expect(searchedPreview(full, { ...state, category: '' }).itemClass).toBe('')
+    const corrupted = { ...state, corrupted: 'yes' as const }
+    expect(searchedPreview(buildItemPreview(corrupted, pasted), corrupted).corrupted).toEqual({ text: 'Corrupted', active: true })
+    expect(hasUnsearched(buildItemPreview(emptyEditor()))).toBe(false)
   })
 
   it('builds an item from a search by hand', () => {
