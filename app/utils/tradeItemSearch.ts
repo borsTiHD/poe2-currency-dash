@@ -1,7 +1,7 @@
 import { resolveTradeListingStatus } from '~~/shared/utils/tradeQuery'
 import { itemSlotKind, tradeCategoryOf, type ItemSlotKind } from './itemClasses'
 import type { ItemTextProperties, ParsedItemText } from './itemText'
-import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
+import type { MatchedMod, ModMatchResult, UnmatchedMod } from './tradeStatMatch'
 
 export const TRADE_LOOSENESS_DEFAULT = 80
 export const TRADE_LOOSENESS_MIN = 50
@@ -42,7 +42,7 @@ export interface ItemSearchModel {
   /** Mods already contained in a property of the item, e.g. local armour. */
   contained: string[]
   /** Mods without a GGG stat. */
-  unmatched: string[]
+  unmatched: UnmatchedMod[]
 }
 
 export type ItemSearchScope = 'base' | 'category'
@@ -88,6 +88,9 @@ const PROPERTIES: Array<{ id: ItemPropertyId, read: keyof ItemTextProperties, de
   { id: 'block', read: 'block', decimals: 0, percent: true, selected: false },
   { id: 'spirit', read: 'spirit', decimals: 0, selected: false }
 ]
+
+/** Mods of the base type or added later, which rarely decide a price on their own. */
+const OPTIONAL_KINDS = new Set<MatchedMod['kind']>(['rune', 'implicit', 'enchant', 'skill'])
 
 const DEFENCE = '(?:armour|evasion(?: rating)?|(?:maximum )?energy shield|(?:maximum )?runic ward|block chance)'
 const ARMOUR_LOCAL = new RegExp(`^#%? (?:to|increased) ${DEFENCE}(?:(?:, | and |, and )${DEFENCE})*$`, 'i')
@@ -179,7 +182,7 @@ export function buildItemSearch(item: ParsedItemText, mods: ModMatchResult): Ite
       upperBound: mod.inverted,
       fixed: false,
       sources: [],
-      selected: searchValues && !replaceable && !mod.inverted && mod.kind !== 'implicit' && mod.kind !== 'enchant'
+      selected: searchValues && !mod.inverted && !OPTIONAL_KINDS.has(mod.kind)
     })
   })
 

@@ -1,5 +1,5 @@
 export type ItemTextRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'other'
-export type ItemModKind = 'explicit' | 'implicit' | 'enchant' | 'rune' | 'crafted' | 'fractured' | 'desecrated'
+export type ItemModKind = 'explicit' | 'implicit' | 'enchant' | 'rune' | 'crafted' | 'fractured' | 'desecrated' | 'skill' | 'relic'
 
 export interface ItemTextMod {
   kind: ItemModKind
@@ -47,6 +47,11 @@ const SEPARATOR = /^-{4,}$/
 const MOD_HEADER = /^\{\s*(.*?)\s*\}$/
 const MOD_SUFFIX = /\s*\((rune|augment|implicit|enchant|crafted|fractured|desecrated)\)$/i
 const REMINDER_LINE = /^\(.*\)$/
+/** Skill of the base type or a mod; skills without a level are ordinary mods of unique items. */
+const GRANTED_SKILL = /^Grants Skill: Level \d/i
+const FLASK_CLASS = /(?:Flasks|Charms)$/
+/** Values of flasks and charms that are written like mods. */
+const FLASK_PROPERTY = /^(?:Lasts [\d.]+ Seconds?|Consumes \d+ of \d+ Charges on use|Currently has \d+ Charges?|Recovers [\d.,]+ (?:Life|Mana) over [\d.]+ Seconds?)$/i
 const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
 const FLAG_LINES = new Set(['mirrored', 'split', 'sanctified', 'unmodifiable', 'fractured item', 'desecrated item'])
 const RARITIES: ItemTextRarity[] = ['normal', 'magic', 'rare', 'unique']
@@ -63,7 +68,8 @@ function averageDamage(value: string): number {
 }
 
 function modKind(label: string): ItemModKind {
-  if (/enchant/i.test(label)) return 'enchant'
+  // GGG Trade lists the mods a corruption adds as enchantments.
+  if (/enchant|corruption/i.test(label)) return 'enchant'
   if (/implicit/i.test(label)) return 'implicit'
   if (/\b(?:rune|augment)\b/i.test(label)) return 'rune'
   if (/desecrated/i.test(label)) return 'desecrated'
@@ -72,11 +78,12 @@ function modKind(label: string): ItemModKind {
   return 'explicit'
 }
 
-/** Rolled value without the roll range of the advanced description: `+250(225-250)` -> `+250`. */
+/** Rolled value without the additions of the advanced description: `+250(225-250)` -> `+250`, `Affinity(...)` -> `Affinity`. */
 function cleanModLine(line: string): string {
   return line
     .replace(/(\d)\(-?\d+(?:\.\d+)?(?:\s*[-–]\s*-?\d+(?:\.\d+)?)?\)/g, '$1')
     .replace(/\s+[—–-]\s+Unscalable Value$/i, '')
+    .replace(/\(\.\.\.\)/g, '')
     .trim()
 }
 
@@ -128,6 +135,10 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
     const suffix = line.match(MOD_SUFFIX)
     const text = cleanModLine(suffix ? line.slice(0, suffix.index) : line)
     if (!text) continue
+    if (GRANTED_SKILL.test(text)) {
+      item.mods.push({ kind: 'skill', marked: true, lines: [text] })
+      continue
+    }
     const kind: ItemModKind = suffix ? modKind(suffix[1]!) : open?.marked ? open.kind : 'explicit'
     const marked: boolean = Boolean(suffix) || Boolean(open?.marked)
     if (!open || open.kind !== kind || open.marked !== marked) {
@@ -176,6 +187,7 @@ export function parseItemText(input: string): ItemTextResult {
     properties: {},
     mods: []
   }
+  const isFlask = FLASK_CLASS.test(item.itemClass)
   const damage: RawProperties = { physical: 0, elemental: 0 }
   const affixes: { prefix?: string, suffix?: string } = {}
   for (const section of rest) {
@@ -183,12 +195,14 @@ export function parseItemText(input: string): ItemTextResult {
       const flag = line.toLowerCase()
       if (flag === 'corrupted' || flag === 'twice corrupted') item.corrupted = true
       else if (flag === 'unidentified') item.unidentified = true
-      else return !FLAG_LINES.has(flag) && !readProperty(line, item, damage)
+      else return !FLAG_LINES.has(flag) && !readProperty(line, item, damage) && !(isFlask && FLASK_PROPERTY.test(line.replace(/ \(augmented\)/g, '')))
       return false
     })
     readMods(lines, item, affixes)
   }
+  // Relics have a stat group of their own, without a difference between their mods.
   item.mods = item.mods.filter(mod => mod.lines.length > 0)
+    .map(mod => item.itemClass === 'Relics' ? { ...mod, kind: 'relic' } : mod)
 
   const aps = item.properties.attacksPerSecond ?? 0
   if (aps > 0 && damage.physical > 0) item.properties.physicalDps = damage.physical * aps

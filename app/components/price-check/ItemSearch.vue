@@ -23,6 +23,7 @@ const { t, locale } = useI18n()
 
 const text = ref('')
 const statIndex = shallowRef<TradeStatIndex | null>(null)
+const statListDate = ref('')
 const statsFailed = ref(false)
 
 const parsed = computed(() => parseItemText(text.value))
@@ -35,15 +36,15 @@ async function loadStats() {
   statsFailed.value = false
   try {
     const file = await import('~~/shared/data/tradeStats.json')
-    statIndex.value = buildTradeStatIndex(file.default.stats)
+    statListDate.value = file.default.updatedAt
+    statIndex.value = buildTradeStatIndex(file.default)
   } catch {
     statsFailed.value = true
   }
 }
 
-const model = computed(() => item.value && statIndex.value
-  ? buildItemSearch(item.value, matchItemMods(item.value.mods, statIndex.value))
-  : null)
+const mods = computed(() => item.value && statIndex.value ? matchItemMods(item.value, statIndex.value) : null)
+const model = computed(() => item.value && mods.value ? buildItemSearch(item.value, mods.value) : null)
 
 const looseness = ref(TRADE_LOOSENESS_DEFAULT)
 const scope = ref<ItemSearchScope>('category')
@@ -122,6 +123,9 @@ watchEffect(() => {
   }
 })
 
+/** Kinds that need no note: ordinary mods, and the ones that are clear from the text or the item. */
+const UNNAMED_KINDS = new Set<ItemFilter['kind']>(['explicit', 'skill', 'relic'])
+
 function filterLabel(filter: ItemFilter): string {
   return filter.label ? t(`priceCheck.filters.${filter.label}`) : filter.text ?? ''
 }
@@ -195,16 +199,25 @@ onBeforeUnmount(() => {
             {{ subtitle }}
           </p>
         </div>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="xs"
-          icon="i-lucide-clipboard-paste"
-          class="shrink-0"
-          @click="text = ''"
-        >
-          {{ t('priceCheck.item.other') }}
-        </UButton>
+        <div class="flex shrink-0 items-center gap-2">
+          <PriceCheckModDetails
+            v-if="model && mods && statIndex"
+            :model="model"
+            :mods="mods"
+            :index="statIndex"
+            :source="text"
+            :list-date="statListDate"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-clipboard-paste"
+            @click="text = ''"
+          >
+            {{ t('priceCheck.item.other') }}
+          </UButton>
+        </div>
       </div>
 
       <div
@@ -318,7 +331,7 @@ onBeforeUnmount(() => {
                 <template #label>
                   {{ filterLabel(filter) }}
                   <span
-                    v-if="filter.kind && filter.kind !== 'explicit'"
+                    v-if="filter.kind && !UNNAMED_KINDS.has(filter.kind)"
                     class="text-xs text-dimmed"
                   >({{ t(`priceCheck.kinds.${filter.kind}`) }})</span>
                 </template>
@@ -357,7 +370,7 @@ onBeforeUnmount(() => {
             {{ t('priceCheck.item.contained', { mods: model.contained.join(' · ') }) }}
           </p>
           <p v-if="model.unmatched.length">
-            {{ t('priceCheck.item.unmatched', { mods: model.unmatched.join(' · ') }) }}
+            {{ t('priceCheck.item.unmatched', { mods: model.unmatched.map(mod => mod.text).join(' · ') }) }}
           </p>
         </div>
       </template>

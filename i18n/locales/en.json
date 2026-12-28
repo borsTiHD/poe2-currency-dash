@@ -439,12 +439,35 @@
       "item": "Item"
     },
     "kinds": {
+      "explicit": "explicit",
       "implicit": "implicit",
       "enchant": "enchant",
       "rune": "rune",
       "crafted": "crafted",
       "fractured": "fractured",
-      "desecrated": "desecrated"
+      "desecrated": "desecrated",
+      "skill": "granted skill",
+      "relic": "relic"
+    },
+    "details": {
+      "open": "Show how the mods were read",
+      "openProblems": "1 mod not recognized: show why | {count} mods not recognized: show why",
+      "title": "Recognized mods",
+      "description": "How the mods of this item were matched to the list of GGG Trade (as of {date}). Everything stays in your browser.",
+      "problems": "Not recognized ({count})",
+      "noProblems": "All mods were found in the list of GGG Trade.",
+      "reasons": {
+        "otherKind": "GGG Trade knows this text, but only for other kinds of mods ({kinds}). A search would find nothing.",
+        "fixedNumber": "GGG Trade only knows this text with another fixed number.",
+        "unknown": "This text is not in the list of GGG Trade. Either it cannot be searched there, or the list of this app is older than the last patch."
+      },
+      "similar": "Similar mods in the list:",
+      "matched": "Recognized ({count})",
+      "value": "value {value}",
+      "ignored": "Skipped as description ({count})",
+      "copy": "Copy report",
+      "copied": "Report copied",
+      "copyFailed": "The report could not be copied"
     },
     "filters": {
       "ar": "Armour",

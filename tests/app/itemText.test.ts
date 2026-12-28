@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseItemText } from '~/utils/itemText'
-import { CHEST_TEXT } from './itemTexts'
+import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 function parse(text: string) {
   const result = parseItemText(text)
@@ -60,6 +60,32 @@ describe('parseItemText', () => {
     expect(normal.mods).toEqual([{ kind: 'implicit', marked: true, lines: ['25% increased Stun Threshold'] }])
     const unidentified = parse(['Item Class: Rings', 'Rarity: Rare', 'Ruby Ring', '--------', 'Item Level: 70', '--------', 'Unidentified'].join('\n'))
     expect(unidentified).toMatchObject({ unidentified: true, baseType: 'Ruby Ring', mods: [] })
+  })
+
+  it('tells corruptions and granted skills from ordinary mods', () => {
+    expect(parse(EXAMPLE_ITEMS.helmet)).toMatchObject({
+      corrupted: true,
+      mods: expect.arrayContaining([{ kind: 'enchant', marked: true, lines: ['+20 to Spirit'] }])
+    })
+    expect(parse(EXAMPLE_ITEMS.sword).mods).toContainEqual({ kind: 'skill', marked: true, lines: ['Grants Skill: Level 18 Blood Pool'] })
+    const unique = parse(['Item Class: Wands', 'Rarity: Unique', 'Name', 'Base', '--------', 'Grants Skill: Level 5 Unleash', 'Grants Skill: Unleash', '10% increased Cast Speed'].join('\n'))
+    expect(unique.mods.map(mod => [mod.kind, mod.lines])).toEqual([
+      ['skill', ['Grants Skill: Level 5 Unleash']],
+      ['explicit', ['Grants Skill: Unleash', '10% increased Cast Speed']]
+    ])
+  })
+
+  it('leaves out the values of flasks and charms and the additions of the advanced description', () => {
+    expect(parse(EXAMPLE_ITEMS.charm).mods.map(mod => mod.lines)).toEqual([
+      ['Grants Immunity to Freeze'],
+      ['Used when you become Frozen'],
+      ['Recover 42 Life when Used'],
+      ['25% increased Charges gained'],
+      ['Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.']
+    ])
+    expect(parse(EXAMPLE_ITEMS.jewel).mods.slice(0, 2).map(mod => mod.lines)).toEqual([['Grants Lesser Bewitchment Affinity'], ['Grants Moderate Enhancement Affinity']])
+    const flask = parse(['Item Class: Life Flasks', 'Rarity: Normal', 'Ultimate Life Flask', '--------', 'Recovers 1104 (augmented) Life over 3 Seconds', 'Consumes 10 of 75 Charges on use', 'Currently has 75 Charges'].join('\n'))
+    expect(flask.mods).toEqual([])
   })
 
   it('names the reason for texts it cannot use', () => {

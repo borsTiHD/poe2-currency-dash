@@ -439,12 +439,35 @@
       "item": "Item"
     },
     "kinds": {
+      "explicit": "explizit",
       "implicit": "implizit",
       "enchant": "Verzauberung",
       "rune": "Rune",
       "crafted": "gecraftet",
       "fractured": "fraktioniert",
-      "desecrated": "entweiht"
+      "desecrated": "entweiht",
+      "skill": "gewährter Skill",
+      "relic": "Relikt"
+    },
+    "details": {
+      "open": "Anzeigen, wie die Mods gelesen wurden",
+      "openProblems": "1 Mod nicht erkannt: Grund anzeigen | {count} Mods nicht erkannt: Gründe anzeigen",
+      "title": "Erkannte Mods",
+      "description": "So wurden die Mods dieses Items der Liste von GGG Trade zugeordnet (Stand {date}). Alles bleibt in deinem Browser.",
+      "problems": "Nicht erkannt ({count})",
+      "noProblems": "Alle Mods stehen in der Liste von GGG Trade.",
+      "reasons": {
+        "otherKind": "GGG Trade kennt diesen Text, aber nur für andere Arten von Mods ({kinds}). Eine Suche würde nichts finden.",
+        "fixedNumber": "GGG Trade kennt diesen Text nur mit einer anderen festen Zahl.",
+        "unknown": "Dieser Text steht nicht in der Liste von GGG Trade. Entweder ist er dort nicht suchbar, oder die Liste dieser App ist älter als der letzte Patch."
+      },
+      "similar": "Ähnliche Mods in der Liste:",
+      "matched": "Erkannt ({count})",
+      "value": "Wert {value}",
+      "ignored": "Als Beschreibung übersprungen ({count})",
+      "copy": "Bericht kopieren",
+      "copied": "Bericht kopiert",
+      "copyFailed": "Der Bericht konnte nicht kopiert werden"
     },
     "filters": {
       "ar": "Rüstung",
