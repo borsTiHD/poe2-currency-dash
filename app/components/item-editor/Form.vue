@@ -108,7 +108,8 @@ const ANY_CLASS = 'any'
 const classOptions = computed(() => [{ label: t('itemEditor.anyClass'), value: ANY_CLASS }, ...ITEM_CLASS_OPTIONS])
 const rarityOptions = computed(() => EDITOR_RARITIES.map(value => ({ label: t(`tradeSearch.rarities.${value}`), value })))
 const corruptedOptions = computed(() => (['any', 'no', 'yes'] as const).map(value => ({ label: t(`itemEditor.corrupted.${value}`), value })))
-const showName = computed(() => Boolean(state.value?.name) || state.value?.rarity === 'unique' || state.value?.rarity === 'any')
+/** Name of the pasted item; the random name of a rare one is only searched when wanted. */
+const offeredName = computed(() => state.value && !state.value.name ? state.value.item?.name : undefined)
 /** Base type of the pasted item, offered while the search covers the whole class. */
 const offeredBase = computed(() => state.value && !state.value.baseType ? state.value.item?.baseType : undefined)
 
@@ -274,10 +275,7 @@ const subtitle = computed(() => {
             @update:model-value="patch({ rarity: $event })"
           />
         </UFormField>
-        <UFormField
-          v-if="showName"
-          :label="t('tradeSearch.itemName')"
-        >
+        <UFormField :label="t('tradeSearch.itemName')">
           <UInput
             :model-value="state.name"
             :placeholder="t('tradeSearch.itemNamePlaceholder')"
@@ -285,6 +283,19 @@ const subtitle = computed(() => {
             class="w-full"
             @update:model-value="patch({ name: String($event ?? '') })"
           />
+          <UButton
+            v-if="offeredName"
+            color="primary"
+            variant="link"
+            size="xs"
+            class="mt-1 px-0"
+            @click="patch({ name: offeredName })"
+          >
+            {{ t('itemEditor.useBase', { name: offeredName }) }}
+          </UButton>
+          <p class="layout-hint mt-1 text-xs text-muted">
+            {{ t(state.rarity === 'unique' ? 'itemEditor.nameHelpUnique' : 'itemEditor.nameHelp') }}
+          </p>
         </UFormField>
         <UFormField :label="t('itemEditor.corruptedLabel')">
           <USelect

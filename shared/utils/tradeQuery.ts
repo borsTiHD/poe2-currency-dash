@@ -14,7 +14,10 @@ export interface TradeStatFilter extends TradeRange {
 /** Everything a GGG Trade search can ask for (tracked items, price check and the static demo build). */
 export interface TradeQueryParams {
   baseType?: string
+  /** Exact name of a unique; GGG rejects every other name. */
   name?: string
+  /** Free text, also finds the random names of rare items and parts of a name. */
+  term?: string
   /** Item class of GGG Trade, e.g. `armour.gloves`; not needed with a base type. */
   category?: string
   rarity?: 'normal' | 'magic' | 'rare' | 'unique' | 'nonunique' | 'any'
@@ -63,6 +66,7 @@ export function buildTradeSearchBody(params: TradeQueryParams): Record<string, u
   }
   if (params.baseType) query.type = params.baseType
   if (params.name) query.name = params.name
+  if (params.term) query.term = params.term
 
   const typeFilters: Record<string, unknown> = {}
   if (params.rarity && params.rarity !== 'any') typeFilters.rarity = { option: params.rarity }

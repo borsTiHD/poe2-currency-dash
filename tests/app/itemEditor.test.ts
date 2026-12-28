@@ -122,6 +122,18 @@ describe('item editor', () => {
     expect(model(text).unmatched).toEqual([])
   })
 
+  it('finds other items than uniques by any part of their name', () => {
+    const search = model(CHEST_TEXT)
+    expect(query(search)).not.toHaveProperty('term')
+    const named = query({ ...search, name: ' Gloom Hide ' })
+    expect(named).toMatchObject({ term: 'Gloom Hide' })
+    // GGG answers "Unknown item name" to anything but the exact name of a unique.
+    expect(named).not.toHaveProperty('name')
+    const unique = query({ ...emptyEditor(), rarity: 'unique', name: 'Headhunter' })
+    expect(unique).toMatchObject({ name: 'Headhunter' })
+    expect(unique).not.toHaveProperty('term')
+  })
+
   it('searches corruptions, granted skills and jewel affinities with their own stats', () => {
     const mods = (text: string) => modRows(model(text)).map(row => [row.text, row.ids, row.value, row.selected])
     // GGG has no listing with this Spirit as an explicit mod.

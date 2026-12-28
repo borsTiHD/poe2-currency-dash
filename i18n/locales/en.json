@@ -420,6 +420,8 @@
     "loosenessHelp": "Shifts all minimum and maximum values, including the ones you entered. For a pasted item 100 % means as good as yours or better, lower values find more, similar items.",
     "itemClass": "Item class",
     "anyClass": "Any class",
+    "nameHelp": "Part of the name is enough. Rare items have random names, so this only finds items called the same.",
+    "nameHelpUnique": "The full English name, GGG Trade knows no parts of it here.",
     "useBase": "Only {name}",
     "add": "Add modifier or value",
     "addPlaceholder": "Search for a modifier, e.g. maximum life",

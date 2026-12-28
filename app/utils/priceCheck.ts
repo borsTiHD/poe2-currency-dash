@@ -15,13 +15,13 @@ const MAX_KNOWN_ITEMS = 4
 
 export function priceCheckSearch(state: ItemEditorState | null): PriceCheckSearch | null {
   if (!state || !canSearch(state)) return null
-  const { baseType, name, rarity, minItemLevel, minQuality } = editorToTradeParams(state)
+  const { baseType, name, term, rarity, minItemLevel, minQuality } = editorToTradeParams(state)
   return {
     title: editorTitle(state),
     query: buildEditorQuery(state),
     criteria: {
       baseType: baseType ?? state.item?.baseType,
-      name,
+      name: name ?? term,
       // A pasted rare item is only compared with rare ones, although the search also finds magic ones.
       rarity: rarity === 'nonunique' ? state.item?.rarity ?? rarity : rarity,
       minItemLevel,

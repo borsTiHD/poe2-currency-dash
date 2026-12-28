@@ -426,9 +426,10 @@ export function canSearch(state: ItemEditorState): boolean {
 
 /** What the state asks for, in the form shared with the tracked items. */
 export function editorToTradeParams(state: ItemEditorState): TradeQueryParams {
+  const name = state.name.trim() || undefined
   const params: TradeQueryParams = {
     baseType: state.baseType.trim() || undefined,
-    name: state.name.trim() || undefined,
+    ...(state.rarity === 'unique' ? { name } : { term: name }),
     category: state.category || undefined,
     rarity: state.rarity,
     corrupted: state.corrupted === 'any' ? undefined : state.corrupted === 'yes',

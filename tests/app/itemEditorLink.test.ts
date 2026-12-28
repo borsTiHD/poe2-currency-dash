@@ -65,6 +65,7 @@ describe('search of the price check', () => {
   it('compares pasted items with known prices by their own rarity and base type', () => {
     expect(priceCheckSearch(model(CHEST_TEXT))).toMatchObject({ criteria: { baseType: 'Soldier Cuirass', name: undefined, rarity: 'rare' } })
     expect(priceCheckSearch(null)).toBeNull()
+    expect(priceCheckSearch({ ...emptyEditor(), name: 'Headhunter' })).toMatchObject({ query: { term: 'Headhunter' }, criteria: { name: 'Headhunter' } })
     expect(priceCheckSearch(emptyEditor())).toBeNull()
     expect(priceCheckSearch(editorFromQuery({ baseType: 'Heavy Belt', minItemLevel: '82' }))).toMatchObject({
       title: 'Heavy Belt', criteria: { baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82 }

@@ -420,6 +420,8 @@
     "loosenessHelp": "Verschiebt alle Mindest- und Höchstwerte, auch selbst eingetragene. Bei einem eingefügten Item heißt 100 %: so gut wie deins oder besser. Niedrigere Werte finden mehr ähnliche Items.",
     "itemClass": "Itemklasse (Item class)",
     "anyClass": "Alle Klassen",
+    "nameHelp": "Ein Teil des Namens genügt. Seltene Items heißen zufällig, damit findest du also nur gleichnamige.",
+    "nameHelpUnique": "Der vollständige englische Name, Teile davon kennt GGG Trade hier nicht.",
     "useBase": "Nur {name}",
     "add": "Mod oder Wert hinzufügen",
     "addPlaceholder": "Mod suchen, z. B. maximum life",
