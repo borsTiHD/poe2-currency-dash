@@ -2,7 +2,8 @@
 import type { ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
 import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
-import { trackedProfileLabel } from '~/utils/trackedProfile'
+import { countTrackedFilters } from '~/utils/trackedItemForm'
+import { defaultTrackedItemRarity, trackedItemLabel } from '~~/shared/utils/trackedItems'
 
 const props = defineProps<{
   info: ServerInfoResponse
@@ -25,7 +26,7 @@ const trackedGridNote = computed(() => {
   return t('serverInfo.trackedGridAligned', params)
 })
 function trackedProfileRarity(profile: TrackedItemProfile): string {
-  const rarity = profile.rarity ?? (profile.name ? 'unique' : 'normal')
+  const rarity = profile.rarity ?? defaultTrackedItemRarity(profile)
   return t(`tradeSearch.rarities.${rarity}`)
 }
 
@@ -109,7 +110,7 @@ function trackedItemLink(profile: TrackedItemProfile) {
         >
           <div class="min-w-0 space-y-1">
             <p class="truncate text-sm font-medium text-highlighted">
-              {{ trackedProfileLabel(item) }}
+              {{ trackedItemLabel(item) }}
             </p>
             <p class="truncate font-mono text-[11px] text-dimmed">
               {{ t('serverInfo.trackedId', { id: item.id }) }}
@@ -122,6 +123,14 @@ function trackedItemLink(profile: TrackedItemProfile) {
               size="sm"
             >
               {{ trackedProfileRarity(item) }}
+            </UBadge>
+            <UBadge
+              v-if="countTrackedFilters(item)"
+              color="neutral"
+              variant="subtle"
+              size="sm"
+            >
+              {{ t('serverInfo.trackedFilters', { count: countTrackedFilters(item) }) }}
             </UBadge>
             <UBadge
               v-if="item.minItemLevel !== undefined"

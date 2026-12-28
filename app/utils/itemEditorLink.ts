@@ -1,3 +1,4 @@
+import { isTradeStatId, MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
 import { itemClassOf } from './itemClasses'
 import {
   EDITOR_RARITIES,
@@ -11,7 +12,6 @@ import {
   labelRow,
   LOOSENESS_MAX,
   LOOSENESS_MIN,
-  MAX_EDITOR_STATS,
   rowLimit,
   statRow,
   withRowLimit,
@@ -28,7 +28,6 @@ import { matchItemMods, type TradeStat, type TradeStatIndex } from './tradeStatM
 const HASH_PREFIX = '#search&'
 const MAX_TEXT_LENGTH = 100
 const SIDES: RowSide[] = ['min', 'max']
-const STAT_ID = /^[a-z]+\.[a-z0-9_|]+$/
 
 const LABEL_ROW_OF = new Map(LABEL_ROWS.map(({ group, label }) => [`${group}.${label}`, { group, label }]))
 
@@ -104,9 +103,9 @@ export function editorToHash(state: ItemEditorState, packedItem?: string | null)
   return HASH_PREFIX + parts.join('&')
 }
 
-type StatsById = Map<string, { stat: TradeStat, origin: ItemModKind }>
+export type StatsById = Map<string, { stat: TradeStat, origin: ItemModKind }>
 
-function statsById(stats: TradeStat[]): StatsById {
+export function statsById(stats: TradeStat[]): StatsById {
   const byId: StatsById = new Map()
   for (const stat of stats) {
     for (const [origin, ids] of Object.entries(stat.origins) as Array<[ItemModKind, string[]]>) {
@@ -116,14 +115,18 @@ function statsById(stats: TradeStat[]): StatsById {
   return byId
 }
 
+/** Mod that is only known by its ids. */
+export function plainModRow(ids: string[], text: string, rows: ItemEditorRow[]): ItemEditorRow {
+  return { ...statRow({ text, origins: { explicit: ids }, aliases: [] }, rows), origin: undefined, origins: undefined }
+}
+
 /** Finds the stat list entry of ids like `explicit.stat_1`; without a list the ids are kept as they are. */
-function linkedMod(ids: string[], stats: StatsById | null, rows: ItemEditorRow[]): ItemEditorRow | null {
-  if (!ids.every(id => STAT_ID.test(id) && (!stats || stats.has(id)))) return null
-  const plain = { ...statRow({ text: ids.join(', '), origins: { explicit: ids }, aliases: [] }, rows), origin: undefined, origins: undefined }
-  if (!stats) return plain
+export function linkedMod(ids: string[], stats: StatsById | null, rows: ItemEditorRow[]): ItemEditorRow | null {
+  if (!ids.every(id => isTradeStatId(id) && (!stats || stats.has(id)))) return null
+  if (!stats) return plainModRow(ids, ids.join(', '), rows)
   const known = stats.get(ids.join())
   if (known) return statRow(known.stat, rows, known.origin)
-  return { ...plain, text: stats.get(ids[0]!)!.stat.text }
+  return plainModRow(ids, stats.get(ids[0]!)!.stat.text, rows)
 }
 
 /** Row of the pasted item for an id of the link, also when another kind of the mod was chosen. */
@@ -145,7 +148,7 @@ function addLinkedRow(state: ItemEditorState, field: string, value: string, stat
   const row = own ?? (label ? labelRow(label.group, label.label) : linkedMod(id.split(','), stats, [...state.rows, ...itemRows]))
   if (!row) return { ...state, unmatched: [...state.unmatched, id.slice(0, MAX_TEXT_LENGTH)] }
   if (!own && state.rows.some(entry => entry.key === row.key || (isStatRow(row) && entry.ids.join() === row.ids.join()))) return state
-  if (isStatRow(row) && state.rows.filter(entry => isStatRow(entry) && !entry.hidden).length >= MAX_EDITOR_STATS) return state
+  if (isStatRow(row) && state.rows.filter(entry => isStatRow(entry) && !entry.hidden).length >= MAX_TRADE_STATS) return state
   const hidden = field === 'h' && row.group === 'total'
   const limited = SIDES.reduce((entry, side, i) => {
     const limit = number(limits[i])

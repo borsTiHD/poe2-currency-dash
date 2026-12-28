@@ -3,7 +3,7 @@ import type { ExchangeType } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { useReloadTrackedPrices, useTrackedItems } from '~/composables/usePoeApi'
 import { missingItemReason } from '~/utils/missingItem'
-import { trackedProfileLabel } from '~/utils/trackedProfile'
+import { trackedItemLabel } from '~~/shared/utils/trackedItems'
 
 const props = defineProps<{
   id: string
@@ -27,7 +27,7 @@ const reason = computed(() => missingItemReason({
 
 const name = computed(() => {
   const profile = tracked.value?.items.find(item => item.id === props.id)
-  return profile ? trackedProfileLabel(profile) : props.id
+  return profile ? trackedItemLabel(profile) : props.id
 })
 
 // The price may have arrived since this page loaded its data.

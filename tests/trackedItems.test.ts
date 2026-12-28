@@ -41,6 +41,21 @@ describe('validateTrackedItem', () => {
     [{ minQuality: '20' }, { minQuality: 'range' }],
     [{ minItemLevel: 80, maxItemLevel: 79 }, { maxItemLevel: 'belowMin' }],
     [{ corrupted: 'no' }, { corrupted: 'invalid' }],
+    [{ minQuality: 10, maxQuality: 5 }, { maxQuality: 'belowMin' }],
+    [{ category: 'Armour Gloves' }, { category: 'invalid' }],
+    [{ equipment: [] }, { equipment: 'invalid' }],
+    [{ equipment: { armour: { min: 1 } } }, { equipment: 'invalid' }],
+    [{ equipment: { ar: { min: '1' } } }, { equipment: 'invalid' }],
+    [{ equipment: { ar: { min: 2, max: 1 } } }, { equipment: 'belowMin' }],
+    [{ stats: {} }, { stats: 'invalid' }],
+    [{ stats: ['explicit.stat_1'] }, { stats: 'invalid' }],
+    [{ stats: [{ ids: [] }] }, { stats: 'invalid' }],
+    [{ stats: [{ ids: ['Life'] }] }, { stats: 'invalid' }],
+    [{ stats: [{ ids: ['explicit.stat_1'], min: Number.NaN }] }, { stats: 'invalid' }],
+    [{ stats: [{ ids: ['explicit.stat_1'], text: 5 }] }, { stats: 'invalid' }],
+    [{ stats: [{ ids: ['explicit.stat_1'], min: 5, max: 4 }] }, { stats: 'belowMin' }],
+    [{ stats: Array.from({ length: 31 }, () => ({ ids: ['explicit.stat_1'] })) }, { stats: 'limit' }],
+    [{ minMatches: 1.5 }, { minMatches: 'invalid' }],
     [{ instantBuyout: 1 }, { instantBuyout: 'invalid' }],
     [{ onlineOnly: 1 }, { onlineOnly: 'invalid' }],
     [{ enabled: 'true' }, { enabled: 'invalid' }]
@@ -51,6 +66,34 @@ describe('validateTrackedItem', () => {
   it('reports everything at once and survives values that are no object', () => {
     expect(errorsOf({ id: '', rarity: 'epic' })).toEqual({ id: 'required', rarity: 'invalid' })
     expect(validateTrackedItem(null).errors).toEqual({ id: 'required', baseType: 'required' })
+  })
+})
+
+describe('modifiers and values', () => {
+  const raw = {
+    id: 'chest', category: 'armour.chest', equipment: { ar: { min: 1000, max: null } }, minMatches: 1,
+    stats: [{ ids: ['pseudo.pseudo_total_life'], text: '+# to maximum Life', min: 100 }, { ids: ['explicit.stat_1', 'explicit.stat_2'] }]
+  }
+
+  it('reads the same from the file as from the form', () => {
+    const profile = readTrackedItemProfile(raw)!
+    expect(profile).toMatchObject({ category: 'armour.chest', rarity: 'nonunique', equipment: { ar: { min: 1000 } }, stats: raw.stats, minMatches: 1 })
+    expect(validateTrackedItem(raw)).toEqual({ profile, errors: {} })
+    expect(mergeTrackedItemEntry(raw, profile)).toEqual(raw)
+    expect(readTrackedItemProfile({ ...raw, minMatches: 2 })!.minMatches).toBeUndefined()
+  })
+
+  it('never searches without a broken filter, which would find other items', () => {
+    for (const broken of [{ stats: [...raw.stats, { ids: ['x'] }] }, { equipment: { dps: { min: 1 } } }, { category: 5 }, { minMatches: 'all' }]) {
+      expect(readTrackedItemProfile({ ...raw, ...broken })).toBeNull()
+    }
+  })
+
+  it('compares searches, not wordings', () => {
+    const profile = readTrackedItemProfile(raw)!
+    const change = (stat: object) => ({ ...profile, stats: [{ ...profile.stats![0]!, ...stat }, profile.stats![1]!] })
+    expect(changesTrackedItemSearch(profile, change({ text: 'Life' }))).toBe(false)
+    expect(changesTrackedItemSearch(profile, change({ min: 101 }))).toBe(true)
   })
 })
 
@@ -86,6 +129,7 @@ describe('suggestTrackedItemId', () => {
     expect(suggest({ name: 'Atziri\'s Disdäin' })).toBe('atziris-disdain-unique')
     expect(suggest({ baseType: 'Heavy Belt', rarity: 'any', maxItemLevel: 0, minQuality: 20, corrupted: true })).toBe('heavy-belt-any-max0-q20-corrupted')
     expect(suggest({ baseType: '  ' })).toBe('')
+    expect(suggest({ category: 'armour.gloves', label: 'Gloves', stats: [{ ids: ['explicit.stat_1'] }] })).toBe('gloves-nonunique-mods')
   })
 
   it('avoids taken ids and always passes the validation', () => {

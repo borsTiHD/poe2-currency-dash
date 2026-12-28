@@ -567,7 +567,8 @@
       "title": "Preise auf diesem Server",
       "tracked": "Verfolgtes Item",
       "trackedPossible": "Verfolgtes Item, ähnliche Suche"
-    }
+    },
+    "track": "Als verfolgtes Item übernehmen"
   },
   "tradeSearch": {
     "baseType": "Basistyp (Base type)",
@@ -921,7 +922,8 @@
       "missingDescription": "Trag mit POE2_CONTACT eine E-Mail-Adresse, URL oder einen Namen ein. poe.ninja, poe2scout und GGG sehen ihn bei jedem Abruf und können sich bei Problemen melden, statt den Server zu sperren.",
       "invalidTitle": "Der hinterlegte Kontakt wird nicht mitgeschickt",
       "invalidDescription": "POE2_CONTACT darf höchstens 100 Zeichen haben, nur einfache Zeichen ohne Umlaute, Klammern oder Backslash."
-    }
+    },
+    "trackedFilters": "Mods und Werte: {count}"
   },
   "recommendation": {
     "title": "Trend-Empfehlung",
@@ -1807,18 +1809,6 @@
         "none": "Noch kein Preis. Bleibt das so, prüfe Name und Filter."
       },
       "formDescription": "Der Server sucht dieses Item auf GGG Trade und speichert den Preis.",
-      "name": "Item-Name",
-      "nameHelp": "Mindestens eines von beiden, auf Englisch und genau wie auf GGG Trade. Namen gibt es nur bei Uniques.",
-      "minItemLevel": "Min. ilvl",
-      "maxItemLevel": "Max. ilvl",
-      "minQuality": "Min. Qualität (%)",
-      "noLimit": "egal",
-      "corrupted": "Verderbt (Corrupted)",
-      "corruptedOptions": {
-        "any": "Egal",
-        "no": "Nicht verderbt (Not corrupted)",
-        "yes": "Nur verderbt (Only corrupted)"
-      },
       "notCorrupted": "Nicht verderbt (Not corrupted)",
       "maxLevelBadge": "Max. ilvl {value}",
       "onlineListing": "Auch persönlicher Handel",
@@ -1843,12 +1833,12 @@
       "fileOnlyTitle": "Nur in der Datei bearbeitbar",
       "fileOnlyEntry": "Eintrag {position} ({name}):",
       "fileOnlyReasons": {
-        "invalid": "ID oder Basistyp/Name fehlt.",
+        "invalid": "ID fehlt, Basistyp, Name und Itemklasse fehlen, oder eine Angabe zu Mods oder Werten ist ungültig.",
         "duplicate": "Die ID kommt doppelt vor, nur der erste Eintrag zählt."
       },
       "errors": {
         "required": "Pflichtfeld.",
-        "baseTypeOrName": "Gib einen Basistyp oder einen Item-Namen ein.",
+        "baseTypeOrName": "Füge ein Item ein oder gib Basistyp, Item-Name oder Itemklasse an.",
         "invalid": "Ungültiger Wert.",
         "tooLong": "Höchstens {max} Zeichen.",
         "range": "Ganze Zahl von 0 bis {max}.",
@@ -1857,7 +1847,8 @@
         "reserved": "Diese ID gehört zu einer Währung.",
         "taken": "Diese ID gibt es schon.",
         "limit": "Höchstens {max} Items können aktiv sein. Schalte zuerst ein anderes aus."
-      }
+      },
+      "narrowHelp": "Je enger die Suche, desto öfter findet sie kein Angebot, und dann gibt es keinen Preis. Mit „Nötige Mods“ reichen einige der Mods. Der Preis gilt für ähnliche Items, nicht für genau dieses."
     },
     "sessions": {
       "title": "Sitzungen",

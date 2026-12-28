@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
 import { useTradeStats } from '~/composables/useTradeStats'
-import { addRow, isStatRow, LABEL_ROWS, labelRow, MAX_EDITOR_STATS, statRow, type ItemEditorState } from '~/utils/itemEditor'
+import { addRow, isStatRow, LABEL_ROWS, labelRow, statRow, type ItemEditorState } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 import { searchItems } from '~/utils/itemSearch'
 
@@ -15,7 +16,7 @@ const search = ref('')
 const open = ref(false)
 watch(open, value => value && void load())
 
-const full = computed(() => state.value.rows.filter(row => isStatRow(row) && !row.hidden).length >= MAX_EDITOR_STATS)
+const full = computed(() => state.value.rows.filter(row => isStatRow(row) && !row.hidden).length >= MAX_TRADE_STATS)
 
 const labelOptions = computed(() => {
   const used = new Set(state.value.rows.filter(row => !row.hidden).map(row => row.key))
@@ -78,7 +79,7 @@ function add(value: string | undefined) {
     @update:model-value="add($event)"
   >
     <template #default>
-      <span class="truncate text-muted">{{ full ? t('itemEditor.limitReached', { count: MAX_EDITOR_STATS }) : t('itemEditor.add') }}</span>
+      <span class="truncate text-muted">{{ full ? t('itemEditor.limitReached', { count: MAX_TRADE_STATS }) : t('itemEditor.add') }}</span>
     </template>
     <template #empty>
       {{ emptyText }}

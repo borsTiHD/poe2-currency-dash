@@ -4,11 +4,22 @@ export interface TradeRange {
 }
 
 /** Values of the item itself, named like GGG's equipment filters. */
-export type TradeEquipmentFilter = 'ar' | 'ev' | 'es' | 'ward' | 'block' | 'spirit' | 'pdps' | 'edps' | 'crit' | 'aps' | 'reload_time' | 'rune_sockets'
+export const TRADE_EQUIPMENT_FILTERS = ['ar', 'ev', 'es', 'ward', 'pdps', 'edps', 'crit', 'aps', 'reload_time', 'block', 'spirit', 'rune_sockets'] as const
+export type TradeEquipmentFilter = typeof TRADE_EQUIPMENT_FILTERS[number]
+
+/** Totals and mods of one search; GGG accepted 30 without a login. */
+export const MAX_TRADE_STATS = 30
+
+/** Stat ids look like `explicit.stat_3299347043` or `pseudo.pseudo_total_life`. */
+export function isTradeStatId(id: string): boolean {
+  return /^[a-z]+\.[a-z0-9_|]+$/.test(id)
+}
 
 export interface TradeStatFilter extends TradeRange {
   /** GGG stat ids, any of them counts. */
   ids: string[]
+  /** Wording for people, e.g. `# to maximum Life`; not part of the search. */
+  text?: string
 }
 
 /** Everything a GGG Trade search can ask for (tracked items, price check and the static demo build). */
@@ -75,8 +86,9 @@ export function buildTradeSearchBody(params: TradeQueryParams): Record<string, u
   if (itemLevel) typeFilters.ilvl = itemLevel
   const quality = rangeOf(params.minQuality, params.maxQuality)
   if (quality) typeFilters.quality = quality
-  const equipment = Object.fromEntries(Object.entries(params.equipment ?? {})
-    .map(([id, range]) => [id, rangeOf(range.min, range.max)])
+  // Always in the same order, so equal searches have equal queries.
+  const equipment = Object.fromEntries(TRADE_EQUIPMENT_FILTERS
+    .map(id => [id, rangeOf(params.equipment?.[id]?.min, params.equipment?.[id]?.max)])
     .filter(([, range]) => range))
 
   const filters: Record<string, unknown> = {}

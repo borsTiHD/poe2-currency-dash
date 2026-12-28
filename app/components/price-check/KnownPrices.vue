@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { ExchangeApiResponse, ExchangeType, TrackedItemProfile, TrackedItemsResponse } from '~~/shared/types/poe'
+import type { ExchangeApiResponse, ExchangeType, TrackedItemsResponse } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { findTrackedItemMatches } from '~~/shared/utils/trackedItemMatch'
+import { trackedItemLabel } from '~~/shared/utils/trackedItems'
 import { resolveTypicalCurrencyPrimaryValues, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { useExchanges, useItemList } from '~/composables/usePoeApi'
 import { findKnownItems, type PriceCheckSearch } from '~/utils/priceCheck'
@@ -16,13 +17,8 @@ const { data: trackedItems } = useFetch<TrackedItemsResponse>('/api/tracked-item
   default: () => ({ items: [], refreshing: [], nextRunAt: null })
 })
 const league = computed(() => props.league)
-const criteria = computed(() => props.search?.criteria ?? {})
+const criteria = computed(() => props.search ? { ...props.search.criteria, query: props.search.query } : {})
 const itemList = useItemList(league, computed(() => Boolean(props.search)))
-
-function trackedLabel(profile: TrackedItemProfile): string {
-  return profile.label?.trim()
-    || (profile.name && profile.baseType ? `${profile.name} (${profile.baseType})` : profile.name ?? profile.baseType ?? profile.id)
-}
 
 const matches = computed<Array<{ type: ExchangeType, id: string, name: string, note: string }>>(() => [
   ...findKnownItems(criteria.value, itemList.currentData.value?.items ?? [])
@@ -32,7 +28,7 @@ const matches = computed<Array<{ type: ExchangeType, id: string, name: string, n
     .map(match => ({
       type: TRACKED_ITEMS_TYPE as ExchangeType,
       id: match.profile.id,
-      name: trackedLabel(match.profile),
+      name: trackedItemLabel(match.profile),
       note: match.kind === 'exact' ? t('priceCheck.known.tracked') : t('priceCheck.known.trackedPossible')
     }))
 ])

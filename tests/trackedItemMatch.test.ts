@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TrackedItemProfile } from '~~/shared/types/poe'
+import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 import { findTrackedItemMatches } from '~~/shared/utils/trackedItemMatch'
 
 const profiles: TrackedItemProfile[] = [
@@ -59,5 +60,13 @@ describe('tracked item matching', () => {
   it('returns no matches when no search identity is provided', () => {
     expect(findTrackedItemMatches({}, profiles)).toEqual([])
     expect(findTrackedItemMatches({ baseType: '  ' }, profiles)).toEqual([])
+  })
+
+  it('compares items with modifiers only by the whole search', () => {
+    const profile: TrackedItemProfile = { id: 'life', category: 'armour.chest', rarity: 'nonunique', stats: [{ ids: ['pseudo.pseudo_total_life'], text: 'Life', min: 100 }] }
+    const query = buildTradeSearchBody({ ...profile, stats: [{ ids: ['pseudo.pseudo_total_life'], min: 100 }] }).query as Record<string, unknown>
+    expect(findTrackedItemMatches({ query }, [profile])).toEqual([{ profile, kind: 'exact' }])
+    expect(findTrackedItemMatches({ query: { type: 'Other' } }, [profile])).toEqual([])
+    expect(findTrackedItemMatches({ baseType: 'Heavy Belt', query: { type: 'Heavy Belt' } }, [{ ...profile, baseType: 'Heavy Belt' }])).toEqual([])
   })
 })

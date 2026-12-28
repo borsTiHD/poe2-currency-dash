@@ -14,7 +14,12 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { table, load, urlOf } = useItemArt()
-onMounted(load)
+/** The card depends on the browser; the server and the first render only show the box. */
+const mounted = ref(false)
+onMounted(() => {
+  mounted.value = true
+  void load()
+})
 
 const preview = computed(() => buildItemPreview(props.state, props.pasted))
 const isEmpty = computed(() => !preview.value.name && !preview.value.baseType && !preview.value.itemClass && !preview.value.mods.length && !preview.value.properties.length)
@@ -33,7 +38,7 @@ const sections = computed(() => [preview.value.properties, preview.value.require
 const hasInactive = computed(() => sections.value.some(section => section.some(line => !line.active)))
 const minMatches = computed(() => effectiveMinMatches(props.state))
 
-/** Hover cards do not open on touch screens. Only rendered once there is an item, so never on the server. */
+/** Hover cards do not open on touch screens. */
 const canHover = import.meta.client && window.matchMedia('(hover: hover)').matches
 /** Next to the picture, or on narrow screens over the page, where the card needs the whole width. */
 function placement() {
@@ -62,8 +67,12 @@ function valueColor(line: ItemPreviewLine): string {
 </script>
 
 <template>
+  <div
+    v-if="!mounted && !isEmpty"
+    class="h-16 w-12 shrink-0 border border-item-frame bg-item-slot"
+  />
   <UPopover
-    v-if="!isEmpty"
+    v-else-if="!isEmpty"
     :mode="canHover ? 'hover' : 'click'"
     :open-delay="100"
     :close-delay="100"

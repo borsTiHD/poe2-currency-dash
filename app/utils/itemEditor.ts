@@ -7,9 +7,6 @@ export const LOOSENESS_DEFAULT = 80
 export const LOOSENESS_MIN = 50
 export const LOOSENESS_MAX = 110
 export const LOOSENESS_STEP = 5
-/** Totals and mods of one search; GGG accepted 30 without a login. */
-export const MAX_EDITOR_STATS = 30
-
 export type EditorRowGroup = 'property' | 'total' | 'mod' | 'item'
 export type ItemPropertyId = Exclude<TradeEquipmentFilter, 'rune_sockets'>
 export type ItemTotalId = 'life' | 'mana' | 'energyShield' | 'elementalResistance' | 'fireResistance' | 'coldResistance' | 'lightningResistance' | 'chaosResistance' | 'strength' | 'dexterity' | 'intelligence' | 'allAttributes' | 'movementSpeed'
@@ -29,6 +26,8 @@ export interface ItemEditorRow {
   label?: EditorRowLabel
   /** Text of a single mod, from the item or from the stat list. */
   text?: string
+  /** GGG's wording of a mod from an item, `#` = value. */
+  statText?: string
   /** Kind of the mod on the pasted item. */
   kind?: ItemModKind
   /** Kind of mods the search accepts, one of `origins`. */
@@ -96,6 +95,23 @@ const TOTAL_STATS: Record<ItemTotalId, string> = {
   allAttributes: 'pseudo.pseudo_total_all_attributes',
   movementSpeed: 'pseudo.pseudo_increased_movement_speed'
 }
+/** English wording of the totals, like in the game. */
+export const TOTAL_TEXTS: Record<ItemTotalId, string> = {
+  life: '+# to maximum Life',
+  mana: '+# to maximum Mana',
+  energyShield: '+# to maximum Energy Shield',
+  elementalResistance: '+#% total to Elemental Resistances',
+  fireResistance: '+#% to Fire Resistance',
+  coldResistance: '+#% to Cold Resistance',
+  lightningResistance: '+#% to Lightning Resistance',
+  chaosResistance: '+#% to Chaos Resistance',
+  strength: '+# to Strength',
+  dexterity: '+# to Dexterity',
+  intelligence: '+# to Intelligence',
+  allAttributes: '+# to all Attributes',
+  movementSpeed: '#% increased Movement Speed'
+}
+
 const TOTAL_ORDER = Object.keys(TOTAL_STATS) as ItemTotalId[]
 /** The elemental resistance is the sum of these; GGG counts implicits and "all elemental resistances" in each of them. */
 const RESISTANCE_PARTS = ['fireResistance', 'coldResistance', 'lightningResistance'] as const
@@ -373,6 +389,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
       key: `mod.${index}`,
       group: 'mod',
       text: mod.text,
+      statText: ids === mod.localIds ? `${mod.statText} (Local)` : mod.statText,
       kind: mod.kind,
       origin: (Object.keys(origins) as ItemModKind[]).find(kind => origins[kind] === ids),
       origins,
@@ -448,7 +465,7 @@ export function editorToTradeParams(state: ItemEditorState): TradeQueryParams {
   for (const row of state.rows) {
     if (!isActiveRow(row)) continue
     const range = { min: rowLimit(row, 'min', state.looseness), max: rowLimit(row, 'max', state.looseness) }
-    if (isStatRow(row)) stats.push({ ids: row.ids, ...range })
+    if (isStatRow(row)) stats.push({ ids: row.ids, text: row.group === 'total' ? TOTAL_TEXTS[row.label as ItemTotalId] : row.statText ?? row.text, ...range })
     else if (row.label === 'ilvl') Object.assign(params, { minItemLevel: range.min, maxItemLevel: range.max })
     else if (row.label === 'quality') Object.assign(params, { minQuality: range.min, maxQuality: range.max })
     else equipment[row.label === 'sockets' ? 'rune_sockets' : row.label as ItemPropertyId] = range
