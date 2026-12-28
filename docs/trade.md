@@ -102,7 +102,12 @@ Both ways lead to the same editor:
 
 The info icon at the top of the editor explains the groups and the kinds of modifiers (explicit, implicit, desecrated, ...). The one next to a modifier or total only explains what applies to it, e.g. desecrated and local.
 
-The selected conditions are kept in the address (`#search&class=...&f=<id>:<min>:<max>`), so a search can be shared and survives a reload. The part behind `#` is not sent to the server, and the item text itself is not part of it. Links of the former form (`baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`) still work.
+The address keeps the whole editor, so a search can be shared and survives a reload: copy the address of the page. It has the form `#search&class=...&scale=<slider>&f=<id>:<min>:<max>&o=<id>:<min>:<max>&item=<text>`:
+
+- `f` are the selected conditions, `o` the ones that are not selected and `h` hidden ones (the sum of the resistances or its parts), each with its limits.
+- `item` is the compressed text of the pasted item, without a `Note:` line. Whoever opens the link sees the item's own values and the full preview, too. A pasted item makes the address about 700 to 1,500 characters long.
+
+The part behind `#` is not sent to the server. Links of the former form (`baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`) still work.
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link.
 
@@ -113,7 +118,7 @@ The picture next to the item name shows the item like in the game when you point
 - Selected values and modifiers have the limits of the search, so they move with the slider. A total is shared by its modifiers: 58 % total elemental resistance of an item with 39 % cold and 34 % fire resistance is shown as 31 % and 27 %.
 - Dimmed lines are on the pasted item, but not part of the search.
 - `#` stands for any value, for conditions without a limit.
-- After a reload or in a shared link the pasted item is not known any more. The card then only shows the conditions, totals as one line.
+- Without a pasted item (a search by hand, or a link from before links contained the item) the card only shows the conditions, totals as one line.
 
 Frame and font only resemble the game. The pictures come from the [RePoE](https://repoe-fork.github.io/poe2/) export. The browser asks this server for them (`/api/item-art`), which loads each one once and keeps up to 24 MB in memory, so RePoE's host sees neither visitors nor their items. Items without a picture get a neutral icon. `shared/data/itemArt.json` lists the picture of every base type and unique; after a patch with new items run `pnpm item:art` once by hand and commit the result.
 
