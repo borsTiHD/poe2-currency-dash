@@ -1,4 +1,5 @@
-import { buildTradeStatIndex, listTradeStats, type TradeStat, type TradeStatIndex } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex, type TradeStatIndex } from '~~/shared/utils/tradeStats'
+import { listTradeStats, type TradeStat } from '~/utils/tradeStatMatch'
 
 interface TradeStatData {
   index: TradeStatIndex

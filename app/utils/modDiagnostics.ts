@@ -1,5 +1,6 @@
+import type { TradeStatIndex } from '~~/shared/utils/tradeStats'
 import type { ItemModKind, ParsedItemText } from './itemText'
-import { statKindsOf, type ModMatchResult, type TradeStatIndex, type UnmatchedMod } from './tradeStatMatch'
+import { statKindsOf, type ModMatchResult, type UnmatchedMod } from './tradeStatMatch'
 import { tradeStatKey } from '~~/shared/utils/tradeStats'
 
 /**

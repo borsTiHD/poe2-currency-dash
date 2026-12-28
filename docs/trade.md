@@ -149,6 +149,17 @@ The picture next to the item name shows the item like in the game when you point
 
 Frame and font only resemble the game. The pictures come from the [RePoE](https://repoe-fork.github.io/poe2/) export. The browser asks this server for them (`/api/item-art`), which loads each one once and keeps up to 24 MB in memory, so RePoE's host sees neither visitors nor their items. Items without a picture get a neutral icon. `shared/data/itemArt.json` lists the picture of every base type and unique; after a patch with new items run `pnpm item:art` once by hand and commit the result.
 
+### Tiers
+
+Once the item class is known, modifiers that exist as prefix or suffix offer their tiers (T1 is the best, like in the game) with value range and required item level.
+
+- **Choosing a tier** sets the limit to the start of its range, so "at least T2" finds T2 and T1. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers, a rune or an implicit.
+- **The tier of a pasted item** is shown next to its value. Copied with Ctrl+Alt+C the text names the tier, otherwise it follows from the value. Nothing is shown when that is not certain, e.g. for a total of several modifiers.
+- **Adding modifiers:** the ones that exist on the item class come first, without a search term as a list of all prefixes and suffixes.
+- **No tiers** for uniques, runes, implicits, enchantments, the total elemental resistance (search its parts separately instead), waystones and relics (their values depend on the tier or size of the item), and modifiers that do not roll, e.g. from essences.
+
+`shared/data/modTiers.json` holds the tiers, built from the [RePoE](https://repoe-fork.github.io/poe2/) export. After a patch run `pnpm mod:tiers` by hand, after `pnpm trade:stats`, and commit the result. Modifiers with several stats only count where no modifier has the stat alone.
+
 ### Modifier list
 
 `shared/data/tradeStats.json` maps modifier texts to GGG's stat ids. It is part of the repository, so neither the server nor the browser asks GGG for it. After a patch with new modifiers run `pnpm trade:stats` once by hand and commit the result (one request; `--file <stats.json>` reads a saved answer of `/api/trade2/data/stats`). Modifiers missing in the list are named on the page and left out of the search.

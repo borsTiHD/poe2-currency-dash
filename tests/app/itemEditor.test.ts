@@ -22,7 +22,8 @@ import {
   type ItemEditorState
 } from '~/utils/itemEditor'
 import { buildTradeLink } from '~/utils/tradeLink'
-import { buildTradeStatIndex, listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
+import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)

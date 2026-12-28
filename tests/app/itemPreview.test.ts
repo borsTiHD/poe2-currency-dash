@@ -3,7 +3,8 @@ import statFile from '~~/shared/data/tradeStats.json'
 import { addRow, editorFromItem, emptyEditor, labelRow, splitResistances, statRow, withRowLimit, type ItemEditorState } from '~/utils/itemEditor'
 import { buildItemPreview, type ItemPreview } from '~/utils/itemPreview'
 import { parseItemText } from '~/utils/itemText'
-import { buildTradeStatIndex, listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
+import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)

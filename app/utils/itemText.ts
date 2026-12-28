@@ -5,6 +5,8 @@ export interface ItemTextMod {
   kind: ItemModKind
   /** Whether the text named the mod (header or suffix); otherwise it may also be a description. */
   marked: boolean
+  /** Tier named in the advanced text, 1 = best. */
+  tier?: number
   lines: string[]
 }
 
@@ -128,7 +130,8 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
     if (header) {
       const label = header[1]!
       const type = label.replace(/"[^"]*"/, '').split(/\s[—–]\s/)[0]!
-      open = { kind: modKind(type), marked: true, lines: [] }
+      const tier = label.match(/\(Tier: (\d+)\)/i)
+      open = { kind: modKind(type), marked: true, ...(tier ? { tier: Number(tier[1]) } : {}), lines: [] }
       item.mods.push(open)
       const affix = label.match(/\b(Prefix|Suffix) Modifier\s+"([^"]+)"/i)
       if (affix) affixes[affix[1]!.toLowerCase() as 'prefix' | 'suffix'] = affix[2]

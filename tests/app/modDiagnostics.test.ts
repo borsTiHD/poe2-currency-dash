@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import statFile from '~~/shared/data/tradeStats.json'
 import { parseItemText } from '~/utils/itemText'
 import { buildModReport, explainUnmatchedMod } from '~/utils/modDiagnostics'
-import { buildTradeStatIndex, matchItemMods } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
+import { matchItemMods } from '~/utils/tradeStatMatch'
 
 const index = buildTradeStatIndex(statFile)
 

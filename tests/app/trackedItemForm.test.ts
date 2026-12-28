@@ -7,7 +7,8 @@ import { buildEditorQuery, editorFromItem, emptyEditor, splitResistances, type I
 import { buildItemPreview } from '~/utils/itemPreview'
 import { parseItemText } from '~/utils/itemText'
 import { emptyTrackedItem, suggestTrackedItemLabel, toTrackedItem, trackedItemToEditor, trackedItemToForm } from '~/utils/trackedItemForm'
-import { buildTradeStatIndex, listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
+import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useModTiers } from '~/composables/useModTiers'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { ITEM_CLASS_OPTIONS } from '~/utils/itemClasses'
 import {
@@ -21,6 +22,7 @@ import {
   type ItemEditorState
 } from '~/utils/itemEditor'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem, type ParsedItemText } from '~/utils/itemText'
+import { rowLadders, tierClassOf } from '~/utils/modTiers'
 import { matchItemMods, type ModMatchResult } from '~/utils/tradeStatMatch'
 
 /**
@@ -39,6 +41,10 @@ const { t } = useI18n()
 const toast = useToast()
 const id = useId()
 const { data: stats, failed: statsFailed, load: loadStats } = useTradeStats()
+
+const { data: tiers, load: loadTiers } = useModTiers()
+const tierClass = computed(() => state.value ? tierClassOf(state.value) : undefined)
+onMounted(() => watch(tierClass, value => value && void loadTiers(), { immediate: true }))
 
 const text = ref('')
 const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
@@ -381,6 +387,7 @@ const subtitle = computed(() => {
             :model-value="row"
             :looseness="state.looseness"
             :action="rowAction(state, row)"
+            :ladders="rowLadders(row, tierClass, tiers)"
             @update:model-value="setRow($event)"
             @remove="state = removeRow(state, row.key)"
             @action="runAction"
@@ -391,6 +398,8 @@ const subtitle = computed(() => {
       <div class="space-y-3 p-4 sm:p-5">
         <ItemEditorModPicker
           :model-value="state"
+          :item-class="tierClass"
+          :tiers="tiers"
           @update:model-value="state = $event"
         />
         <p

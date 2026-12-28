@@ -16,7 +16,7 @@ const sections = computed(() => [
   },
   {
     id: 'kinds',
-    terms: [...KINDS.map(id => explain(`kinds.${id}`)), explain('local')]
+    terms: [...KINDS.map(id => explain(`kinds.${id}`)), explain('local'), explain('tier')]
   }
 ])
 </script>

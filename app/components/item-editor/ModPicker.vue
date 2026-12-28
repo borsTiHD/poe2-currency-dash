@@ -1,12 +1,20 @@
 <script setup lang="ts">
+import type { ModAffix, ModTierTable } from '~~/shared/utils/modTiers'
 import { MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { addRow, isStatRow, LABEL_ROWS, labelRow, statRow, type ItemEditorState } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 import { searchItems } from '~/utils/itemSearch'
+import { statLadders, tierRange, TOTAL_TIER_STATS } from '~/utils/modTiers'
+
+const props = defineProps<{
+  /** Mods that exist on this item class come first. */
+  itemClass?: string
+  tiers?: ModTierTable | null
+}>()
 
 const state = defineModel<ItemEditorState>({ required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { data, failed, load } = useTradeStats()
 
 /** The list has thousands of entries; more words narrow it down. */
@@ -36,14 +44,48 @@ const statOptions = computed(() => (data.value?.stats ?? [])
   .map((stat, index) => ({ label: stat.text.replace(/^#%? (?:to )?/, ''), index, description: [stat.text, ...stat.aliases].join(' ') }))
   .sort((a, b) => a.label.length - b.label.length))
 
-const results = computed(() => {
-  if (!search.value.trim()) return labelOptions.value
-  const stats = searchItems(statOptions.value, search.value).slice(0, MAX_RESULTS).map(({ index }) => {
-    const { text, origins } = data.value!.stats[index]!
-    const kinds = Object.keys(origins) as ItemModKind[]
-    return { label: text, value: `stat.${index}`, description: kinds.map(kind => t(`itemEditor.kinds.${kind}`)).join(', ') }
-  })
-  return [...searchItems(labelOptions.value, search.value), ...stats]
+const AFFIXES: ModAffix[] = ['prefix', 'suffix']
+/** Prefixes and suffixes of the item class by their place in the stat list. */
+const classLadders = computed(() => new Map((data.value?.stats ?? []).flatMap(({ origins }, index) => {
+  const ladders = statLadders(Object.values(origins).flat(), props.itemClass, props.tiers ?? null)
+  return ladders.length ? [[index, ladders] as const] : []
+})))
+const TOTAL_IDS = new Set(Object.values(TOTAL_TIER_STATS).map(stat => `explicit.${stat}`))
+
+function statOption(index: number) {
+  const { text, origins } = data.value!.stats[index]!
+  const ladders = classLadders.value.get(index)
+  return {
+    label: text,
+    value: `stat.${index}`,
+    description: ladders
+      ? ladders.map(({ affix, tiers }) => t(`itemEditor.tiers.${affix}Best`, { range: tierRange(tiers[0]!, locale.value) })).join(' · ')
+      : (Object.keys(origins) as ItemModKind[]).map(kind => t(`itemEditor.kinds.${kind}`)).join(', ')
+  }
+}
+
+interface PickerOption { label: string, type?: 'label', value?: string, description?: string }
+const heading = (label: string): PickerOption => ({ type: 'label', label })
+
+const results = computed<PickerOption[][]>(() => {
+  if (!search.value.trim()) {
+    // Life, resistances and attributes are already offered as totals.
+    const indexes = statOptions.value.map(({ index }) => index)
+      .filter(index => classLadders.value.has(index) && !data.value!.stats[index]!.origins.explicit?.some(id => TOTAL_IDS.has(id)))
+    const affixes = AFFIXES.map(affix => ({ affix, options: indexes.filter(index => classLadders.value.get(index)![0]!.affix === affix).map(statOption) }))
+    return [
+      labelOptions.value,
+      ...affixes.filter(({ options }) => options.length).map(({ affix, options }) => [heading(t(`itemEditor.tiers.${affix}List`, { name: props.itemClass ?? '' })), ...options])
+    ]
+  }
+  const found = searchItems(statOptions.value, search.value).map(({ index }) => index)
+  const fitting = found.filter(index => classLadders.value.has(index)).slice(0, MAX_RESULTS)
+  const others = found.filter(index => !classLadders.value.has(index)).slice(0, MAX_RESULTS - fitting.length)
+  return [
+    searchItems(labelOptions.value, search.value),
+    fitting.length ? [heading(t('itemEditor.tiers.fitting', { name: props.itemClass ?? '' })), ...fitting.map(statOption)] : [],
+    others.length ? [...(fitting.length ? [heading(t('itemEditor.tiers.others'))] : []), ...others.map(statOption)] : []
+  ].filter(group => group.length)
 })
 const emptyText = computed(() => {
   if (failed.value) return t('itemEditor.statsFailed')

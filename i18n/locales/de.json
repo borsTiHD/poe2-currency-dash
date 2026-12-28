@@ -498,7 +498,9 @@
         "relic": "Mods der Relikte für die Trial of the Sekhemas. Sie wirken nur in dieser Prüfung und haben bei GGG Trade eine eigene Liste."
       },
       "localName": "Lokal (Local)",
-      "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. In der Mod-Suche steht dann oft „(Local)“ dahinter. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt."
+      "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. In der Mod-Suche steht dann oft „(Local)“ dahinter. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt.",
+      "tierName": "Tier",
+      "tier": "Stufe eines Präfixes oder Suffixes, T1 ist die beste. Welche Tiers es gibt, hängt von der Itemklasse ab, deshalb erscheint die Auswahl erst, wenn sie bekannt ist. Ein gewählter Tier setzt den Mindestwert auf den Anfang seines Bereichs. GGG Trade sucht nur nach Werten: Ein Item kann den Wert auch mit mehreren schwächeren Mods erreichen."
     },
     "details": {
       "open": "Anzeigen, wie die Mods gelesen wurden",
@@ -550,7 +552,23 @@
       "sockets": "Fassungen (Sockets)"
     },
     "split": "Einzeln suchen",
-    "merge": "Wieder zusammenrechnen"
+    "merge": "Wieder zusammenrechnen",
+    "tiers": {
+      "prefix": "Präfix, mindestens",
+      "suffix": "Suffix, mindestens",
+      "option": "T{tier}: {range}",
+      "level": "ab Item-Level {level}",
+      "own": "dein Item",
+      "choose": "Tier wählen",
+      "chosen": "mindestens T{tier}",
+      "for": "Tier für {name}",
+      "prefixBest": "Präfix, T1: {range}",
+      "suffixBest": "Suffix, T1: {range}",
+      "prefixList": "Präfixe ({name})",
+      "suffixList": "Suffixe ({name})",
+      "fitting": "Passt zu {name}",
+      "others": "Andere Mods"
+    }
   },
   "priceCheck": {
     "title": "Preis-Check",
