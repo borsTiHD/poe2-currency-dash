@@ -402,11 +402,11 @@
     "other": "Neue Suche",
     "retry": "Erneut versuchen",
     "statsFailed": "Die Liste der Mods konnte nicht geladen werden.",
-    "corruptedLabel": "Verderbt",
+    "corruptedLabel": "Verderbt (Corrupted)",
     "corrupted": {
       "any": "Egal",
-      "no": "Nicht verderbt",
-      "yes": "Nur verderbt"
+      "no": "Nicht verderbt (Not corrupted)",
+      "yes": "Nur verderbt (Only corrupted)"
     },
     "match": "Nötige Mods",
     "matchAll": "Alle ausgewählten",
@@ -418,7 +418,7 @@
     "startByHandHelp": "Oder stelle die Suche selbst zusammen: Itemklasse, Basistyp und beliebige Mods.",
     "looseness": "Werte anpassen",
     "loosenessHelp": "Verschiebt alle Mindest- und Höchstwerte, auch selbst eingetragene. Bei einem eingefügten Item heißt 100 %: so gut wie deins oder besser. Niedrigere Werte finden mehr ähnliche Items.",
-    "itemClass": "Itemklasse",
+    "itemClass": "Itemklasse (Item class)",
     "anyClass": "Alle Klassen",
     "useBase": "Nur {name}",
     "add": "Mod oder Wert hinzufügen",
@@ -454,13 +454,13 @@
     "kinds": {
       "explicit": "explizit",
       "implicit": "implizit",
-      "enchant": "Verzauberung",
+      "enchant": "Verzauberung / enchant",
       "rune": "Rune",
-      "crafted": "gecraftet",
-      "fractured": "fraktioniert",
-      "desecrated": "entweiht",
-      "skill": "gewährter Skill",
-      "relic": "Relikt"
+      "crafted": "gecraftet / crafted",
+      "fractured": "fraktioniert / fractured",
+      "desecrated": "entweiht / desecrated",
+      "skill": "gewährter Skill / granted skill",
+      "relic": "Relikt / relic"
     },
     "details": {
       "open": "Anzeigen, wie die Mods gelesen wurden",
@@ -532,18 +532,18 @@
     }
   },
   "tradeSearch": {
-    "baseType": "Basistyp",
+    "baseType": "Basistyp (Base type)",
     "baseTypePlaceholder": "z. B. Heavy Belt",
     "itemName": "Item-Name (optional)",
     "itemNamePlaceholder": "z. B. Headhunter",
-    "rarity": "Seltenheit",
+    "rarity": "Seltenheit (Rarity)",
     "rarities": {
       "normal": "Normal",
       "any": "Beliebig",
-      "magic": "Magisch",
-      "rare": "Selten",
+      "magic": "Magisch (Magic)",
+      "rare": "Selten (Rare)",
       "unique": "Unique",
-      "nonunique": "Nicht einzigartig"
+      "nonunique": "Nicht einzigartig (Not unique)"
     }
   },
   "serverInfo": {
@@ -608,7 +608,7 @@
     "trackedId": "ID: {id}",
     "trackedLevel": "Min. ilvl {value}",
     "trackedQuality": "Min. Qualität {value}%",
-    "trackedCorrupted": "Verderbt",
+    "trackedCorrupted": "Verderbt (Corrupted)",
     "appVersion": "App-Version",
     "diagnosticsTitle": "Scheduler-Diagnose",
     "diagnosticsSubtitle": "Ein Balken pro Scheduler-Intervall und Eintrag mit dem Endergebnis; im Tooltip stehen die Prüfungen, Fehler und Retries des Intervalls.",
@@ -1775,13 +1775,13 @@
       "maxItemLevel": "Max. ilvl",
       "minQuality": "Min. Qualität (%)",
       "noLimit": "egal",
-      "corrupted": "Verderbt",
+      "corrupted": "Verderbt (Corrupted)",
       "corruptedOptions": {
         "any": "Egal",
-        "no": "Nicht verderbt",
-        "yes": "Nur verderbt"
+        "no": "Nicht verderbt (Not corrupted)",
+        "yes": "Nur verderbt (Only corrupted)"
       },
-      "notCorrupted": "Nicht verderbt",
+      "notCorrupted": "Nicht verderbt (Not corrupted)",
       "maxLevelBadge": "Max. ilvl {value}",
       "onlineListing": "Auch persönlicher Handel",
       "anyListing": "Auch persönlicher Handel, auch offline",

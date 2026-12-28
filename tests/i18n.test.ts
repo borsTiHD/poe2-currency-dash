@@ -31,11 +31,17 @@ describe('i18n locale files', () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
   })
 
-  it('names the values of the item editor in the wording of the game, too', () => {
+  it('names the terms of the game in their English wording, too', () => {
     const letters = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '')
-    for (const key of Object.keys(en).filter(key => key.startsWith('itemEditor.filters.'))) {
-      const same = letters(de[key]!) === letters(en[key]!)
-      expect(same || de[key]!.endsWith(` (${en[key]})`), key).toBe(true)
+    const terms = [
+      ...Object.keys(en).filter(key => /^(?:itemEditor\.filters|itemEditor\.corrupted|tradeSearch\.rarities)\.(?!any$)/.test(key)),
+      'itemEditor.corruptedLabel', 'itemEditor.itemClass', 'tradeSearch.baseType', 'tradeSearch.rarity'
+    ]
+    for (const key of terms) {
+      expect(letters(de[key]!) === letters(en[key]!) || de[key]!.endsWith(` (${en[key]})`), key).toBe(true)
+    }
+    for (const kind of ['enchant', 'crafted', 'fractured', 'desecrated', 'skill', 'relic']) {
+      expect(de[`itemEditor.kinds.${kind}`]).toMatch(new RegExp(` / ${en[`itemEditor.kinds.${kind}`]}$`))
     }
   })
 
