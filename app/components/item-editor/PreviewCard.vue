@@ -24,6 +24,7 @@ const sections = computed(() => [preview.value.properties, preview.value.require
   .filter(section => section.length > 0))
 const hasInactive = computed(() => sections.value.some(section => section.some(line => !line.active)))
 const hasTiers = computed(() => sections.value.some(section => section.some(line => line.tier)))
+const hasSocketed = computed(() => sections.value.some(section => section.some(line => line.kind === 'rune')))
 const notes = computed(() => {
   const count = effectiveMinMatches(props.state)
   return [
@@ -33,6 +34,11 @@ const notes = computed(() => {
     hasInactive.value ? t('itemEditor.preview.noteInactive') : ''
   ].filter(Boolean).join(' ')
 })
+
+/** Stands for a socket and marks the mods that come from one. */
+const SOCKET_ICON = 'i-lucide-circle-dot'
+/** Items have fewer; a number typed by hand can be higher. */
+const MAX_SOCKET_ICONS = 8
 
 const TITLE_COLORS: Record<ItemPreview['rarity'], string> = {
   normal: 'border-item-normal/40 via-item-normal/25 text-item-normal',
@@ -105,7 +111,25 @@ function valueColor(line: ItemPreviewLine): string {
           <span
             v-if="line.label"
             class="text-item-label"
-          >{{ line.label }}: </span><span :class="valueColor(line)">{{ line.text }}</span>
+          >{{ line.label }}: </span><UIcon
+            v-if="line.kind === 'rune'"
+            :name="SOCKET_ICON"
+            class="mr-1.5 size-3 align-[-0.05em] text-item-rune"
+            role="img"
+            :aria-label="t('itemEditor.preview.fromSocket')"
+          /><span :class="valueColor(line)">{{ line.text }}</span>
+          <span
+            v-if="line.sockets && line.sockets <= MAX_SOCKET_ICONS"
+            class="ml-1.5 inline-flex gap-1 align-[-0.1em] text-item-rune"
+            aria-hidden="true"
+          >
+            <UIcon
+              v-for="n in line.sockets"
+              :key="n"
+              :name="SOCKET_ICON"
+              class="size-3.5"
+            />
+          </span>
           <span
             v-if="line.tier"
             class="ml-0.5 font-sans text-[11px] whitespace-nowrap text-item-label"
@@ -119,6 +143,16 @@ function valueColor(line: ItemPreviewLine): string {
     </div>
     <p class="shrink-0 border-t border-item-frame/40 px-4 py-2 font-sans text-xs text-item-label">
       {{ notes }}
+      <span
+        v-if="hasSocketed"
+        class="block"
+      >
+        <UIcon
+          :name="SOCKET_ICON"
+          class="mr-0.5 size-3 align-[-0.1em] text-item-rune"
+        />
+        {{ t('itemEditor.preview.noteSocketed') }}
+      </span>
     </p>
   </div>
 </template>

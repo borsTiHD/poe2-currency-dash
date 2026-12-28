@@ -145,6 +145,7 @@ The price check shows the item like in the game, on wide screens next to the edi
 - Selected values and modifiers have the limits of the search, so they move with the slider. A total is shared by its modifiers: 58 % total elemental resistance of an item with 39 % cold and 34 % fire resistance is shown as 31 % and 27 %.
 - Dimmed lines are on the pasted item, but not part of the search.
 - `T1`, `T2`, ... behind a modifier is the [tier](#tiers) of the shown value, so it can be lower than the one of your item. Dimmed lines have the tier of the item.
+- Sockets are shown as rings. The same ring in front of a modifier means that it comes from what is in a socket (runes, soul cores, ...), not from the item itself. The item text of the game does not say what is in which socket, or whether one is empty.
 - `#` stands for any value, for conditions without a limit.
 - Without a pasted item (a search by hand, or a link from before links contained the item) the card only shows the conditions, totals as one line.
 

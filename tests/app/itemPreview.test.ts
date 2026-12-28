@@ -98,6 +98,19 @@ describe('item preview', () => {
     expect(buildItemPreview({ ...byHand, category: '' }, undefined, table).mods[0]![0]!.tier).toBeUndefined()
   })
 
+  it('counts the sockets and tells which mods come from them', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const sockets = (next: ItemEditorState, item?: typeof pasted) => buildItemPreview(next, item).properties.find(line => line.label === 'Sockets')
+    expect(sockets(state, pasted)).toEqual({ label: 'Sockets', text: '3', sockets: 3, active: false })
+    expect(buildItemPreview(state, pasted).mods.flat().filter(line => line.kind === 'rune').map(line => line.text))
+      .toEqual(['36% increased Armour, Evasion and Energy Shield', '5% increased maximum Life'])
+    // Without a limit nobody knows how many there are.
+    const searched = (min?: number) => addRow(emptyEditor(), { ...withRowLimit(labelRow('item', 'sockets'), 'min', min, 100), selected: true })
+    expect(sockets(searched(2))).toEqual({ label: 'Sockets', text: '2', sockets: 2, active: true })
+    expect(sockets(searched())).toEqual({ label: 'Sockets', text: '#', active: true })
+    expect(sockets(emptyEditor())).toBeUndefined()
+  })
+
   it('builds an item from a search by hand', () => {
     expect(lines(buildItemPreview(emptyEditor()))).toEqual({ values: [], requirements: [], mods: [] })
     let state: ItemEditorState = { ...emptyEditor(), category: 'armour.gloves' }

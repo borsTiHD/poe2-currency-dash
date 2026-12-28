@@ -13,6 +13,8 @@ export interface ItemPreviewLine {
   kind?: ItemModKind
   /** Tier of the shown value, 1 = best; missing when unknown or not certain. */
   tier?: number
+  /** Number of sockets, on their line only; the item text does not say what is in which. */
+  sockets?: number
   /** Part of the search; everything else is only there because the item has it. */
   active: boolean
 }
@@ -154,7 +156,7 @@ function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties
     const value = active ? weakest(row!, state.looseness) : own
     if (value === undefined && !active) return []
     const text = value === undefined ? ANY_VALUE : String(round(value, decimals))
-    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active }]
+    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active, ...(label === 'sockets' && value !== undefined ? { sockets: value } : {}) }]
   }
   return {
     properties: [

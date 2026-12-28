@@ -471,7 +471,9 @@
       "noteInactive": "Ausgegraute Zeilen sind nicht Teil der Suche.",
       "notSearched": "nicht Teil der Suche",
       "title": "Item-Vorschau",
-      "noteTiers": "T1, T2, …: Tier des gezeigten Werts, T1 ist der beste."
+      "noteTiers": "T1, T2, …: Tier des gezeigten Werts, T1 ist der beste.",
+      "fromSocket": "aus einer Fassung",
+      "noteSocketed": "aus einer Fassung, z. B. Rune oder Soul Core"
     },
     "glossary": {
       "open": "Gruppen und Mod-Arten erklären",
