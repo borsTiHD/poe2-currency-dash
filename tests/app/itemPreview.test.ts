@@ -94,21 +94,43 @@ describe('item preview', () => {
     expect(tiersOf(state, { ...pasted, item: { ...pasted.item, rarity: 'unique' } })['+200 to maximum Life']).toBeUndefined()
     // By hand the item class decides, without one there are no tiers.
     const byHand = addRow({ ...emptyEditor(), category: 'armour.gloves' }, withRowLimit(labelRow('total', 'life'), 'min', 140, 100))
-    expect(buildItemPreview(byHand, undefined, table).mods).toEqual([[{ kind: 'explicit', text: '+140 to maximum Life', tier: 1, active: true }]])
+    expect(buildItemPreview(byHand, undefined, table).mods).toEqual([[{ kind: 'explicit', text: '+140 to maximum Life', tier: 1, rows: ['total.life'], active: true }]])
     expect(buildItemPreview({ ...byHand, category: '' }, undefined, table).mods[0]![0]!.tier).toBeUndefined()
   })
 
   it('counts the sockets and tells which mods come from them', () => {
     const { pasted, state } = paste(CHEST_TEXT)
     const sockets = (next: ItemEditorState, item?: typeof pasted) => buildItemPreview(next, item).properties.find(line => line.label === 'Sockets')
-    expect(sockets(state, pasted)).toEqual({ label: 'Sockets', text: '3', sockets: 3, active: false })
+    expect(sockets(state, pasted)).toEqual({ label: 'Sockets', text: '3', sockets: 3, rows: ['item.sockets'], active: false })
     expect(buildItemPreview(state, pasted).mods.flat().filter(line => line.kind === 'rune').map(line => line.text))
       .toEqual(['36% increased Armour, Evasion and Energy Shield', '5% increased maximum Life'])
     // Without a limit nobody knows how many there are.
     const searched = (min?: number) => addRow(emptyEditor(), { ...withRowLimit(labelRow('item', 'sockets'), 'min', min, 100), selected: true })
-    expect(sockets(searched(2))).toEqual({ label: 'Sockets', text: '2', sockets: 2, active: true })
-    expect(sockets(searched())).toEqual({ label: 'Sockets', text: '#', active: true })
+    expect(sockets(searched(2))).toEqual({ label: 'Sockets', text: '2', sockets: 2, rows: ['item.sockets'], active: true })
+    expect(sockets(searched())).toEqual({ label: 'Sockets', text: '#', rows: ['item.sockets'], active: true })
     expect(sockets(emptyEditor())).toBeUndefined()
+  })
+
+  it('links every line with the rows of the editor it belongs to', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const rowsOf = (next: ItemEditorState, item?: typeof pasted) => {
+      const { properties, mods } = buildItemPreview(next, item)
+      return Object.fromEntries([...properties, ...mods.flat()].map(line => [line.label ?? line.text.replace(/\d+/, '#'), line.rows]))
+    }
+    expect(rowsOf(state, pasted)).toMatchObject({
+      'Armour': ['property.ar'],
+      '+# to maximum Life': ['total.life'],
+      // Counts for the sum and for its own total, which is hidden meanwhile.
+      '+#% to Cold Resistance': expect.arrayContaining(['total.elementalResistance'])
+    })
+    // Also what is not searched, so the row finds its dimmed line.
+    expect(rowsOf(state, pasted)['+# to Strength']).toEqual(['total.strength'])
+    const known = new Set(state.rows.map(row => row.key))
+    const linked = buildItemPreview(state, pasted).mods.flat().flatMap(line => line.rows ?? [])
+    expect(linked.filter(key => !known.has(key))).toEqual([])
+    expect(state.rows.filter(row => row.group === 'mod' && !linked.includes(row.key))).toEqual([])
+    expect(rowsOf({ ...state, rows: state.rows.filter(row => row.label !== 'life') }, pasted)['+# to maximum Life']).toEqual([])
+    expect(rowsOf(addRow(emptyEditor(), withRowLimit(labelRow('total', 'life'), 'min', 90, 100)))).toEqual({ '+# to maximum Life': ['total.life'] })
   })
 
   it('builds an item from a search by hand', () => {

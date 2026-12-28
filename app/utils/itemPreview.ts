@@ -15,6 +15,8 @@ export interface ItemPreviewLine {
   tier?: number
   /** Number of sockets, on their line only; the item text does not say what is in which. */
   sockets?: number
+  /** Keys of the editor rows the line belongs to: a mod can count for several totals. */
+  rows?: string[]
   /** Part of the search; everything else is only there because the item has it. */
   active: boolean
 }
@@ -111,9 +113,17 @@ function pastedMods(state: ItemEditorState, item: ParsedItemText, mods: ModMatch
     const ladders = modLadders(mod, tierClass, tiers)
     // The tier of the item text belongs to the item's own value, a loosened one can be a tier below.
     const tierOf = (value: number | undefined) => tierOfValue(value, ladders, value === mod.value ? mod.tier : undefined)
-    const line = { kind: mod.kind, text: mod.text, tier: tierOf(mod.value), active: false }
     const own = rows.get(`mod.${index}`)
-    if (own?.text === mod.text) {
+    const isOwn = own?.text === mod.text
+    const totals = modTotals(mod, slot)
+    const line = {
+      kind: mod.kind,
+      text: mod.text,
+      tier: tierOf(mod.value),
+      rows: isOwn ? [own.key] : totals.map(([id]) => `total.${id}`).filter(key => rows.has(key)),
+      active: false
+    }
+    if (isOwn) {
       used.add(own.key)
       if (!isActiveRow(own)) return line
       const limit = weakest(own, state.looseness)
@@ -125,7 +135,7 @@ function pastedMods(state: ItemEditorState, item: ParsedItemText, mods: ModMatch
 
     // A mod can count for several totals (fire and chaos resistance); it has to be good enough for all of them.
     let decisive: { id: ItemTotalId, share: number, factor?: number } | undefined
-    for (const [id, share] of modTotals(mod, slot)) {
+    for (const [id, share] of totals) {
       const row = rows.get(`total.${id}`)
       const sum = sums.get(id)!
       if (!row || !isActiveRow(row) || sum <= 0) continue
@@ -156,7 +166,7 @@ function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties
     const value = active ? weakest(row!, state.looseness) : own
     if (value === undefined && !active) return []
     const text = value === undefined ? ANY_VALUE : String(round(value, decimals))
-    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active, ...(label === 'sockets' && value !== undefined ? { sockets: value } : {}) }]
+    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active, ...(row ? { rows: [row.key] } : {}), ...(label === 'sockets' && value !== undefined ? { sockets: value } : {}) }]
   }
   return {
     properties: [
@@ -178,10 +188,10 @@ export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, ti
     // Mods that were on the item are listed already; the others only belong to the search.
     if (used.has(row.key) || !isActiveRow(row)) continue
     const tier = tierOfValue(weakest(row, state.looseness), rowLadders(row, tierClassOf(state), tiers))
-    if (row.group === 'mod') lines.push({ kind: row.origin ?? 'explicit', text: listedText(row, state.looseness), tier, active: true })
+    if (row.group === 'mod') lines.push({ kind: row.origin ?? 'explicit', text: listedText(row, state.looseness), tier, rows: [row.key], active: true })
     if (row.group === 'total') {
       const value = weakest(row, state.looseness)
-      lines.push({ kind: 'explicit', text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), tier, active: true })
+      lines.push({ kind: 'explicit', text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), tier, rows: [row.key], active: true })
     }
   }
 

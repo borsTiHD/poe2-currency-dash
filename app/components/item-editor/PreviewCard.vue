@@ -12,6 +12,9 @@ const props = defineProps<{
   onPage?: boolean
 }>()
 
+/** Keys of the editor rows that are pointed at, here or in the editor. */
+const marked = defineModel<string[]>('marked', { default: () => [] })
+
 const { t } = useI18n()
 const { preview, art, isEmpty } = useItemPreview(() => props.state, () => props.pasted)
 
@@ -34,6 +37,33 @@ const notes = computed(() => {
     hasInactive.value ? t('itemEditor.preview.noteInactive') : ''
   ].filter(Boolean).join(' ')
 })
+
+/** Place of the line that is pointed at; then only this one is marked, not its neighbours in the same total. */
+const pointed = ref('')
+function isMarked(line: ItemPreviewLine, place: string): boolean {
+  return pointed.value ? pointed.value === place : Boolean(line.rows?.some(key => marked.value.includes(key)))
+}
+function point(line: ItemPreviewLine, place: string) {
+  if (!line.rows?.length) return
+  pointed.value = place
+  marked.value = line.rows
+}
+function leave() {
+  if (!pointed.value) return
+  pointed.value = ''
+  marked.value = []
+}
+/** A long card scrolls to the line of the row in the editor; the page itself stays where it is. */
+const list = useTemplateRef<HTMLElement>('list')
+watch(marked, () => {
+  const box = list.value
+  const line = pointed.value ? undefined : box?.querySelector<HTMLElement>('[data-marked]')
+  if (!box || !line) return
+  const above = line.getBoundingClientRect().top - box.getBoundingClientRect().top
+  const below = line.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom
+  if (above < 0) box.scrollTop += above - 12
+  else if (below > 0) box.scrollTop += below + 12
+}, { flush: 'post' })
 
 /** Stands for a socket and marks the mods that come from one. */
 const SOCKET_ICON = 'i-lucide-circle-dot'
@@ -77,7 +107,10 @@ function valueColor(line: ItemPreviewLine): string {
         class="block"
       >{{ line }}</span>
     </p>
-    <div class="min-h-0 overflow-y-auto px-4 py-3">
+    <div
+      ref="list"
+      class="min-h-0 overflow-y-auto px-4 py-3"
+    >
       <div
         v-if="art"
         class="mb-2 h-36"
@@ -105,8 +138,11 @@ function valueColor(line: ItemPreviewLine): string {
         <p
           v-for="(line, j) in section"
           :key="j"
-          class="break-words whitespace-pre-line"
-          :class="{ 'opacity-55': !line.active }"
+          class="-mx-2 rounded-sm px-2 break-words whitespace-pre-line transition-colors"
+          :class="{ 'opacity-55': !line.active, 'bg-item-frame/50': isMarked(line, `${i}.${j}`) }"
+          :data-marked="isMarked(line, `${i}.${j}`) || undefined"
+          @mouseenter="point(line, `${i}.${j}`)"
+          @mouseleave="leave"
         >
           <span
             v-if="line.label"

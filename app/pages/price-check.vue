@@ -45,6 +45,8 @@ watchEffect(() => {
 
 const editor = ref<ItemEditorState | null>(editorFromQuery(route.query))
 const search = computed(() => priceCheckSearch(editor.value))
+/** Links the rows of the editor with the lines of the card. */
+const marked = ref<string[]>([])
 const pasted = usePastedItem(() => editor.value)
 const { editorLink, openEditorLink } = useEditorLink()
 const { isAdmin } = useAuthSession()
@@ -144,6 +146,7 @@ useSeoMeta({
         <section class="min-w-0 border border-default bg-elevated">
           <ItemEditorForm
             v-model="editor"
+            v-model:marked="marked"
             paste-anywhere
             card-on-page
           />
@@ -179,6 +182,7 @@ useSeoMeta({
             :aria-label="t('itemEditor.preview.title')"
           >
             <ItemEditorPreviewCard
+              v-model:marked="marked"
               :state="editor"
               :pasted="pasted ?? undefined"
               on-page

@@ -138,6 +138,10 @@ The part behind `#` is not sent to the server. Links of the former form (`baseTy
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link. Tracked items with modifiers or values only count when they have exactly the same search.
 
+### Colors and symbols
+
+Every row of the editor and every entry of the modifier list starts with a colored symbol for what it is about: life, mana, defences, fire, cold, lightning, several elements, chaos, damage, critical hits, speed, attributes, skills, or something else. The info window of the editor (**i**) has the legend. The symbols only help to find a modifier and do not change the search. How a modifier got onto the item (rune, desecrated, ...) still stands behind its name.
+
 ### Item preview
 
 The price check shows the item like in the game, on wide screens next to the editor below the link to GGG Trade. On narrower ones, and in the admin area, point at the picture next to the item name (tap it on touch screens). The card is the **weakest item the search still finds**:
@@ -146,6 +150,7 @@ The price check shows the item like in the game, on wide screens next to the edi
 - Dimmed lines are on the pasted item, but not part of the search.
 - `T1`, `T2`, ... behind a modifier is the [tier](#tiers) of the shown value, so it can be lower than the one of your item. Dimmed lines have the tier of the item.
 - Sockets are shown as rings. The same ring in front of a modifier means that it comes from what is in a socket (runes, soul cores, ...), not from the item itself. The item text of the game does not say what is in which socket, or whether one is empty.
+- Point at a row of the editor to highlight its line in the card next to it, and the other way round. A total highlights all of its modifiers.
 - `#` stands for any value, for conditions without a limit.
 - Without a pasted item (a search by hand, or a link from before links contained the item) the card only shows the conditions, totals as one line.
 

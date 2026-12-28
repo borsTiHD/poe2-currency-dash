@@ -38,6 +38,8 @@ const props = defineProps<{
   cardOnPage?: boolean
 }>()
 const state = defineModel<ItemEditorState | null>({ required: true })
+/** Keys of the rows that are pointed at, here or in the item card. */
+const marked = defineModel<string[]>('marked', { default: () => [] })
 
 const { t } = useI18n()
 const toast = useToast()
@@ -107,7 +109,11 @@ function runAction(action: 'split' | 'merge') {
 
 const GROUPS: EditorRowGroup[] = ['property', 'total', 'mod', 'item']
 const groups = computed(() => GROUPS
-  .map(group => ({ id: group, rows: state.value?.rows.filter(row => row.group === group && !row.hidden) ?? [] }))
+  .map(group => ({
+    id: group,
+    rows: (state.value?.rows.filter(row => row.group === group && !row.hidden) ?? [])
+      .map(row => ({ row, action: rowAction(state.value!, row), ladders: rowLadders(row, tierClass.value, tiers.value) }))
+  }))
   .filter(group => group.rows.length > 0))
 
 /** The select has no empty value. */
@@ -381,15 +387,17 @@ const subtitle = computed(() => {
         </p>
         <ul>
           <ItemEditorFilterRow
-            v-for="row in group.rows"
+            v-for="{ row, action, ladders } in group.rows"
             :key="row.key"
             :model-value="row"
             :looseness="state.looseness"
-            :action="rowAction(state, row)"
-            :ladders="rowLadders(row, tierClass, tiers)"
+            :action="action"
+            :ladders="ladders"
+            :marked="marked.includes(row.key)"
             @update:model-value="setRow($event)"
             @remove="state = removeRow(state, row.key)"
             @action="runAction"
+            @point="marked = $event ? [row.key] : []"
           />
         </ul>
       </fieldset>

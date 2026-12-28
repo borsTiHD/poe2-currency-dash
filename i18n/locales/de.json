@@ -504,7 +504,9 @@
       "localName": "Lokal (Local)",
       "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. In der Mod-Suche steht dann oft „(Local)“ dahinter. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt.",
       "tierName": "Tier",
-      "tier": "Stufe eines Präfixes oder Suffixes, T1 ist die beste. Welche Tiers es gibt, hängt von der Itemklasse ab, deshalb erscheint die Auswahl erst, wenn sie bekannt ist. Ein gewählter Tier setzt den Mindestwert auf den Anfang seines Bereichs. GGG Trade sucht nur nach Werten: Ein Item kann den Wert auch mit mehreren schwächeren Mods erreichen."
+      "tier": "Stufe eines Präfixes oder Suffixes, T1 ist die beste. Welche Tiers es gibt, hängt von der Itemklasse ab, deshalb erscheint die Auswahl erst, wenn sie bekannt ist. Ein gewählter Tier setzt den Mindestwert auf den Anfang seines Bereichs. GGG Trade sucht nur nach Werten: Ein Item kann den Wert auch mit mehreren schwächeren Mods erreichen.",
+      "themesTitle": "Farben und Symbole",
+      "themesIntro": "Zeigen, worum es bei einem Mod geht, damit du ihn schneller findest. Auf die Suche haben sie keinen Einfluss."
     },
     "details": {
       "open": "Anzeigen, wie die Mods gelesen wurden",
@@ -572,6 +574,22 @@
       "suffixList": "Suffixe ({name})",
       "fitting": "Passt zu {name}",
       "others": "Andere Mods"
+    },
+    "themes": {
+      "life": "Leben",
+      "mana": "Mana",
+      "defence": "Verteidigung",
+      "fire": "Feuer",
+      "cold": "Kälte",
+      "lightning": "Blitz",
+      "elemental": "Elementar (mehrere)",
+      "chaos": "Chaos und Gift",
+      "damage": "Schaden",
+      "critical": "Kritische Treffer",
+      "speed": "Geschwindigkeit",
+      "attribute": "Attribute",
+      "skill": "Skills, Diener und Spirit",
+      "other": "Sonstiges"
     }
   },
   "priceCheck": {

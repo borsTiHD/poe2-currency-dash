@@ -2,6 +2,7 @@
 import type { ModLadder, ModTier } from '~~/shared/utils/modTiers'
 import { rowLimit, rowTerms, withRowLimit, withRowOrigin, type ItemEditorRow, type RowSide } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
+import { rowTheme } from '~/utils/modThemes'
 import { isTierLimit, ownTier, tierRange, withTierLimit } from '~/utils/modTiers'
 
 const props = defineProps<{
@@ -10,8 +11,10 @@ const props = defineProps<{
   action?: 'split' | 'merge' | null
   /** Tiers of the mod on this item class, none when unknown. */
   ladders?: ModLadder[]
+  /** The matching line of the item card is pointed at, or this row is. */
+  marked?: boolean
 }>()
-const emit = defineEmits<{ remove: [], action: [action: 'split' | 'merge'] }>()
+const emit = defineEmits<{ remove: [], action: [action: 'split' | 'merge'], point: [pointed: boolean] }>()
 const row = defineModel<ItemEditorRow>({ required: true })
 const { t, locale } = useI18n()
 
@@ -64,9 +67,20 @@ function setLimit(side: RowSide, value: number | null | undefined) {
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
+  <li
+    class="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-sm px-2 py-2 transition-colors"
+    :class="{ 'bg-primary/15': marked }"
+    @pointerenter="$event.pointerType === 'mouse' && emit('point', true)"
+    @pointerleave="$event.pointerType === 'mouse' && emit('point', false)"
+    @focusin="emit('point', true)"
+    @focusout="emit('point', false)"
+  >
     <div class="min-w-0 flex-1 basis-64">
       <div class="flex items-start gap-1">
+        <ItemEditorThemeIcon
+          :theme="rowTheme(row)"
+          class="mr-1"
+        />
         <UCheckbox
           :model-value="row.selected"
           :ui="{ label: 'break-words whitespace-pre-line' }"
@@ -106,7 +120,7 @@ function setLimit(side: RowSide, value: number | null | undefined) {
         variant="ghost"
         :disabled="!row.selected"
         :aria-label="t('itemEditor.originFor', { name })"
-        class="ml-4 max-w-full text-muted"
+        class="ml-11 max-w-[calc(100%-2.75rem)] text-muted"
         @update:model-value="row = withRowOrigin(row, $event as ItemModKind)"
       />
       <USelect
@@ -119,7 +133,7 @@ function setLimit(side: RowSide, value: number | null | undefined) {
         variant="ghost"
         :aria-label="t('itemEditor.tiers.for', { name })"
         :ui="{ content: 'min-w-56' }"
-        class="ml-4 max-w-full text-muted"
+        class="ml-11 max-w-[calc(100%-2.75rem)] text-muted"
         @update:model-value="chooseTier($event)"
       >
         {{ chosenTier ? t('itemEditor.tiers.chosen', { tier: chosenTier.number }) : t('itemEditor.tiers.choose') }}
@@ -130,7 +144,7 @@ function setLimit(side: RowSide, value: number | null | undefined) {
         variant="link"
         size="xs"
         :icon="action === 'split' ? 'i-lucide-split' : 'i-lucide-merge'"
-        class="ml-6 px-0"
+        class="ml-13 px-0"
         @click="emit('action', action)"
       >
         {{ t(`itemEditor.${action}`) }}

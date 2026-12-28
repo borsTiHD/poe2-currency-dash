@@ -5,6 +5,7 @@ import { useTradeStats } from '~/composables/useTradeStats'
 import { addRow, isStatRow, LABEL_ROWS, labelRow, statRow, type ItemEditorState } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 import { searchItems } from '~/utils/itemSearch'
+import { labelTheme, MOD_THEMES, modTheme, type ModTheme } from '~/utils/modThemes'
 import { statLadders, tierRange, TOTAL_TIER_STATS } from '~/utils/modTiers'
 
 const props = defineProps<{
@@ -26,6 +27,8 @@ watch(open, value => value && void load())
 
 const full = computed(() => state.value.rows.filter(row => isStatRow(row) && !row.hidden).length >= MAX_TRADE_STATS)
 
+const themed = (theme: ModTheme) => ({ icon: MOD_THEMES[theme].icon, ui: { itemLeadingIcon: MOD_THEMES[theme].color } })
+
 const labelOptions = computed(() => {
   const used = new Set(state.value.rows.filter(row => !row.hidden).map(row => row.key))
   return LABEL_ROWS
@@ -33,7 +36,8 @@ const labelOptions = computed(() => {
     .map(({ group, label }) => ({
       label: t(`itemEditor.filters.${label}`),
       value: `${group}.${label}`,
-      description: t(`itemEditor.groups.${group}`)
+      description: t(`itemEditor.groups.${group}`),
+      ...themed(labelTheme(label))
     }))
 })
 /**
@@ -58,13 +62,14 @@ function statOption(index: number) {
   return {
     label: text,
     value: `stat.${index}`,
+    ...themed(modTheme(text, origins.skill && !origins.explicit ? 'skill' : undefined)),
     description: ladders
       ? ladders.map(({ affix, tiers }) => t(`itemEditor.tiers.${affix}Best`, { range: tierRange(tiers[0]!, locale.value) })).join(' · ')
       : (Object.keys(origins) as ItemModKind[]).map(kind => t(`itemEditor.kinds.${kind}`)).join(', ')
   }
 }
 
-interface PickerOption { label: string, type?: 'label', value?: string, description?: string }
+interface PickerOption { label: string, type?: 'label', value?: string, description?: string, icon?: string, ui?: { itemLeadingIcon: string } }
 const heading = (label: string): PickerOption => ({ type: 'label', label })
 
 const results = computed<PickerOption[][]>(() => {

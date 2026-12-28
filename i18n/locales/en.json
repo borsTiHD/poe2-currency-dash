@@ -504,7 +504,9 @@
       "localName": "Local",
       "local": "The mod only changes the item it is on, for example the armour of this body armour. When you search for mods, these often end with \"(Local)\". Its effect is usually already part of the values above; for a pasted item such mods start unselected.",
       "tierName": "Tier",
-      "tier": "Strength of a prefix or suffix, T1 is the best. Which tiers exist depends on the item class, so the choice only appears once it is known. Choosing a tier sets the minimum to the start of its range. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers."
+      "tier": "Strength of a prefix or suffix, T1 is the best. Which tiers exist depends on the item class, so the choice only appears once it is known. Choosing a tier sets the minimum to the start of its range. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers.",
+      "themesTitle": "Colors and symbols",
+      "themesIntro": "Show what a mod is about, so you find it faster. They do not change the search."
     },
     "details": {
       "open": "Show how the mods were read",
@@ -572,6 +574,22 @@
       "suffixList": "Suffixes ({name})",
       "fitting": "Fits {name}",
       "others": "Other modifiers"
+    },
+    "themes": {
+      "life": "Life",
+      "mana": "Mana",
+      "defence": "Defences",
+      "fire": "Fire",
+      "cold": "Cold",
+      "lightning": "Lightning",
+      "elemental": "Elemental (several)",
+      "chaos": "Chaos and poison",
+      "damage": "Damage",
+      "critical": "Critical hits",
+      "speed": "Speed",
+      "attribute": "Attributes",
+      "skill": "Skills, minions and spirit",
+      "other": "Other"
     }
   },
   "priceCheck": {
