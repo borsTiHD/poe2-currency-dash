@@ -394,7 +394,7 @@
   "itemEditor": {
     "pasteLabel": "Item aus dem Spiel",
     "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
-    "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Mit Strg+Alt+C nennt der Text auch die Mods beim Namen; magische Items brauchen das, damit der Basistyp erkannt wird. Das Item bleibt in deinem Browser.",
+    "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Mit Strg+Alt+C nennt der Text auch die Mods beim Namen; magische Items brauchen das, damit der Basistyp erkannt wird. Das Item steht danach im Link dieser Seite, damit du es teilen kannst; der Server bekommt es nicht.",
     "problems": {
       "language": "Dieses Item wurde offenbar in einer anderen Sprache kopiert. Gelesen wird nur der englische Item-Text, stelle das Spiel dafür bitte auf Englisch um.",
       "unknown": "Das ist kein Item-Text aus dem Spiel. Zeige auf ein Item und drücke Strg+C."

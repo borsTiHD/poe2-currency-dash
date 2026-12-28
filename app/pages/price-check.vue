@@ -3,9 +3,11 @@ import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useLeagues } from '~/composables/usePoeApi'
 import { useTradeStats } from '~/composables/useTradeStats'
 import type { ItemEditorState } from '~/utils/itemEditor'
-import { editorFromHash, editorFromQuery, editorToHash, isEditorHash } from '~/utils/itemEditorLink'
+import { editorFromHash, editorFromQuery, editorToHash, isEditorHash, linkedItemText, packedItemOf } from '~/utils/itemEditorLink'
+import { MAX_ITEM_TEXT_LENGTH } from '~/utils/itemText'
 import { priceCheckSearch } from '~/utils/priceCheck'
 import { compareText } from '~/utils/sort'
+import { packText, unpackText } from '~/utils/textPacking'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -53,22 +55,27 @@ let opening = false
 async function openLink(hash: string) {
   if (!isEditorHash(hash)) return
   opening = true
-  const stats = await loadStats()
+  const [stats, itemText] = await Promise.all([loadStats(), unpackText(packedItemOf(hash), MAX_ITEM_TEXT_LENGTH)])
   if (route.hash !== hash) return
   opening = false
-  editor.value = editorFromHash(hash, stats?.stats ?? null)
+  editor.value = editorFromHash(hash, stats, itemText)
 }
 
 /**
  * Keeps the search in the address, so it can be shared and survives a reload. Written past the router, which would
  * look for an element of that name to scroll to; `current` keeps the address when it writes the entry itself.
  */
-function syncAddress() {
-  if (opening) return
+let left = false
+let packed: { text: string, value: string | null } = { text: '', value: null }
+async function syncAddress() {
+  const text = linkedItemText(editor.value)
+  if (text !== packed.text) packed = { text, value: text ? await packText(text) : null }
+  // Another item in the meantime comes with its own call.
+  if (opening || left || text !== linkedItemText(editor.value)) return
   const target = router.resolve({
     path: route.path,
     query: editor.value && league.value ? { league: league.value } : {},
-    hash: editor.value ? editorToHash(editor.value) : ''
+    hash: editor.value ? editorToHash(editor.value, packed.value) : ''
   })
   window.history.replaceState({ ...window.history.state, current: target.fullPath }, '', target.href)
 }
@@ -86,7 +93,10 @@ onMounted(() => {
     syncTimer = setTimeout(syncAddress, 200)
   })
 })
-onBeforeUnmount(() => clearTimeout(syncTimer))
+onBeforeUnmount(() => {
+  left = true
+  clearTimeout(syncTimer)
+})
 
 const darkScope = 'dark'
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'

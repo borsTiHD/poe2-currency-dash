@@ -41,8 +41,12 @@ const { data: stats, failed: statsFailed, load: loadStats } = useTradeStats()
 const text = ref('')
 const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
 const reading = ref(false)
-/** The pasted item, to explain how it was read and for the preview. */
-const pasted = shallowRef<{ source: string, item: ParsedItemText, mods: ModMatchResult } | null>(null)
+const source = computed(() => state.value?.item?.source)
+/** The pasted item, also one from a link, to explain how it was read and for the preview. */
+const pasted = computed<{ source: string, item: ParsedItemText, mods: ModMatchResult } | null>(() => {
+  const result = source.value && stats.value ? parseItemText(source.value) : null
+  return result?.ok ? { source: source.value!, item: result.item, mods: matchItemMods(result.item, stats.value!.index) } : null
+})
 
 async function readItem(source: string) {
   const result = parseItemText(source)
@@ -60,15 +64,12 @@ async function readItem(source: string) {
   if (text.value !== source) return
   reading.value = false
   if (!list) return
-  const mods = matchItemMods(result.item, list.index)
-  pasted.value = { source, item: result.item, mods }
-  state.value = editorFromItem(result.item, mods)
+  state.value = editorFromItem(result.item, matchItemMods(result.item, list.index), source)
 }
 
 function reset() {
   text.value = ''
   problem.value = null
-  pasted.value = null
   state.value = null
 }
 
@@ -204,7 +205,7 @@ const subtitle = computed(() => {
         <div class="flex min-w-0 flex-1 basis-60 items-center gap-3">
           <ItemEditorPreview
             :state="state"
-            :pasted="state.item && pasted ? pasted : undefined"
+            :pasted="pasted ?? undefined"
           />
           <div class="min-w-0">
             <h3 class="font-condensed text-lg font-semibold tracking-wide break-words text-highlighted">
@@ -221,7 +222,7 @@ const subtitle = computed(() => {
         <div class="flex shrink-0 items-center gap-1 sm:gap-2">
           <ItemEditorGlossary />
           <ItemEditorModDetails
-            v-if="pasted && state.item && stats"
+            v-if="pasted && stats"
             :item="pasted.item"
             :mods="pasted.mods"
             :index="stats.index"

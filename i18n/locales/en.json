@@ -394,7 +394,7 @@
   "itemEditor": {
     "pasteLabel": "Item from the game",
     "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
-    "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item stays in your browser.",
+    "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item is then part of this page's link, so you can share it; the server does not get it.",
     "problems": {
       "language": "This item seems to be copied in another language. Only the English item text can be read, so please switch the game to English for this.",
       "unknown": "This is not an item text from the game. Point at an item and press Ctrl+C."

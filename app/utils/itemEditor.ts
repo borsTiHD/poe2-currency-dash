@@ -77,8 +77,8 @@ export interface ItemEditorState {
   rows: ItemEditorRow[]
   /** Mods that cannot be searched. */
   unmatched: string[]
-  /** The pasted item. */
-  item?: { itemClass: string, rarity: ItemTextRarity, name?: string, baseType?: string }
+  /** The pasted item; `source` is its text, with which links and the preview know the whole item. */
+  item?: { itemClass: string, rarity: ItemTextRarity, name?: string, baseType?: string, source?: string }
 }
 
 const TOTAL_STATS: Record<ItemTotalId, string> = {
@@ -333,8 +333,12 @@ export function emptyEditor(): ItemEditorState {
   }
 }
 
+export function itemSummary({ itemClass, rarity, name, baseType }: ParsedItemText, source?: string): ItemEditorState['item'] {
+  return { itemClass, rarity, name, baseType, source }
+}
+
 /** Search for items like the pasted one. */
-export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): ItemEditorState {
+export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, source?: string): ItemEditorState {
   const slot = itemSlotKind(item.itemClass)
   const searchValues = item.rarity === 'rare' || item.rarity === 'magic'
   const rows: ItemEditorRow[] = []
@@ -413,7 +417,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
     looseness: LOOSENESS_DEFAULT,
     rows,
     unmatched: mods.unmatched.map(mod => mod.text),
-    item: { itemClass: item.itemClass, rarity: item.rarity, name: item.name, baseType: item.baseType }
+    item: itemSummary(item, source)
   }
 }
 
