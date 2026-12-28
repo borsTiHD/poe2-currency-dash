@@ -89,6 +89,9 @@ const PROPERTIES: Array<{ id: ItemPropertyId, read: keyof ItemTextProperties, de
   { id: 'spirit', read: 'spirit', decimals: 0, selected: false }
 ]
 
+/** Mods of the base type or added later, which rarely decide a price on their own. */
+const OPTIONAL_KINDS = new Set<MatchedMod['kind']>(['rune', 'implicit', 'enchant', 'skill'])
+
 const DEFENCE = '(?:armour|evasion(?: rating)?|(?:maximum )?energy shield|(?:maximum )?runic ward|block chance)'
 const ARMOUR_LOCAL = new RegExp(`^#%? (?:to|increased) ${DEFENCE}(?:(?:, | and |, and )${DEFENCE})*$`, 'i')
 const WEAPON_LOCAL = /^(?:adds # to # (?:physical|fire|cold|lightning) damage|#% increased (?:physical damage|attack speed|critical hit chance)|#% to critical hit chance)$/i
@@ -179,7 +182,7 @@ export function buildItemSearch(item: ParsedItemText, mods: ModMatchResult): Ite
       upperBound: mod.inverted,
       fixed: false,
       sources: [],
-      selected: searchValues && !replaceable && !mod.inverted && mod.kind !== 'implicit' && mod.kind !== 'enchant'
+      selected: searchValues && !mod.inverted && !OPTIONAL_KINDS.has(mod.kind)
     })
   })
 

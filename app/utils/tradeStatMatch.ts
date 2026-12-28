@@ -13,7 +13,8 @@ const KIND_GROUPS: Record<ItemModKind, TradeStatGroupKey[]> = {
   desecrated: ['e', 'd'],
   implicit: ['i'],
   enchant: ['n'],
-  rune: ['r']
+  rune: ['r'],
+  skill: ['s', 'e']
 }
 
 interface StatCandidate {
@@ -39,7 +40,7 @@ export interface MatchedMod {
   /** Mean of the values, like GGG compares ranges ("Adds # to #"); missing for mods without a value. */
   value?: number
   decimals: number
-  /** The stat list words it the other way round (reduced instead of increased), so the value is negative. */
+  /** The stat list words it the other way round (e.g. increased instead of reduced), so the value is negative. */
   inverted: boolean
 }
 
@@ -108,7 +109,8 @@ const OPPOSITES: Array<[RegExp, string]> = [
   [/\breduced\b/, 'increased'],
   [/\bincreased\b/, 'reduced'],
   [/\bless\b/, 'more'],
-  [/\bmore\b/, 'less']
+  [/\bmore\b/, 'less'],
+  [/\bfewer\b/, 'additional']
 ]
 
 function matchWithOpposite(text: string, kind: ItemModKind, index: TradeStatIndex): MatchedMod | null {

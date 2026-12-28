@@ -85,7 +85,7 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 
 - **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but not searched again.
 - **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance.
-- **Modifiers:** everything else is searched one by one. Runes, implicits and enchantments start unselected.
+- **Modifiers:** everything else is searched one by one. Runes, implicits, enchantments and granted skills start unselected. Modifiers added by a corruption count as enchantments, like on GGG Trade.
 - **Minimum values:** the slider (50-110 %, default 80 %) sets the minimum of every value, each one can also be changed by hand.
 - **Required modifiers:** all selected ones or only some of them.
 - Uniques are searched by name, normal items by base type and item level.

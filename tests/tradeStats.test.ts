@@ -17,5 +17,6 @@ describe('trade stat list', () => {
   it('ships a complete list', () => {
     expect(Object.keys(file.stats).length).toBeGreaterThan(4000)
     expect(file.stats['# to maximum Life']).toEqual(['stat_3299347043:einr'])
+    expect(file.stats['Grants Skill: Level # Blood Pool']).toEqual(['triggered_sand_disk_blood_ground:s'])
   })
 })

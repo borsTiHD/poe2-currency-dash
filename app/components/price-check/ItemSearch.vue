@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
                 <template #label>
                   {{ filterLabel(filter) }}
                   <span
-                    v-if="filter.kind && filter.kind !== 'explicit'"
+                    v-if="filter.kind && filter.kind !== 'explicit' && filter.kind !== 'skill'"
                     class="text-xs text-dimmed"
                   >({{ t(`priceCheck.kinds.${filter.kind}`) }})</span>
                 </template>

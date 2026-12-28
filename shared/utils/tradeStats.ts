@@ -6,7 +6,8 @@ export const TRADE_STAT_GROUPS = {
   r: 'rune',
   d: 'desecrated',
   f: 'fractured',
-  c: 'crafted'
+  c: 'crafted',
+  s: 'skill'
 } as const
 
 export type TradeStatGroupKey = keyof typeof TRADE_STAT_GROUPS
