@@ -99,6 +99,8 @@ Both ways lead to the same editor:
 - **Adjust values:** the slider (50-110 %) shifts all limits, including the ones entered by hand; item level, quality and sockets stay. A pasted item starts at 80 %, a search by hand at 100 %.
 - **Required modifiers:** all selected ones or only some of them.
 
+The info icon at the top of the editor explains the groups and the kinds of modifiers (explicit, implicit, desecrated, ...).
+
 The selected conditions are kept in the address (`#search&class=...&f=<id>:<min>:<max>`), so a search can be shared and survives a reload. The part behind `#` is not sent to the server, and the item text itself is not part of it. Links of the former form (`baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`) still work.
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link.

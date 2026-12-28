@@ -45,6 +45,12 @@ describe('i18n locale files', () => {
     }
   })
 
+  it('explains every group and kind of mod of the item editor', () => {
+    const idsOf = (prefix: string) => Object.keys(en).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length))
+    expect(idsOf('itemEditor.glossary.kinds.').sort()).toEqual(idsOf('itemEditor.kinds.').sort())
+    expect(idsOf('itemEditor.glossary.groups.').sort()).toEqual(idsOf('itemEditor.groups.').sort())
+  })
+
   it('has non-empty translations and matching interpolation placeholders', () => {
     for (const [key, value] of Object.entries(en)) {
       expect(value.trim(), `en:${key}`).not.toBe('')

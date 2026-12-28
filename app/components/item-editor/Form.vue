@@ -211,7 +211,8 @@ const subtitle = computed(() => {
             {{ subtitle }}
           </p>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+          <ItemEditorGlossary />
           <ItemEditorModDetails
             v-if="pasted && state.item && stats"
             :item="pasted.item"

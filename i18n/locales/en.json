@@ -462,6 +462,34 @@
       "skill": "granted skill",
       "relic": "relic"
     },
+    "glossary": {
+      "open": "Explain groups and kinds of mods",
+      "title": "What the terms mean",
+      "description": "How the editor sorts the conditions of a search, and which kinds of mods items have in Path of Exile 2.",
+      "groupsTitle": "Groups in the editor",
+      "groupsIntro": "An item has to meet every selected condition. For mods and totals, \"Required mods\" can lower that to only some of them.",
+      "groups": {
+        "property": "Final values shown on the item, such as armour or damage per second. Quality, runes and local mods are already included.",
+        "total": "Everything the item gives of one kind, added up by GGG Trade. It does not matter which mods the value comes from, so this finds more comparable items than single mods.",
+        "mod": "Single mods, searched by their exact text. Useful when it has to be this very mod.",
+        "item": "Properties of the item itself: item level, quality and sockets."
+      },
+      "kindsTitle": "Kinds of mods",
+      "kindsIntro": "The kind says how a mod got onto the item. For many mods you can choose below the name which kind to search for.",
+      "kinds": {
+        "explicit": "The ordinary mods of an item, made of prefixes and suffixes. Magic items have up to one of each, rare items usually up to three. The fixed mods of uniques count here, too. \"Any explicit mod\" also finds desecrated, fractured and crafted ones.",
+        "implicit": "Belongs to the base type: every item of that base has it, whatever its rarity. Most currencies do not change it.",
+        "enchant": "An extra mod beside prefixes and suffixes, for example a passive skill anointed on an amulet. GGG Trade also lists the mods a corruption adds here.",
+        "rune": "Comes from what is in the sockets, such as runes or soul cores, not from the item itself. A buyer can often put in something else, so these mods start unselected for a pasted item.",
+        "desecrated": "A prefix or suffix added by desecrating the item with abyssal bones. It is hidden at first and is revealed at the Well of Souls, with a choice of three mods. Some mods only exist this way.",
+        "fractured": "A prefix or suffix locked for good, for example with a Fracturing Orb. It can no longer be changed or removed while the rest is crafted, which makes such items popular as a base.",
+        "crafted": "A prefix or suffix added on purpose through crafting, for example with an essence, instead of rolled at random. The item text calls it \"Crafted\".",
+        "skill": "The item grants a skill, for example \"Grants Skill: Level 12 ...\". The level can be searched.",
+        "relic": "Mods of the relics for the Trial of the Sekhemas. They only apply in that trial and have their own list on GGG Trade."
+      },
+      "localName": "\"(Local)\" in the text",
+      "local": "The mod only changes the item it is on, for example the armour of this body armour. Its effect is usually already part of the values above; for a pasted item such mods start unselected."
+    },
     "details": {
       "open": "Show how the mods were read",
       "openProblems": "1 mod not recognized: show why | {count} mods not recognized: show why",

@@ -462,6 +462,34 @@
       "skill": "gewährter Skill / granted skill",
       "relic": "Relikt / relic"
     },
+    "glossary": {
+      "open": "Gruppen und Mod-Arten erklären",
+      "title": "Was die Begriffe bedeuten",
+      "description": "Wie der Editor die Bedingungen einer Suche ordnet und welche Arten von Mods es in Path of Exile 2 gibt.",
+      "groupsTitle": "Gruppen im Editor",
+      "groupsIntro": "Ein Item muss jede ausgewählte Bedingung erfüllen. Bei Mods und Summen lässt sich das mit „Nötige Mods“ auf einen Teil davon senken.",
+      "groups": {
+        "property": "Fertige Werte, die auf dem Item stehen, z. B. Rüstung oder Schaden pro Sekunde. Qualität, Runen und lokale Mods sind schon eingerechnet.",
+        "total": "Alles, was das Item von einer Sorte gibt, von GGG Trade zusammengezählt. Aus welchen Mods der Wert stammt, ist egal. So findest du mehr vergleichbare Items als mit einzelnen Mods.",
+        "mod": "Einzelne Mods, gesucht nach ihrem genauen Text. Sinnvoll, wenn es genau dieser Mod sein soll.",
+        "item": "Eigenschaften des Items selbst: Item-Level, Qualität und Fassungen."
+      },
+      "kindsTitle": "Arten von Mods",
+      "kindsIntro": "Die Art sagt, wie ein Mod auf das Item gekommen ist. Bei vielen Mods kannst du unter dem Namen wählen, welche Art gesucht wird.",
+      "kinds": {
+        "explicit": "Die gewöhnlichen Mods eines Items, bestehend aus Präfixen und Suffixen. Magische Items haben höchstens je eins, seltene in der Regel höchstens je drei. Auch die festen Mods von Uniques zählen dazu. „Jeder explizite Mod“ findet auch entweihte, fraktionierte und gecraftete.",
+        "implicit": "Gehört zum Basistyp: Jedes Item dieser Basis hat ihn, egal welche Seltenheit. Die meisten Währungen ändern ihn nicht.",
+        "enchant": "Ein zusätzlicher Mod neben Präfixen und Suffixen, z. B. eine passive Fertigkeit durch Salben eines Amuletts (Anoint). GGG Trade führt hier auch die Mods, die durch Verderben (Corruption) dazukommen.",
+        "rune": "Kommt von dem, was in den Fassungen steckt, z. B. Runen oder Soul Cores, nicht vom Item selbst. Käufer können oft etwas anderes einsetzen, deshalb sind diese Mods bei einem eingefügten Item zuerst nicht ausgewählt.",
+        "desecrated": "Ein Präfix oder Suffix, das durch Entweihen mit Abyss-Knochen dazukommt. Es ist zunächst verborgen und wird am Well of Souls aufgedeckt, wo du aus drei Mods wählst. Manche Mods gibt es nur so.",
+        "fractured": "Ein dauerhaft festgesetztes Präfix oder Suffix, z. B. durch eine Fracturing Orb. Es lässt sich nicht mehr ändern oder entfernen, während der Rest weiter gecraftet wird. Darum sind solche Items als Basis beliebt.",
+        "crafted": "Ein Präfix oder Suffix, das beim Craften gezielt hinzugefügt (z. B. mit einer Essence) statt zufällig ausgewürfelt wurde. Im Item-Text heißt es „Crafted“.",
+        "skill": "Das Item gewährt einen Skill, z. B. „Grants Skill: Level 12 ...“. Nach der Stufe kann gesucht werden.",
+        "relic": "Mods der Relikte für die Trial of the Sekhemas. Sie wirken nur in dieser Prüfung und haben bei GGG Trade eine eigene Liste."
+      },
+      "localName": "„(Local)“ im Text",
+      "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt."
+    },
     "details": {
       "open": "Anzeigen, wie die Mods gelesen wurden",
       "openProblems": "1 Mod nicht erkannt: Grund anzeigen | {count} Mods nicht erkannt: Gründe anzeigen",
