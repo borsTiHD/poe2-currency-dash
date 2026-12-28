@@ -30,6 +30,8 @@ import { matchItemMods, type ModMatchResult } from '~/utils/tradeStatMatch'
 const props = defineProps<{
   /** Take an item that is pasted anywhere on the page, except while typing in another field. */
   pasteAnywhere?: boolean
+  /** What a search by hand starts with, nothing by default. */
+  blank?: ItemEditorState
 }>()
 const state = defineModel<ItemEditorState | null>({ required: true })
 
@@ -190,7 +192,7 @@ const subtitle = computed(() => {
           variant="outline"
           size="sm"
           icon="i-lucide-sliders-horizontal"
-          @click="state = emptyEditor()"
+          @click="state = blank ?? emptyEditor()"
         >
           {{ t('itemEditor.startByHand') }}
         </UButton>

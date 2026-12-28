@@ -4,20 +4,24 @@ import {
   MAX_TRACKED_ITEM_ID_LENGTH,
   MAX_TRACKED_ITEM_NUMBER,
   MAX_TRACKED_ITEM_TEXT_LENGTH,
-  TRADE_ITEM_RARITIES,
   changesTrackedItemSearch,
   defaultTrackedItemRarity,
   suggestTrackedItemId,
   validateTrackedItem
 } from '~~/shared/utils/trackedItems'
+import { MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
 import type { AdminSaveResult } from '~/composables/useAdminChange'
-import { formToTrackedItem, trackedItemToForm, type CorruptedChoice } from '~/utils/trackedItemForm'
+import { useTradeStats } from '~/composables/useTradeStats'
+import type { ItemEditorState } from '~/utils/itemEditor'
+import { emptyTrackedItem, hasStatRows, suggestTrackedItemLabel, toTrackedItem, trackedItemToEditor, trackedItemToForm } from '~/utils/trackedItemForm'
 
 const props = defineProps<{
   state: AdminTrackedItemsResponse
   mode: 'create' | 'edit'
   /** The item to edit, or the one to copy. */
   source?: TrackedItemProfile
+  /** Search to start with, taken over from the price check. */
+  draft?: ItemEditorState
   saving: boolean
   save: (item: TrackedItemProfile) => Promise<AdminSaveResult>
 }>()
@@ -25,18 +29,35 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [item: TrackedItemProfile], cancel: [] }>()
 const { t } = useI18n()
 
+const { load: loadStats } = useTradeStats()
+
 const form = reactive(trackedItemToForm(props.source))
+const editor = ref<ItemEditorState | null>(props.draft ?? null)
+/** The stat list knows the kinds a modifier can be searched as. */
+const loading = ref(Boolean(props.source))
+onMounted(async () => {
+  if (!props.source) return
+  editor.value = trackedItemToEditor(props.source, (await loadStats())?.stats ?? null)
+  loading.value = false
+})
+const blank = emptyTrackedItem()
+
 const idTouched = ref(false)
-const rarityTouched = ref(Boolean(props.source))
+const labelTouched = ref(Boolean(props.source))
 const errors = ref<TrackedItemErrors>({})
 const failure = ref('')
 
-const item = computed(() => formToTrackedItem(form))
+const checked = computed(() => validateTrackedItem(toTrackedItem(editor.value, form, props.source)))
+const item = computed(() => checked.value.profile)
 const takenIds = computed(() => [...props.state.items, ...props.state.fileOnly].flatMap(entry => entry.id ? [entry.id] : []))
 
-watch(() => form.name, () => {
-  if (!rarityTouched.value) form.rarity = defaultTrackedItemRarity(item.value.name)
-})
+watch(editor, (next, previous) => {
+  if (!labelTouched.value) form.label = suggestTrackedItemLabel(next)
+  // Only uniques have a fixed name, so entering one on a search by hand means a unique until something else is chosen.
+  if (next && previous && !next.item && !previous.name.trim() && next.name.trim() && next.rarity === blank.rarity) {
+    editor.value = { ...next, rarity: defaultTrackedItemRarity({ name: next.name }) }
+  }
+}, { immediate: true })
 
 if (props.mode === 'create') {
   watch([item, idTouched], () => {
@@ -46,12 +67,31 @@ if (props.mode === 'create') {
 }
 
 const reusesHistory = computed(() => props.mode === 'create' && props.state.idsWithHistory.includes(item.value.id) && !takenIds.value.includes(item.value.id))
-const mixesHistory = computed(() => props.mode === 'edit' && props.source !== undefined
+const mixesHistory = computed(() => props.mode === 'edit' && !loading.value && props.source !== undefined
   && props.state.idsWithHistory.includes(props.source.id)
   && changesTrackedItemSearch(props.source, item.value))
 
-const rarityOptions = computed(() => TRADE_ITEM_RARITIES.map(value => ({ value, label: t(`tradeSearch.rarities.${value}`) })))
-const corruptedOptions = computed(() => (['any', 'no', 'yes'] as CorruptedChoice[]).map(value => ({ value, label: t(`admin.items.corruptedOptions.${value}`) })))
+/** The editor has no place for errors of its own fields. */
+const EDITOR_FIELDS = computed<Partial<Record<TrackedItemField, string>>>(() => ({
+  baseType: t('tradeSearch.baseType'),
+  name: t('tradeSearch.itemName'),
+  term: t('tradeSearch.itemName'),
+  category: t('itemEditor.itemClass'),
+  rarity: t('tradeSearch.rarity'),
+  corrupted: t('itemEditor.corruptedLabel'),
+  minItemLevel: t('itemEditor.filters.ilvl'),
+  maxItemLevel: t('itemEditor.filters.ilvl'),
+  minQuality: t('itemEditor.filters.quality'),
+  maxQuality: t('itemEditor.filters.quality'),
+  equipment: t('itemEditor.groups.property'),
+  stats: t('itemEditor.groups.mod'),
+  minMatches: t('itemEditor.match')
+}))
+const editorErrors = computed(() => (Object.keys(EDITOR_FIELDS.value) as TrackedItemField[]).flatMap((field) => {
+  const text = errorText(field)
+  if (!text) return []
+  return [field === 'baseType' && errors.value.baseType === 'required' ? text : `${EDITOR_FIELDS.value[field]}: ${text}`]
+}))
 
 function errorText(field: TrackedItemField): string | undefined {
   const code = errors.value[field]
@@ -59,12 +99,13 @@ function errorText(field: TrackedItemField): string | undefined {
   if (field === 'baseType' && code === 'required') return t('admin.items.errors.baseTypeOrName')
   if (code === 'tooLong') return t('admin.items.errors.tooLong', { max: field === 'id' ? MAX_TRACKED_ITEM_ID_LENGTH : MAX_TRACKED_ITEM_TEXT_LENGTH })
   if (code === 'range') return t('admin.items.errors.range', { max: MAX_TRACKED_ITEM_NUMBER })
+  if (field === 'stats' && code === 'limit') return t('itemEditor.limitReached', { count: MAX_TRADE_STATS })
   if (code === 'limit') return t('admin.items.errors.limit', { max: props.state.maxActive })
   return t(`admin.items.errors.${code}`)
 }
 
 function localErrors(): TrackedItemErrors {
-  const found = validateTrackedItem(item.value).errors
+  const found = { ...checked.value.errors }
   if (props.mode === 'create') {
     if (!found.id && takenIds.value.includes(item.value.id)) found.id = 'taken'
     return found
@@ -103,72 +144,47 @@ async function submit() {
       :description="failure"
     />
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <UFormField
-        :label="t('tradeSearch.baseType')"
-        :error="errorText('baseType')"
-      >
-        <UInput
-          v-model="form.baseType"
-          :placeholder="t('tradeSearch.baseTypePlaceholder')"
-          class="w-full"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('admin.items.name')"
-        :error="errorText('name')"
-      >
-        <UInput
-          v-model="form.name"
-          :placeholder="t('tradeSearch.itemNamePlaceholder')"
-          class="w-full"
-        />
-      </UFormField>
-      <p class="text-xs leading-5 text-muted sm:col-span-2">
-        {{ t('admin.items.nameHelp') }}
-      </p>
-
-      <UFormField
-        :label="t('tradeSearch.rarity')"
-        :error="errorText('rarity')"
-      >
-        <USelect
-          v-model="form.rarity"
-          :items="rarityOptions"
-          class="w-full"
-          @update:model-value="rarityTouched = true"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('admin.items.corrupted')"
-        :error="errorText('corrupted')"
-      >
-        <USelect
-          v-model="form.corrupted"
-          :items="corruptedOptions"
-          class="w-full"
-        />
-      </UFormField>
+    <p
+      v-if="loading"
+      class="py-8 text-center text-sm text-muted"
+    >
+      {{ t('common.loading') }}
+    </p>
+    <div
+      v-else
+      class="border border-default"
+    >
+      <ItemEditorForm
+        v-model="editor"
+        :blank="blank"
+        paste-anywhere
+      />
     </div>
-
-    <div class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
-      <UFormField
-        v-for="field in (['minItemLevel', 'maxItemLevel', 'minQuality'] as const)"
-        :key="field"
-        :label="t(`admin.items.${field}`)"
-        :error="errorText(field)"
-      >
-        <UInputNumber
-          v-model="form[field]"
-          :min="0"
-          :max="MAX_TRACKED_ITEM_NUMBER"
-          :increment="false"
-          :decrement="false"
-          :placeholder="t('admin.items.noLimit')"
-          class="w-full"
-        />
-      </UFormField>
-    </div>
+    <UAlert
+      v-if="editorErrors.length"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+    >
+      <template #description>
+        <p
+          v-for="text in editorErrors"
+          :key="text"
+        >
+          {{ text }}
+        </p>
+      </template>
+    </UAlert>
+    <p
+      v-if="hasStatRows(editor)"
+      class="flex gap-2 text-xs leading-5 text-muted"
+    >
+      <UIcon
+        name="i-lucide-info"
+        class="mt-0.5 size-3.5 shrink-0"
+      />
+      {{ t('admin.items.narrowHelp') }}
+    </p>
 
     <div class="grid gap-4 sm:grid-cols-2">
       <UFormField
@@ -179,6 +195,7 @@ async function submit() {
         <UInput
           v-model="form.label"
           class="w-full"
+          @update:model-value="labelTouched = true"
         />
       </UFormField>
       <UFormField
@@ -249,6 +266,7 @@ async function submit() {
       <UButton
         type="submit"
         icon="i-lucide-check"
+        :disabled="loading"
         :loading="saving"
       >
         {{ t(mode === 'create' ? 'admin.items.create' : 'admin.items.save') }}

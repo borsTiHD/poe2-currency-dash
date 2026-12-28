@@ -1,4 +1,5 @@
 import type { PriceConversion, PriceOrigin } from '../utils/priceOrigin'
+import type { TradeQueryParams } from '../utils/tradeQuery'
 import type { ChangeRangeMode, RangeMode, TradePriceMethod } from './constants'
 
 export type ExchangeProviderName = 'poe.ninja' | 'poe2scout'
@@ -143,20 +144,12 @@ export interface ExchangeApiResponse {
   items: ExchangeItem[]
 }
 
-export type TradeItemRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'any'
+export type TradeItemRarity = NonNullable<TradeQueryParams['rarity']>
 
-export interface TrackedItemProfile {
+/** An entry of `tracked-items.json`: a GGG Trade search with an id. */
+export interface TrackedItemProfile extends TradeQueryParams {
   id: string
   label?: string
-  baseType?: string
-  name?: string
-  rarity?: TradeItemRarity
-  minItemLevel?: number
-  maxItemLevel?: number
-  minQuality?: number
-  corrupted?: boolean
-  instantBuyout?: boolean
-  onlineOnly?: boolean
   enabled?: boolean
 }
 

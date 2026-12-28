@@ -3,7 +3,8 @@ import { resolveScheduledLeagues } from '~~/server/utils/leagues'
 import type { ExchangeType, SchedulerRunResult, TrackedItemProfile } from '~~/shared/types/poe'
 import { appendSnapshot, recordItemCatalog } from '~~/server/utils/snapshotStore'
 import type { CatalogLine } from '~~/server/utils/itemCatalog'
-import { TRACKED_ITEM_CATEGORY, trackedItemDisplayName } from '~~/server/utils/tradeItemsOverview'
+import { TRACKED_ITEM_CATEGORY } from '~~/server/utils/tradeItemsOverview'
+import { trackedItemLabel } from '~~/shared/utils/trackedItems'
 import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
 import {
   loadTrackedItemsConfig,
@@ -42,21 +43,10 @@ async function executeTradeProfile(
   currencyContext: TradeCurrencyContext
 ): Promise<{ ok: boolean, rateLimited: boolean, result: SchedulerRunResult, error?: unknown }> {
   const itemStartedAt = Date.now()
-  const profileParams = {
-    baseType: profile.baseType,
-    name: profile.name,
-    rarity: profile.rarity,
-    minItemLevel: profile.minItemLevel,
-    maxItemLevel: profile.maxItemLevel,
-    minQuality: profile.minQuality,
-    corrupted: profile.corrupted,
-    instantBuyout: profile.instantBuyout,
-    onlineOnly: profile.onlineOnly
-  }
   try {
     const estimate = await getTradePriceEstimate(
       league,
-      profileParams,
+      profile,
       currencyContext.currencyValues,
       { maxListings: resolveTradePriceSampleSize(), method: resolveTradePriceMethod(), minListingAgeMs: resolveTradeMinListingAgeSeconds() * 1000, maxWaitMs: 30_000 }
     )
@@ -140,7 +130,7 @@ async function appendTrackedSnapshot(league: string, currencyContext: TradeCurre
     if (typeof listingCount === 'number' && Number.isFinite(listingCount) && listingCount > 0) listings[profile.id] = listingCount
     catalog.push({
       id: profile.id,
-      name: trackedItemDisplayName(profile),
+      name: trackedItemLabel(profile),
       image: quote.icon ?? undefined,
       category: TRACKED_ITEM_CATEGORY,
       baseType: profile.baseType,

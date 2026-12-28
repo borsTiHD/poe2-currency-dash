@@ -45,6 +45,7 @@ if (import.meta.client) {
       >
         {{ search && !league ? t('priceCheck.selectLeague') : t('priceCheck.link.empty') }}
       </p>
+      <slot />
     </div>
     <p class="flex gap-2 border-t border-default px-4 py-3 text-xs leading-5 text-muted">
       <UIcon

@@ -567,7 +567,8 @@
       "title": "Prices on this server",
       "tracked": "Tracked item",
       "trackedPossible": "Tracked item, similar search"
-    }
+    },
+    "track": "Add as tracked item"
   },
   "tradeSearch": {
     "baseType": "Base type",
@@ -921,7 +922,8 @@
       "missingDescription": "Set POE2_CONTACT to a mail address, URL or name. poe.ninja, poe2scout and GGG see it with every request and can reach out about problems instead of blocking the server.",
       "invalidTitle": "The configured contact is not sent",
       "invalidDescription": "POE2_CONTACT may have up to 100 characters, plain ASCII only, without parentheses or backslashes."
-    }
+    },
+    "trackedFilters": "Mods and values: {count}"
   },
   "recommendation": {
     "title": "Trend recommendation",
@@ -1807,18 +1809,6 @@
         "none": "No price yet. If it stays that way, check the name and filters."
       },
       "formDescription": "The server searches GGG Trade for this item and stores its price.",
-      "name": "Item name",
-      "nameHelp": "At least one of the two, in English and exactly as on GGG Trade. Names are only for uniques.",
-      "minItemLevel": "Min ilvl",
-      "maxItemLevel": "Max ilvl",
-      "minQuality": "Min quality (%)",
-      "noLimit": "any",
-      "corrupted": "Corrupted",
-      "corruptedOptions": {
-        "any": "Does not matter",
-        "no": "Not corrupted",
-        "yes": "Only corrupted"
-      },
       "notCorrupted": "Not corrupted",
       "maxLevelBadge": "Max ilvl {value}",
       "onlineListing": "Also in person",
@@ -1843,12 +1833,12 @@
       "fileOnlyTitle": "Can only be edited in the file",
       "fileOnlyEntry": "Entry {position} ({name}):",
       "fileOnlyReasons": {
-        "invalid": "ID or base type/name is missing.",
+        "invalid": "ID is missing, base type, name and item class are missing, or a modifier or value is invalid.",
         "duplicate": "the ID appears twice, only the first entry counts."
       },
       "errors": {
         "required": "Required.",
-        "baseTypeOrName": "Enter a base type or an item name.",
+        "baseTypeOrName": "Paste an item, or enter a base type, item name or item class.",
         "invalid": "Invalid value.",
         "tooLong": "At most {max} characters.",
         "range": "Whole number from 0 to {max}.",
@@ -1857,7 +1847,8 @@
         "reserved": "This ID belongs to a currency.",
         "taken": "This ID already exists.",
         "limit": "At most {max} items can be active. Turn another one off first."
-      }
+      },
+      "narrowHelp": "The narrower the search, the more often it finds no offers, and then there is no price. With \"Required mods\" some of the modifiers are enough. The price is for similar items, not for exactly this one."
     },
     "sessions": {
       "title": "Sessions",

@@ -1,6 +1,6 @@
 import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { itemClassOf, itemSlotKind } from './itemClasses'
-import { isActiveRow, modTotals, PROPERTIES, rowLimit, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
+import { isActiveRow, modTotals, PROPERTIES, rowLimit, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
 import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
 import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
 
@@ -43,22 +43,6 @@ const VALUE_NAMES: Partial<Record<EditorRowLabel, string>> = {
   spirit: 'Spirit',
   ilvl: 'Item Level',
   sockets: 'Sockets'
-}
-
-const TOTAL_TEXTS: Record<ItemTotalId, string> = {
-  life: '+# to maximum Life',
-  mana: '+# to maximum Mana',
-  energyShield: '+# to maximum Energy Shield',
-  elementalResistance: '+#% total to Elemental Resistances',
-  fireResistance: '+#% to Fire Resistance',
-  coldResistance: '+#% to Cold Resistance',
-  lightningResistance: '+#% to Lightning Resistance',
-  chaosResistance: '+#% to Chaos Resistance',
-  strength: '+# to Strength',
-  dexterity: '+# to Dexterity',
-  intelligence: '+# to Intelligence',
-  allAttributes: '+# to all Attributes',
-  movementSpeed: '#% increased Movement Speed'
 }
 
 const SECTIONS: ItemModKind[][] = [['enchant'], ['rune'], ['implicit'], ['skill', 'explicit', 'desecrated', 'fractured', 'crafted', 'relic']]

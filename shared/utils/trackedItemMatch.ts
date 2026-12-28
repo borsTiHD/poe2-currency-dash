@@ -1,4 +1,6 @@
 import type { TrackedItemProfile } from '../types/poe'
+import { buildTradeSearchBody } from './tradeQuery'
+import { defaultTrackedItemRarity, trackedItemLabel } from './trackedItems'
 
 export interface TrackedItemSearchCriteria {
   baseType?: string
@@ -6,6 +8,8 @@ export interface TrackedItemSearchCriteria {
   rarity?: string
   minItemLevel?: number
   minQuality?: number
+  /** GGG Trade query of the search, finds a tracked item with exactly the same one. */
+  query?: Record<string, unknown>
 }
 
 export type TrackedItemMatchKind = 'exact' | 'possible'
@@ -20,18 +24,12 @@ function normalize(value: unknown): string {
 }
 
 function profileRarity(profile: TrackedItemProfile): string {
-  return profile.rarity ?? (profile.name ? 'unique' : 'normal')
+  return profile.rarity ?? defaultTrackedItemRarity(profile)
 }
 
 function rarityCompatible(searchRarity: string, trackedRarity: string): boolean {
   if (!searchRarity || searchRarity === 'any' || trackedRarity === 'any') return true
   return searchRarity === trackedRarity
-}
-
-function trackedProfileName(profile: TrackedItemProfile): string {
-  return profile.label?.trim()
-    || [profile.name, profile.baseType].filter(Boolean).join(' — ')
-    || profile.id
 }
 
 export function findTrackedItemMatches(
@@ -40,16 +38,23 @@ export function findTrackedItemMatches(
 ): TrackedItemMatch[] {
   const searchBase = normalize(criteria.baseType)
   const searchName = normalize(criteria.name)
-  if (!searchBase && !searchName) return []
+  const searchQuery = criteria.query && JSON.stringify(criteria.query)
+  if (!searchBase && !searchName && !searchQuery) return []
 
   const searchRarity = normalize(criteria.rarity) || 'any'
   const matches: TrackedItemMatch[] = []
 
   for (const profile of profiles) {
     if (profile.enabled === false) continue
+    if (searchQuery && JSON.stringify(buildTradeSearchBody(profile).query) === searchQuery) {
+      matches.push({ profile, kind: 'exact' })
+      continue
+    }
+    // Values and modifiers decide the price, so other searches cannot be compared with it.
+    if (profile.stats || profile.equipment) continue
     const trackedBase = normalize(profile.baseType)
-    const trackedName = normalize(profile.name)
-    if (!trackedBase && !trackedName) continue
+    const trackedName = normalize(profile.name ?? profile.term)
+    if ((!trackedBase && !trackedName) || (!searchBase && !searchName)) continue
 
     if (searchBase && trackedBase && searchBase !== trackedBase) continue
     if (searchName && trackedName && searchName !== trackedName) continue
@@ -68,6 +73,6 @@ export function findTrackedItemMatches(
 
   return matches.sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === 'exact' ? -1 : 1
-    return trackedProfileName(a.profile).localeCompare(trackedProfileName(b.profile), 'en', { sensitivity: 'base' })
+    return trackedItemLabel(a.profile).localeCompare(trackedItemLabel(b.profile), 'en', { sensitivity: 'base' })
   })
 }

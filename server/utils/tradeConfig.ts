@@ -96,7 +96,7 @@ export async function loadTrackedItemsConfig(): Promise<{ path: string, items: T
     const list = Array.isArray(record?.items) ? record.items : []
     const items: TrackedItemProfile[] = []
     for (const entry of classifyTrackedItems(list)) {
-      if (entry.status === 'invalid') serverLog.warn(`[trade] skipped item profile #${entry.index}: missing id or baseType/name`)
+      if (entry.status === 'invalid') serverLog.warn(`[trade] skipped item profile #${entry.index}: missing id or baseType/name/term/category, or unusable equipment/stats`)
       else if (entry.status === 'duplicate') serverLog.warn(`[trade] skipped duplicate item profile id "${entry.profile.id}"`)
       else if (entry.profile.enabled !== false) items.push(entry.profile)
     }

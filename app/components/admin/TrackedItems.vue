@@ -2,8 +2,12 @@
 import type { TrackedItemProfile } from '~~/shared/types/poe'
 import { formatSnapshotIntervalLabel, NO_TRADE_LISTINGS_ERROR } from '~~/shared/types/constants'
 import type { AdminSaveResult } from '~/composables/useAdminChange'
+import type { ItemEditorState } from '~/utils/itemEditor'
+import { itemClassOf } from '~/utils/itemClasses'
+import { isEditorHash } from '~/utils/itemEditorLink'
 import { currencyDetailLink } from '~/utils/routes'
-import { trackedProfileLabel } from '~/utils/trackedProfile'
+import { countTrackedFilters, trackedItemToEditor } from '~/utils/trackedItemForm'
+import { trackedItemLabel } from '~~/shared/utils/trackedItems'
 
 const props = defineProps<{
   items: ReturnType<typeof useAdminTrackedItems>
@@ -22,15 +26,30 @@ const activeCount = computed(() => state.value?.items.filter(item => item.enable
 const formOpen = ref(false)
 const formMode = ref<'create' | 'edit'>('create')
 const formSource = ref<TrackedItemProfile>()
+const formDraft = shallowRef<ItemEditorState>()
 /** New form state for every opening. */
 const formKey = ref(0)
 
-function openForm(mode: 'create' | 'edit', source?: TrackedItemProfile) {
+function openForm(mode: 'create' | 'edit', source?: TrackedItemProfile, draft?: ItemEditorState) {
+  formDraft.value = draft
   formMode.value = mode
   formSource.value = source
   formKey.value++
   formOpen.value = true
 }
+
+/** The price check hands its search over like in its own links, behind `#`. */
+const route = useRoute()
+const router = useRouter()
+const { openEditorLink } = useEditorLink()
+onMounted(async () => {
+  if (!isEditorHash(route.hash)) return
+  const draft = await openEditorLink(route.hash)
+  await router.replace({ query: route.query, hash: '' })
+  if (draft && editable.value) openForm('create', undefined, draft)
+})
+
+const previews = computed(() => new Map(state.value?.items.map(item => [item.id, trackedItemToEditor(item, null)])))
 
 function duplicate(item: TrackedItemProfile) {
   openForm('create', { ...item, id: '', label: item.label ? t('admin.items.copyLabel', { name: item.label }) : undefined })
@@ -42,7 +61,7 @@ function save(item: TrackedItemProfile): Promise<AdminSaveResult> {
 
 function onSaved(item: TrackedItemProfile) {
   formOpen.value = false
-  toast.add({ title: t('admin.items.saved', { name: trackedProfileLabel(item) }), color: 'success', icon: 'i-lucide-check' })
+  toast.add({ title: t('admin.items.saved', { name: trackedItemLabel(item) }), color: 'success', icon: 'i-lucide-check' })
 }
 
 function reportFailure(result: AdminSaveResult) {
@@ -73,7 +92,7 @@ async function confirmDelete() {
   if (!target) return
   const result = await props.items.remove(target.id)
   deleteOpen.value = false
-  if (result.ok) toast.add({ title: t('admin.items.deleted', { name: trackedProfileLabel(target) }), color: 'success', icon: 'i-lucide-trash-2' })
+  if (result.ok) toast.add({ title: t('admin.items.deleted', { name: trackedItemLabel(target) }), color: 'success', icon: 'i-lucide-trash-2' })
   else reportFailure(result)
 }
 
@@ -100,6 +119,8 @@ function priceState(item: TrackedItemProfile): { text: string, icon: string, ton
 
 function badges(item: TrackedItemProfile): string[] {
   const parts = [t(`tradeSearch.rarities.${item.rarity ?? 'normal'}`)]
+  if (item.category && !item.baseType) parts.push(itemClassOf(item.category) ?? item.category)
+  if (countTrackedFilters(item)) parts.push(t('serverInfo.trackedFilters', { count: countTrackedFilters(item) }))
   if (item.minItemLevel) parts.push(t('serverInfo.trackedLevel', { value: item.minItemLevel }))
   if (item.maxItemLevel !== undefined) parts.push(t('admin.items.maxLevelBadge', { value: item.maxItemLevel }))
   if (item.minQuality) parts.push(t('serverInfo.trackedQuality', { value: item.minQuality }))
@@ -175,16 +196,17 @@ function badges(item: TrackedItemProfile): string[] {
             :model-value="item.enabled"
             :disabled="!editable || saving"
             :loading="switching === item.id"
-            :aria-label="t('admin.items.toggle', { name: trackedProfileLabel(item) })"
+            :aria-label="t('admin.items.toggle', { name: trackedItemLabel(item) })"
             :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
             @update:model-value="setEnabled(item, $event)"
           />
-          <div class="min-w-0 flex-1 space-y-1.5">
+          <ItemEditorPreview :state="previews.get(item.id)!" />
+          <div class="min-w-0 flex-1 basis-40 space-y-1.5">
             <p
               class="text-sm font-medium wrap-anywhere"
               :class="item.enabled ? 'text-highlighted' : 'text-muted'"
             >
-              {{ trackedProfileLabel(item) }}
+              {{ trackedItemLabel(item) }}
             </p>
             <p class="font-mono text-[11px] text-dimmed wrap-anywhere">
               {{ item.id }}
@@ -221,7 +243,7 @@ function badges(item: TrackedItemProfile): string[] {
               color="neutral"
               variant="ghost"
               icon="i-lucide-chart-candlestick"
-              :aria-label="t('admin.items.history', { name: trackedProfileLabel(item) })"
+              :aria-label="t('admin.items.history', { name: trackedItemLabel(item) })"
               :title="t('serverInfo.trackedViewHistory')"
             />
             <UButton
@@ -229,7 +251,7 @@ function badges(item: TrackedItemProfile): string[] {
               variant="ghost"
               icon="i-lucide-pencil"
               :disabled="!editable || saving"
-              :aria-label="t('admin.items.editNamed', { name: trackedProfileLabel(item) })"
+              :aria-label="t('admin.items.editNamed', { name: trackedItemLabel(item) })"
               :title="t('admin.items.edit')"
               @click="openForm('edit', item)"
             />
@@ -238,7 +260,7 @@ function badges(item: TrackedItemProfile): string[] {
               variant="ghost"
               icon="i-lucide-copy"
               :disabled="!editable || saving"
-              :aria-label="t('admin.items.duplicateNamed', { name: trackedProfileLabel(item) })"
+              :aria-label="t('admin.items.duplicateNamed', { name: trackedItemLabel(item) })"
               :title="t('admin.items.duplicate')"
               @click="duplicate(item)"
             />
@@ -247,7 +269,7 @@ function badges(item: TrackedItemProfile): string[] {
               variant="ghost"
               icon="i-lucide-trash-2"
               :disabled="!editable || saving"
-              :aria-label="t('admin.items.deleteNamed', { name: trackedProfileLabel(item) })"
+              :aria-label="t('admin.items.deleteNamed', { name: trackedItemLabel(item) })"
               :title="t('admin.items.delete')"
               @click="askDelete(item)"
             />
@@ -271,7 +293,7 @@ function badges(item: TrackedItemProfile): string[] {
       :title="t(formMode === 'create' ? 'admin.items.add' : 'admin.items.edit')"
       :description="t('admin.items.formDescription')"
       :dismissible="false"
-      :ui="{ content: 'sm:max-w-2xl', header: 'shrink-0 py-3' }"
+      :ui="{ content: 'sm:max-w-3xl', header: 'shrink-0 py-3' }"
     >
       <template #body>
         <AdminTrackedItemForm
@@ -279,6 +301,7 @@ function badges(item: TrackedItemProfile): string[] {
           :state="state"
           :mode="formMode"
           :source="formSource"
+          :draft="formDraft"
           :saving="saving"
           :save="save"
           @saved="onSaved"
@@ -289,7 +312,7 @@ function badges(item: TrackedItemProfile): string[] {
 
     <AdminConfirmModal
       v-model:open="deleteOpen"
-      :title="t('admin.items.deleteTitle', { name: deleteTarget ? trackedProfileLabel(deleteTarget) : '' })"
+      :title="t('admin.items.deleteTitle', { name: deleteTarget ? trackedItemLabel(deleteTarget) : '' })"
       :description="t('admin.items.deleteDescription')"
       :confirm-label="t('admin.items.delete')"
       :loading="saving"

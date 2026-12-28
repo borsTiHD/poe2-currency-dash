@@ -38,19 +38,46 @@ Supported profile fields:
 |---|---|
 | `id` | Stable unique key. |
 | `label` | Display name. |
-| `baseType` / `name` | At least one is required. |
-| `rarity` | `normal`, `magic`, `rare`, `unique` or `any`. Defaults to `normal` with `baseType` only, `unique` with `name`. |
+| `baseType` / `name` / `term` / `category` | At least one is required. `name` is the exact name of a unique, `term` is free text that also finds parts of a name and names of rare items, `category` is an item class of GGG Trade such as `armour.gloves` (only used without `baseType`). |
+| `rarity` | `normal`, `magic`, `rare`, `unique`, `nonunique` or `any`. Defaults to `unique` with `name`, `nonunique` with `stats`, else `normal`. |
 | `minItemLevel` / `maxItemLevel` | Item level range. |
-| `minQuality` | Minimum quality. |
+| `minQuality` / `maxQuality` | Quality range. |
+| `equipment` | Values of the item with `min` and/or `max`: `ar` (armour), `ev` (evasion), `es` (energy shield), `ward`, `pdps`, `edps`, `crit`, `aps`, `reload_time`, `block`, `spirit`, `rune_sockets`. |
+| `stats` | Modifiers and totals, at most 30, see [below](#tracked-items-with-modifiers). |
+| `minMatches` | How many of the `stats` an offer needs, all by default. |
 | `corrupted` | Corrupted filter. |
 | `instantBuyout` | Default `true`: only Instant Buyout listings (trade status `securable`, the same offers as the in-game market). `false` also includes In Person listings, which are often stale or never answered and can be far below the real market price. |
 | `onlineOnly` | Only used with `instantBuyout: false`: `true` (default) = online sellers (`available`), `false` = any status. |
 | `enabled` | Disable a profile without removing it. |
 
+### Tracked items with modifiers
+
+```json
+{
+  "id": "life-gloves",
+  "label": "Gloves with life and resistances",
+  "category": "armour.gloves",
+  "rarity": "nonunique",
+  "equipment": { "ar": { "min": 50 } },
+  "stats": [
+    { "ids": ["pseudo.pseudo_total_life"], "text": "+# to maximum Life", "min": 80 },
+    { "ids": ["pseudo.pseudo_total_elemental_resistance"], "text": "+#% total to Elemental Resistances", "min": 40 }
+  ]
+}
+```
+
+`ids` are GGG's stat ids (any of them counts), `min`/`max` the limits, and `text` is only there for people. The easiest way to get such an entry is the admin area.
+
+- **The price is for similar items,** not for exactly the one you pasted. Narrow searches often find no offers, and then there is no price; `minMatches` helps.
+- **An entry with an unusable `category`, `equipment`, `stats` or `minMatches` is skipped** with a warning instead of searched without it, because that would store the price of other items.
+- A search with modifiers costs as many requests as one without.
+
 ### Editing in the admin area
 
 With a [login](authentication.md) the same file can be edited at `/admin`, without a restart. Editing by hand still works, also side by side:
 
+- **The form uses the [item editor](#price-check) of the price check:** paste an item or enter the search by hand. Only the selected conditions are saved, with the limits as shown; the pasted item itself is not.
+- **From the price check:** admins find "Add as tracked item" below the link to GGG Trade, which opens the form with that search.
 - **Only the changed entry is touched.** Disabled entries, unknown fields and entries the server cannot use stay in the file. The latter and repeated ids are listed, but can only be repaired by hand.
 - **Changes by hand win:** if the file changed since the page was loaded, nothing is saved and the list is reloaded.
 - **Backup:** the previous content is kept next to the file as `tracked-items.json.bak`.
@@ -109,7 +136,7 @@ The address keeps the whole editor, so a search can be shared and survives a rel
 
 The part behind `#` is not sent to the server. Links of the former form (`baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`) still work.
 
-If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link.
+If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link. Tracked items with modifiers or values only count when they have exactly the same search.
 
 ### Item preview
 

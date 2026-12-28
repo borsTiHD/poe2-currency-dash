@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useLeagues } from '~/composables/usePoeApi'
-import { useTradeStats } from '~/composables/useTradeStats'
 import type { ItemEditorState } from '~/utils/itemEditor'
-import { editorFromHash, editorFromQuery, editorToHash, isEditorHash, linkedItemText, packedItemOf } from '~/utils/itemEditorLink'
-import { MAX_ITEM_TEXT_LENGTH } from '~/utils/itemText'
+import { editorFromQuery, isEditorHash } from '~/utils/itemEditorLink'
 import { priceCheckSearch } from '~/utils/priceCheck'
 import { compareText } from '~/utils/sort'
-import { packText, unpackText } from '~/utils/textPacking'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -48,17 +45,18 @@ watchEffect(() => {
 
 const editor = ref<ItemEditorState | null>(editorFromQuery(route.query))
 const search = computed(() => priceCheckSearch(editor.value))
-const { load: loadStats } = useTradeStats()
+const { editorLink, openEditorLink } = useEditorLink()
+const { isAdmin } = useAuthSession()
 
 /** Opens the search of a link. The part behind `#` never reaches the server, so this only happens in the browser. */
 let opening = false
 async function openLink(hash: string) {
   if (!isEditorHash(hash)) return
   opening = true
-  const [stats, itemText] = await Promise.all([loadStats(), unpackText(packedItemOf(hash), MAX_ITEM_TEXT_LENGTH)])
+  const state = await openEditorLink(hash)
   if (route.hash !== hash) return
   opening = false
-  editor.value = editorFromHash(hash, stats, itemText)
+  editor.value = state
 }
 
 /**
@@ -66,18 +64,20 @@ async function openLink(hash: string) {
  * look for an element of that name to scroll to; `current` keeps the address when it writes the entry itself.
  */
 let left = false
-let packed: { text: string, value: string | null } = { text: '', value: null }
 async function syncAddress() {
-  const text = linkedItemText(editor.value)
-  if (text !== packed.text) packed = { text, value: text ? await packText(text) : null }
-  // Another item in the meantime comes with its own call.
-  if (opening || left || text !== linkedItemText(editor.value)) return
+  const hash = await editorLink(() => editor.value)
+  if (opening || left) return
   const target = router.resolve({
     path: route.path,
     query: editor.value && league.value ? { league: league.value } : {},
-    hash: editor.value ? editorToHash(editor.value, packed.value) : ''
+    hash
   })
   window.history.replaceState({ ...window.history.state, current: target.fullPath }, '', target.href)
+}
+
+/** Opens the form for a new tracked item with this search. */
+async function trackItem() {
+  await navigateTo({ path: '/admin', hash: await editorLink(() => editor.value) })
 }
 
 let syncTimer: ReturnType<typeof setTimeout> | undefined
@@ -151,7 +151,18 @@ useSeoMeta({
           <PriceCheckTradeLink
             :league="league"
             :search="search"
-          />
+          >
+            <UButton
+              v-if="isAdmin && search"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-crosshair"
+              class="w-full justify-center"
+              @click="trackItem"
+            >
+              {{ t('priceCheck.track') }}
+            </UButton>
+          </PriceCheckTradeLink>
           <PriceCheckKnownPrices
             :league="league"
             :search="search"

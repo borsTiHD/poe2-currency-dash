@@ -3,7 +3,7 @@ import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatu
 import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { formatCountdown } from '~/utils/countdown'
 import { formatRunDuration, scheduleState, type ScheduleState, type TimelineRowView } from '~/utils/serverInfoStatus'
-import { trackedProfileLabel } from '~/utils/trackedProfile'
+import { trackedItemLabel } from '~~/shared/utils/trackedItems'
 
 const props = defineProps<{
   info: ServerInfoResponse
@@ -74,7 +74,7 @@ function diagnosticSuccessCount(run: SchedulerRunDiagnostic): number {
 
 function diagnosticTradeProfileLabel(profileId: string): string {
   const profile: TrackedItemProfile | undefined = info.value?.trackedItems.items.find(item => item.id === profileId)
-  return profile ? trackedProfileLabel(profile) : profileId || t('serverInfo.diagnostics.unknownProfile')
+  return profile ? trackedItemLabel(profile) : profileId || t('serverInfo.diagnostics.unknownProfile')
 }
 
 function diagnosticQueryLabel(cardKey: 'exchange' | 'trade', queryKey: string): string {
