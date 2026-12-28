@@ -498,6 +498,9 @@
       "mana": "Maximum mana",
       "energyShield": "Maximum energy shield",
       "elementalResistance": "Total elemental resistance",
+      "fireResistance": "Total fire resistance",
+      "coldResistance": "Total cold resistance",
+      "lightningResistance": "Total lightning resistance",
       "chaosResistance": "Chaos resistance",
       "strength": "Strength",
       "dexterity": "Dexterity",
@@ -507,7 +510,9 @@
       "ilvl": "Item level",
       "quality": "Quality",
       "sockets": "Sockets"
-    }
+    },
+    "split": "Search separately",
+    "merge": "Add up again"
   },
   "priceCheck": {
     "title": "Price check",

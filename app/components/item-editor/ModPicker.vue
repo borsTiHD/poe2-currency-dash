@@ -15,10 +15,10 @@ const search = ref('')
 const open = ref(false)
 watch(open, value => value && void load())
 
-const full = computed(() => state.value.rows.filter(isStatRow).length >= MAX_EDITOR_STATS)
+const full = computed(() => state.value.rows.filter(row => isStatRow(row) && !row.hidden).length >= MAX_EDITOR_STATS)
 
 const labelOptions = computed(() => {
-  const used = new Set(state.value.rows.map(row => row.key))
+  const used = new Set(state.value.rows.filter(row => !row.hidden).map(row => row.key))
   return LABEL_ROWS
     .filter(({ group, label }) => !used.has(`${group}.${label}`))
     .map(({ group, label }) => ({
@@ -27,16 +27,20 @@ const labelOptions = computed(() => {
       description: t(`itemEditor.groups.${group}`)
     }))
 })
-/** Other wordings can be searched, too, but are not shown. Short texts first: `# to maximum Life` before its variations. */
+/**
+ * Searched without the value at the start, so "armour" finds `# to Armour` first, and with the other wordings of the
+ * stat. Short texts first: `# to maximum Life` before its variations.
+ */
 const statOptions = computed(() => (data.value?.stats ?? [])
-  .map((stat, index) => ({ label: stat.text, value: `stat.${index}`, description: stat.aliases.join(' ') }))
+  .map((stat, index) => ({ label: stat.text.replace(/^#%? (?:to )?/, ''), index, description: [stat.text, ...stat.aliases].join(' ') }))
   .sort((a, b) => a.label.length - b.label.length))
 
 const results = computed(() => {
   if (!search.value.trim()) return labelOptions.value
-  const stats = searchItems(statOptions.value, search.value).slice(0, MAX_RESULTS).map((option) => {
-    const kinds = Object.keys(data.value!.stats[Number(option.value.slice(5))]!.origins) as ItemModKind[]
-    return { ...option, description: kinds.map(kind => t(`itemEditor.kinds.${kind}`)).join(', ') }
+  const stats = searchItems(statOptions.value, search.value).slice(0, MAX_RESULTS).map(({ index }) => {
+    const { text, origins } = data.value!.stats[index]!
+    const kinds = Object.keys(origins) as ItemModKind[]
+    return { label: text, value: `stat.${index}`, description: kinds.map(kind => t(`itemEditor.kinds.${kind}`)).join(', ') }
   })
   return [...searchItems(labelOptions.value, search.value), ...stats]
 })

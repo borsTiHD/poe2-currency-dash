@@ -31,6 +31,14 @@ describe('i18n locale files', () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
   })
 
+  it('names the values of the item editor in the wording of the game, too', () => {
+    const letters = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '')
+    for (const key of Object.keys(en).filter(key => key.startsWith('itemEditor.filters.'))) {
+      const same = letters(de[key]!) === letters(en[key]!)
+      expect(same || de[key]!.endsWith(` (${en[key]})`), key).toBe(true)
+    }
+  })
+
   it('has non-empty translations and matching interpolation placeholders', () => {
     for (const [key, value] of Object.entries(en)) {
       expect(value.trim(), `en:${key}`).not.toBe('')

@@ -9,7 +9,11 @@ import {
   editorFromItem,
   emptyEditor,
   labelRow,
+  mergeResistances,
+  removeRow,
+  rowAction,
   rowLimit,
+  splitResistances,
   statRow,
   totalsOf,
   withRowLimit,
@@ -47,7 +51,7 @@ describe('item editor', () => {
     expect(search.unmatched).toEqual([])
     expect(search.rows.filter(row => row.contained).map(row => row.text)).toEqual(['36% increased Armour, Evasion and Energy Shield', '+188 to Armour', '77% increased Armour'])
     expect(search.rows.some(row => row.contained && row.selected)).toBe(false)
-    expect(search.rows.filter(row => !row.contained).map(row => [row.key, row.value, row.selected])).toEqual([
+    expect(search.rows.filter(row => !row.contained && !row.hidden).map(row => [row.key, row.value, row.selected])).toEqual([
       ['property.ar', 1748, true],
       ['total.life', 250, true],
       ['total.elementalResistance', 73, true],
@@ -175,12 +179,46 @@ describe('item editor', () => {
   })
 
   it('counts combined resistances and keeps small values searchable', () => {
-    expect(totalsOf('#% to all Elemental Resistances')).toEqual({ elementalResistance: 3 })
-    expect(totalsOf('#% to Fire and Chaos Resistances')).toEqual({ elementalResistance: 1, chaosResistance: 1 })
+    expect(totalsOf('#% to all Elemental Resistances')).toEqual({ elementalResistance: 3, fireResistance: 1, coldResistance: 1, lightningResistance: 1 })
+    expect(totalsOf('#% to Fire and Chaos Resistances')).toEqual({ elementalResistance: 1, fireResistance: 1, chaosResistance: 1 })
     expect(totalsOf('# to Strength and Dexterity')).toEqual({ strength: 1, dexterity: 1 })
     expect(totalsOf('Minions have #% to all Elemental Resistances')).toEqual({})
     const amulet = model(itemText('Amulets', '+1 to Level of all Cold Skills'))
     expect(rowLimit(amulet.rows[0]!, 'min', 80)).toBe(1)
+  })
+
+  it('searches the elemental resistances one by one when wanted', () => {
+    const search = model(CHEST_TEXT)
+    const shown = (state: ItemEditorState) => state.rows.filter(row => row.group === 'total' && !row.hidden).map(row => [row.label, row.value, rowAction(state, row)])
+    const ids = (state: ItemEditorState) => (query(state).stats as Array<{ filters: unknown[] }>)[0]!.filters
+    expect(shown(search)).toEqual([['life', 250, null], ['elementalResistance', 73, 'split'], ['strength', 32, null]])
+    const split = splitResistances(search)
+    expect(shown(split)).toEqual([['life', 250, null], ['fireResistance', 34, 'merge'], ['coldResistance', 39, null], ['strength', 32, null]])
+    expect(ids(split)).toEqual([
+      { id: 'pseudo.pseudo_total_life', value: { min: 200 } },
+      { id: 'pseudo.pseudo_total_fire_resistance', value: { min: 27 } },
+      { id: 'pseudo.pseudo_total_cold_resistance', value: { min: 31 } }
+    ])
+    // Going back restores the former search, also after one of the parts was removed.
+    expect(query(mergeResistances(split))).toEqual(query(search))
+    const one = removeRow(split, 'total.fireResistance')
+    expect(shown(one)[1]).toEqual(['coldResistance', 39, 'merge'])
+    expect(query(mergeResistances(one))).toEqual(query(search))
+    // Nothing invisible stays behind.
+    expect(removeRow(one, 'total.coldResistance').rows.some(row => row.label?.endsWith('Resistance'))).toBe(false)
+    expect(removeRow(search, 'total.elementalResistance').rows.some(row => row.label?.endsWith('Resistance'))).toBe(false)
+  })
+
+  it('splits a resistance added by hand and keeps an unselected one unselected', () => {
+    const state = splitResistances(addRow(emptyEditor(), labelRow('total', 'elementalResistance')))
+    expect(state.rows.filter(row => !row.hidden).map(row => [row.label, row.selected])).toEqual([['fireResistance', true], ['coldResistance', true], ['lightningResistance', true]])
+    const search = model(CHEST_TEXT)
+    const off = splitResistances({ ...search, rows: search.rows.map(row => ({ ...row, selected: false })) })
+    expect(off.rows.some(row => row.selected)).toBe(false)
+    expect(mergeResistances(off).rows.some(row => row.selected)).toBe(false)
+    // Added again by hand, a hidden part is shown next to the sum.
+    const both = addRow(search, labelRow('total', 'coldResistance'))
+    expect(both.rows.filter(row => row.label?.endsWith('Resistance') && !row.hidden).map(row => row.label)).toEqual(['elementalResistance', 'coldResistance'])
   })
 
   it('moves limits set by hand along with the slider', () => {

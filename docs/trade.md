@@ -84,7 +84,7 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 **Paste an item:** copy an item in the game with `Ctrl+C` (or `Ctrl+Alt+C` with modifier names and roll ranges) and paste it on the page. The text is read in the browser and never sent to the server. Only the English item text is supported.
 
 - **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but start unselected.
-- **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance.
+- **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance. **Search separately** replaces that sum with the total fire, cold and lightning resistance of the item, **Add up again** goes back.
 - **Modifiers:** everything else is searched one by one. Runes, implicits, enchantments and granted skills start unselected. Modifiers added by a corruption count as enchantments, like on GGG Trade.
 - Uniques are searched by name, normal items by base type and item level, everything else by item class. The base type of the item can be required with one click.
 - Only Instant Buyout listings are searched.
@@ -93,7 +93,7 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 
 Both ways lead to the same editor:
 
-- **Add modifiers and values:** search GGG's list by words of the English text (e.g. `maximum life`), or add totals, values of the item, item level, quality and sockets. At most 30 modifiers and totals per search.
+- **Add modifiers and values:** search GGG's list by words of the English text (e.g. `maximum life`), or add totals, values of the item, item level, quality and sockets. In other languages these names also show the English wording, and both can be searched. At most 30 modifiers and totals per search.
 - **Kind:** a modifier of the list can be limited to one kind, e.g. only fractured. "Any explicit modifier" also finds desecrated, fractured and crafted ones.
 - **Minimum and maximum** can be set for every entry.
 - **Adjust values:** the slider (50-110 %) shifts all limits, including the ones entered by hand; item level, quality and sockets stay. A pasted item starts at 80 %, a search by hand at 100 %.

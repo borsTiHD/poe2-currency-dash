@@ -12,7 +12,7 @@ export const MAX_EDITOR_STATS = 30
 
 export type EditorRowGroup = 'property' | 'total' | 'mod' | 'item'
 export type ItemPropertyId = Exclude<TradeEquipmentFilter, 'rune_sockets'>
-export type ItemTotalId = 'life' | 'mana' | 'energyShield' | 'elementalResistance' | 'chaosResistance' | 'strength' | 'dexterity' | 'intelligence' | 'allAttributes' | 'movementSpeed'
+export type ItemTotalId = 'life' | 'mana' | 'energyShield' | 'elementalResistance' | 'fireResistance' | 'coldResistance' | 'lightningResistance' | 'chaosResistance' | 'strength' | 'dexterity' | 'intelligence' | 'allAttributes' | 'movementSpeed'
 export type ItemDetailId = 'ilvl' | 'quality' | 'sockets'
 export type EditorRowLabel = ItemPropertyId | ItemTotalId | ItemDetailId
 export type EditorRarity = NonNullable<TradeQueryParams['rarity']>
@@ -54,6 +54,8 @@ export interface ItemEditorRow {
   /** Local mod that is already part of a value of the item, e.g. local armour. */
   contained: boolean
   selected: boolean
+  /** Left out for now: the sum while its parts are searched, or the parts while the sum is. */
+  hidden?: boolean
 }
 
 /** Search of the item editor. Plain data, so every page can keep it where it wants. */
@@ -80,6 +82,9 @@ const TOTAL_STATS: Record<ItemTotalId, string> = {
   mana: 'pseudo.pseudo_total_mana',
   energyShield: 'pseudo.pseudo_total_energy_shield',
   elementalResistance: 'pseudo.pseudo_total_elemental_resistance',
+  fireResistance: 'pseudo.pseudo_total_fire_resistance',
+  coldResistance: 'pseudo.pseudo_total_cold_resistance',
+  lightningResistance: 'pseudo.pseudo_total_lightning_resistance',
   chaosResistance: 'pseudo.pseudo_total_chaos_resistance',
   strength: 'pseudo.pseudo_total_strength',
   dexterity: 'pseudo.pseudo_total_dexterity',
@@ -88,7 +93,11 @@ const TOTAL_STATS: Record<ItemTotalId, string> = {
   movementSpeed: 'pseudo.pseudo_increased_movement_speed'
 }
 const TOTAL_ORDER = Object.keys(TOTAL_STATS) as ItemTotalId[]
-const PERCENT_TOTALS = new Set<ItemTotalId>(['elementalResistance', 'chaosResistance', 'movementSpeed'])
+/** The elemental resistance is the sum of these; GGG counts implicits and "all elemental resistances" in each of them. */
+const RESISTANCE_PARTS = ['fireResistance', 'coldResistance', 'lightningResistance'] as const
+const RESISTANCE_SUM_KEY = 'total.elementalResistance'
+const RESISTANCE_PART_KEYS = new Set<string>(RESISTANCE_PARTS.map(id => `total.${id}`))
+const PERCENT_TOTALS = new Set<ItemTotalId>(['elementalResistance', ...RESISTANCE_PARTS, 'chaosResistance', 'movementSpeed'])
 /** Rarely decide a price on their own. */
 const OPTIONAL_TOTALS = new Set<ItemTotalId>(['mana', 'strength', 'dexterity', 'intelligence', 'allAttributes'])
 
@@ -119,21 +128,20 @@ function isContained(statText: string, slot: ItemSlotKind): boolean {
   return slot === 'weapon' && WEAPON_LOCAL.test(statText)
 }
 
-/** Share of a mod in the totals, e.g. fire and cold resistance counts twice as elemental resistance. */
+/** Share of a mod in the totals: fire and cold resistance counts for both and twice as elemental resistance. */
 export function totalsOf(statText: string): Partial<Record<ItemTotalId, number>> {
   const text = statText.toLowerCase()
   if (text === '# to maximum life') return { life: 1 }
   if (text === '# to maximum mana') return { mana: 1 }
   if (text === '# to maximum energy shield') return { energyShield: 1 }
   if (text === '#% increased movement speed') return { movementSpeed: 1 }
-  if (text === '#% to all elemental resistances') return { elementalResistance: 3 }
+  if (text === '#% to all elemental resistances') return { elementalResistance: 3, fireResistance: 1, coldResistance: 1, lightningResistance: 1 }
   if (text === '# to all attributes') return { allAttributes: 1 }
   const resistance = text.match(/^#% to ((?:fire|cold|lightning|chaos)(?: and (?:fire|cold|lightning|chaos))?) resistances?$/)
   if (resistance) {
     const parts = resistance[1]!.split(' and ')
-    const chaos = parts.filter(part => part === 'chaos').length
-    const elemental = parts.length - chaos
-    return { ...(elemental ? { elementalResistance: elemental } : {}), ...(chaos ? { chaosResistance: chaos } : {}) }
+    const elemental = parts.filter(part => part !== 'chaos').length
+    return { ...(elemental ? { elementalResistance: elemental } : {}), ...Object.fromEntries(parts.map(part => [`${part}Resistance`, 1])) }
   }
   const attributes = text.match(/^# to ((?:strength|dexterity|intelligence)(?: and (?:strength|dexterity|intelligence))?)$/)
   if (attributes) return Object.fromEntries(attributes[1]!.split(' and ').map(id => [id, 1]))
@@ -174,6 +182,11 @@ function withValue(row: ItemEditorRow, value: number, selected: boolean): ItemEd
 
 export function isStatRow(row: ItemEditorRow): boolean {
   return row.group === 'total' || row.group === 'mod'
+}
+
+/** Whether the search uses the row. */
+export function isActiveRow(row: ItemEditorRow): boolean {
+  return row.selected && !row.hidden
 }
 
 /** Limit of a row at the slider position. Both limits move the same way, so a range keeps its order. */
@@ -239,8 +252,48 @@ const sameIds = (a: ItemEditorRow, b: ItemEditorRow) => a.ids.join() === b.ids.j
 export function addRow(state: ItemEditorState, row: ItemEditorRow): ItemEditorState {
   const existing = state.rows.find(entry => entry.key === row.key || (isStatRow(row) && isStatRow(entry) && sameIds(entry, row)))
   return existing
-    ? { ...state, rows: state.rows.map(entry => entry === existing ? { ...entry, selected: true } : entry) }
+    ? { ...state, rows: state.rows.map(entry => entry === existing ? { ...entry, selected: true, hidden: false } : entry) }
     : { ...state, rows: [...state.rows, row] }
+}
+
+/** What can be done with a row: search the parts of the elemental resistance instead of the sum, or go back. */
+export function rowAction(state: ItemEditorState, row: ItemEditorRow): 'split' | 'merge' | null {
+  if (row.key === RESISTANCE_SUM_KEY) return 'split'
+  const firstPart = state.rows.find(entry => RESISTANCE_PART_KEYS.has(entry.key) && !entry.hidden)
+  return row === firstPart && state.rows.some(entry => entry.key === RESISTANCE_SUM_KEY && entry.hidden) ? 'merge' : null
+}
+
+export function splitResistances(state: ItemEditorState): ItemEditorState {
+  const sum = state.rows.find(row => row.key === RESISTANCE_SUM_KEY)
+  if (!sum) return state
+  // A sum added by hand has no parts yet.
+  const known = state.rows.filter(row => RESISTANCE_PART_KEYS.has(row.key))
+  const parts = known.length ? known : RESISTANCE_PARTS.map(id => labelRow('total', id))
+  return {
+    ...state,
+    rows: state.rows.flatMap((row) => {
+      if (row === sum) return [{ ...sum, hidden: true }, ...parts.map(part => ({ ...part, hidden: false, selected: sum.selected }))]
+      return known.includes(row) ? [] : [row]
+    })
+  }
+}
+
+export function mergeResistances(state: ItemEditorState): ItemEditorState {
+  const selected = state.rows.some(row => RESISTANCE_PART_KEYS.has(row.key) && isActiveRow(row))
+  return {
+    ...state,
+    rows: state.rows.map((row) => {
+      if (row.key === RESISTANCE_SUM_KEY) return { ...row, hidden: false, selected }
+      return RESISTANCE_PART_KEYS.has(row.key) ? { ...row, hidden: true } : row
+    })
+  }
+}
+
+/** Removes a row; the sum or the parts it stood for go with it once nothing of them is shown any more. */
+export function removeRow(state: ItemEditorState, key: string): ItemEditorState {
+  const isResistance = (row: ItemEditorRow) => row.key === RESISTANCE_SUM_KEY || RESISTANCE_PART_KEYS.has(row.key)
+  const rows = state.rows.filter(row => row.key !== key)
+  return { ...state, rows: rows.some(row => isResistance(row) && !row.hidden) ? rows : rows.filter(row => !isResistance(row)) }
 }
 
 export function emptyEditor(): ItemEditorState {
@@ -315,7 +368,8 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
   for (const id of TOTAL_ORDER) {
     const total = totals.get(id)
     if (!total || total.value <= 0) continue
-    rows.push(withValue({ ...labelRow('total', id), decimals: total.decimals, sources: total.sources }, total.value, searchValues && !OPTIONAL_TOTALS.has(id)))
+    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources }
+    rows.push({ ...withValue(row, total.value, searchValues && !OPTIONAL_TOTALS.has(id)), hidden: RESISTANCE_PART_KEYS.has(row.key) })
   }
   rows.push(...single, ...contained)
 
@@ -343,13 +397,13 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
 
 /** A selected number of mods that no longer fits the selection means all of them. */
 export function effectiveMinMatches(state: ItemEditorState): number {
-  const count = state.rows.filter(row => row.selected && isStatRow(row)).length
+  const count = state.rows.filter(row => isActiveRow(row) && isStatRow(row)).length
   return state.minMatches > 0 && state.minMatches < count ? state.minMatches : 0
 }
 
 /** GGG would answer a search without any condition with the whole market. */
 export function canSearch(state: ItemEditorState): boolean {
-  return Boolean(state.name.trim() || state.baseType.trim() || state.category || state.rows.some(row => row.selected && isStatRow(row)))
+  return Boolean(state.name.trim() || state.baseType.trim() || state.category || state.rows.some(row => isActiveRow(row) && isStatRow(row)))
 }
 
 /** What the state asks for, in the form shared with the tracked items. */
@@ -365,7 +419,7 @@ export function editorToTradeParams(state: ItemEditorState): TradeQueryParams {
   const stats: TradeStatFilter[] = []
   const equipment: Partial<Record<TradeEquipmentFilter, TradeRange>> = {}
   for (const row of state.rows) {
-    if (!row.selected) continue
+    if (!isActiveRow(row)) continue
     const range = { min: rowLimit(row, 'min', state.looseness), max: rowLimit(row, 'max', state.looseness) }
     if (isStatRow(row)) stats.push({ ids: row.ids, ...range })
     else if (row.label === 'ilvl') Object.assign(params, { minItemLevel: range.min, maxItemLevel: range.max })

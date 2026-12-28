@@ -7,10 +7,15 @@ import {
   editorTitle,
   effectiveMinMatches,
   emptyEditor,
+  isActiveRow,
   isStatRow,
   LOOSENESS_MAX,
   LOOSENESS_MIN,
   LOOSENESS_STEP,
+  mergeResistances,
+  removeRow,
+  rowAction,
+  splitResistances,
   type EditorRowGroup,
   type ItemEditorRow,
   type ItemEditorState
@@ -85,13 +90,17 @@ function patch(changes: Partial<ItemEditorState>) {
   if (state.value) state.value = { ...state.value, ...changes }
 }
 
-function setRow(key: string, next: ItemEditorRow | null) {
-  if (state.value) patch({ rows: state.value.rows.flatMap(row => row.key !== key ? [row] : next ? [next] : []) })
+function setRow(next: ItemEditorRow) {
+  if (state.value) patch({ rows: state.value.rows.map(row => row.key === next.key ? next : row) })
+}
+
+function runAction(action: 'split' | 'merge') {
+  if (state.value) state.value = action === 'split' ? splitResistances(state.value) : mergeResistances(state.value)
 }
 
 const GROUPS: EditorRowGroup[] = ['property', 'total', 'mod', 'item']
 const groups = computed(() => GROUPS
-  .map(group => ({ id: group, rows: state.value?.rows.filter(row => row.group === group) ?? [] }))
+  .map(group => ({ id: group, rows: state.value?.rows.filter(row => row.group === group && !row.hidden) ?? [] }))
   .filter(group => group.rows.length > 0))
 
 /** The select has no empty value. */
@@ -103,7 +112,7 @@ const showName = computed(() => Boolean(state.value?.name) || state.value?.rarit
 /** Base type of the pasted item, offered while the search covers the whole class. */
 const offeredBase = computed(() => state.value && !state.value.baseType ? state.value.item?.baseType : undefined)
 
-const statCount = computed(() => state.value?.rows.filter(row => row.selected && isStatRow(row)).length ?? 0)
+const statCount = computed(() => state.value?.rows.filter(row => isActiveRow(row) && isStatRow(row)).length ?? 0)
 const matchOptions = computed(() => [
   { label: t('itemEditor.matchAll'), value: 0 },
   ...Array.from({ length: Math.max(0, statCount.value - 1) }, (_, i) => statCount.value - 1 - i)
@@ -350,8 +359,10 @@ const subtitle = computed(() => {
             :key="row.key"
             :model-value="row"
             :looseness="state.looseness"
-            @update:model-value="setRow(row.key, $event)"
-            @remove="setRow(row.key, null)"
+            :action="rowAction(state, row)"
+            @update:model-value="setRow($event)"
+            @remove="state = removeRow(state, row.key)"
+            @action="runAction"
           />
         </ul>
       </fieldset>

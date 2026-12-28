@@ -4,6 +4,7 @@ import {
   EDITOR_RARITIES,
   effectiveMinMatches,
   emptyEditor,
+  isActiveRow,
   isStatRow,
   LABEL_ROWS,
   labelRow,
@@ -74,7 +75,7 @@ export function editorToHash(state: ItemEditorState): string {
   const matches = effectiveMinMatches(state)
   if (matches) parts.push(`match=${matches}`)
   for (const row of state.rows) {
-    if (!row.selected) continue
+    if (!isActiveRow(row)) continue
     const limits = (['min', 'max'] as const).map(side => rowLimit(row, side, state.looseness) ?? '')
     parts.push(`f=${[row.group === 'mod' ? row.ids.join(',') : row.key, ...limits].join(':').replace(/:+$/, '')}`)
   }

@@ -2,8 +2,12 @@
 import { rowLimit, withRowLimit, withRowOrigin, type ItemEditorRow, type RowSide } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 
-const props = defineProps<{ looseness: number }>()
-const emit = defineEmits<{ remove: [] }>()
+const props = defineProps<{
+  looseness: number
+  /** Search the parts of a sum one by one, or the sum again. */
+  action?: 'split' | 'merge' | null
+}>()
+const emit = defineEmits<{ remove: [], action: [action: 'split' | 'merge'] }>()
 const row = defineModel<ItemEditorRow>({ required: true })
 const { t, locale } = useI18n()
 
@@ -73,6 +77,17 @@ function setLimit(side: RowSide, value: number | null | undefined) {
         class="ml-4 max-w-full text-muted"
         @update:model-value="row = withRowOrigin(row, $event as ItemModKind)"
       />
+      <UButton
+        v-if="action"
+        color="primary"
+        variant="link"
+        size="xs"
+        :icon="action === 'split' ? 'i-lucide-split' : 'i-lucide-merge'"
+        class="ml-6 px-0"
+        @click="emit('action', action)"
+      >
+        {{ t(`itemEditor.${action}`) }}
+      </UButton>
     </div>
     <div class="ml-auto flex shrink-0 items-center gap-2">
       <span
