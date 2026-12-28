@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest'
+import statFile from '~~/shared/data/tradeStats.json'
+import { addRow, editorFromItem, emptyEditor, labelRow, splitResistances, statRow, withRowLimit, type ItemEditorState } from '~/utils/itemEditor'
+import { buildItemPreview, type ItemPreview } from '~/utils/itemPreview'
+import { parseItemText } from '~/utils/itemText'
+import { buildTradeStatIndex, listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
+
+const index = buildTradeStatIndex(statFile)
+const stats = listTradeStats(statFile)
+
+function paste(text: string) {
+  const result = parseItemText(text)
+  if (!result.ok) throw new Error(result.problem)
+  const pasted = { item: result.item, mods: matchItemMods(result.item, index) }
+  return { pasted, state: editorFromItem(result.item, pasted.mods) }
+}
+
+/** Lines of the card; `-` = not part of the search. */
+function lines(preview: ItemPreview) {
+  const read = (section: ItemPreview['properties']) => section.map(line => `${line.active ? '' : '- '}${line.label ? `${line.label}: ` : ''}${line.text}`)
+  return { values: read(preview.properties), requirements: read(preview.requirements), mods: preview.mods.map(read) }
+}
+
+const select = (state: ItemEditorState, label: string, selected: boolean) => ({ ...state, rows: state.rows.map(row => row.label === label || row.text === label ? { ...row, selected } : row) })
+
+describe('item preview', () => {
+  it('shows the pasted item with the weakest values the search accepts', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const preview = buildItemPreview(state, pasted)
+    expect(preview).toMatchObject({ rarity: 'rare', name: 'Gloom Hide', baseType: 'Soldier Cuirass', itemClass: 'Body Armour', corrupted: undefined })
+    expect(lines(preview)).toEqual({
+      values: ['- Quality: +20%', 'Armour: 1398', '- Sockets: 3'],
+      requirements: ['- Requires: Level 65, 121 Str', '- Item Level: 80'],
+      mods: [
+        ['- 36% increased Armour, Evasion and Energy Shield', '- 5% increased maximum Life'],
+        ['+200 to maximum Life', '- +188 to Armour', '- 77% increased Armour', '+31% to Cold Resistance', '- +32 to Strength', '+27% to Fire Resistance']
+      ]
+    })
+    // At 100 % it is the item itself.
+    expect(lines(buildItemPreview({ ...state, looseness: 100 }, pasted)).mods[1]).toContain('+39% to Cold Resistance')
+  })
+
+  it('shares a total between its mods without losing a point', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    for (let looseness = 50; looseness <= 110; looseness += 5) {
+      const total = Math.floor(73 * looseness / 100 + 1e-9)
+      const shown = lines(buildItemPreview({ ...state, looseness }, pasted)).mods[1]!.filter(line => /Resistance/.test(line))
+      expect(shown.reduce((sum, line) => sum + Number(line.match(/\d+/)![0]), 0), String(looseness)).toBe(total)
+    }
+    // One by one, every resistance keeps its own limit.
+    const split = splitResistances(state)
+    expect(lines(buildItemPreview(split, pasted)).mods[1]).toEqual(expect.arrayContaining(['+31% to Cold Resistance', '+27% to Fire Resistance']))
+    const onlyFire = select(split, 'coldResistance', false)
+    expect(lines(buildItemPreview(onlyFire, pasted)).mods[1]).toEqual(expect.arrayContaining(['- +39% to Cold Resistance', '+27% to Fire Resistance']))
+  })
+
+  it('follows the choices of the search', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const changed = select(select(state, 'strength', true), 'life', false)
+    expect(lines(buildItemPreview(changed, pasted)).mods[1]).toEqual(expect.arrayContaining(['+25 to Strength', '- +250 to maximum Life']))
+    const open = { ...state, rows: state.rows.map(row => row.label === 'life' ? withRowLimit(row, 'min', undefined, 80) : row) }
+    expect(lines(buildItemPreview(open, pasted)).mods[1]).toContain('+# to maximum Life')
+    // A removed condition leaves the mod on the item; an added one is not on it.
+    const removed = { ...state, rows: state.rows.filter(row => row.label !== 'life') }
+    const added = addRow(removed, withRowLimit(labelRow('total', 'chaosResistance'), 'min', 20, 80))
+    expect(lines(buildItemPreview(added, pasted)).mods[1]).toEqual(expect.arrayContaining(['- +250 to maximum Life', '+20% to Chaos Resistance']))
+    expect(buildItemPreview({ ...state, corrupted: 'yes' }, pasted).corrupted).toEqual({ text: 'Corrupted', active: true })
+  })
+
+  it('builds an item from a search by hand', () => {
+    expect(lines(buildItemPreview(emptyEditor()))).toEqual({ values: [], requirements: [], mods: [] })
+    let state: ItemEditorState = { ...emptyEditor(), category: 'armour.gloves' }
+    const add = (text: string, min: number) => {
+      state = addRow(state, withRowLimit(statRow(stats.find(stat => stat.text === text)!, state.rows), 'min', min, 100))
+    }
+    add('# to Armour (Local)', 100)
+    add('#% increased Attack Speed', 10)
+    add('Adds # to # Fire damage to Attacks', 15)
+    state = addRow(state, withRowLimit(labelRow('total', 'elementalResistance'), 'min', 60, 100))
+    const preview = buildItemPreview(state)
+    expect(preview).toMatchObject({ itemClass: 'Gloves', rarity: 'rare', name: undefined, baseType: undefined })
+    expect(lines(preview).mods).toEqual([['+100 to Armour', '10% increased Attack Speed', 'Adds # to # Fire damage to Attacks (average 15)', '+60% total to Elemental Resistances']])
+  })
+
+  it('never loses a mod of the example items and changes only their values', () => {
+    const plain = (text: string) => text.replace(/\d+(?:\.\d+)?/g, '#')
+    for (const [name, text] of Object.entries(EXAMPLE_ITEMS)) {
+      const { pasted, state } = paste(text)
+      const all = { ...state, rows: state.rows.map(row => ({ ...row, selected: true })) }
+      const shown = buildItemPreview(all, pasted).mods.flat().map(line => line.text)
+      const own = [...pasted.mods.matched, ...pasted.mods.unmatched].map(mod => mod.text)
+      expect(shown.map(plain).sort(), name).toEqual(own.map(plain).sort())
+      const exact = buildItemPreview({ ...all, looseness: 100 }, pasted).mods.flat().map(line => line.text)
+      // GGG compares ranges by their mean, which the search rounds down.
+      const single = (line: string) => !/ to \d/.test(line)
+      expect(exact.filter(single).sort(), name).toEqual(own.filter(single).sort())
+    }
+  })
+})

@@ -1,7 +1,7 @@
 import { buildTradeSearchBody, type TradeEquipmentFilter, type TradeQueryParams, type TradeRange, type TradeStatFilter } from '~~/shared/utils/tradeQuery'
 import { itemClassOf, itemSlotKind, tradeCategoryOf, type ItemSlotKind } from './itemClasses'
 import type { ItemModKind, ItemTextProperties, ItemTextRarity, ParsedItemText } from './itemText'
-import type { ModMatchResult, StatOrigins, TradeStat } from './tradeStatMatch'
+import type { MatchedMod, ModMatchResult, StatOrigins, TradeStat } from './tradeStatMatch'
 
 export const LOOSENESS_DEFAULT = 80
 export const LOOSENESS_MIN = 50
@@ -105,7 +105,7 @@ const PERCENT_TOTALS = new Set<ItemTotalId>(['elementalResistance', ...RESISTANC
 /** Rarely decide a price on their own. */
 const OPTIONAL_TOTALS = new Set<ItemTotalId>(['mana', 'strength', 'dexterity', 'intelligence', 'allAttributes'])
 
-const PROPERTIES: Array<{ id: ItemPropertyId, read: keyof ItemTextProperties, decimals: number, percent?: boolean, selected: boolean, upperBound?: boolean }> = [
+export const PROPERTIES: ReadonlyArray<{ id: ItemPropertyId, read: keyof ItemTextProperties, decimals: number, percent?: boolean, selected: boolean, upperBound?: boolean }> = [
   { id: 'ar', read: 'armour', decimals: 0, selected: true },
   { id: 'ev', read: 'evasion', decimals: 0, selected: true },
   { id: 'es', read: 'energyShield', decimals: 0, selected: true },
@@ -127,7 +127,7 @@ const ARMOUR_LOCAL = new RegExp(`^#%? (?:to|increased) ${DEFENCE}(?:(?:, | and |
 const WEAPON_LOCAL = /^(?:adds # to # (?:physical|fire|cold|lightning) damage|#% increased (?:physical damage|attack speed|critical hit chance)|#% to critical hit chance)$/i
 
 /** Whether the item's own values (armour, damage per second) already include the mod. */
-function isContained(statText: string, slot: ItemSlotKind): boolean {
+export function isContained(statText: string, slot: ItemSlotKind): boolean {
   if (slot === 'armour') return ARMOUR_LOCAL.test(statText)
   return slot === 'weapon' && WEAPON_LOCAL.test(statText)
 }
@@ -150,6 +150,12 @@ export function totalsOf(statText: string): Partial<Record<ItemTotalId, number>>
   const attributes = text.match(/^# to ((?:strength|dexterity|intelligence)(?: and (?:strength|dexterity|intelligence))?)$/)
   if (attributes) return Object.fromEntries(attributes[1]!.split(' and ').map(id => [id, 1]))
   return {}
+}
+
+/** Totals a mod of the pasted item is summed up in. Runes can be exchanged by the buyer, so they stay on their own. */
+export function modTotals(mod: MatchedMod, slot: ItemSlotKind): Array<[ItemTotalId, number]> {
+  if (mod.kind === 'rune' || mod.value === undefined || isContained(mod.statText, slot)) return []
+  return Object.entries(totalsOf(mod.statText)) as Array<[ItemTotalId, number]>
 }
 
 const PERCENT_LABELS = new Set<EditorRowLabel>([...PERCENT_TOTALS, 'crit', 'block', 'quality'])
@@ -344,9 +350,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
   const contained: ItemEditorRow[] = []
   mods.matched.forEach((mod, index) => {
     const isPart = isContained(mod.statText, slot)
-    // Runes can be exchanged by the buyer, so they are neither summed up nor selected.
-    const shares = isPart || mod.kind === 'rune' || mod.value === undefined ? {} : totalsOf(mod.statText)
-    const entries = Object.entries(shares) as Array<[ItemTotalId, number]>
+    const entries = modTotals(mod, slot)
     if (entries.length) {
       for (const [id, share] of entries) {
         const total = totals.get(id) ?? { value: 0, sources: [], kinds: new Set<ItemModKind>(), decimals: 0 }

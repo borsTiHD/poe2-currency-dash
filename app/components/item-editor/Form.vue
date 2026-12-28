@@ -41,7 +41,7 @@ const { data: stats, failed: statsFailed, load: loadStats } = useTradeStats()
 const text = ref('')
 const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
 const reading = ref(false)
-/** The pasted item, only to explain how it was read. */
+/** The pasted item, to explain how it was read and for the preview. */
 const pasted = shallowRef<{ source: string, item: ParsedItemText, mods: ModMatchResult } | null>(null)
 
 async function readItem(source: string) {
@@ -200,17 +200,23 @@ const subtitle = computed(() => {
     </div>
 
     <template v-else>
-      <div class="flex items-start justify-between gap-3 border-b border-default p-4 sm:px-5">
-        <div class="min-w-0">
-          <h3 class="font-condensed text-lg font-semibold tracking-wide break-words text-highlighted">
-            {{ title }}
-          </h3>
-          <p
-            v-if="subtitle"
-            class="text-xs text-muted"
-          >
-            {{ subtitle }}
-          </p>
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-default p-4 sm:px-5">
+        <div class="flex min-w-0 flex-1 basis-60 items-center gap-3">
+          <ItemEditorPreview
+            :state="state"
+            :pasted="state.item && pasted ? pasted : undefined"
+          />
+          <div class="min-w-0">
+            <h3 class="font-condensed text-lg font-semibold tracking-wide break-words text-highlighted">
+              {{ title }}
+            </h3>
+            <p
+              v-if="subtitle"
+              class="text-xs text-muted"
+            >
+              {{ subtitle }}
+            </p>
+          </div>
         </div>
         <div class="flex shrink-0 items-center gap-1 sm:gap-2">
           <ItemEditorGlossary />
