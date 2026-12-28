@@ -1,7 +1,8 @@
 import type { ModLadder, ModTier, ModTierTable } from '~~/shared/utils/modTiers'
-import { itemClassOf } from './itemClasses'
-import { rowLimit, withRowLimit, type ItemEditorRow, type ItemEditorState, type ItemTotalId, type RowSide } from './itemEditor'
+import { itemClassOf, itemSlotKind } from './itemClasses'
+import { rowLimit, searchedStat, withRowLimit, type ItemEditorRow, type ItemEditorState, type ItemTotalId, type RowSide } from './itemEditor'
 import type { ItemModKind } from './itemText'
+import type { MatchedMod } from './tradeStatMatch'
 
 /** Stats of the single mods behind the totals; the elemental resistance is a sum of three and has no tiers. */
 export const TOTAL_TIER_STATS: Partial<Record<ItemTotalId, string>> = {
@@ -40,16 +41,27 @@ export function rowLadders(row: ItemEditorRow, itemClass: string | undefined, ta
 }
 
 /**
- * Tier of the item's own mod, 1 = best. Copied with Ctrl+Alt+C the text names it, which only counts when it fits the
+ * Tier a value belongs to, 1 = best. `named` = tier in the item text (Ctrl+Alt+C), which only counts when it fits the
  * value (mods with several stats have tiers of their own). Ranges like "Adds # to #" can fit two tiers: then none.
  */
-export function ownTier(row: ItemEditorRow, ladders: ModLadder[]): number | undefined {
-  const { value, sources, sourceKinds, tier } = row
-  if (value === undefined || sources.length > 1 || sourceKinds?.some(kind => !AFFIX_KINDS.has(kind))) return undefined
+export function tierOfValue(value: number | undefined, ladders: ModLadder[], named?: number): number | undefined {
+  if (value === undefined) return undefined
   const fitting = new Set(ladders.flatMap(({ tiers }) => tiers.flatMap(([, weakest, strongest], at) =>
     value >= Math.min(weakest, strongest) && value <= Math.max(weakest, strongest) ? [at + 1] : [])))
-  if (tier !== undefined) return fitting.has(tier) ? tier : undefined
+  if (named !== undefined) return fitting.has(named) ? named : undefined
   return fitting.size === 1 ? [...fitting][0] : undefined
+}
+
+/** Tier of the item's own mod; a sum of several mods has none. */
+export function ownTier({ value, sources, sourceKinds, tier }: ItemEditorRow, ladders: ModLadder[]): number | undefined {
+  if (sources.length > 1 || sourceKinds?.some(kind => !AFFIX_KINDS.has(kind))) return undefined
+  return tierOfValue(value, ladders, tier)
+}
+
+/** Tiers of a mod on the pasted item. */
+export function modLadders(mod: MatchedMod, itemClass: string | undefined, table: ModTierTable | null): ModLadder[] {
+  if (!itemClass || !AFFIX_KINDS.has(mod.kind)) return []
+  return statLadders(searchedStat(mod, itemSlotKind(itemClass)).ids, itemClass, table)
 }
 
 /** Stats GGG words the other way round have negative values, of which the lowest is the best. */

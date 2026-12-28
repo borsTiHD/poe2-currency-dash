@@ -355,6 +355,12 @@ export function itemSummary({ itemClass, rarity, name, baseType }: ParsedItemTex
   return { itemClass, rarity, name, baseType, source }
 }
 
+/** Ids a mod of the pasted item is searched with: weapons and values of the item itself have local mods. */
+export function searchedStat(mod: MatchedMod, slot: ItemSlotKind): { local: boolean, ids: string[], origins: StatOrigins } {
+  const local = ((isContained(mod.statText, slot) || slot === 'weapon') && mod.localIds.length > 0) || !mod.ids.length
+  return local ? { local, ids: mod.localIds, origins: mod.localOrigins } : { local, ids: mod.ids, origins: mod.origins }
+}
+
 /** Search for items like the pasted one. */
 export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, source?: string): ItemEditorState {
   const slot = itemSlotKind(item.itemClass)
@@ -385,9 +391,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
       }
       return
     }
-    const local = ((isPart || slot === 'weapon') && mod.localIds.length > 0) || !mod.ids.length
-    const ids = local ? mod.localIds : mod.ids
-    const origins = local ? mod.localOrigins : mod.origins
+    const { local, ids, origins } = searchedStat(mod, slot)
     const row: ItemEditorRow = {
       key: `mod.${index}`,
       group: 'mod',

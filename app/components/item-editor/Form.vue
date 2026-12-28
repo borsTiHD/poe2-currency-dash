@@ -21,9 +21,9 @@ import {
   type ItemEditorRow,
   type ItemEditorState
 } from '~/utils/itemEditor'
-import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem, type ParsedItemText } from '~/utils/itemText'
+import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem } from '~/utils/itemText'
 import { rowLadders, tierClassOf } from '~/utils/modTiers'
-import { matchItemMods, type ModMatchResult } from '~/utils/tradeStatMatch'
+import { matchItemMods } from '~/utils/tradeStatMatch'
 
 /**
  * Editor for the search of an item: paste one or start by hand, then change modifiers and values.
@@ -34,6 +34,8 @@ const props = defineProps<{
   pasteAnywhere?: boolean
   /** What a search by hand starts with, nothing by default. */
   blank?: ItemEditorState
+  /** The page shows the item card next to the editor from `xl` up. */
+  cardOnPage?: boolean
 }>()
 const state = defineModel<ItemEditorState | null>({ required: true })
 
@@ -49,12 +51,8 @@ onMounted(() => watch(tierClass, value => value && void loadTiers(), { immediate
 const text = ref('')
 const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
 const reading = ref(false)
-const source = computed(() => state.value?.item?.source)
-/** The pasted item, also one from a link, to explain how it was read and for the preview. */
-const pasted = computed<{ source: string, item: ParsedItemText, mods: ModMatchResult } | null>(() => {
-  const result = source.value && stats.value ? parseItemText(source.value) : null
-  return result?.ok ? { source: source.value!, item: result.item, mods: matchItemMods(result.item, stats.value!.index) } : null
-})
+/** To explain how the item was read and for the preview. */
+const pasted = usePastedItem(() => state.value)
 
 async function readItem(source: string) {
   const result = parseItemText(source)
@@ -214,6 +212,7 @@ const subtitle = computed(() => {
           <ItemEditorPreview
             :state="state"
             :pasted="pasted ?? undefined"
+            :card-on-page="cardOnPage"
           />
           <div class="min-w-0">
             <h3 class="font-condensed text-lg font-semibold tracking-wide break-words text-highlighted">

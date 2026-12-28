@@ -140,10 +140,11 @@ If this server knows a price for the searched item (a recorded unique or currenc
 
 ### Item preview
 
-The picture next to the item name shows the item like in the game when you point at it (tap it on touch screens). The card is the **weakest item the search still finds**:
+The price check shows the item like in the game, on wide screens next to the editor below the link to GGG Trade. On narrower ones, and in the admin area, point at the picture next to the item name (tap it on touch screens). The card is the **weakest item the search still finds**:
 
 - Selected values and modifiers have the limits of the search, so they move with the slider. A total is shared by its modifiers: 58 % total elemental resistance of an item with 39 % cold and 34 % fire resistance is shown as 31 % and 27 %.
 - Dimmed lines are on the pasted item, but not part of the search.
+- `T1`, `T2`, ... behind a modifier is the [tier](#tiers) of the shown value, so it can be lower than the one of your item. Dimmed lines have the tier of the item.
 - `#` stands for any value, for conditions without a limit.
 - Without a pasted item (a search by hand, or a link from before links contained the item) the card only shows the conditions, totals as one line.
 

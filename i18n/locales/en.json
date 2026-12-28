@@ -469,7 +469,9 @@
       "note": "The weakest item this search still finds.",
       "noteSome": "A match needs only {count} of the mods.",
       "noteInactive": "Dimmed lines are not part of the search.",
-      "notSearched": "not part of the search"
+      "notSearched": "not part of the search",
+      "title": "Item preview",
+      "noteTiers": "T1, T2, …: tier of the shown value, T1 is the best."
     },
     "glossary": {
       "open": "Explain groups and kinds of mods",
