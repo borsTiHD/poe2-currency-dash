@@ -106,6 +106,7 @@ All UI strings use `@nuxtjs/i18n`. New strings must be added to both `i18n/local
 
 - `pnpm ggg:item-map` reads the item ids from the last completed hours of `https://web.poecdn.com/api/currency-exchange/poe2` (all leagues, never the running hour, 2s between requests, ~3 MB per hour) and the names from the community RePoE PoE2 export (`https://repoe-fork.github.io/poe2/base_items.min.json`). Options: `--hours <1-48>` (default 6), `--exchange <file,...>` (local exchange responses instead of the API), `--base-items <url|file>`, `--out`, `--fresh` (drop entries of the existing map).
 - `pnpm trade:stats` refreshes the modifier list of the price check (`shared/data/tradeStats.json`), see [Trade integration](trade.md#modifier-list).
+- `pnpm item:art` reads the picture paths of base types and uniques from the RePoE export for the [item preview](trade.md#item-preview). Options: `--base-items <file>`, `--uniques <file>`, `--out`.
 - `pnpm ggg:gold-fees` reads the Currency Exchange gold fee per unit from `https://poe2db.tw/Currency_Exchange` (one request, the page lists every exchange category) and writes `shared/data/gggGoldFees.json`, keyed by normalized item name. GGG's API has no fee data. Options: `--page <url|file>`, `--out`, `--fresh`. Run it once per patch and commit the result.
 - Existing entries are kept, so ids that only show up now and then stay mapped. Ids without a name in the export are listed as warnings and left out.
 - Both scripts only write their file when items or fees changed; `--report <file>` appends the changes as Markdown.

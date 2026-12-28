@@ -53,6 +53,22 @@
   --color-umber-800: #3a342b;
   --color-umber-900: #25201b;
   --color-umber-950: #15120f;
+
+  /* Item preview: the text colors of the game, always on black. */
+  --color-item-normal: #dcd6ca;
+  --color-item-magic: #9c9cff;
+  --color-item-rare: #ffff77;
+  --color-item-unique: #e08a4a;
+  --color-item-mod: #9595ff;
+  --color-item-enchant: #c3c3ff;
+  --color-item-rune: #a9c4e8;
+  --color-item-crafted: #b8daf2;
+  --color-item-fractured: #d6b36c;
+  --color-item-desecrated: #9fce7a;
+  --color-item-corrupted: #ee5a4a;
+  --color-item-slot: #0d1024;
+  --color-item-label: #a39b8d;
+  --color-item-frame: #8a7430;
 }
 
 @layer theme {

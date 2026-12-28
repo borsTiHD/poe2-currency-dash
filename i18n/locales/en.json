@@ -464,6 +464,13 @@
       "skill": "granted skill",
       "relic": "relic"
     },
+    "preview": {
+      "open": "Show the item like in the game",
+      "note": "The weakest item this search still finds.",
+      "noteSome": "A match needs only {count} of the mods.",
+      "noteInactive": "Dimmed lines are not part of the search.",
+      "notSearched": "not part of the search"
+    },
     "glossary": {
       "open": "Explain groups and kinds of mods",
       "openFor": "Explain {name}",

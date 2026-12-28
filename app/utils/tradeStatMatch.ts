@@ -53,6 +53,8 @@ export interface MatchedMod {
   text: string
   /** Text of the stat list, `#` = value. */
   statText: string
+  /** Which numbers of `text` are values, the others are fixed ("within 2m"). */
+  rolls: boolean[]
   /** GGG stat ids, any of them counts. */
   ids: string[]
   /** Ids of the variant that only affects the item itself. */
@@ -185,6 +187,7 @@ function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemC
     kind,
     text,
     statText: best[0]!.text,
+    rolls: best[0]!.tokens.map(isValue),
     ids,
     localIds,
     origins,

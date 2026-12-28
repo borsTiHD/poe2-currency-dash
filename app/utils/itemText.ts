@@ -31,6 +31,8 @@ export interface ParsedItemText {
   baseType?: string
   itemLevel?: number
   quality?: number
+  /** As in the text, e.g. `Level 65, 121 Str`. */
+  requires?: string
   sockets: number
   corrupted: boolean
   unidentified: boolean
@@ -112,8 +114,9 @@ function readProperty(line: string, item: ParsedItemText, damage: RawProperties)
   else if (key === 'physical damage') damage.physical += averageDamage(value)
   else if (/^(?:elemental|fire|cold|lightning) damage$/.test(key)) damage.elemental += averageDamage(value)
   else if (key === 'item level') item.itemLevel = number
+  else if (key === 'requires') item.requires = value.replace(/\s*\([^)]*\)/g, '').trim() || undefined
   else if (key === 'sockets') item.sockets = value.split(/\s+/).filter(Boolean).length
-  else return /^(?:requires|requirements|level|str|dex|int|strength|dexterity|intelligence|note|chaos damage|stack size|limited to|radius)$/.test(key)
+  else return /^(?:requirements|level|str|dex|int|strength|dexterity|intelligence|note|chaos damage|stack size|limited to|radius)$/.test(key)
   return true
 }
 

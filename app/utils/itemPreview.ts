@@ -1,0 +1,202 @@
+import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
+import { itemClassOf, itemSlotKind } from './itemClasses'
+import { isActiveRow, modTotals, PROPERTIES, rowLimit, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
+import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
+import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
+
+export interface ItemPreviewLine {
+  /** Name in front of the text, for values of the item. */
+  label?: string
+  text: string
+  kind?: ItemModKind
+  /** Part of the search; everything else is only there because the item has it. */
+  active: boolean
+}
+
+/** An item as the game shows it, with the weakest values the search still accepts. */
+export interface ItemPreview {
+  rarity: Exclude<ItemTextRarity, 'other'>
+  name?: string
+  baseType?: string
+  /** Like in the game: one item, so `Body Armour`. */
+  itemClass: string
+  properties: ItemPreviewLine[]
+  requirements: ItemPreviewLine[]
+  /** Mods in the sections of the game: enchantments, runes, implicits, the rest. */
+  mods: ItemPreviewLine[][]
+  corrupted?: ItemPreviewLine
+}
+
+/** The card is worded like the game, which this app reads in English only. */
+const VALUE_NAMES: Partial<Record<EditorRowLabel, string>> = {
+  quality: 'Quality',
+  ar: 'Armour',
+  ev: 'Evasion Rating',
+  es: 'Energy Shield',
+  ward: 'Runic Ward',
+  pdps: 'Physical DPS',
+  edps: 'Elemental DPS',
+  crit: 'Critical Hit Chance',
+  aps: 'Attacks per Second',
+  reload_time: 'Reload Time',
+  block: 'Block chance',
+  spirit: 'Spirit',
+  ilvl: 'Item Level',
+  sockets: 'Sockets'
+}
+
+const TOTAL_TEXTS: Record<ItemTotalId, string> = {
+  life: '+# to maximum Life',
+  mana: '+# to maximum Mana',
+  energyShield: '+# to maximum Energy Shield',
+  elementalResistance: '+#% total to Elemental Resistances',
+  fireResistance: '+#% to Fire Resistance',
+  coldResistance: '+#% to Cold Resistance',
+  lightningResistance: '+#% to Lightning Resistance',
+  chaosResistance: '+#% to Chaos Resistance',
+  strength: '+# to Strength',
+  dexterity: '+# to Dexterity',
+  intelligence: '+# to Intelligence',
+  allAttributes: '+# to all Attributes',
+  movementSpeed: '#% increased Movement Speed'
+}
+
+const SECTIONS: ItemModKind[][] = [['enchant'], ['rune'], ['implicit'], ['skill', 'explicit', 'desecrated', 'fractured', 'crafted', 'relic']]
+const SINGULAR_CLASSES: Record<string, string> = { Foci: 'Focus', Staves: 'Staff', Quarterstaves: 'Quarterstaff', Gloves: 'Gloves', Boots: 'Boots' }
+/** A condition without a limit accepts every value. */
+const ANY_VALUE = '#'
+
+function round(value: number, decimals: number): number {
+  const step = 10 ** decimals
+  return Math.round(value * step) / step
+}
+
+/** Weakest value the search accepts for a row. */
+function weakest(row: ItemEditorRow, looseness: number): number | undefined {
+  return rowLimit(row, row.upperBound ? 'max' : 'min', looseness)
+}
+
+/** Writes other values into a mod; its fixed numbers and signs stay. */
+function withValues(mod: MatchedMod, change: (value: number) => number | undefined): string {
+  let at = 0
+  return mod.text.replace(STAT_NUMBER, (token) => {
+    if (!mod.rolls[at++]) return token
+    const value = change(Math.abs(Number(token)))
+    return token.replace(/\d+(?:\.\d+)?/, value === undefined ? ANY_VALUE : String(value))
+  })
+}
+
+/** A mod of the stat list, which leaves out the plus sign and marks local mods. */
+function listedText(row: ItemEditorRow, looseness: number): string {
+  const text = (row.text ?? '').replace(STAT_SCOPE_SUFFIX, '')
+  const value = weakest(row, looseness)
+  if (value === undefined) return text
+  // "Adds # to #" is searched by its mean.
+  if (text.split('#').length > 2) return `${text} (average ${value})`
+  return (value > 0 && /^#%? to /.test(text) ? '+' : '') + text.replace('#', String(value))
+}
+
+/**
+ * The mods of the pasted item, each scaled like the condition it belongs to. The limit of a total is shared by its mods
+ * in the proportions of the item; rounding differences move on to the next one, so the mods add up to the limit.
+ */
+function pastedMods(state: ItemEditorState, itemClass: string, mods: ModMatchResult, used: Set<string>): ItemPreviewLine[] {
+  const slot = itemSlotKind(itemClass)
+  const rows = new Map(state.rows.map(row => [row.key, row]))
+  const sums = new Map<ItemTotalId, number>()
+  for (const mod of mods.matched) {
+    for (const [id, share] of modTotals(mod, slot)) sums.set(id, (sums.get(id) ?? 0) + mod.value! * share)
+  }
+  const rest = new Map<ItemTotalId, number>()
+
+  const lines = mods.matched.map((mod, index): ItemPreviewLine => {
+    const line = { kind: mod.kind, text: mod.text, active: false }
+    const own = rows.get(`mod.${index}`)
+    if (own?.text === mod.text) {
+      used.add(own.key)
+      if (!isActiveRow(own)) return line
+      const limit = weakest(own, state.looseness)
+      if (!own.hasValue) return { ...line, active: true }
+      if (limit === undefined || !mod.value) return { ...line, active: true, text: withValues(mod, () => undefined) }
+      const factor = Math.abs(limit / mod.value)
+      return { ...line, active: true, text: withValues(mod, value => round(value * factor, mod.decimals)) }
+    }
+
+    // A mod can count for several totals (fire and chaos resistance); it has to be good enough for all of them.
+    let decisive: { id: ItemTotalId, share: number, factor?: number } | undefined
+    for (const [id, share] of modTotals(mod, slot)) {
+      const row = rows.get(`total.${id}`)
+      const sum = sums.get(id)!
+      if (!row || !isActiveRow(row) || sum <= 0) continue
+      used.add(row.key)
+      const limit = weakest(row, state.looseness)
+      const factor = limit === undefined ? undefined : limit / sum
+      if (!decisive || (factor ?? -1) > (decisive.factor ?? -1)) decisive = { id, share, factor }
+    }
+    if (!decisive) return line
+    const { id, share, factor } = decisive
+    return {
+      ...line,
+      active: true,
+      text: withValues(mod, (value) => {
+        if (factor === undefined) return undefined
+        const exact = value * factor + (rest.get(id) ?? 0) / share
+        const shown = Math.max(0, round(exact, mod.decimals))
+        rest.set(id, (exact - shown) * share)
+        return shown
+      })
+    }
+  })
+  return [...lines, ...mods.unmatched.map(mod => ({ kind: mod.kind, text: mod.text, active: false }))]
+}
+
+function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties: ItemPreviewLine[], itemLevel: ItemPreviewLine[] } {
+  const line = (label: EditorRowLabel, own: number | undefined, decimals = 0, percent = false): ItemPreviewLine[] => {
+    const row = state.rows.find(entry => entry.label === label)
+    const active = Boolean(row && isActiveRow(row))
+    const value = active ? weakest(row!, state.looseness) : own
+    if (value === undefined && !active) return []
+    const text = value === undefined ? ANY_VALUE : String(round(value, decimals))
+    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active }]
+  }
+  return {
+    properties: [
+      ...line('quality', item?.quality || undefined, 0, true),
+      ...PROPERTIES.flatMap(({ id, read, decimals, percent }) => line(id, item?.properties[read] || undefined, decimals, percent)),
+      ...line('sockets', item?.sockets || undefined)
+    ],
+    itemLevel: line('ilvl', item?.itemLevel)
+  }
+}
+
+/** `pasted` = the item the search was made from, as long as it is still known. */
+export function buildItemPreview(state: ItemEditorState, pasted?: { item: ParsedItemText, mods: ModMatchResult }): ItemPreview {
+  const item = pasted?.item
+  const itemClass = item?.itemClass || itemClassOf(state.category) || ''
+  const used = new Set<string>()
+  const lines = pasted ? pastedMods(state, itemClass, pasted.mods, used) : []
+  for (const row of state.rows) {
+    // Mods that were on the item are listed already; the others only belong to the search.
+    if (used.has(row.key) || !isActiveRow(row)) continue
+    if (row.group === 'mod') lines.push({ kind: row.origin ?? 'explicit', text: listedText(row, state.looseness), active: true })
+    if (row.group === 'total') {
+      const value = weakest(row, state.looseness)
+      lines.push({ kind: 'explicit', text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), active: true })
+    }
+  }
+
+  const searched = state.rarity === 'any' || state.rarity === 'nonunique' ? undefined : state.rarity
+  const own = item && item.rarity !== 'other' ? item.rarity : undefined
+  const { properties, itemLevel } = itemValues(state, item)
+  const corrupted = state.corrupted === 'yes' || (state.corrupted === 'any' && item?.corrupted)
+  return {
+    rarity: searched ?? own ?? 'rare',
+    name: state.name.trim() || item?.name,
+    baseType: state.baseType.trim() || item?.baseType,
+    itemClass: SINGULAR_CLASSES[itemClass] ?? itemClass.replace(/s$/, ''),
+    properties,
+    requirements: [...(item?.requires ? [{ label: 'Requires', text: item.requires, active: false }] : []), ...itemLevel],
+    mods: SECTIONS.map(kinds => lines.filter(({ kind }) => kinds.includes(kind!))).filter(section => section.length > 0),
+    corrupted: corrupted ? { text: 'Corrupted', active: state.corrupted === 'yes' } : undefined
+  }
+}

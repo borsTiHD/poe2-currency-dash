@@ -83,7 +83,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 
 - **[poe.ninja](https://poe.ninja)** ([API docs](https://poe.ninja/docs/api)) and **[poe2scout](https://poe2scout.com/)** ([API](https://api.poe2scout.com/swagger/index.html)) for the economy data.
 - **[Grinding Gear Games](https://www.pathofexile.com/poe2)** for Path of Exile 2, the [Trade website](https://www.pathofexile.com/trade2/search/poe2), used read-only for price estimates, and the public [Currency Exchange API](https://www.pathofexile.com/developer/docs/reference#currencyexchange).
-- **[RePoE](https://github.com/repoe-fork/repoe)** ([PoE2 data](https://repoe-fork.github.io/poe2/)) for the item names behind the GGG Currency Exchange item ids (`pnpm ggg:item-map`) and the wordings of modifiers in the price check (`pnpm trade:stats`).
+- **[RePoE](https://github.com/repoe-fork/repoe)** ([PoE2 data](https://repoe-fork.github.io/poe2/)) for the item names behind the GGG Currency Exchange item ids (`pnpm ggg:item-map`) and the wordings of modifiers (`pnpm trade:stats`) and pictures of items (`pnpm item:art`) in the price check.
 - **[poe2db](https://poe2db.tw/)** for the Currency Exchange gold fees per item ([Currency Exchange page](https://poe2db.tw/Currency_Exchange), `pnpm ggg:gold-fees`).
 - Built with [Nuxt](https://nuxt.com/), [Nuxt UI](https://ui.nuxt.com/), [Tailwind CSS](https://tailwindcss.com/), [TanStack Query](https://tanstack.com/query) / [Table](https://tanstack.com/table), [Chart.js](https://www.chartjs.org/), [Drizzle ORM](https://orm.drizzle.team/) and [Vitest](https://vitest.dev/).
 

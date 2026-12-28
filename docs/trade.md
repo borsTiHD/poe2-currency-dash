@@ -106,6 +106,17 @@ The selected conditions are kept in the address (`#search&class=...&f=<id>:<min>
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link.
 
+### Item preview
+
+The picture next to the item name shows the item like in the game when you point at it (tap it on touch screens). The card is the **weakest item the search still finds**:
+
+- Selected values and modifiers have the limits of the search, so they move with the slider. A total is shared by its modifiers: 58 % total elemental resistance of an item with 39 % cold and 34 % fire resistance is shown as 31 % and 27 %.
+- Dimmed lines are on the pasted item, but not part of the search.
+- `#` stands for any value, for conditions without a limit.
+- After a reload or in a shared link the pasted item is not known any more. The card then only shows the conditions, totals as one line.
+
+Frame and font only resemble the game. The pictures come from the [RePoE](https://repoe-fork.github.io/poe2/) export. The browser asks this server for them (`/api/item-art`), which loads each one once and keeps up to 24 MB in memory, so RePoE's host sees neither visitors nor their items. Items without a picture get a neutral icon. `shared/data/itemArt.json` lists the picture of every base type and unique; after a patch with new items run `pnpm item:art` once by hand and commit the result.
+
 ### Modifier list
 
 `shared/data/tradeStats.json` maps modifier texts to GGG's stat ids. It is part of the repository, so neither the server nor the browser asks GGG for it. After a patch with new modifiers run `pnpm trade:stats` once by hand and commit the result (one request; `--file <stats.json>` reads a saved answer of `/api/trade2/data/stats`). Modifiers missing in the list are named on the page and left out of the search.
