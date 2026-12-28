@@ -47,8 +47,8 @@ export function tradeStatKey(text: string): string {
 }
 
 const GROUP_KEYS = Object.keys(TRADE_STAT_GROUPS) as TradeStatGroupKey[]
-/** GGG's `explicit` filters also find these mods, so they are only needed for stats without an explicit entry. */
-const COVERED_BY_EXPLICIT: TradeStatGroupKey[] = ['d', 'f', 'c']
+/** GGG's `explicit` filters also find these mods; their own ids only narrow a search down. */
+export const COVERED_BY_EXPLICIT: readonly TradeStatGroupKey[] = ['d', 'f', 'c']
 
 /** Turns the answer of `/api/trade2/data/stats` into the compact table of the price check. */
 export function buildTradeStatTable(raw: unknown): TradeStatTable {
@@ -70,10 +70,8 @@ export function buildTradeStatTable(raw: unknown): TradeStatTable {
   }
   const table: TradeStatTable = {}
   for (const text of [...byText.keys()].sort()) {
-    table[text] = [...byText.get(text)!].sort(([a], [b]) => a.localeCompare(b, 'en')).map(([stat, keys]) => {
-      const kept = GROUP_KEYS.filter(key => keys.has(key) && !(keys.has('e') && COVERED_BY_EXPLICIT.includes(key)))
-      return `${stat}:${kept.join('')}`
-    })
+    table[text] = [...byText.get(text)!].sort(([a], [b]) => a.localeCompare(b, 'en'))
+      .map(([stat, keys]) => `${stat}:${GROUP_KEYS.filter(key => keys.has(key)).join('')}`)
   }
   return table
 }

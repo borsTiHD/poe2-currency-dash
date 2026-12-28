@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { copyText } from '~/utils/clipboard'
 import { buildModReport, explainUnmatchedMod } from '~/utils/modDiagnostics'
-import type { ItemSearchModel } from '~/utils/tradeItemSearch'
+import { tradeCategoryOf } from '~/utils/itemClasses'
+import type { ParsedItemText } from '~/utils/itemText'
 import type { MatchedMod, ModMatchResult, TradeStatIndex } from '~/utils/tradeStatMatch'
 
 const props = defineProps<{
-  model: ItemSearchModel
+  item: ParsedItemText
   mods: ModMatchResult
   index: TradeStatIndex
   /** Text as it was pasted. */
@@ -21,8 +22,8 @@ const appVersion = useRuntimeConfig().public.appVersion
 const open = ref(false)
 const hasProblems = computed(() => props.mods.unmatched.length > 0)
 const label = computed(() => hasProblems.value
-  ? t('priceCheck.details.openProblems', props.mods.unmatched.length)
-  : t('priceCheck.details.open'))
+  ? t('itemEditor.details.openProblems', props.mods.unmatched.length)
+  : t('itemEditor.details.open'))
 
 /** Comparing with the whole list is only worth it once someone looks. */
 const problems = computed(() => open.value ? props.mods.unmatched.map(mod => explainUnmatchedMod(mod, props.index)) : [])
@@ -38,17 +39,17 @@ function valueOf(mod: MatchedMod): string {
 
 async function copyReport() {
   const copied = await copyText(buildModReport({
-    item: props.model.item,
+    item: props.item,
     mods: props.mods,
     problems: problems.value,
-    model: props.model,
+    category: tradeCategoryOf(props.item.itemClass),
     source: props.source,
     appVersion: String(appVersion),
     listDate: props.listDate
   }))
   toast.add(copied
-    ? { title: t('priceCheck.details.copied'), color: 'success', icon: 'i-lucide-check' }
-    : { title: t('priceCheck.details.copyFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
+    ? { title: t('itemEditor.details.copied'), color: 'success', icon: 'i-lucide-check' }
+    : { title: t('itemEditor.details.copyFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
 }
 
 const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase'
@@ -68,15 +69,15 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
 
   <UModal
     v-model:open="open"
-    :title="t('priceCheck.details.title')"
-    :description="t('priceCheck.details.description', { date: listDateText })"
+    :title="t('itemEditor.details.title')"
+    :description="t('itemEditor.details.description', { date: listDateText })"
     :ui="{ content: 'sm:max-w-2xl', header: 'shrink-0 py-3', footer: 'justify-end' }"
   >
     <template #body>
       <div class="space-y-5 text-sm">
         <section>
           <h3 :class="sectionTitle">
-            {{ t('priceCheck.details.problems', { count: problems.length }) }}
+            {{ t('itemEditor.details.problems', { count: problems.length }) }}
           </h3>
           <p
             v-if="!problems.length"
@@ -86,7 +87,7 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
               name="i-lucide-circle-check"
               class="size-4 shrink-0 text-success"
             />
-            {{ t('priceCheck.details.noProblems') }}
+            {{ t('itemEditor.details.noProblems') }}
           </p>
           <ul
             v-else
@@ -99,14 +100,14 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
             >
               <p class="font-medium break-words text-highlighted">
                 {{ problem.text }}
-                <span class="text-xs font-normal text-dimmed">({{ t(`priceCheck.kinds.${problem.kind}`) }})</span>
+                <span class="text-xs font-normal text-dimmed">({{ t(`itemEditor.kinds.${problem.kind}`) }})</span>
               </p>
               <p class="text-muted">
-                {{ t(`priceCheck.details.reasons.${problem.reason}`, { kinds: problem.listedAs.map(kind => t(`priceCheck.kinds.${kind}`)).join(', ') }) }}
+                {{ t(`itemEditor.details.reasons.${problem.reason}`, { kinds: problem.listedAs.map(kind => t(`itemEditor.kinds.${kind}`)).join(', ') }) }}
               </p>
               <template v-if="problem.similar.length">
                 <p class="text-xs text-muted">
-                  {{ t('priceCheck.details.similar') }}
+                  {{ t('itemEditor.details.similar') }}
                 </p>
                 <ul class="list-disc space-y-0.5 pl-4 text-xs text-default">
                   <li
@@ -124,7 +125,7 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
 
         <section v-if="mods.matched.length">
           <h3 :class="sectionTitle">
-            {{ t('priceCheck.details.matched', { count: mods.matched.length }) }}
+            {{ t('itemEditor.details.matched', { count: mods.matched.length }) }}
           </h3>
           <ul class="divide-y divide-default">
             <li
@@ -135,12 +136,12 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
               <div class="flex items-baseline justify-between gap-3">
                 <p class="min-w-0 break-words text-highlighted">
                   {{ mod.text }}
-                  <span class="text-xs text-dimmed">({{ t(`priceCheck.kinds.${mod.kind}`) }})</span>
+                  <span class="text-xs text-dimmed">({{ t(`itemEditor.kinds.${mod.kind}`) }})</span>
                 </p>
                 <span
                   v-if="mod.value !== undefined"
                   class="shrink-0 text-xs text-muted tabular-nums"
-                >{{ t('priceCheck.details.value', { value: valueOf(mod) }) }}</span>
+                >{{ t('itemEditor.details.value', { value: valueOf(mod) }) }}</span>
               </div>
               <p class="text-xs break-words text-muted">
                 {{ mod.statText }}
@@ -154,7 +155,7 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
 
         <section v-if="mods.ignored.length">
           <h3 :class="sectionTitle">
-            {{ t('priceCheck.details.ignored', { count: mods.ignored.length }) }}
+            {{ t('itemEditor.details.ignored', { count: mods.ignored.length }) }}
           </h3>
           <ul class="space-y-0.5 text-xs leading-5 text-muted">
             <li
@@ -175,7 +176,7 @@ const sectionTitle = 'mb-1.5 font-condensed text-[11px] font-semibold tracking-[
         icon="i-lucide-copy"
         @click="copyReport"
       >
-        {{ t('priceCheck.details.copy') }}
+        {{ t('itemEditor.details.copy') }}
       </UButton>
     </template>
   </UModal>

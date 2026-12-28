@@ -391,46 +391,61 @@
     "inCurrency": "in {currency}",
     "listings": "Listings"
   },
-  "priceCheck": {
-    "title": "Price check",
-    "subtitle": "Copy an item in the game, paste it here and open the matching search for similar items on GGG Trade.",
-    "league": "League",
-    "selectLeague": "Select a league",
-    "modes": {
-      "label": "Type of search",
-      "item": "Paste item",
-      "manual": "Enter by hand"
+  "itemEditor": {
+    "pasteLabel": "Item from the game",
+    "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
+    "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item stays in your browser.",
+    "problems": {
+      "language": "This item seems to be copied in another language. Only the English item text can be read, so please switch the game to English for this.",
+      "unknown": "This is not an item text from the game. Point at an item and press Ctrl+C."
     },
-    "item": {
-      "pasteLabel": "Item from the game",
-      "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
-      "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item stays in your browser.",
-      "problems": {
-        "language": "This item seems to be copied in another language. Only the English item text can be read, so please switch the game to English for this.",
-        "unknown": "This is not an item text from the game. Point at an item and press Ctrl+C."
-      },
-      "other": "Another item",
-      "retry": "Try again",
-      "statsFailed": "The list of modifiers could not be loaded.",
-      "looseness": "Minimum values",
-      "loosenessHelp": "100 % = as good as your item or better. Lower values find more, similar items. Moving the slider resets values you entered yourself.",
-      "scope": "Search in",
-      "scopeCategory": "All items of the class {name}",
-      "scopeBase": "Only the base type {name}",
-      "corruptedLabel": "Corrupted",
-      "corrupted": {
-        "any": "Any",
-        "no": "Not corrupted",
-        "yes": "Only corrupted"
-      },
-      "match": "Required modifiers",
-      "matchAll": "All selected",
-      "matchSome": "At least {count} of {total}",
-      "own": "yours: {value}",
-      "minFor": "Minimum for {name}",
-      "maxFor": "Maximum for {name}",
-      "contained": "Already part of the values above: {mods}",
-      "unmatched": "Not searchable, left out: {mods}"
+    "other": "New search",
+    "retry": "Try again",
+    "statsFailed": "The list of modifiers could not be loaded.",
+    "corruptedLabel": "Corrupted",
+    "corrupted": {
+      "any": "Any",
+      "no": "Not corrupted",
+      "yes": "Only corrupted"
+    },
+    "match": "Required modifiers",
+    "matchAll": "All selected",
+    "matchSome": "At least {count} of {total}",
+    "own": "yours: {value}",
+    "minFor": "Minimum for {name}",
+    "maxFor": "Maximum for {name}",
+    "startByHand": "Search by hand",
+    "startByHandHelp": "Or put together the search yourself: item class, base type and any modifiers.",
+    "looseness": "Adjust values",
+    "loosenessHelp": "Shifts all minimum and maximum values, including the ones you entered. For a pasted item 100 % means as good as yours or better, lower values find more, similar items.",
+    "itemClass": "Item class",
+    "anyClass": "Any class",
+    "nameHelp": "Part of the name is enough. Rare items have random names, so this only finds items called the same.",
+    "nameHelpUnique": "The full English name, GGG Trade knows no parts of it here.",
+    "useBase": "Only {name}",
+    "add": "Add modifier or value",
+    "addPlaceholder": "Search for a modifier, e.g. maximum life",
+    "addHint": "Type at least one word of the English modifier text.",
+    "noMatch": "No entry for \"{term}\"",
+    "limitReached": "At most {count} modifiers per search",
+    "minShort": "Min",
+    "maxShort": "Max",
+    "originFor": "Kind of {name}",
+    "remove": "Remove {name}",
+    "contained": "Already part of the values above",
+    "byHand": "Own search",
+    "empty": "No conditions yet. Add modifiers or values of the item below.",
+    "unmatched": "Not searchable, left out: {mods}",
+    "origins": {
+      "explicit": "Any explicit modifier",
+      "implicit": "Implicit",
+      "enchant": "Enchantment",
+      "rune": "Rune",
+      "crafted": "Only crafted",
+      "fractured": "Only fractured",
+      "desecrated": "Only desecrated",
+      "skill": "Granted skill",
+      "relic": "Relic"
     },
     "groups": {
       "property": "Values",
@@ -448,6 +463,35 @@
       "desecrated": "desecrated",
       "skill": "granted skill",
       "relic": "relic"
+    },
+    "glossary": {
+      "open": "Explain groups and kinds of mods",
+      "openFor": "Explain {name}",
+      "title": "What the terms mean",
+      "description": "How the editor sorts the conditions of a search, and which kinds of mods items have in Path of Exile 2.",
+      "groupsTitle": "Groups in the editor",
+      "groupsIntro": "An item has to meet every selected condition. For mods and totals, \"Required mods\" can lower that to only some of them.",
+      "groups": {
+        "property": "Final values shown on the item, such as armour or damage per second. Quality, runes and local mods are already included.",
+        "total": "Everything the item gives of one kind, added up by GGG Trade. It does not matter which mods the value comes from, so this finds more comparable items than single mods.",
+        "mod": "Single mods, searched by their exact text. Useful when it has to be this very mod.",
+        "item": "Properties of the item itself: item level, quality and sockets."
+      },
+      "kindsTitle": "Kinds of mods",
+      "kindsIntro": "The kind says how a mod got onto the item. For many mods you can choose below the name which kind to search for.",
+      "kinds": {
+        "explicit": "The ordinary mods of an item, made of prefixes and suffixes. Magic items have up to one of each, rare items usually up to three. The fixed mods of uniques count here, too. \"Any explicit mod\" also finds desecrated, fractured and crafted ones.",
+        "implicit": "Belongs to the base type: every item of that base has it, whatever its rarity. Most currencies do not change it.",
+        "enchant": "An extra mod beside prefixes and suffixes, for example a passive skill anointed on an amulet. GGG Trade also lists the mods a corruption adds here.",
+        "rune": "Comes from what is in the sockets, such as runes or soul cores, not from the item itself. A buyer can often put in something else, so these mods start unselected for a pasted item.",
+        "desecrated": "A prefix or suffix added by desecrating the item with abyssal bones. It is hidden at first and is revealed at the Well of Souls, with a choice of three mods. Some mods only exist this way.",
+        "fractured": "A prefix or suffix locked for good, for example with a Fracturing Orb. It can no longer be changed or removed while the rest is crafted, which makes such items popular as a base.",
+        "crafted": "A prefix or suffix added on purpose through crafting, for example with an essence, instead of rolled at random. The item text calls it \"Crafted\".",
+        "skill": "The item grants a skill, for example \"Grants Skill: Level 12 ...\". The level can be searched.",
+        "relic": "Mods of the relics for the Trial of the Sekhemas. They only apply in that trial and have their own list on GGG Trade."
+      },
+      "localName": "Local",
+      "local": "The mod only changes the item it is on, for example the armour of this body armour. When you search for mods, these often end with \"(Local)\". Its effect is usually already part of the values above; for a pasted item such mods start unselected."
     },
     "details": {
       "open": "Show how the mods were read",
@@ -485,6 +529,9 @@
       "mana": "Maximum mana",
       "energyShield": "Maximum energy shield",
       "elementalResistance": "Total elemental resistance",
+      "fireResistance": "Total fire resistance",
+      "coldResistance": "Total cold resistance",
+      "lightningResistance": "Total lightning resistance",
       "chaosResistance": "Chaos resistance",
       "strength": "Strength",
       "dexterity": "Dexterity",
@@ -495,10 +542,18 @@
       "quality": "Quality",
       "sockets": "Sockets"
     },
+    "split": "Search separately",
+    "merge": "Add up again"
+  },
+  "priceCheck": {
+    "title": "Price check",
+    "subtitle": "Paste an item from the game or put together a search yourself, then open it on GGG Trade.",
+    "league": "League",
+    "selectLeague": "Select a league",
     "link": {
       "title": "Search on GGG Trade",
       "open": "Search on GGG Trade",
-      "empty": "Paste an item or enter a base type or name.",
+      "empty": "Paste an item or choose what to search for.",
       "disclaimer": "Opens the official trade site with the filled in search. It runs there with your own connection and limits, this server sends nothing to GGG. The prices are what sellers ask for. Not affiliated with Grinding Gear Games."
     },
     "known": {
@@ -518,10 +573,9 @@
       "any": "Any",
       "magic": "Magic",
       "rare": "Rare",
-      "unique": "Unique"
-    },
-    "minIlvl": "Min ilvl",
-    "minQuality": "Min quality"
+      "unique": "Unique",
+      "nonunique": "Not unique"
+    }
   },
   "serverInfo": {
     "title": "Server info",

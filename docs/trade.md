@@ -83,15 +83,26 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 
 **Paste an item:** copy an item in the game with `Ctrl+C` (or `Ctrl+Alt+C` with modifier names and roll ranges) and paste it on the page. The text is read in the browser and never sent to the server. Only the English item text is supported.
 
-- **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but not searched again.
-- **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance.
+- **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but start unselected.
+- **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance. **Search separately** replaces that sum with the total fire, cold and lightning resistance of the item, **Add up again** goes back.
 - **Modifiers:** everything else is searched one by one. Runes, implicits, enchantments and granted skills start unselected. Modifiers added by a corruption count as enchantments, like on GGG Trade.
-- **Minimum values:** the slider (50-110 %, default 80 %) sets the minimum of every value, each one can also be changed by hand.
-- **Required modifiers:** all selected ones or only some of them.
-- Uniques are searched by name, normal items by base type and item level.
+- Uniques are searched by name, normal items by base type and item level, everything else by item class. The base type and the name of the item can be required with one click.
 - Only Instant Buyout listings are searched.
 
-**Enter by hand:** base type, name, rarity, item level and quality. These are kept in the URL (`league`, `baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`), so links are shareable.
+**Search by hand:** start without an item and choose item class, base type, rarity or name.
+
+Both ways lead to the same editor:
+
+- **Add modifiers and values:** search GGG's list by words of the English text (e.g. `maximum life`), or add totals, values of the item, item level, quality and sockets. In other languages these names also show the English wording, and both can be searched. At most 30 modifiers and totals per search.
+- **Kind:** a modifier of the list can be limited to one kind, e.g. only fractured. "Any explicit modifier" also finds desecrated, fractured and crafted ones.
+- **Item name:** with the rarity unique the exact English name (GGG's `name` filter, which knows nothing else), otherwise free text (`term`), which also finds rare items and parts of a name. The random name of a pasted rare item is not searched unless wanted, because it would hide nearly all comparable items.
+- **Minimum and maximum** can be set for every entry.
+- **Adjust values:** the slider (50-110 %) shifts all limits, including the ones entered by hand; item level, quality and sockets stay. A pasted item starts at 80 %, a search by hand at 100 %.
+- **Required modifiers:** all selected ones or only some of them.
+
+The info icon at the top of the editor explains the groups and the kinds of modifiers (explicit, implicit, desecrated, ...). The one next to a modifier or total only explains what applies to it, e.g. desecrated and local.
+
+The selected conditions are kept in the address (`#search&class=...&f=<id>:<min>:<max>`), so a search can be shared and survives a reload. The part behind `#` is not sent to the server, and the item text itself is not part of it. Links of the former form (`baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`) still work.
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link.
 

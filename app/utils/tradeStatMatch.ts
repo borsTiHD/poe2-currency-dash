@@ -1,5 +1,5 @@
 import type { TradeStatGroupKey, TradeStatTable, TradeStatVariants } from '~~/shared/utils/tradeStats'
-import { STAT_NUMBER, STAT_SCOPE_SUFFIX, TRADE_STAT_GROUPS, tradeStatKey } from '~~/shared/utils/tradeStats'
+import { COVERED_BY_EXPLICIT, STAT_NUMBER, STAT_SCOPE_SUFFIX, TRADE_STAT_GROUPS, tradeStatKey } from '~~/shared/utils/tradeStats'
 import type { ItemModKind, ParsedItemText } from './itemText'
 
 const MAX_MOD_LINES = 4
@@ -15,6 +15,21 @@ const KIND_GROUPS: Record<ItemModKind, TradeStatGroupKey[]> = {
   skill: ['s', 'e'],
   relic: ['l']
 }
+
+const KIND_OF_GROUP: Record<TradeStatGroupKey, ItemModKind> = {
+  e: 'explicit',
+  i: 'implicit',
+  n: 'enchant',
+  r: 'rune',
+  d: 'desecrated',
+  f: 'fractured',
+  c: 'crafted',
+  s: 'skill',
+  l: 'relic'
+}
+
+/** GGG stat ids per kind of mod. `explicit` also finds desecrated, fractured and crafted mods. */
+export type StatOrigins = Partial<Record<ItemModKind, string[]>>
 
 interface StatCandidate {
   /** Stat text without an addition like `(Local)`. */
@@ -42,6 +57,9 @@ export interface MatchedMod {
   ids: string[]
   /** Ids of the variant that only affects the item itself. */
   localIds: string[]
+  /** The same stat for every kind of mod GGG lists it for. */
+  origins: StatOrigins
+  localOrigins: StatOrigins
   /** Mean of the values, like GGG compares ranges ("Adds # to #"); missing for mods without a value. */
   value?: number
   decimals: number
@@ -88,20 +106,44 @@ export function buildTradeStatIndex(file: { stats: TradeStatTable, variants: Tra
   return index
 }
 
-/** Groups in which GGG knows the text, regardless of the kind of the mod. */
-export function statGroupsOf(text: string, index: TradeStatIndex): TradeStatGroupKey[] {
+/** Kinds of mods GGG knows the text for; kinds an explicit filter finds anyway are left out. */
+export function statKindsOf(text: string, index: TradeStatIndex): ItemModKind[] {
   const groups = new Set(fittingCandidates(text, index).flatMap(candidate => candidate.stats.flatMap(stat => [...stat.split(':')[1]!])))
-  return (Object.keys(TRADE_STAT_GROUPS) as TradeStatGroupKey[]).filter(group => groups.has(group))
+  return (Object.keys(TRADE_STAT_GROUPS) as TradeStatGroupKey[])
+    .filter(group => groups.has(group) && !(groups.has('e') && COVERED_BY_EXPLICIT.includes(group)))
+    .map(group => KIND_OF_GROUP[group])
 }
 
-function idsFor(candidates: StatCandidate[], kind: ItemModKind): string[] {
-  for (const group of KIND_GROUPS[kind]) {
-    const ids = candidates.flatMap(candidate => candidate.stats
-      .filter(stat => stat.split(':')[1]!.includes(group))
-      .map(stat => `${TRADE_STAT_GROUPS[group]}.${stat.split(':')[0]}`))
-    if (ids.length) return [...new Set(ids)]
+/** Turns entries of the stat table (`stat_1:er`) into the ids of every kind. */
+function originsOf(stats: string[]): StatOrigins {
+  const origins: StatOrigins = {}
+  for (const group of Object.keys(TRADE_STAT_GROUPS) as TradeStatGroupKey[]) {
+    const ids = stats.filter(stat => stat.split(':')[1]!.includes(group)).map(stat => `${TRADE_STAT_GROUPS[group]}.${stat.split(':')[0]}`)
+    if (ids.length) origins[KIND_OF_GROUP[group]] = [...new Set(ids)]
   }
-  return []
+  return origins
+}
+
+function idsFor(origins: StatOrigins, kind: ItemModKind): string[] {
+  const group = KIND_GROUPS[kind].find(key => origins[KIND_OF_GROUP[key]])
+  return group ? origins[KIND_OF_GROUP[group]]! : []
+}
+
+/** One entry of GGG's list, for searching it by hand. */
+export interface TradeStat {
+  /** Text of the stat list, `#` = value. */
+  text: string
+  origins: StatOrigins
+  /** Other wordings the game uses for the stat. */
+  aliases: string[]
+}
+
+export function listTradeStats(file: { stats: TradeStatTable, variants: TradeStatVariants }): TradeStat[] {
+  const aliases = new Map<string, string[]>()
+  for (const [wording, entries] of Object.entries(file.variants)) {
+    for (const { to } of entries) aliases.set(to, [...aliases.get(to) ?? [], wording])
+  }
+  return Object.entries(file.stats).map(([text, stats]) => ({ text, origins: originsOf(stats), aliases: aliases.get(text) ?? [] }))
 }
 
 const isValue = (token: string) => token.includes('#')
@@ -131,8 +173,10 @@ function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemC
   const literals = (candidate: StatCandidate) => candidate.tokens.filter(token => !isValue(token)).length
   const most = Math.max(...fitting.map(literals))
   const best = fitting.filter(candidate => literals(candidate) === most)
-  const ids = idsFor(best.filter(candidate => !candidate.local), kind)
-  const localIds = idsFor(best.filter(candidate => candidate.local), kind)
+  const origins = originsOf(best.filter(candidate => !candidate.local).flatMap(candidate => candidate.stats))
+  const localOrigins = originsOf(best.filter(candidate => candidate.local).flatMap(candidate => candidate.stats))
+  const ids = idsFor(origins, kind)
+  const localIds = idsFor(localOrigins, kind)
   if (!ids.length && !localIds.length) return null
   const values = numbers.filter((_, i) => isValue(best[0]!.tokens[i]!))
   const { negate = false, value: implied } = best[0]!
@@ -143,6 +187,8 @@ function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemC
     statText: best[0]!.text,
     ids,
     localIds,
+    origins,
+    localOrigins,
     value: value !== undefined && negate ? -Math.abs(value) : value,
     decimals: Math.max(0, ...values.map(entry => entry.split('.')[1]?.length ?? 0)),
     inverted: negate || (implied ?? 0) < 0
