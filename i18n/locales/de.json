@@ -392,12 +392,15 @@
     "listings": "Listings"
   },
   "itemEditor": {
-    "pasteLabel": "Item aus dem Spiel",
-    "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…",
+    "pasteLabel": "Item aus dem Spiel oder Link von GGG Trade",
+    "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…\n\noder https://www.pathofexile.com/trade2/search/poe2/…",
     "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Mit Strg+Alt+C nennt der Text auch die Mods beim Namen; magische Items brauchen das, damit der Basistyp erkannt wird. Das Item steht danach im Link dieser Seite, damit du es teilen kannst; der Server bekommt es nicht.",
     "problems": {
       "language": "Dieses Item wurde offenbar in einer anderen Sprache kopiert. Gelesen wird nur der englische Item-Text, stelle das Spiel dafür bitte auf Englisch um.",
-      "unknown": "Das ist kein Item-Text aus dem Spiel. Zeige auf ein Item und drücke Strg+C."
+      "unknown": "Das ist kein Item-Text aus dem Spiel. Zeige auf ein Item und drücke Strg+C.",
+      "savedSearch": "Dieser kurze Link nennt nur die Nummer einer Suche, die bei GGG gespeichert ist. Was darin steht, lässt sich hier nicht lesen. Es gehen nur lange Links, die die ganze Suche enthalten.",
+      "otherGame": "Dieser Link gehört nicht zu Path of Exile 2.",
+      "brokenLink": "In diesem Link steckt keine lesbare Suche. Vielleicht wurde er nicht vollständig kopiert."
     },
     "other": "Neue Suche",
     "retry": "Erneut versuchen",
@@ -592,11 +595,27 @@
       "attribute": "Attribute",
       "skill": "Skills, Diener und Spirit",
       "other": "Sonstiges"
+    },
+    "linkHelp": "Auch der Link einer Suche auf GGG Trade geht, z. B. aus einem Build-Guide. Ihre Bedingungen stehen dann hier im Editor.",
+    "tradeLink": {
+      "title": "Nicht alles aus dem Link wurde übernommen",
+      "unselectedGroups": "Mods aus Gruppen wie „2 von 3“ neben anderen Bedingungen sind aufgeführt, aber nicht ausgewählt.",
+      "parts": {
+        "status": "Verkaufsart",
+        "type": "Item-Art",
+        "values": "Werte des Items",
+        "requirements": "Voraussetzungen",
+        "endgame": "Endgame",
+        "misc": "Verschiedenes",
+        "trade": "Handel",
+        "mods": "Mods",
+        "not": "Ausgeschlossene Mods"
+      }
     }
   },
   "priceCheck": {
     "title": "Preis-Check",
-    "subtitle": "Füge ein Item aus dem Spiel ein oder stelle selbst eine Suche zusammen und öffne sie auf GGG Trade.",
+    "subtitle": "Füge ein Item aus dem Spiel oder einen Link von GGG Trade ein, oder stelle selbst eine Suche zusammen, und öffne sie auf GGG Trade.",
     "league": "Liga",
     "selectLeague": "Liga auswählen",
     "link": {

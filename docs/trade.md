@@ -116,9 +116,16 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 - Uniques are searched by name, normal items by base type and item level, everything else by item class. The base type and the name of the item can be required with one click.
 - Only Instant Buyout listings are searched.
 
+**Paste a link of GGG Trade:** the same field reads the address of a search on the official trade site, e.g. from a build guide, so it can be changed and opened again, or saved as a tracked item in the admin area.
+
+- Everything is read from the address in the browser, nothing is requested from GGG. This needs a long link that contains the search (`.../search/poe2/<league>/H4sI...` or `...?q={...}`). A short one (`.../search/poe2/<league>/<id>`) only names a search that is stored at GGG and cannot be read.
+- The limits stay as they are in the link (slider at 100 %). The league of the page does not change, because links of guides are often from an older one.
+- Filters that are switched off in the link are not taken over, switched off modifiers are listed unselected.
+- The editor cannot do everything GGG Trade can. What it leaves out is named in a notice above the editor: requirements, prices, excluded modifiers, broad categories like "any weapon", GGG's other pseudo modifiers, and so on. Modifiers of groups like "2 of 3" are only selected when the search has no other modifiers (**Required modifiers**), otherwise they are listed unselected.
+
 **Search by hand:** start without an item and choose item class, base type, rarity or name.
 
-Both ways lead to the same editor:
+All ways lead to the same editor:
 
 - **Add modifiers and values:** search GGG's list by words of the English text (e.g. `maximum life`), or add totals, values of the item, item level, quality and sockets. In other languages these names also show the English wording, and both can be searched. At most 30 modifiers and totals per search.
 - **Kind:** a modifier of the list can be limited to one kind, e.g. only fractured. "Any explicit modifier" also finds desecrated, fractured and crafted ones.
