@@ -1,5 +1,5 @@
 export type ItemTextRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'other'
-export type ItemModKind = 'explicit' | 'implicit' | 'enchant' | 'rune' | 'crafted' | 'fractured' | 'desecrated' | 'skill'
+export type ItemModKind = 'explicit' | 'implicit' | 'enchant' | 'rune' | 'crafted' | 'fractured' | 'desecrated' | 'skill' | 'relic'
 
 export interface ItemTextMod {
   kind: ItemModKind
@@ -200,7 +200,9 @@ export function parseItemText(input: string): ItemTextResult {
     })
     readMods(lines, item, affixes)
   }
+  // Relics have a stat group of their own, without a difference between their mods.
   item.mods = item.mods.filter(mod => mod.lines.length > 0)
+    .map(mod => item.itemClass === 'Relics' ? { ...mod, kind: 'relic' } : mod)
 
   const aps = item.properties.attacksPerSecond ?? 0
   if (aps > 0 && damage.physical > 0) item.properties.physicalDps = damage.physical * aps

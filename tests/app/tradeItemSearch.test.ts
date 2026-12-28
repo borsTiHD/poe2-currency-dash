@@ -7,12 +7,12 @@ import { buildTradeLink } from '~/utils/tradeLink'
 import { buildTradeStatIndex, matchItemMods } from '~/utils/tradeStatMatch'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
-const index = buildTradeStatIndex(statFile.stats)
+const index = buildTradeStatIndex(statFile)
 
 function model(text: string): ItemSearchModel {
   const result = parseItemText(text)
   if (!result.ok) throw new Error(result.problem)
-  return buildItemSearch(result.item, matchItemMods(result.item.mods, index))
+  return buildItemSearch(result.item, matchItemMods(result.item, index))
 }
 
 function query(search: ItemSearchModel, looseness = 80, options: Partial<ItemSearchOptions> = {}) {
@@ -96,7 +96,7 @@ describe('item search of the price check', () => {
 
   it('searches uniques by name and lists unknown mods', () => {
     const unique = model(['Item Class: Belts', 'Rarity: Unique', 'Headhunter', 'Heavy Belt', '--------', 'Item Level: 80', '--------', '+50 to maximum Life', 'Grants 7 Bananas per Minute', '--------', 'A man\'s soul rules from a cavern of bone'].join('\n'))
-    expect(unique.unmatched).toEqual(['Grants 7 Bananas per Minute'])
+    expect(unique.unmatched).toEqual([{ kind: 'explicit', text: 'Grants 7 Bananas per Minute' }])
     expect(query(unique)).toEqual({ status: { option: 'securable' }, name: 'Headhunter', type: 'Heavy Belt', filters: { type_filters: { filters: { rarity: { option: 'unique' } } } } })
   })
 
@@ -122,6 +122,34 @@ describe('item search of the price check', () => {
     const surrounded = helmet.filters.find(filter => filter.ids[0] === 'explicit.stat_2267564181')!
     expect(surrounded).toMatchObject({ text: 'Require 3 fewer enemies to be Surrounded', value: -3, upperBound: true })
     expect(query(helmet, 100, { selected: new Set([surrounded.key]) }).stats).toEqual([{ type: 'and', filters: [{ id: 'explicit.stat_2267564181', value: { max: -3 } }] }])
+  })
+
+  it('finds mods whose wording depends on the value', () => {
+    const search = model(itemText('Crossbows', 'Loads 2 additional bolts', 'Lose 5 Life per enemy killed', 'Always Poison on Hit', 'Loads an additional bolt'))
+    expect(search.unmatched).toEqual([])
+    expect(search.filters.filter(filter => filter.group === 'mod').map(filter => [filter.ids, filter.value, filter.upperBound])).toEqual([
+      [['explicit.stat_1967051901'], 2, false],
+      [['explicit.stat_3695891184'], -5, true],
+      [['explicit.stat_795138349'], 100, false],
+      [['explicit.stat_1967051901'], undefined, false]
+    ])
+  })
+
+  it('prefers the separate stats GGG has for some item classes', () => {
+    const ids = (itemClass: string, mod: string) => model(itemText(itemClass, mod)).filters.filter(filter => filter.group === 'mod').flatMap(filter => filter.ids)
+    expect(ids('Charms', '20% increased Duration')).toEqual(['explicit.stat_2541588185'])
+    expect(ids('Life Flasks', '20% increased Duration')).toEqual(['explicit.stat_1256719186'])
+    expect(ids('Rings', '20% increased Duration')).toEqual([])
+    expect(ids('Tablet', '30% increased Gold found in Map')).toEqual(['explicit.stat_1276056105'])
+    expect(ids('Jewels', 'Recover 2% of maximum Mana on Kill')).toEqual(['explicit.stat_1604736568'])
+    expect(ids('Rings', 'Recover 2% of maximum Mana on Kill')).not.toContain('explicit.stat_1604736568')
+  })
+
+  it('searches relics in their own group', () => {
+    const relic = model(itemText('Relics', '{ Prefix Modifier "X" (Tier: 1) }', '12(9-12)% increased maximum Honour', '10% increased Movement Speed'))
+    expect(relic.unmatched).toEqual([])
+    expect(relic.filters.filter(filter => filter.ids[0]?.startsWith('sanctum.'))).not.toHaveLength(0)
+    expect(relic.filters.some(filter => filter.ids.some(id => id.startsWith('explicit.')))).toBe(false)
   })
 
   it('knows when a search is not possible', () => {

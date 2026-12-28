@@ -1,7 +1,7 @@
 import { resolveTradeListingStatus } from '~~/shared/utils/tradeQuery'
 import { itemSlotKind, tradeCategoryOf, type ItemSlotKind } from './itemClasses'
 import type { ItemTextProperties, ParsedItemText } from './itemText'
-import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
+import type { MatchedMod, ModMatchResult, UnmatchedMod } from './tradeStatMatch'
 
 export const TRADE_LOOSENESS_DEFAULT = 80
 export const TRADE_LOOSENESS_MIN = 50
@@ -42,7 +42,7 @@ export interface ItemSearchModel {
   /** Mods already contained in a property of the item, e.g. local armour. */
   contained: string[]
   /** Mods without a GGG stat. */
-  unmatched: string[]
+  unmatched: UnmatchedMod[]
 }
 
 export type ItemSearchScope = 'base' | 'category'

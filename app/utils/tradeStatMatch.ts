@@ -1,9 +1,7 @@
-import type { TradeStatGroupKey, TradeStatTable } from '~~/shared/utils/tradeStats'
-import { TRADE_STAT_GROUPS } from '~~/shared/utils/tradeStats'
-import type { ItemModKind, ItemTextMod } from './itemText'
+import type { TradeStatGroupKey, TradeStatTable, TradeStatVariants } from '~~/shared/utils/tradeStats'
+import { STAT_NUMBER, STAT_SCOPE_SUFFIX, TRADE_STAT_GROUPS, tradeStatKey } from '~~/shared/utils/tradeStats'
+import type { ItemModKind, ParsedItemText } from './itemText'
 
-const NUMBER = /[+-]?(?:\d+(?:\.\d+)?|#)/g
-const SCOPE_SUFFIX = / \((Local|Global)\)$/
 const MAX_MOD_LINES = 4
 
 const KIND_GROUPS: Record<ItemModKind, TradeStatGroupKey[]> = {
@@ -14,15 +12,22 @@ const KIND_GROUPS: Record<ItemModKind, TradeStatGroupKey[]> = {
   implicit: ['i'],
   enchant: ['n'],
   rune: ['r'],
-  skill: ['s', 'e']
+  skill: ['s', 'e'],
+  relic: ['l']
 }
 
 interface StatCandidate {
-  /** Stat text without `(Local)`/`(Global)`. */
+  /** Stat text without an addition like `(Local)`. */
   text: string
+  /** Numbers of the wording this candidate was found by. */
   tokens: string[]
   local: boolean
+  /** Addition of a stat with a separate entry for some items, e.g. `Jewel`. */
+  scope?: string
   stats: string[]
+  /** For other wordings than the one GGG lists, see `TradeStatVariant`. */
+  negate?: boolean
+  value?: number
 }
 
 export type TradeStatIndex = Map<string, StatCandidate[]>
@@ -40,31 +45,53 @@ export interface MatchedMod {
   /** Mean of the values, like GGG compares ranges ("Adds # to #"); missing for mods without a value. */
   value?: number
   decimals: number
-  /** The stat list words it the other way round (e.g. increased instead of reduced), so the value is negative. */
+  /** The stat list words it the other way round (e.g. increased instead of reduced), so lower values are better. */
   inverted: boolean
+}
+
+export interface UnmatchedMod {
+  kind: ItemModKind
+  text: string
 }
 
 export interface ModMatchResult {
   matched: MatchedMod[]
-  unmatched: string[]
+  /** Lines without a GGG stat, see `explainUnmatchedMod`. */
+  unmatched: UnmatchedMod[]
+  /** Lines that look like a description. */
+  ignored: string[]
 }
 
-function statKey(text: string): string {
-  return text.replace(NUMBER, '#').replace(/\s+/g, ' ').trim().toLowerCase()
-}
-
-export function buildTradeStatIndex(table: TradeStatTable): TradeStatIndex {
+export function buildTradeStatIndex(file: { stats: TradeStatTable, variants: TradeStatVariants }): TradeStatIndex {
   const index: TradeStatIndex = new Map()
-  for (const [raw, stats] of Object.entries(table)) {
-    const scope = raw.match(SCOPE_SUFFIX)
-    const text = scope ? raw.slice(0, scope.index) : raw
-    const key = statKey(text)
-    const candidate = { text, tokens: text.match(NUMBER) ?? [], local: scope?.[1] === 'Local', stats }
+  const add = (wording: string, raw: string, conversion: Pick<StatCandidate, 'negate' | 'value'> = {}) => {
+    const stats = file.stats[raw]
+    if (!stats) return
+    const scope = raw.match(STAT_SCOPE_SUFFIX)
+    const candidate = {
+      text: raw.replace(STAT_SCOPE_SUFFIX, ''),
+      tokens: wording.replace(STAT_SCOPE_SUFFIX, '').match(STAT_NUMBER) ?? [],
+      local: scope?.[1] === 'Local',
+      scope: scope && !['Local', 'Global'].includes(scope[1]!) ? scope[1] : undefined,
+      stats,
+      ...conversion
+    }
+    const key = tradeStatKey(wording)
     const list = index.get(key)
     if (list) list.push(candidate)
     else index.set(key, [candidate])
   }
+  for (const text of Object.keys(file.stats)) add(text, text)
+  for (const [wording, entries] of Object.entries(file.variants)) {
+    for (const { to, negate, value } of entries) add(wording, to, { negate, value })
+  }
   return index
+}
+
+/** Groups in which GGG knows the text, regardless of the kind of the mod. */
+export function statGroupsOf(text: string, index: TradeStatIndex): TradeStatGroupKey[] {
+  const groups = new Set(fittingCandidates(text, index).flatMap(candidate => candidate.stats.flatMap(stat => [...stat.split(':')[1]!])))
+  return (Object.keys(TRADE_STAT_GROUPS) as TradeStatGroupKey[]).filter(group => groups.has(group))
 }
 
 function idsFor(candidates: StatCandidate[], kind: ItemModKind): string[] {
@@ -79,10 +106,26 @@ function idsFor(candidates: StatCandidate[], kind: ItemModKind): string[] {
 
 const isValue = (token: string) => token.includes('#')
 
-function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, inverted = false): MatchedMod | null {
-  const numbers = text.match(NUMBER) ?? []
-  const fitting = (index.get(statKey(text)) ?? []).filter(candidate => candidate.tokens.length === numbers.length
+/** Candidates whose fixed numbers ("within 2m") are the same as in the text. */
+function fittingCandidates(text: string, index: TradeStatIndex): StatCandidate[] {
+  const numbers = text.match(STAT_NUMBER) ?? []
+  return (index.get(tradeStatKey(text)) ?? []).filter(candidate => candidate.tokens.length === numbers.length
     && candidate.tokens.every((token, i) => isValue(token) || Number(token) === Number(numbers[i])))
+}
+
+const SCOPE_CLASSES: Record<string, RegExp> = { Charm: /^Charms$/, Flask: /Flasks$/, Jewel: /^Jewels$/ }
+
+/** The separate entry of the item class if there is one, else the general one; entries of other classes never count. */
+function forItemClass(candidates: StatCandidate[], itemClass: string): StatCandidate[] {
+  const own = candidates.filter(({ scope }) => scope && SCOPE_CLASSES[scope]?.test(itemClass))
+  if (own.length) return own
+  const general = candidates.filter(({ scope }) => !scope)
+  return general.length ? general : candidates.filter(({ scope }) => !SCOPE_CLASSES[scope!])
+}
+
+function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemClass: string): MatchedMod | null {
+  const numbers = text.match(STAT_NUMBER) ?? []
+  const fitting = forItemClass(fittingCandidates(text, index), itemClass)
   if (!fitting.length) return null
   // Numbers that are part of the text ("within 2m") are more specific than a value.
   const literals = (candidate: StatCandidate) => candidate.tokens.filter(token => !isValue(token)).length
@@ -92,49 +135,32 @@ function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, inver
   const localIds = idsFor(best.filter(candidate => candidate.local), kind)
   if (!ids.length && !localIds.length) return null
   const values = numbers.filter((_, i) => isValue(best[0]!.tokens[i]!))
-  const value = values.length ? values.reduce((sum, entry) => sum + Number(entry), 0) / values.length : undefined
+  const { negate = false, value: implied } = best[0]!
+  const value = values.length ? values.reduce((sum, entry) => sum + Number(entry), 0) / values.length : implied
   return {
     kind,
     text,
     statText: best[0]!.text,
     ids,
     localIds,
-    value: value === undefined ? undefined : inverted ? -value : value,
+    value: value !== undefined && negate ? -Math.abs(value) : value,
     decimals: Math.max(0, ...values.map(entry => entry.split('.')[1]?.length ?? 0)),
-    inverted
+    inverted: negate || (implied ?? 0) < 0
   }
-}
-
-const OPPOSITES: Array<[RegExp, string]> = [
-  [/\breduced\b/, 'increased'],
-  [/\bincreased\b/, 'reduced'],
-  [/\bless\b/, 'more'],
-  [/\bmore\b/, 'less'],
-  [/\bfewer\b/, 'additional']
-]
-
-function matchWithOpposite(text: string, kind: ItemModKind, index: TradeStatIndex): MatchedMod | null {
-  const direct = matchText(text, kind, index)
-  if (direct) return direct
-  for (const [word, opposite] of OPPOSITES) {
-    if (!word.test(text)) continue
-    const match = matchText(text.replace(word, opposite), kind, index, true)
-    if (match) return { ...match, text }
-  }
-  return null
 }
 
 /** Finds the GGG stats of the copied mods; a stat can span several lines, a block can hold several stats. */
-export function matchItemMods(mods: ItemTextMod[], index: TradeStatIndex): ModMatchResult {
+export function matchItemMods({ mods, itemClass }: Pick<ParsedItemText, 'mods' | 'itemClass'>, index: TradeStatIndex): ModMatchResult {
   const matched: MatchedMod[] = []
-  const unmatched: string[] = []
+  const unmatched: UnmatchedMod[] = []
+  const ignored: string[] = []
   for (const mod of mods) {
     let at = 0
     while (at < mod.lines.length) {
       let found: MatchedMod | null = null
       let length = Math.min(MAX_MOD_LINES, mod.lines.length - at)
       for (; length > 0; length--) {
-        found = matchWithOpposite(mod.lines.slice(at, at + length).join('\n'), mod.kind, index)
+        found = matchText(mod.lines.slice(at, at + length).join('\n'), mod.kind, index, itemClass)
         if (found) break
       }
       if (found) {
@@ -144,9 +170,10 @@ export function matchItemMods(mods: ItemTextMod[], index: TradeStatIndex): ModMa
       }
       const line = mod.lines[at]!
       // Lines without a mark can also be a description or the flavour text of a unique item.
-      if (mod.marked || /\d/.test(line)) unmatched.push(line)
+      if (mod.marked || /\d/.test(line)) unmatched.push({ kind: mod.kind, text: line })
+      else ignored.push(line)
       at++
     }
   }
-  return { matched, unmatched }
+  return { matched, unmatched, ignored }
 }

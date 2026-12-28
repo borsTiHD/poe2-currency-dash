@@ -98,3 +98,7 @@ If this server knows a price for the searched item (a recorded unique or currenc
 ### Modifier list
 
 `shared/data/tradeStats.json` maps modifier texts to GGG's stat ids. It is part of the repository, so neither the server nor the browser asks GGG for it. After a patch with new modifiers run `pnpm trade:stats` once by hand and commit the result (one request; `--file <stats.json>` reads a saved answer of `/api/trade2/data/stats`). Modifiers missing in the list are named on the page and left out of the search.
+
+GGG lists only one wording per stat, but the game picks the wording by value: `Lose 5 Life per enemy killed` is `Gain # Life per enemy killed` with -5, `Always Poison on Hit` is a chance of 100 %. The script takes these other wordings from the stat descriptions of [RePoE](https://repoe-fork.github.io/poe2/) (`variants` in the file, `--translations <file,...>` reads saved copies).
+
+The bug icon next to a pasted item shows how every modifier was read: the ones that were not recognized with the reason and similar entries of the list, the recognized ones with their GGG ids, and lines skipped as description. **Copy report** copies all of it, with the item text, for a bug report.
