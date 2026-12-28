@@ -147,7 +147,7 @@ Every row of the editor and every entry of the modifier list starts with a color
 The price check shows the item like in the game, on wide screens next to the editor below the link to GGG Trade. On narrower ones, and in the admin area, point at the picture next to the item name (tap it on touch screens). The card is the **weakest item the search still finds**:
 
 - Selected values and modifiers have the limits of the search, so they move with the slider. A total is shared by its modifiers: 58 % total elemental resistance of an item with 39 % cold and 34 % fire resistance is shown as 31 % and 27 %.
-- Dimmed lines are on the pasted item, but not part of the search.
+- Dimmed lines are on the pasted item, but not part of the search. The switch "Only show what is searched" in the card hides them, and also the name and base type while the search does not ask for them. The browser remembers the choice.
 - `T1`, `T2`, ... behind a modifier is the [tier](#tiers) of the shown value, so it can be lower than the one of your item. Dimmed lines have the tier of the item.
 - Sockets are shown as rings. The same ring in front of a modifier means that it comes from what is in a socket (runes, soul cores, ...), not from the item itself. The item text of the game does not say what is in which socket, or whether one is empty.
 - Point at a row of the editor to highlight its line in the card next to it, and the other way round. A total highlights all of its modifiers.

@@ -473,7 +473,9 @@
       "title": "Item-Vorschau",
       "noteTiers": "T1, T2, …: Tier des gezeigten Werts, T1 ist der beste.",
       "fromSocket": "aus einer Fassung",
-      "noteSocketed": "aus einer Fassung, z. B. Rune oder Soul Core"
+      "noteSocketed": "aus einer Fassung, z. B. Rune oder Soul Core",
+      "searchedOnly": "Nur zeigen, was gesucht wird",
+      "nothingSearched": "Noch keine Bedingung ausgewählt."
     },
     "glossary": {
       "open": "Gruppen und Mod-Arten erklären",

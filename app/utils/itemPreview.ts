@@ -178,6 +178,10 @@ function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties
   }
 }
 
+function singularClass(itemClass: string): string {
+  return SINGULAR_CLASSES[itemClass] ?? itemClass.replace(/s$/, '')
+}
+
 /** `pasted` = the item the search was made from, as long as it is still known. */
 export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, tiers: ModTierTable | null = null): ItemPreview {
   const item = pasted?.item
@@ -203,10 +207,30 @@ export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, ti
     rarity: searched ?? own ?? 'rare',
     name: state.name.trim() || item?.name,
     baseType: state.baseType.trim() || item?.baseType,
-    itemClass: SINGULAR_CLASSES[itemClass] ?? itemClass.replace(/s$/, ''),
+    itemClass: singularClass(itemClass),
     properties,
     requirements: [...(item?.requires ? [{ label: 'Requires', text: item.requires, active: false }] : []), ...itemLevel],
     mods: SECTIONS.map(kinds => lines.filter(({ kind }) => kinds.includes(kind!))).filter(section => section.length > 0),
     corrupted: corrupted ? { text: 'Corrupted', active: state.corrupted === 'yes' } : undefined
+  }
+}
+
+export function hasUnsearched({ properties, requirements, mods, corrupted }: ItemPreview): boolean {
+  return [properties, requirements, ...mods, corrupted ? [corrupted] : []].some(section => section.some(line => !line.active))
+}
+
+/** Only what the search asks for: also without name, base type and class, unless they are part of it. */
+export function searchedPreview(preview: ItemPreview, state: ItemEditorState): ItemPreview {
+  const searched = (lines: ItemPreviewLine[]) => lines.filter(line => line.active)
+  const baseType = state.baseType.trim() || undefined
+  return {
+    ...preview,
+    name: state.name.trim() || undefined,
+    baseType,
+    itemClass: baseType ? preview.itemClass : singularClass(itemClassOf(state.category) ?? ''),
+    properties: searched(preview.properties),
+    requirements: searched(preview.requirements),
+    mods: preview.mods.map(searched).filter(section => section.length > 0),
+    corrupted: preview.corrupted?.active ? preview.corrupted : undefined
   }
 }

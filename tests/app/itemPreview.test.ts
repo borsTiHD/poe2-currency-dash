@@ -3,7 +3,7 @@ import tierFile from '~~/shared/data/modTiers.json'
 import statFile from '~~/shared/data/tradeStats.json'
 import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { addRow, editorFromItem, emptyEditor, labelRow, splitResistances, statRow, withRowLimit, type ItemEditorState } from '~/utils/itemEditor'
-import { buildItemPreview, type ItemPreview } from '~/utils/itemPreview'
+import { buildItemPreview, hasUnsearched, searchedPreview, type ItemPreview } from '~/utils/itemPreview'
 import { parseItemText } from '~/utils/itemText'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
@@ -131,6 +131,26 @@ describe('item preview', () => {
     expect(state.rows.filter(row => row.group === 'mod' && !linked.includes(row.key))).toEqual([])
     expect(rowsOf({ ...state, rows: state.rows.filter(row => row.label !== 'life') }, pasted)['+# to maximum Life']).toEqual([])
     expect(rowsOf(addRow(emptyEditor(), withRowLimit(labelRow('total', 'life'), 'min', 90, 100)))).toEqual({ '+# to maximum Life': ['total.life'] })
+  })
+
+  it('can leave out everything that is not searched', () => {
+    const { pasted, state } = paste(CHEST_TEXT)
+    const full = buildItemPreview(state, pasted)
+    expect(hasUnsearched(full)).toBe(true)
+    const searched = searchedPreview(full, state)
+    expect(hasUnsearched(searched)).toBe(false)
+    // The name and the base type are only offered, the search covers the whole class.
+    expect(searched).toMatchObject({ name: undefined, baseType: undefined, itemClass: 'Body Armour', rarity: 'rare' })
+    expect(lines(searched)).toEqual({
+      values: ['Armour: 1398'],
+      requirements: [],
+      mods: [['+200 to maximum Life', '+31% to Cold Resistance', '+27% to Fire Resistance']]
+    })
+    expect(searchedPreview(full, { ...state, baseType: 'Soldier Cuirass' })).toMatchObject({ baseType: 'Soldier Cuirass', itemClass: 'Body Armour' })
+    expect(searchedPreview(full, { ...state, category: '' }).itemClass).toBe('')
+    const corrupted = { ...state, corrupted: 'yes' as const }
+    expect(searchedPreview(buildItemPreview(corrupted, pasted), corrupted).corrupted).toEqual({ text: 'Corrupted', active: true })
+    expect(hasUnsearched(buildItemPreview(emptyEditor()))).toBe(false)
   })
 
   it('builds an item from a search by hand', () => {

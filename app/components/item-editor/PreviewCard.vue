@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { effectiveMinMatches, type ItemEditorState } from '~/utils/itemEditor'
-import type { ItemPreview, ItemPreviewLine, PastedItem } from '~/utils/itemPreview'
+import { hasUnsearched, searchedPreview, type ItemPreview, type ItemPreviewLine, type PastedItem } from '~/utils/itemPreview'
 import type { ItemModKind } from '~/utils/itemText'
 
 /** The item like in the game, with the weakest values the search accepts. Scrolls inside when its height is limited. */
@@ -16,7 +16,10 @@ const props = defineProps<{
 const marked = defineModel<string[]>('marked', { default: () => [] })
 
 const { t } = useI18n()
-const { preview, art, isEmpty } = useItemPreview(() => props.state, () => props.pasted)
+const { preview: full, art, isEmpty } = useItemPreview(() => props.state, () => props.pasted)
+const { searchedOnly } = useItemCardPreference()
+const filterable = computed(() => hasUnsearched(full.value))
+const preview = computed(() => filterable.value && searchedOnly.value ? searchedPreview(full.value, props.state) : full.value)
 
 const titles = computed(() => {
   const { name, baseType, itemClass } = preview.value
@@ -25,7 +28,6 @@ const titles = computed(() => {
 })
 const sections = computed(() => [preview.value.properties, preview.value.requirements, ...preview.value.mods, preview.value.corrupted ? [preview.value.corrupted] : []]
   .filter(section => section.length > 0))
-const hasInactive = computed(() => sections.value.some(section => section.some(line => !line.active)))
 const hasTiers = computed(() => sections.value.some(section => section.some(line => line.tier)))
 const hasSocketed = computed(() => sections.value.some(section => section.some(line => line.kind === 'rune')))
 const notes = computed(() => {
@@ -34,7 +36,7 @@ const notes = computed(() => {
     t('itemEditor.preview.note'),
     count ? t('itemEditor.preview.noteSome', { count }) : '',
     hasTiers.value ? t('itemEditor.preview.noteTiers') : '',
-    hasInactive.value ? t('itemEditor.preview.noteInactive') : ''
+    filterable.value && !searchedOnly.value ? t('itemEditor.preview.noteInactive') : ''
   ].filter(Boolean).join(' ')
 })
 
@@ -69,6 +71,9 @@ watch(marked, () => {
 const SOCKET_ICON = 'i-lucide-circle-dot'
 /** Items have fewer; a number typed by hand can be higher. */
 const MAX_SOCKET_ICONS = 8
+
+/** The switch keeps its dark look on the black card. */
+const DARK_SCOPE = 'dark'
 
 const TITLE_COLORS: Record<ItemPreview['rarity'], string> = {
   normal: 'border-item-normal/40 via-item-normal/25 text-item-normal',
@@ -176,6 +181,24 @@ function valueColor(line: ItemPreviewLine): string {
           >({{ t('itemEditor.preview.notSearched') }})</span>
         </p>
       </template>
+      <p
+        v-if="!sections.length"
+        class="py-2 text-item-label"
+      >
+        {{ t('itemEditor.preview.nothingSearched') }}
+      </p>
+    </div>
+    <div
+      v-if="filterable"
+      :class="DARK_SCOPE"
+      class="flex shrink-0 justify-center border-t border-item-frame/40 px-4 py-2 font-sans"
+    >
+      <USwitch
+        v-model="searchedOnly"
+        size="xs"
+        :label="t('itemEditor.preview.searchedOnly')"
+        :ui="{ label: 'text-item-normal', base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
+      />
     </div>
     <p class="shrink-0 border-t border-item-frame/40 px-4 py-2 font-sans text-xs text-item-label">
       {{ notes }}
