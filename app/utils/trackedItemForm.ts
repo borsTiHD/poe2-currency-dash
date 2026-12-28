@@ -1,7 +1,7 @@
 import type { TrackedItemProfile } from '~~/shared/types/poe'
 import { defaultTrackedItemRarity } from '~~/shared/utils/trackedItems'
 import { itemClassOf } from './itemClasses'
-import { addRow, editorToTradeParams, emptyEditor, isStatRow, labelRow, LABEL_ROWS, withRowLimit, type EditorRowGroup, type EditorRowLabel, type ItemEditorRow, type ItemEditorState } from './itemEditor'
+import { addRow, editorToTradeParams, emptyEditor, isStatRow, labelRow, LABEL_ROWS, withRowLimits, type EditorRowGroup, type EditorRowLabel, type ItemEditorRow, type ItemEditorState } from './itemEditor'
 import { linkedMod, plainModRow, statsById } from './itemEditorLink'
 import type { TradeStat } from './tradeStatMatch'
 
@@ -39,8 +39,7 @@ export function trackedItemToEditor(profile: TrackedItemProfile, stats: TradeSta
     minMatches: profile.minMatches ?? 0
   }
   const add = (row: ItemEditorRow, min?: number, max?: number) => {
-    const limited = withRowLimit(withRowLimit(row, 'min', min, state.looseness), 'max', max, state.looseness)
-    state = addRow(state, { ...limited, hasValue: row.hasValue || min !== undefined || max !== undefined })
+    state = addRow(state, withRowLimits(row, min, max, state.looseness))
   }
   const addLabel = (group: EditorRowGroup, label: EditorRowLabel, min?: number, max?: number) => {
     if (min !== undefined || max !== undefined) add(labelRow(group, label), min, max)

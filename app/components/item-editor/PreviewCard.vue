@@ -26,6 +26,7 @@ const titles = computed(() => {
   const lines = [name, baseType].filter(Boolean)
   return lines.length ? lines : [itemClass || t('itemEditor.byHand')]
 })
+const showsClass = computed(() => Boolean(preview.value.itemClass) && !titles.value.includes(preview.value.itemClass))
 const sections = computed(() => [preview.value.properties, preview.value.requirements, ...preview.value.mods, preview.value.corrupted ? [preview.value.corrupted] : []]
   .filter(section => section.length > 0))
 const hasTiers = computed(() => sections.value.some(section => section.some(line => line.tier)))
@@ -127,7 +128,7 @@ function valueColor(line: ItemPreviewLine): string {
         />
       </div>
       <p
-        v-if="preview.itemClass && !titles.includes(preview.itemClass)"
+        v-if="showsClass"
         class="text-item-label"
       >
         {{ preview.itemClass }}
@@ -137,7 +138,7 @@ function valueColor(line: ItemPreviewLine): string {
         :key="i"
       >
         <div
-          v-if="i > 0 || !preview.properties.length"
+          v-if="i > 0 || (showsClass && !preview.properties.length)"
           class="mx-6 my-2 h-px bg-linear-to-r from-transparent via-item-frame to-transparent"
         />
         <p

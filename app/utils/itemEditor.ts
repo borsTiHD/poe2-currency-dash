@@ -255,6 +255,12 @@ export function withRowLimit(row: ItemEditorRow, side: RowSide, value: number | 
   return { ...row, [side]: base, decimals: Math.max(row.decimals, String(value).split('.')[1]?.length ?? 0) }
 }
 
+/** Both limits at once; a mod whose wording has no number can still have them. */
+export function withRowLimits(row: ItemEditorRow, min: number | undefined, max: number | undefined, looseness: number): ItemEditorRow {
+  const limited = withRowLimit(withRowLimit(row, 'min', min, looseness), 'max', max, looseness)
+  return { ...limited, hasValue: row.hasValue || min !== undefined || max !== undefined }
+}
+
 export function withRowOrigin(row: ItemEditorRow, origin: ItemModKind): ItemEditorRow {
   const ids = row.origins?.[origin]
   return ids ? { ...row, origin, ids } : row

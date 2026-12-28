@@ -116,9 +116,16 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 - Uniques are searched by name, normal items by base type and item level, everything else by item class. The base type and the name of the item can be required with one click.
 - Only Instant Buyout listings are searched.
 
+**Paste a link of GGG Trade:** the same field reads the address of a search on the official trade site, e.g. from a build guide, so it can be changed and opened again, or saved as a tracked item in the admin area.
+
+- Everything is read from the address in the browser, nothing is requested from GGG. This needs a long link that contains the search (`.../search/poe2/<league>/H4sI...` or `...?q={...}`). A short one (`.../search/poe2/<league>/<id>`) only names a search that is stored at GGG and cannot be read.
+- The limits stay as they are in the link (slider at 100 %). The league of the page does not change, because links of guides are often from an older one.
+- Filters that are switched off in the link are not taken over, switched off modifiers are listed unselected.
+- The editor cannot do everything GGG Trade can. What it leaves out is named in a notice above the editor: requirements, prices, excluded modifiers, broad categories like "any weapon", GGG's other pseudo modifiers, and so on. Modifiers of groups like "2 of 3" are only selected when the search has no other modifiers (**Required modifiers**), otherwise they are listed unselected.
+
 **Search by hand:** start without an item and choose item class, base type, rarity or name.
 
-Both ways lead to the same editor:
+All ways lead to the same editor:
 
 - **Add modifiers and values:** search GGG's list by words of the English text (e.g. `maximum life`), or add totals, values of the item, item level, quality and sockets. In other languages these names also show the English wording, and both can be searched. At most 30 modifiers and totals per search.
 - **Kind:** a modifier of the list can be limited to one kind, e.g. only fractured. "Any explicit modifier" also finds desecrated, fractured and crafted ones.
@@ -137,6 +144,21 @@ The address keeps the whole editor, so a search can be shared and survives a rel
 The part behind `#` is not sent to the server. Links of the former form (`baseType`, `name`, `rarity`, `minItemLevel`, `minQuality`) still work.
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link. Tracked items with modifiers or values only count when they have exactly the same search.
+
+### Search in the game
+
+**Copy search for the game** turns the conditions of the editor into a text for the search field at vendors and in the stash. Matching items light up there. It is not meant for the market of other players, which has filters of its own.
+
+- **English only:** the game compares the text with the item text, so it has to be set to English.
+- **At most 250 characters.** The full wording is used as long as it fits, then every modifier is shortened to a part that no other modifier of GGG's list contains, then minimum values are rounded down (28 to 20, 147 to 140). When that is still too long, the button is disabled.
+- **What the game cannot search** is named behind the warning icon next to the button:
+  - Damage per second and sockets are left out.
+  - The total elemental resistance and modifiers with two values (`Adds # to # Fire Damage`) are only searched for being there, without their value.
+  - Other totals have to be reached by a single modifier, because the game does not add anything up.
+  - "At least 2 of 3 modifiers" becomes all of them. "At least one" works.
+- The kind of a modifier (e.g. only fractured) is ignored, and a modifier is also found as part of a longer one, e.g. increased armour in "increased Armour and Evasion".
+
+The text consists of terms in quotes that all have to be found, e.g. `"item class: boots" "^\+([3-9]\d|\d\d\d).*maximum life"` for boots with at least 30 life. The game searches the detailed item text, the same that `Ctrl+Alt+C` copies, line by line. It cannot compare numbers, so a minimum is written as a pattern of digits.
 
 ### Colors and symbols
 

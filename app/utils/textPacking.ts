@@ -1,5 +1,5 @@
 /** Text in a short form for links: compressed and written with characters that need no escaping. */
-const FORMAT = 'deflate-raw'
+const FORMAT: CompressionFormat = 'deflate-raw'
 
 /** Null when the browser cannot compress. */
 export async function packText(text: string): Promise<string | null> {
@@ -13,11 +13,11 @@ export async function packText(text: string): Promise<string | null> {
 }
 
 /** Null for anything broken or longer than `maxLength`; links can come from anybody. */
-export async function unpackText(packed: string, maxLength: number): Promise<string | null> {
+export async function unpackText(packed: string, maxLength: number, format: CompressionFormat = FORMAT): Promise<string | null> {
   try {
     if (packed.length > maxLength * 2) return null
     const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0))
-    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(FORMAT)).pipeThrough(new TextDecoderStream()).getReader()
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format)).pipeThrough(new TextDecoderStream()).getReader()
     let text = ''
     for (;;) {
       const { done, value } = await reader.read()

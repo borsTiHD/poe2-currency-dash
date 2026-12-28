@@ -23,6 +23,7 @@ import {
 } from '~/utils/itemEditor'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem } from '~/utils/itemText'
 import { rowLadders, tierClassOf } from '~/utils/modTiers'
+import { editorFromTradeQuery, isTradeLink, readTradeLink, type TradeLinkImport, type TradeLinkProblem } from '~/utils/tradeLinkImport'
 import { matchItemMods } from '~/utils/tradeStatMatch'
 
 /**
@@ -51,20 +52,39 @@ const tierClass = computed(() => state.value ? tierClassOf(state.value) : undefi
 onMounted(() => watch(tierClass, value => value && void loadTiers(), { immediate: true }))
 
 const text = ref('')
-const problem = ref<Exclude<ItemTextProblem, 'empty'> | null>(null)
+const problem = ref<Exclude<ItemTextProblem, 'empty'> | TradeLinkProblem | null>(null)
+/** What a GGG Trade link asks for and the editor cannot. */
+const leftOut = ref<Omit<TradeLinkImport, 'state'> | null>(null)
 const reading = ref(false)
 /** To explain how the item was read and for the preview. */
 const pasted = usePastedItem(() => state.value)
 
+function showProblem(found: typeof problem.value) {
+  // An item that is already open stays, whatever else was in the clipboard.
+  if (state.value && found) toast.add({ title: t(`itemEditor.problems.${found}`), color: 'warning', icon: 'i-lucide-triangle-alert' })
+  else problem.value = found
+}
+
+async function readLink(source: string) {
+  text.value = source
+  const link = await readTradeLink(source)
+  if (text.value !== source) return
+  if (!link.ok) return showProblem(link.problem)
+  problem.value = null
+  reading.value = true
+  const list = await loadStats()
+  if (text.value !== source) return
+  reading.value = false
+  if (!list) return
+  const { state: next, ...rest } = editorFromTradeQuery(link.query, list.stats)
+  leftOut.value = rest.skipped.length || rest.unselectedGroups ? rest : null
+  state.value = next
+}
+
 async function readItem(source: string) {
+  if (isTradeLink(source)) return readLink(source)
   const result = parseItemText(source)
-  if (!result.ok) {
-    const found = result.problem === 'empty' ? null : result.problem
-    // An item that is already open stays, whatever else was in the clipboard.
-    if (state.value && found) toast.add({ title: t(`itemEditor.problems.${found}`), color: 'warning', icon: 'i-lucide-triangle-alert' })
-    else problem.value = found
-    return
-  }
+  if (!result.ok) return showProblem(result.problem === 'empty' ? null : result.problem)
   problem.value = null
   text.value = source
   reading.value = true
@@ -72,12 +92,14 @@ async function readItem(source: string) {
   if (text.value !== source) return
   reading.value = false
   if (!list) return
+  leftOut.value = null
   state.value = editorFromItem(result.item, matchItemMods(result.item, list.index), source)
 }
 
 function reset() {
   text.value = ''
   problem.value = null
+  leftOut.value = null
   state.value = null
 }
 
@@ -194,7 +216,7 @@ const subtitle = computed(() => {
         {{ t('common.loading') }}
       </p>
       <p class="layout-hint text-xs leading-5 text-muted">
-        {{ t('itemEditor.pasteHelp') }}
+        {{ t('itemEditor.pasteHelp') }} {{ t('itemEditor.linkHelp') }}
       </p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-default pt-4">
         <UButton
@@ -253,6 +275,31 @@ const subtitle = computed(() => {
           </UButton>
         </div>
       </div>
+
+      <UAlert
+        v-if="leftOut"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        :title="t('itemEditor.tradeLink.title')"
+        close
+        class="rounded-none"
+        @update:open="leftOut = null"
+      >
+        <template #description>
+          <ul class="space-y-1 break-words">
+            <li v-if="leftOut.unselectedGroups">
+              {{ t('itemEditor.tradeLink.unselectedGroups') }}
+            </li>
+            <li
+              v-for="{ part, names } in leftOut.skipped"
+              :key="part"
+            >
+              {{ t(`itemEditor.tradeLink.parts.${part}`) }}: {{ names.join(' · ') }}
+            </li>
+          </ul>
+        </template>
+      </UAlert>
 
       <div class="grid grid-cols-1 gap-4 border-b border-default p-4 sm:grid-cols-2 sm:p-5">
         <UFormField :label="t('itemEditor.itemClass')">

@@ -158,6 +158,10 @@ useSeoMeta({
             :league="league"
             :search="search"
           >
+            <PriceCheckGameSearch
+              v-if="editor && search"
+              :state="editor"
+            />
             <UButton
               v-if="isAdmin && search"
               color="neutral"
