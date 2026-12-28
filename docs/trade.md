@@ -145,6 +145,21 @@ The part behind `#` is not sent to the server. Links of the former form (`baseTy
 
 If this server knows a price for the searched item (a recorded unique or currency, or a tracked item), it is shown next to the link. Tracked items with modifiers or values only count when they have exactly the same search.
 
+### Search in the game
+
+**Copy search for the game** turns the conditions of the editor into a text for the search field at vendors and in the stash. Matching items light up there. It is not meant for the market of other players, which has filters of its own.
+
+- **English only:** the game compares the text with the item text, so it has to be set to English.
+- **At most 250 characters.** The full wording is used as long as it fits, then every modifier is shortened to a part that no other modifier of GGG's list contains, then minimum values are rounded down (28 to 20, 147 to 140). When that is still too long, the button is disabled.
+- **What the game cannot search** is named behind the warning icon next to the button:
+  - Damage per second and sockets are left out.
+  - The total elemental resistance and modifiers with two values (`Adds # to # Fire Damage`) are only searched for being there, without their value.
+  - Other totals have to be reached by a single modifier, because the game does not add anything up.
+  - "At least 2 of 3 modifiers" becomes all of them. "At least one" works.
+- The kind of a modifier (e.g. only fractured) is ignored, and a modifier is also found as part of a longer one, e.g. increased armour in "increased Armour and Evasion".
+
+The text consists of terms in quotes that all have to be found, e.g. `"item class: boots" "^\+([3-9]\d|\d\d\d).*maximum life"` for boots with at least 30 life. The game searches the detailed item text, the same that `Ctrl+Alt+C` copies, line by line. It cannot compare numbers, so a minimum is written as a pattern of digits.
+
 ### Colors and symbols
 
 Every row of the editor and every entry of the modifier list starts with a colored symbol for what it is about: life, mana, defences, fire, cold, lightning, several elements, chaos, damage, critical hits, speed, attributes, skills, or something else. The info window of the editor (**i**) has the legend. The symbols only help to find a modifier and do not change the search. How a modifier got onto the item (rune, desecrated, ...) still stands behind its name.

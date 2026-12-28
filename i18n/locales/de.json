@@ -629,7 +629,28 @@
       "tracked": "Verfolgtes Item",
       "trackedPossible": "Verfolgtes Item, ähnliche Suche"
     },
-    "track": "Als verfolgtes Item übernehmen"
+    "track": "Als verfolgtes Item übernehmen",
+    "game": {
+      "copy": "Suche fürs Spiel kopieren",
+      "title": "Suche im Spiel",
+      "open": "Suche fürs Spiel erklären",
+      "openNotes": "Suche fürs Spiel: Unterschiede zum Editor anzeigen",
+      "help": "Füge den Text im Spiel in das Suchfeld eines Händlers oder deiner Truhe ein (Strg+V). Passende Items leuchten dann auf. Das Spiel muss dafür auf Englisch laufen.",
+      "market": "Für den Markt der Spieler ist dieser Text nicht gedacht. Dort suchst du über GGG Trade.",
+      "length": "{length} von {max} Zeichen",
+      "tooLong": "{length} von {max} Zeichen, mehr nimmt das Spiel nicht an. Wähle ein paar Bedingungen ab.",
+      "copied": "Suche kopiert",
+      "copiedHelp": "Füge sie im Spiel in das Suchfeld eines Händlers oder deiner Truhe ein.",
+      "copyFailed": "Kopieren nicht möglich",
+      "notes": "Das kann das Spiel nicht genauso suchen",
+      "deviations": {
+        "omitted": "Nicht im Text enthalten, weil das Spiel danach nicht suchen kann:",
+        "unchecked": "Nur gesucht, ob es vorhanden ist, ohne den Wert zu prüfen:",
+        "single": "Das Spiel rechnet nichts zusammen. Ein einzelner Mod muss den Wert erreichen:"
+      },
+      "needsAll": "„Mindestens … von …“ geht im Spiel nicht. Der Text verlangt alle ausgewählten Mods.",
+      "rounded": "Mindestwerte sind abgerundet, damit der Text ins Suchfeld passt."
+    }
   },
   "tradeSearch": {
     "baseType": "Basistyp (Base type)",

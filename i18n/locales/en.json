@@ -629,7 +629,28 @@
       "tracked": "Tracked item",
       "trackedPossible": "Tracked item, similar search"
     },
-    "track": "Add as tracked item"
+    "track": "Add as tracked item",
+    "game": {
+      "copy": "Copy search for the game",
+      "title": "Search in the game",
+      "open": "Explain the search for the game",
+      "openNotes": "Search for the game: show differences from the editor",
+      "help": "Paste the text into the search field of a vendor or your stash in the game (Ctrl+V). Matching items then light up. The game has to be set to English.",
+      "market": "This text is not meant for the market of other players. Use GGG Trade to search there.",
+      "length": "{length} of {max} characters",
+      "tooLong": "{length} of {max} characters, the game does not accept more. Deselect a few conditions.",
+      "copied": "Search copied",
+      "copiedHelp": "Paste it into the search field of a vendor or your stash in the game.",
+      "copyFailed": "Could not copy",
+      "notes": "What the game cannot search the same way",
+      "deviations": {
+        "omitted": "Not part of the text, because the game cannot search for it:",
+        "unchecked": "Only searched for being there, without checking the value:",
+        "single": "The game does not add anything up. A single mod has to reach the value:"
+      },
+      "needsAll": "\"At least … of …\" is not possible in the game. The text asks for all selected mods.",
+      "rounded": "Minimum values are rounded down, so the text fits into the search field."
+    }
   },
   "tradeSearch": {
     "baseType": "Base type",
