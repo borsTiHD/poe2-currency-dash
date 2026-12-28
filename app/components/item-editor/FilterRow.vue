@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { rowLimit, withRowLimit, withRowOrigin, type ItemEditorRow, type RowSide } from '~/utils/itemEditor'
+import { rowLimit, rowTerms, withRowLimit, withRowOrigin, type ItemEditorRow, type RowSide } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 
 const props = defineProps<{
@@ -27,6 +27,7 @@ const notes = computed(() => [
   row.value.sources.length > 1 ? row.value.sources.join(' · ') : '',
   row.value.contained ? t('itemEditor.contained') : ''
 ].filter(Boolean))
+const terms = computed(() => rowTerms(row.value))
 const digits = computed(() => Math.max(1, row.value.decimals))
 const ownValue = computed(() => {
   const value = row.value.value?.toLocaleString(locale.value, { maximumFractionDigits: digits.value })
@@ -41,29 +42,36 @@ function setLimit(side: RowSide, value: number | null | undefined) {
 <template>
   <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
     <div class="min-w-0 flex-1 basis-64">
-      <UCheckbox
-        :model-value="row.selected"
-        :ui="{ label: 'break-words whitespace-pre-line' }"
-        @update:model-value="row = { ...row, selected: $event === true }"
-      >
-        <template #label>
-          {{ name }}
-          <span
-            v-if="kindNote"
-            class="text-xs text-dimmed"
-          >({{ kindNote }})</span>
-        </template>
-        <template
-          v-if="notes.length"
-          #description
+      <div class="flex items-start gap-1">
+        <UCheckbox
+          :model-value="row.selected"
+          :ui="{ label: 'break-words whitespace-pre-line' }"
+          @update:model-value="row = { ...row, selected: $event === true }"
         >
-          <span
-            v-for="note in notes"
-            :key="note"
-            class="block text-xs"
-          >{{ note }}</span>
-        </template>
-      </UCheckbox>
+          <template #label>
+            {{ name }}
+            <span
+              v-if="kindNote"
+              class="text-xs text-dimmed"
+            >({{ kindNote }})</span>
+          </template>
+          <template
+            v-if="notes.length"
+            #description
+          >
+            <span
+              v-for="note in notes"
+              :key="note"
+              class="block text-xs"
+            >{{ note }}</span>
+          </template>
+        </UCheckbox>
+        <ItemEditorRowInfo
+          v-if="terms.length"
+          :terms="terms"
+          :name="name"
+        />
+      </div>
       <USelect
         v-if="hasChoice"
         :model-value="row.origin"

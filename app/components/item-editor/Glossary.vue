@@ -3,6 +3,7 @@ import type { ItemEditorRow } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 
 const { t } = useI18n()
+const { explain } = useEditorGlossary()
 const open = ref(false)
 
 const GROUPS: ItemEditorRow['group'][] = ['property', 'total', 'mod', 'item']
@@ -11,14 +12,11 @@ const KINDS: ItemModKind[] = ['explicit', 'implicit', 'enchant', 'rune', 'desecr
 const sections = computed(() => [
   {
     id: 'groups',
-    terms: GROUPS.map(id => ({ id, name: t(`itemEditor.groups.${id}`), text: t(`itemEditor.glossary.groups.${id}`) }))
+    terms: GROUPS.map(id => explain(`groups.${id}`))
   },
   {
     id: 'kinds',
-    terms: [
-      ...KINDS.map(id => ({ id, name: t(`itemEditor.kinds.${id}`), text: t(`itemEditor.glossary.kinds.${id}`) })),
-      { id: 'local', name: t('itemEditor.glossary.localName'), text: t('itemEditor.glossary.local') }
-    ]
+    terms: [...KINDS.map(id => explain(`kinds.${id}`)), explain('local')]
   }
 ])
 </script>

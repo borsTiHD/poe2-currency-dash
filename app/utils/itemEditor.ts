@@ -51,6 +51,10 @@ export interface ItemEditorRow {
   fixed: boolean
   /** Mods summed up in this row. */
   sources: string[]
+  /** Kinds of these mods, without repeats. */
+  sourceKinds?: ItemModKind[]
+  /** Changes only the item it is on. */
+  local?: boolean
   /** Local mod that is already part of a value of the item, e.g. local armour. */
   contained: boolean
   selected: boolean
@@ -184,6 +188,17 @@ export function isStatRow(row: ItemEditorRow): boolean {
   return row.group === 'total' || row.group === 'mod'
 }
 
+/** What the glossary explains, as the key below `itemEditor.glossary`. */
+export type EditorTerm = `groups.${EditorRowGroup}` | `kinds.${ItemModKind}` | 'local'
+
+/** Explanations that apply to a total or a mod: how it got onto the item, what the search accepts, whether it is local. */
+export function rowTerms(row: ItemEditorRow): EditorTerm[] {
+  if (row.group === 'total') return ['groups.total', ...(row.sourceKinds ?? []).filter(kind => kind !== 'explicit').map(kind => `kinds.${kind}` as const)]
+  if (row.group !== 'mod') return []
+  const kinds = [...new Set([row.kind, row.origin])].filter(kind => kind !== undefined)
+  return [...kinds.map(kind => `kinds.${kind}` as const), ...(row.local ? ['local' as const] : [])]
+}
+
 /** Whether the search uses the row. */
 export function isActiveRow(row: ItemEditorRow): boolean {
   return row.selected && !row.hidden
@@ -241,6 +256,7 @@ export function statRow(stat: TradeStat, rows: ItemEditorRow[], origin?: ItemMod
     upperBound: false,
     fixed: false,
     sources: [],
+    local: stat.text.endsWith('(Local)'),
     contained: false,
     selected: true
   }
@@ -323,7 +339,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
     rows.push(withValue(labelRow('property', property.id), value, property.selected && searchValues))
   }
 
-  const totals = new Map<ItemTotalId, { value: number, sources: string[], decimals: number }>()
+  const totals = new Map<ItemTotalId, { value: number, sources: string[], kinds: Set<ItemModKind>, decimals: number }>()
   const single: ItemEditorRow[] = []
   const contained: ItemEditorRow[] = []
   mods.matched.forEach((mod, index) => {
@@ -333,9 +349,10 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
     const entries = Object.entries(shares) as Array<[ItemTotalId, number]>
     if (entries.length) {
       for (const [id, share] of entries) {
-        const total = totals.get(id) ?? { value: 0, sources: [], decimals: 0 }
+        const total = totals.get(id) ?? { value: 0, sources: [], kinds: new Set<ItemModKind>(), decimals: 0 }
         total.value += mod.value! * share
         total.sources.push(mod.text)
+        total.kinds.add(mod.kind)
         total.decimals = Math.max(total.decimals, mod.decimals)
         totals.set(id, total)
       }
@@ -358,6 +375,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
       upperBound: mod.inverted,
       fixed: false,
       sources: [],
+      local: local || isPart,
       contained: isPart,
       selected: false
     }
@@ -368,7 +386,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult): Item
   for (const id of TOTAL_ORDER) {
     const total = totals.get(id)
     if (!total || total.value <= 0) continue
-    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources }
+    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources, sourceKinds: [...total.kinds] }
     rows.push({ ...withValue(row, total.value, searchValues && !OPTIONAL_TOTALS.has(id)), hidden: RESISTANCE_PART_KEYS.has(row.key) })
   }
   rows.push(...single, ...contained)

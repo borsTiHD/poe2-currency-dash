@@ -13,6 +13,7 @@ import {
   removeRow,
   rowAction,
   rowLimit,
+  rowTerms,
   splitResistances,
   statRow,
   totalsOf,
@@ -219,6 +220,26 @@ describe('item editor', () => {
     // Added again by hand, a hidden part is shown next to the sum.
     const both = addRow(search, labelRow('total', 'coldResistance'))
     expect(both.rows.filter(row => row.label?.endsWith('Resistance') && !row.hidden).map(row => row.label)).toEqual(['elementalResistance', 'coldResistance'])
+  })
+
+  it('names every explanation that applies to a row', () => {
+    const terms = (state: ItemEditorState) => Object.fromEntries(state.rows.filter(row => !row.hidden).map(row => [row.label ?? row.text, rowTerms(row)]))
+    const chest = terms(model(CHEST_TEXT))
+    expect(chest['+188 to Armour']).toEqual(['kinds.desecrated', 'kinds.explicit', 'local'])
+    expect(chest['77% increased Armour']).toEqual(['kinds.crafted', 'kinds.explicit', 'local'])
+    expect(chest['5% increased maximum Life']).toEqual(['kinds.rune'])
+    expect(chest.life).toEqual(['groups.total'])
+    expect([chest.ar, chest.ilvl]).toEqual([[], []])
+    // A sum also explains the special mods in it.
+    const text = CHEST_TEXT.replace('{ Suffix Modifier "of the Ice"', '{ Desecrated Suffix Modifier "of the Ice"')
+    expect(text).not.toBe(CHEST_TEXT)
+    const search = model(text)
+    expect(terms(search).elementalResistance).toEqual(['groups.total', 'kinds.desecrated'])
+    expect(terms(splitResistances(search))).toMatchObject({ coldResistance: ['groups.total', 'kinds.desecrated'], fireResistance: ['groups.total'] })
+    // Added by hand, only the searched kind is known.
+    const local = statRow(stats.find(stat => stat.text === '# to Armour (Local)')!, [])
+    expect(rowTerms(local)).toEqual(['kinds.explicit', 'local'])
+    expect(rowTerms(withRowOrigin(local, 'fractured'))).toEqual(['kinds.fractured', 'local'])
   })
 
   it('moves limits set by hand along with the slider', () => {

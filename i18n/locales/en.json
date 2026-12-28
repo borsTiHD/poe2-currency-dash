@@ -464,6 +464,7 @@
     },
     "glossary": {
       "open": "Explain groups and kinds of mods",
+      "openFor": "Explain {name}",
       "title": "What the terms mean",
       "description": "How the editor sorts the conditions of a search, and which kinds of mods items have in Path of Exile 2.",
       "groupsTitle": "Groups in the editor",
@@ -487,8 +488,8 @@
         "skill": "The item grants a skill, for example \"Grants Skill: Level 12 ...\". The level can be searched.",
         "relic": "Mods of the relics for the Trial of the Sekhemas. They only apply in that trial and have their own list on GGG Trade."
       },
-      "localName": "\"(Local)\" in the text",
-      "local": "The mod only changes the item it is on, for example the armour of this body armour. Its effect is usually already part of the values above; for a pasted item such mods start unselected."
+      "localName": "Local",
+      "local": "The mod only changes the item it is on, for example the armour of this body armour. When you search for mods, these often end with \"(Local)\". Its effect is usually already part of the values above; for a pasted item such mods start unselected."
     },
     "details": {
       "open": "Show how the mods were read",

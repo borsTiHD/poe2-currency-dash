@@ -464,6 +464,7 @@
     },
     "glossary": {
       "open": "Gruppen und Mod-Arten erklären",
+      "openFor": "{name} erklären",
       "title": "Was die Begriffe bedeuten",
       "description": "Wie der Editor die Bedingungen einer Suche ordnet und welche Arten von Mods es in Path of Exile 2 gibt.",
       "groupsTitle": "Gruppen im Editor",
@@ -487,8 +488,8 @@
         "skill": "Das Item gewährt einen Skill, z. B. „Grants Skill: Level 12 ...“. Nach der Stufe kann gesucht werden.",
         "relic": "Mods der Relikte für die Trial of the Sekhemas. Sie wirken nur in dieser Prüfung und haben bei GGG Trade eine eigene Liste."
       },
-      "localName": "„(Local)“ im Text",
-      "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt."
+      "localName": "Lokal (Local)",
+      "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. In der Mod-Suche steht dann oft „(Local)“ dahinter. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt."
     },
     "details": {
       "open": "Anzeigen, wie die Mods gelesen wurden",
