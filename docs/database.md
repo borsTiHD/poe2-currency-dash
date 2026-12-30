@@ -43,7 +43,7 @@ While the server is off (or before its first snapshot) no snapshots are taken. T
 ## Reading history
 
 - `/api/history` converts stored rates to the requested target at read time (see [API](api.md#app-http-endpoints)).
-- Long ranges are aggregated into OHLC buckets. Comparison charts draw close lines with min/max bands and OHLC tooltips; the detail page can switch between Line and Candles and shows a bar chart of the percent change per interval below the price chart.
+- Long ranges are aggregated into OHLC buckets. Comparison charts draw close lines with min/max bands and name the lowest and highest price of an interval in the tooltip; the detail page can switch between Line and Candles and shows a bar chart of the percent change per interval below the price chart.
 - All ranges, including **7 days**, come from own snapshots (enabled only when snapshots exist).
 - When own snapshots do not cover the last 7 days, the **7 days** range falls back to the provider sparkline (globe icon, one point per day). That is the case for leagues and categories that are not recorded, when recording started less than 7 days ago, and when a gap is longer than a day; up to 6 hours (or two snapshot intervals) may be missing at the start and end. Snapshots calculated from GGG data count as covered. The server checks this per league and category (`server/utils/weekCoverage.ts`, `recording.weekCovered` in `/api/config`, cached for 5 minutes).
 

@@ -38,7 +38,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 - For aggregated history points, inversion reciprocates values and swaps high/low (`invertHistoryPoint`); the range change uses the first point's open and the last point's close, while mini sparklines use close values.
 - Chart, table, stat cards, range labels, and tooltips are computed from these client-side series.
 - The selected range's percentage change and mini sparklines come from `seriesForRange()` in `app/utils/rates.ts`: snapshot history, or the API sparkline while `7d` falls back to the provider trend (`series.external`).
-- History charts (`CurrencyChart.client.vue`) draw close lines with min/max bands for aggregated OHLC points and show O/H/L/C in tooltips. Fixed-range grids use `resolutionMinutes` when present, falling back to `snapshotIntervalMinutes`. The detail page (`ChartSection.vue`) adds a Line/Candles toggle; the candle overlay renders wicks (high/low) and bodies (open/close) from the OHLC points.
+- History charts (`CurrencyChart.client.vue`) draw close lines with min/max bands for aggregated OHLC points. The tooltip shows open, high, low and close for a single item, close and low – high for several items, and only one value when an interval has a single snapshot or all its values are the same. Fixed-range grids use `resolutionMinutes` when present, falling back to `snapshotIntervalMinutes`. The detail page (`ChartSection.vue`) adds a Line/Candles toggle; the candle overlay renders wicks (high/low) and bodies (open/close) from the OHLC points.
 
 ## Nuxt server endpoints
 

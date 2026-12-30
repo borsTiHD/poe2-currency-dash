@@ -29,6 +29,7 @@ import {
   volatility,
   type TimedValue
 } from '~/utils/indicators'
+import type { ChartTooltipContent } from '~/utils/chartTooltip'
 
 ChartJS.register(LinearScale, PointElement, LineElement, Tooltip)
 
@@ -44,6 +45,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
@@ -70,9 +72,11 @@ function formatValue(value: number | null | undefined): string {
     : `${value.toLocaleString(locale.value, { maximumFractionDigits: 2 })} %`
 }
 
+const lineColor = computed(() => isDark.value ? '#d9b25f' : '#9a6f22')
+
 const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
   const byT = new Map(values.value.map(point => [point.t, point.v]))
-  const line = isDark.value ? '#d9b25f' : '#9a6f22'
+  const line = lineColor.value
   const data = buckets.value.map(b => ({ x: b.center, y: byT.get(b.start) ?? null }))
   const datasets: ChartData<'line', XYPoint[]>['datasets'] = [{
     label: title.value,
@@ -104,6 +108,16 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
   return { datasets }
 })
 
+const tooltipContent = computed<ChartTooltipContent | null>(() => {
+  const item = hovered.value?.items[0]
+  if (!item) return null
+  const bucket = buckets.value[item.dataIndex]
+  return {
+    title: bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : '',
+    rows: [{ key: props.kind, label: title.value, value: formatValue(item.y), color: lineColor.value }]
+  }
+})
+
 const chartOptions = computed<ChartOptions<'line'>>(() => {
   const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
   const tick = isDark.value ? '#ada18d' : '#584f42'
@@ -113,24 +127,12 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     animation: { duration: 150 },
+    transitions: { active: { animation: { duration: 0 } } },
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: isDark.value ? '#100d0b' : '#17130f',
-        titleColor: '#f4eddf',
-        bodyColor: '#e2d9c6',
-        borderColor: '#c39340',
-        borderWidth: 1,
-        cornerRadius: 2,
-        padding: 10,
-        filter: item => item.datasetIndex === 0 && item.parsed.y !== null,
-        callbacks: {
-          title: (items) => {
-            const bucket = items[0] ? buckets.value[items[0].dataIndex] : undefined
-            return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : ''
-          },
-          label: item => ` ${title.value}: ${formatValue(item.parsed.y)}`
-        }
+        ...tooltipOptions,
+        filter: item => item.datasetIndex === 0 && item.parsed.y !== null
       }
     },
     scales: {
@@ -188,11 +190,16 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     </div>
     <div
       v-else
-      class="h-[140px] w-full"
+      class="relative h-[140px] w-full"
     >
       <Line
         :data="chartData"
         :options="chartOptions"
+      />
+      <DashboardChartTooltip
+        :anchor="hovered?.anchor"
+        :content="tooltipContent"
+        @gone="clearTooltip"
       />
     </div>
   </div>
