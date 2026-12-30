@@ -13,6 +13,7 @@ import {
 import type { CurrencySeries } from '~~/shared/types/poe'
 import { TRADE_TOTAL_MATCHES_CAP } from '~~/shared/types/constants'
 import { formatCompact } from '~/utils/rates'
+import type { ChartTooltipContent, ChartTooltipRow } from '~/utils/chartTooltip'
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
 import {
@@ -41,6 +42,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
@@ -98,17 +100,52 @@ const chartData = computed<ChartData<'bar', Array<{ x: number, y: number | null 
   }
 })
 
+const axisTitle = computed(() => props.listings
+  ? t('chart.listingsAxis')
+  : props.volumeUnit
+    ? t('chart.volumeAxisUnit', { unit: props.volumeUnit })
+    : t('chart.volumeAxis'))
+
+function formatAmount(value: number): string {
+  return props.listings && value >= TRADE_TOTAL_MATCHES_CAP ? `≥${formatCompact(value)}` : formatCompact(value)
+}
+
+const tooltipContent = computed<ChartTooltipContent | null>(() => {
+  const state = hovered.value
+  const first = state?.items[0]
+  if (!state || !first) return null
+  const bucket = buckets.value[first.dataIndex]
+  const rows = state.items.flatMap((item): ChartTooltipRow[] => {
+    const series = props.series[item.datasetIndex]
+    if (!series) return []
+    return [{
+      key: series.id,
+      label: series.name,
+      image: series.image,
+      color: colorFor(series.id, item.datasetIndex),
+      value: formatAmount(item.y)
+    }]
+  })
+  return {
+    title: bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : '',
+    subtitle: axisTitle.value,
+    rows,
+    focusKey: props.series[state.nearest]?.id,
+    highlightKey: rows.some(row => row.key === highlightedId.value) ? highlightedId.value ?? undefined : undefined
+  }
+})
+
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
   const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
   const tick = isDark.value ? '#ada18d' : '#584f42'
   const visible = props.view ?? props.window
-  const unit = props.volumeUnit ?? t('common.volume')
   const stacked = !props.listings
   return {
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     animation: { duration: 150 },
+    transitions: { active: { animation: { duration: 0 } } },
     plugins: {
       legend: {
         display: true,
@@ -122,33 +159,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
           sort: (a, b) => compareText(a.text, b.text)
         }
       },
-      tooltip: {
-        backgroundColor: isDark.value ? '#100d0b' : '#17130f',
-        titleColor: '#f4eddf',
-        bodyColor: '#e2d9c6',
-        borderColor: '#c39340',
-        borderWidth: 1,
-        cornerRadius: 2,
-        padding: 10,
-        boxPadding: 4,
-        filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
-        itemSort: (a, b) => (b.parsed.y ?? Number.NEGATIVE_INFINITY) - (a.parsed.y ?? Number.NEGATIVE_INFINITY),
-        callbacks: {
-          title: (items) => {
-            const bucket = items[0] ? buckets.value[items[0].dataIndex] : undefined
-            return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : ''
-          },
-          label: (item) => {
-            const y = item.parsed.y
-            const val = (y === null || y === undefined) ? '—' : formatCompact(y)
-            if (props.listings) {
-              const value = typeof y === 'number' && y >= TRADE_TOTAL_MATCHES_CAP ? `≥${val}` : val
-              return t('chart.listingsTooltip', { series: item.dataset.label, value })
-            }
-            return t('chart.volumeTooltip', { series: item.dataset.label, value: val, unit })
-          }
-        }
-      }
+      tooltip: tooltipOptions
     },
     scales: {
       x: {
@@ -182,11 +193,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         },
         title: {
           display: true,
-          text: props.listings
-            ? t('chart.listingsAxis')
-            : props.volumeUnit
-              ? t('chart.volumeAxisUnit', { unit: props.volumeUnit })
-              : t('chart.volumeAxis'),
+          text: axisTitle.value,
           color: tick,
           font: { size: 11 }
         }
@@ -197,7 +204,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 </script>
 
 <template>
-  <div class="h-[180px] sm:h-[220px] w-full">
+  <div class="relative h-[180px] sm:h-[220px] w-full">
     <div
       v-if="loading"
       class="h-full w-full flex items-center justify-center"
@@ -218,10 +225,16 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         {{ listings ? t('chart.listingsEmpty') : t('chart.volumeEmpty') }}
       </p>
     </div>
-    <Bar
-      v-else
-      :data="chartData"
-      :options="chartOptions"
-    />
+    <template v-else>
+      <Bar
+        :data="chartData"
+        :options="chartOptions"
+      />
+      <DashboardChartTooltip
+        :anchor="hovered?.anchor"
+        :content="tooltipContent"
+        @gone="clearTooltip"
+      />
+    </template>
   </div>
 </template>

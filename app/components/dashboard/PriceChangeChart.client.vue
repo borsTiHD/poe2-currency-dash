@@ -11,6 +11,7 @@ import {
 } from 'chart.js'
 import type { CurrencySeries } from '~~/shared/types/poe'
 import { periodChanges } from '~/utils/periodChange'
+import type { ChartTooltipContent } from '~/utils/chartTooltip'
 import {
   CHART_Y_AXIS_WIDTH,
   bucketGrid,
@@ -37,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
@@ -62,11 +64,14 @@ function formatPercent(value: number | null | undefined, digits = 2): string {
   return `${sign}${value.toLocaleString(locale.value, { maximumFractionDigits: digits })} %`
 }
 
+const barColors = computed(() => isDark.value
+  ? { up: '#5db59a', down: '#e5765a' }
+  : { up: '#2f7d68', down: '#b23e21' })
+
 const chartData = computed<ChartData<'bar', XYPoint[]>>(() => {
   const byT = new Map(changes.value.map(point => [point.t, point.v]))
   const data = buckets.value.map(b => ({ x: b.center, y: byT.get(b.start) ?? null }))
-  const up = isDark.value ? '#5db59a' : '#2f7d68'
-  const down = isDark.value ? '#e5765a' : '#b23e21'
+  const { up, down } = barColors.value
   return {
     datasets: [{
       label: t('chart.changeTitle'),
@@ -81,6 +86,21 @@ const chartData = computed<ChartData<'bar', XYPoint[]>>(() => {
   }
 })
 
+const tooltipContent = computed<ChartTooltipContent | null>(() => {
+  const item = hovered.value?.items[0]
+  if (!item) return null
+  const bucket = buckets.value[item.dataIndex]
+  return {
+    title: bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : '',
+    rows: [{
+      key: 'change',
+      label: t('chart.tooltipChange'),
+      value: formatPercent(item.y),
+      color: item.y < 0 ? barColors.value.down : barColors.value.up
+    }]
+  }
+})
+
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
   const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
   const zero = isDark.value ? 'rgba(232,223,204,0.35)' : 'rgba(40,35,29,0.35)'
@@ -91,25 +111,10 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     animation: { duration: 150 },
+    transitions: { active: { animation: { duration: 0 } } },
     plugins: {
       legend: { display: false },
-      tooltip: {
-        backgroundColor: isDark.value ? '#100d0b' : '#17130f',
-        titleColor: '#f4eddf',
-        bodyColor: '#e2d9c6',
-        borderColor: '#c39340',
-        borderWidth: 1,
-        cornerRadius: 2,
-        padding: 10,
-        filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
-        callbacks: {
-          title: (items) => {
-            const bucket = items[0] ? buckets.value[items[0].dataIndex] : undefined
-            return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : ''
-          },
-          label: item => ` ${t('chart.changeTooltip', { value: formatPercent(item.parsed.y) })}`
-        }
-      }
+      tooltip: tooltipOptions
     },
     scales: {
       x: {
@@ -149,7 +154,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 </script>
 
 <template>
-  <div class="h-[160px] sm:h-[200px] w-full">
+  <div class="relative h-[160px] sm:h-[200px] w-full">
     <div
       v-if="loading"
       class="h-full w-full flex items-center justify-center"
@@ -170,10 +175,16 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         {{ t('chart.changeEmpty') }}
       </p>
     </div>
-    <Bar
-      v-else
-      :data="chartData"
-      :options="chartOptions"
-    />
+    <template v-else>
+      <Bar
+        :data="chartData"
+        :options="chartOptions"
+      />
+      <DashboardChartTooltip
+        :anchor="hovered?.anchor"
+        :content="tooltipContent"
+        @gone="clearTooltip"
+      />
+    </template>
   </div>
 </template>

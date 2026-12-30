@@ -19,6 +19,14 @@ import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import { formatChange, formatChartNumber, formatTargetAmount, relativeLabel, sparklineLabels } from '~/utils/rates'
+import {
+  hasPriceRange,
+  mergeTooltipNotes,
+  shortNameList,
+  type ChartTooltipContent,
+  type ChartTooltipNote,
+  type ChartTooltipRow
+} from '~/utils/chartTooltip'
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
 import { toPercentSeries } from '~/utils/percentView'
@@ -74,6 +82,7 @@ const emit = defineEmits<{ 'view-change': [view: ViewWindow | null] }>()
 
 const chartRef = ref<{ chart?: Chart<'line'> } | null>(null)
 const { highlightedId, highlight } = useHighlightedCurrency()
+const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 // chartjs-plugin-zoom accepts a single modifier key, so map it per platform.
@@ -124,39 +133,6 @@ function seriesEmphasis(id: string, color: string) {
   if (!active || !props.series.some(s => s.id === active)) return { color, width: 2 }
   if (active === id) return { color, width: 3 }
   return { color: hexToRgba(color, isDark.value ? 0.2 : 0.25), width: 1.5 }
-}
-
-const iconCache = new Map<string, HTMLCanvasElement | 'pending' | 'error'>()
-const iconTick = ref(0)
-
-function pointStyleFor(image: string | undefined): HTMLCanvasElement | 'circle' {
-  const url = itemIconUrl(image)
-  if (!url) return 'circle'
-  const cached = iconCache.get(url)
-  if (cached instanceof HTMLCanvasElement) return cached
-  if (cached === 'pending' || cached === 'error') return 'circle'
-  iconCache.set(url, 'pending')
-  const img = new Image()
-  img.decoding = 'async'
-  img.onload = () => {
-    const size = 18
-    const canvas = document.createElement('canvas')
-    canvas.width = size
-    canvas.height = size
-    const ctx = canvas.getContext('2d')
-    if (ctx) {
-      ctx.drawImage(img, 0, 0, size, size)
-      iconCache.set(url, canvas)
-      iconTick.value++
-    } else {
-      iconCache.set(url, 'error')
-    }
-  }
-  img.onerror = () => {
-    iconCache.set(url, 'error')
-  }
-  img.src = url
-  return 'circle'
 }
 
 interface Bucket {
@@ -265,9 +241,14 @@ const bollingerData = computed<{ upper: XYPoint[], mid: XYPoint[], lower: XYPoin
   return { upper: pick('upper'), mid: pick('mid'), lower: pick('lower') }
 })
 
+/** Small dots on purpose: pictures of 18 px pile up where lines are close to each other. The icons are in the tooltip. */
+const hoverPoint = computed(() => ({
+  pointHoverRadius: 4,
+  pointHoverBorderWidth: 1.5,
+  pointHoverBorderColor: isDark.value ? '#1e1915' : '#f8f6f1'
+}))
+
 const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
-  // depend on async icon loads so chart re-renders when icons become available
-  void iconTick.value
   const timeline = historyTimeline.value
   if (props.mode === 'history') {
     if (!timeline) return { datasets: [] }
@@ -296,8 +277,7 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
         borderColor: emphasis.color,
         backgroundColor: c,
         pointRadius: isolatedPointRadius(data),
-        pointHoverRadius: 4,
-        pointStyle: pointStyleFor(s.image),
+        ...hoverPoint.value,
         borderWidth: emphasis.width,
         tension: 0.15,
         spanGaps: Boolean(s.external)
@@ -354,8 +334,7 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
         borderColor: emphasis.color,
         backgroundColor: c,
         pointRadius: 0,
-        pointHoverRadius: 4,
-        pointStyle: pointStyleFor(s.image),
+        ...hoverPoint.value,
         borderWidth: emphasis.width,
         tension: 0.25,
         spanGaps: true
@@ -567,25 +546,106 @@ function absoluteAt(datasetIndex: number, dataIndex: number): number | null {
   return series.history.find(point => point.t === start)?.v ?? null
 }
 
-function coverageLine(datasetIndex: number, dataIndex: number): string | null {
+/** Hints about the snapshots behind a point: incomplete interval, calculated from GGG exchange hours. */
+function notesAt(datasetIndex: number, dataIndex: number): ChartTooltipNote[] {
   const bucket = bucketAt(dataIndex)
-  if (!bucket) return null
-  const coverage = coverageFor(bucket.start, bucket.end, pointAt(datasetIndex, dataIndex))
-  if (!coverage) return null
-  const params = { count: coverage.snapshots, expected: coverage.expected }
-  if (coverage.forming) return t('chart.tooltipForming', params)
-  if (coverage.partial) return t('chart.tooltipPartial', params)
-  return null
+  const point = pointAt(datasetIndex, dataIndex)
+  if (!bucket || !point) return []
+  const notes: ChartTooltipNote[] = []
+  const coverage = coverageFor(bucket.start, bucket.end, point)
+  if (coverage?.forming || coverage?.partial) {
+    notes.push({
+      kind: coverage.forming ? 'forming' : 'partial',
+      count: coverage.snapshots,
+      total: Math.max(coverage.snapshots, coverage.expected)
+    })
+  }
+  if (point.g) notes.push({ kind: 'calculated', count: point.g, total: point.n ?? 1 })
+  return notes
 }
 
-/** Extra tooltip lines: incomplete interval, snapshots calculated from GGG exchange hours. */
-function noteLines(datasetIndex: number, dataIndex: number): string[] {
-  const point = pointAt(datasetIndex, dataIndex)
-  const calculated = point?.g
-    ? t('chart.tooltipCalculated', { count: point.g, total: point.n ?? 1 })
-    : null
-  return [coverageLine(datasetIndex, dataIndex), calculated].filter((line): line is string => line !== null)
+const tooltipSubtitle = computed(() => props.invertRate
+  ? t('chart.tooltipPerTarget', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
+  : t('chart.axisValueIn', { target: props.targetName }))
+
+function tooltipTitle(x: number, dataIndex: number): string {
+  if (props.mode !== 'history') return relativeLabel(new Date(x).toISOString(), locale.value)
+  const bucket = bucketAt(dataIndex)
+  return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval ?? null, locale.value) : ''
 }
+
+const tooltipContent = computed<ChartTooltipContent | null>(() => {
+  const state = hovered.value
+  const first = state?.items[0]
+  if (!state || !first) return null
+  const drawn = state.items.flatMap((item) => {
+    const series = props.series[item.datasetIndex]
+    return series ? [{ ...item, series, point: pointAt(item.datasetIndex, item.dataIndex) }] : []
+  })
+  const withRange = percentMode.value ? [] : drawn.filter(item => hasPriceRange(item.point, formatChartNumber))
+  const single = drawn.length === 1 ? withRange[0] : undefined
+
+  const rows = drawn.map((item): ChartTooltipRow => {
+    const row = {
+      key: item.series.id,
+      label: item.series.name,
+      image: item.series.image,
+      color: props.chartType === 'candles' ? undefined : colorFor(item.series.id, item.datasetIndex)
+    }
+    if (percentMode.value) {
+      return { ...row, value: formatChange(item.y), detail: formatChartNumber(absoluteAt(item.datasetIndex, item.dataIndex)) }
+    }
+    if (single) return { ...row, value: '' }
+    const range = withRange.includes(item) ? item.point : undefined
+    return {
+      ...row,
+      value: formatChartNumber(item.y),
+      detail: range ? `${formatChartNumber(range.l)} – ${formatChartNumber(range.h)}` : undefined
+    }
+  })
+
+  const candle = single && props.chartType === 'candles' ? candleAt(single.datasetIndex, single.dataIndex) : undefined
+  const cells = single?.point && [
+    { label: t('chart.tooltipOpen'), value: formatChartNumber(candle?.o ?? single.point.o) },
+    { label: t('chart.tooltipHigh'), value: formatChartNumber(candle?.h ?? single.point.h) },
+    { label: t('chart.tooltipLow'), value: formatChartNumber(candle?.l ?? single.point.l) },
+    { label: t('chart.tooltipClose'), value: formatChartNumber(single.point.v), strong: true }
+  ]
+
+  const columns = percentMode.value
+    ? { value: t('chart.tooltipChange'), detail: t('chart.tooltipPrice') }
+    : withRange.length && !single
+      ? { value: t('chart.tooltipClose'), detail: t('chart.tooltipLowHigh') }
+      : undefined
+
+  const notes = mergeTooltipNotes(drawn.map(item => ({
+    name: item.series.name,
+    notes: notesAt(item.datasetIndex, item.dataIndex)
+  }))).map((note) => {
+    const text = t(`chart.tooltipNotes.${note.kind}`, { count: note.count, total: note.total })
+    return note.names.length ? `${text} (${shortNameList(note.names)})` : text
+  })
+
+  return {
+    title: tooltipTitle(first.x, first.dataIndex),
+    subtitle: tooltipSubtitle.value,
+    rows,
+    columns,
+    cells,
+    notes,
+    extraRows: state.items.filter(item => item.datasetIndex >= props.series.length).map((item) => {
+      const dataset = chartData.value.datasets[item.datasetIndex]
+      return {
+        key: String(item.datasetIndex),
+        label: dataset?.label ?? '',
+        value: formatChartNumber(item.y),
+        color: typeof dataset?.borderColor === 'string' ? dataset.borderColor : undefined
+      }
+    }),
+    focusKey: props.series[state.nearest]?.id,
+    highlightKey: rows.some(row => row.key === highlightedId.value) ? highlightedId.value ?? undefined : undefined
+  }
+})
 
 const minZoomRange = computed(() => {
   const snapshotMs = (props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES) * 60 * 1000
@@ -605,6 +665,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     animation: { duration: 150 },
+    transitions: { active: { animation: { duration: 0 } } },
     plugins: {
       legend: {
         display: true,
@@ -652,72 +713,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           onZoomComplete: ({ chart }) => scheduleViewSync(chart)
         }
       },
-      tooltip: {
-        backgroundColor: isDark.value ? '#100d0b' : '#17130f',
-        titleColor: '#f4eddf',
-        bodyColor: '#e2d9c6',
-        borderColor: '#c39340',
-        borderWidth: 1,
-        cornerRadius: 2,
-        padding: 10,
-        boxPadding: 4,
-        filter: item => item.parsed.y !== null && item.parsed.y !== undefined,
-        itemSort: (a, b) => (b.parsed.y ?? Number.NEGATIVE_INFINITY) - (a.parsed.y ?? Number.NEGATIVE_INFINITY),
-        callbacks: {
-          title: (items) => {
-            const item = items[0]
-            if (!item) return ''
-            if (props.mode !== 'history') {
-              const ts = item.parsed.x
-              return typeof ts === 'number' ? relativeLabel(new Date(ts).toISOString(), locale.value) : ''
-            }
-            const bucket = bucketAt(item.dataIndex)
-            return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval ?? null, locale.value) : ''
-          },
-          label: (item) => {
-            const y = item.parsed.y
-            if (percentMode.value) {
-              const price = absoluteAt(item.datasetIndex, item.dataIndex)
-              const line = t('chart.tooltipSeriesPercent', {
-                series: item.dataset.label,
-                change: formatChange(y ?? undefined),
-                value: formatChartNumber(price),
-                unit: props.invertRate ? item.dataset.label : props.targetName
-              })
-              return props.mode === 'history' ? [line, ...noteLines(item.datasetIndex, item.dataIndex)] : line
-            }
-            const val = (y === null || y === undefined) ? '—' : formatChartNumber(y)
-            if (item.datasetIndex >= seriesCount) return ` ${item.dataset.label}: ${val}`
-            const unit = props.invertRate ? item.dataset.label : props.targetName
-            const main = props.invertRate
-              ? t('chart.tooltipSeriesInverted', { series: item.dataset.label, value: val, unit, amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
-              : t('chart.tooltipSeriesTarget', { series: item.dataset.label, value: val, target: props.targetName })
-            if (props.mode !== 'history') return main
-            const withNotes = (lines: string[]) => [...lines, ...noteLines(item.datasetIndex, item.dataIndex)]
-            if (props.chartType === 'candles') {
-              const candle = candleAt(item.datasetIndex, item.dataIndex)
-              if (!candle) return main
-              return withNotes([
-                t('chart.tooltipOpen', { value: formatChartNumber(candle.o) }),
-                t('chart.tooltipHigh', { value: formatChartNumber(candle.h) }),
-                t('chart.tooltipLow', { value: formatChartNumber(candle.l) }),
-                t('chart.tooltipClose', { value: formatChartNumber(candle.c) })
-              ])
-            }
-            const point = pointAt(item.datasetIndex, item.dataIndex)
-            if (!point || point.o === undefined || point.h === undefined || point.l === undefined) return withNotes([main])
-            return withNotes([
-              main,
-              t('chart.tooltipOhlc', {
-                open: formatChartNumber(point.o),
-                high: formatChartNumber(point.h),
-                low: formatChartNumber(point.l),
-                close: formatChartNumber(point.v)
-              })
-            ])
-          }
-        }
-      }
+      tooltip: tooltipOptions
     },
     scales: {
       x: {
@@ -774,7 +770,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
 
 <template>
   <div
-    class="h-[320px] sm:h-[420px] w-full"
+    class="relative h-[320px] sm:h-[420px] w-full"
     @dblclick="resetZoom"
   >
     <div
@@ -797,12 +793,18 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         {{ t('chart.noSeries') }}
       </p>
     </div>
-    <Line
-      v-else
-      ref="chartRef"
-      :data="chartData"
-      :options="chartOptions"
-      :plugins="[missingDataPlugin, historyOverlayPlugin]"
-    />
+    <template v-else>
+      <Line
+        ref="chartRef"
+        :data="chartData"
+        :options="chartOptions"
+        :plugins="[missingDataPlugin, historyOverlayPlugin]"
+      />
+      <DashboardChartTooltip
+        :anchor="hovered?.anchor"
+        :content="tooltipContent"
+        @gone="clearTooltip"
+      />
+    </template>
   </div>
 </template>
