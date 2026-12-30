@@ -179,13 +179,12 @@ function changeClass(change: number): string {
         >
           <td class="py-1.5 pr-2 pl-4">
             <div class="flex min-w-0 items-center gap-2.5">
-              <img
+              <ItemIcon
                 v-if="row.image"
                 :src="row.image"
-                alt=""
                 class="size-6 shrink-0 object-contain"
                 loading="lazy"
-              >
+              />
               <UIcon
                 v-else
                 name="i-lucide-coins"
@@ -279,12 +278,11 @@ function changeClass(change: number): string {
         >
           <td class="py-1 pr-2 pl-4">
             <div class="flex min-w-0 items-center gap-2.5">
-              <img
+              <ItemIcon
                 :src="entry.image"
-                alt=""
                 class="size-5 shrink-0 object-contain"
                 loading="lazy"
-              >
+              />
               <span class="min-w-0">
                 <span class="text-toned">{{ entry.name }}</span>
                 {{ ' ' }}<span class="text-xs whitespace-nowrap text-dimmed">{{ t('stability.measuredIn', { name: entry.against.name }) }}</span>

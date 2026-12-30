@@ -293,13 +293,12 @@ function deviationClass(value: number | null): string {
             class="grid grid-cols-2 items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]"
           >
             <div class="flex min-w-0 items-center gap-2">
-              <img
+              <ItemIcon
                 v-if="partner.image"
                 :src="partner.image"
-                alt=""
                 class="size-6 shrink-0 object-contain"
                 loading="lazy"
-              >
+              />
               <UIcon
                 v-else
                 name="i-lucide-coins"

@@ -212,14 +212,13 @@ const legendSteps = computed(() => {
             @blur="clearHover(tile)"
           >
             <template v-if="tileDetail(tile) !== 'none'">
-              <img
+              <ItemIcon
                 v-if="tileDetail(tile) === 'full' && tile.item.image"
                 :src="tile.item.image"
-                alt=""
                 class="mb-0.5 object-contain drop-shadow"
                 :class="tile.rect.h > 120 && tile.rect.w > 120 ? 'size-9' : 'size-6'"
                 loading="lazy"
-              >
+              />
               <span
                 v-if="tileDetail(tile) !== 'change'"
                 class="block w-full truncate leading-tight font-medium"
@@ -257,12 +256,11 @@ const legendSteps = computed(() => {
         >
           <template v-if="hovered.kind === 'item' && hovered.item">
             <div class="flex items-center gap-2">
-              <img
+              <ItemIcon
                 v-if="hovered.item.image"
                 :src="hovered.item.image"
-                alt=""
                 class="size-8 shrink-0 object-contain"
-              >
+              />
               <div class="min-w-0">
                 <p class="truncate text-sm font-semibold text-highlighted">
                   {{ hovered.item.name }}

@@ -78,13 +78,13 @@ const summary = computed(() => props.recommendation.change >= 0
         <span class="text-sm text-dimmed">{{ formatTargetAmount(amountOf(recommendation.from)) }}</span>
         <UTooltip :text="recommendation.from.name">
           <span class="inline-flex min-w-0 items-center gap-1.5">
-            <img
+            <ItemIcon
               v-if="recommendation.from.image"
               :src="recommendation.from.image"
               :alt="recommendation.from.name"
               class="size-6 shrink-0 object-contain"
               loading="lazy"
-            >
+            />
             <UIcon
               v-else
               name="i-lucide-coins"
@@ -107,13 +107,13 @@ const summary = computed(() => props.recommendation.change >= 0
         <span class="text-lg font-semibold text-highlighted">{{ formatRateDisplay(recommendation.rate) }}</span>
         <UTooltip :text="recommendation.to.name">
           <span class="inline-flex min-w-0 items-center gap-1.5">
-            <img
+            <ItemIcon
               v-if="recommendation.to.image"
               :src="recommendation.to.image"
               :alt="recommendation.to.name"
               class="size-6 shrink-0 object-contain"
               loading="lazy"
-            >
+            />
             <UIcon
               v-else
               name="i-lucide-coins"

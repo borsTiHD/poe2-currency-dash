@@ -109,13 +109,13 @@ function changeClass(value: number | undefined): string {
       :class="darkScope"
       class="relative isolate overflow-hidden border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
     >
-      <img
+      <ItemIcon
         v-if="currencyLine?.image"
+        :fallback="false"
         :src="currencyLine.image"
-        alt=""
         aria-hidden="true"
         class="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-80 -translate-y-1/2 object-contain opacity-[0.07] select-none"
-      >
+      />
       <UContainer class="space-y-5 py-5">
         <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
           <NuxtLink
@@ -143,13 +143,13 @@ function changeClass(value: number | undefined): string {
         <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div class="flex min-w-0 items-center gap-4">
             <div class="relative flex size-18 shrink-0 items-center justify-center border border-(--cabinet-rule) bg-default">
-              <img
+              <ItemIcon
                 v-if="currencyLine?.image"
                 :src="currencyLine.image"
                 :alt="coinName"
                 class="size-12 object-contain"
                 loading="lazy"
-              >
+              />
               <UIcon
                 v-else
                 name="i-lucide-coins"

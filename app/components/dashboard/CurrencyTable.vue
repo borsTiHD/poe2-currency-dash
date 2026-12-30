@@ -224,13 +224,13 @@ function conversionPair(row: CurrencyTableRow) {
                   class="flex min-w-0 items-center"
                   :class="compact ? 'gap-2' : 'gap-3'"
                 >
-                  <img
+                  <ItemIcon
                     v-if="row.original.image"
                     :src="row.original.image"
                     :alt="row.original.name"
                     class="size-7 shrink-0 object-contain"
                     loading="lazy"
-                  >
+                  />
                   <UIcon
                     v-else
                     name="i-lucide-coins"
@@ -321,13 +321,13 @@ function conversionPair(row: CurrencyTableRow) {
                   <span class="text-xs text-dimmed">{{ formatTargetAmount(conversionPair(row.original).from.amount) }}</span>
                   <UTooltip :text="conversionPair(row.original).from.name">
                     <span class="pointer-events-auto inline-flex size-6 shrink-0 items-center justify-center">
-                      <img
+                      <ItemIcon
                         v-if="conversionPair(row.original).from.image"
                         :src="conversionPair(row.original).from.image"
                         :alt="conversionPair(row.original).from.name"
                         class="size-5 object-contain"
                         loading="lazy"
-                      >
+                      />
                       <UIcon
                         v-else
                         name="i-lucide-coins"
@@ -342,13 +342,13 @@ function conversionPair(row: CurrencyTableRow) {
                   <span class="font-semibold text-highlighted">{{ formatRateDisplay(row.original.price) }}</span>
                   <UTooltip :text="conversionPair(row.original).to.name">
                     <span class="pointer-events-auto inline-flex size-6 shrink-0 items-center justify-center">
-                      <img
+                      <ItemIcon
                         v-if="conversionPair(row.original).to.image"
                         :src="conversionPair(row.original).to.image"
                         :alt="conversionPair(row.original).to.name"
                         class="size-5 object-contain"
                         loading="lazy"
-                      >
+                      />
                       <UIcon
                         v-else
                         name="i-lucide-coins"

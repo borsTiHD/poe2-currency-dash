@@ -238,13 +238,13 @@ useSeoMeta({
             :key="row.key"
             class="relative flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted sm:px-5"
           >
-            <img
+            <ItemIcon
               v-if="row.image"
               :src="row.image"
               :alt="row.name"
               class="size-7 shrink-0 object-contain"
               loading="lazy"
-            >
+            />
             <UIcon
               v-else
               name="i-lucide-coins"

@@ -352,11 +352,11 @@ useSeoMeta({
                 </p>
                 <p class="flex items-center gap-2 font-condensed text-3xl font-semibold text-highlighted tabular-nums">
                   {{ formatCompact(valuation.total) }}
-                  <img
+                  <ItemIcon
                     :src="targetImage"
                     :alt="targetName"
                     class="size-7 object-contain"
-                  >
+                  />
                   <span class="text-base font-normal text-muted">{{ targetName }}</span>
                 </p>
               </div>

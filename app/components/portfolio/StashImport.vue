@@ -226,12 +226,11 @@ function deltaClass(row: StashImportRow): string {
                     alt=""
                     class="size-11 shrink-0"
                   >
-                  <img
+                  <ItemIcon
                     v-else-if="row.item?.image"
                     :src="row.item.image"
-                    alt=""
                     class="size-11 shrink-0 object-contain p-1.5"
-                  >
+                  />
                   <div class="min-w-0 flex-1">
                     <USelectMenu
                       v-if="row.slot && !row.slot.name"

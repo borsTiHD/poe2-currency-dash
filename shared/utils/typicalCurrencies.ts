@@ -4,6 +4,7 @@ export const TYPICAL_CURRENCY_IDS = ['divine', 'exalted', 'chaos'] as const
 export type TypicalCurrencyId = (typeof TYPICAL_CURRENCY_IDS)[number]
 export const TYPICAL_CURRENCY_ID_SET = new Set<string>(TYPICAL_CURRENCY_IDS)
 
+/** `image` names the icon like the provider does, shown via `ItemIcon` (see `itemIcons.ts`). */
 export const TYPICAL_CURRENCY_META: Record<TypicalCurrencyId, { name: string, image: string }> = {
   divine: {
     name: 'Divine Orb',

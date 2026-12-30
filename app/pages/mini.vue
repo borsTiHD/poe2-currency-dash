@@ -176,12 +176,12 @@ useSeoMeta({
           :key="row.key"
           class="flex items-center gap-2 px-1 py-1"
         >
-          <img
+          <ItemIcon
             v-if="row.image"
             :src="row.image"
             :alt="row.name"
             class="size-6 shrink-0 object-contain"
-          >
+          />
           <UIcon
             v-else
             name="i-lucide-coins"
@@ -198,13 +198,13 @@ useSeoMeta({
                 plain
               />
               <span class="text-sm font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.rate) }}</span>
-              <img
+              <ItemIcon
                 v-if="!invert && target.image"
                 :src="target.image"
                 :alt="target.name"
                 :title="target.name"
                 class="size-4 object-contain"
-              >
+              />
             </span>
             <span
               class="flex w-20 shrink-0 items-center justify-end gap-1 text-sm font-semibold tabular-nums"

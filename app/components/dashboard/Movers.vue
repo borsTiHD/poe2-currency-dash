@@ -204,13 +204,13 @@ function changeClass(entry: MoverEntry): string {
               class="flex items-center gap-2.5 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
               :aria-label="t('movers.open', { name: entry.name })"
             >
-              <img
+              <ItemIcon
                 v-if="entry.image"
                 :src="entry.image"
                 :alt="entry.name"
                 class="size-6 shrink-0 object-contain"
                 loading="lazy"
-              >
+              />
               <UIcon
                 v-else
                 name="i-lucide-coins"

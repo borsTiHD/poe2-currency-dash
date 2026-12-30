@@ -97,6 +97,14 @@ The experimental page `/arbitrage` (a tab of the market views, hidden while the 
 - `pnpm db:export`/`db:import` and the SQLite → PostgreSQL import do not carry GGG exchange hours; the backfill loads them again.
 - `/metrics`: `poe2_dash_ggg_exchange_hours` and `poe2_dash_ggg_exchange_latest_hour_timestamp_seconds` per league, plus the scheduler run gauges with `task="snapshot:ggg-exchange"`.
 
+## Item icons
+
+- **Exchange items:** poe.ninja refuses its pictures on other websites (HTTP 403 for cross-site requests of a browser, noticed in December 2026). Its icon addresses are still stored, but only tell which icon is meant: the file name is the picture's name in the game, and `shared/data/gggItems.json` has the path for it. The browser asks this server (`/api/item-art`), which loads the picture from the community [RePoE](https://repoe-fork.github.io/poe2/) export.
+- **Loaded once:** pictures are stored in the folder `item-art` next to the database (about 5 kB each, a few MB in total), so RePoE is asked once per picture and never sees visitors. The folder can be deleted at any time, for example when a patch changed a picture. When it is not writable, pictures are only kept in memory.
+- **Uniques, Precursor Tablets and tracked items:** directly from GGG's CDN (`web.poecdn.com`), like the trade website shows them. poe2scout's icon addresses are used as they are.
+- **No picture:** items that are new in the game show a neutral icon until `gggItems.json` knows them (updated weekly by a workflow, see [Development](development.md#ggg-item-map)).
+- **Rights:** the pictures belong to Grinding Gear Games; they are neither part of this repository nor of the Docker image.
+
 ## Caching & rate-limit strategy
 
 poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main constraint for everything that is not calculated from GGG data.

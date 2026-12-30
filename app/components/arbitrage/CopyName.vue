@@ -38,12 +38,11 @@ onBeforeUnmount(() => clearTimeout(timer))
     :aria-label="`${amount} ${name}: ${t('arbitrage.copy.label', { name })}`"
     @click="copy"
   >
-    <img
+    <ItemIcon
       v-if="image"
       :src="image"
-      alt=""
       class="size-5 shrink-0 object-contain"
-    >
+    />
     <span class="shrink-0 text-highlighted tabular-nums">{{ amount }}</span>
     <span class="grid min-w-0 text-xs">
       <span
