@@ -71,7 +71,7 @@ The `generic` body contains `event` (`poe2-currency-dash.alert`), `ruleId`, `lab
 Names and icons come from the item catalog of the league (the provider's item list), Divine, Exalted and Chaos Orb from built-in data; without a catalog entry the ids are used.
 
 - **Discord**: an embed with the rule label (or item name) as title, the event as headline, the item icon as thumbnail, a green (rising), red (falling) or yellow (exchange supply/swing) side bar, fields with the current rate and the numbers behind the alert, and the comparison currency's icon in the footer. With `POE2_ALERTS_LINK_BASE_URL` the title links to the detail page.
-- **ntfy**: the same headline and fields as Markdown, the item icon as notification icon (`Icon`) and the detail page as tap target (`Click`). Non-ASCII titles are sent RFC 2047 encoded. Item icons from poe.ninja are WebP; ntfy only documents PNG and JPEG icons, so some clients may show their default icon instead.
+- **ntfy**: the same headline and fields as Markdown, the item icon as notification icon (`Icon`) and the detail page as tap target (`Click`). Non-ASCII titles are sent RFC 2047 encoded. Icons of exchange items come from the RePoE export and are WebP; ntfy only documents PNG and JPEG icons, so some clients may show their default icon instead.
 - **generic**: the JSON above, including the image URLs.
 
 ### Sending a test message

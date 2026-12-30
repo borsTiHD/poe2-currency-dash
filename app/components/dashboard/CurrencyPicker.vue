@@ -200,13 +200,12 @@ function isSelected(id: string): boolean {
             :style="{ backgroundColor: row.color ?? 'var(--ui-border-accented)' }"
             aria-hidden="true"
           />
-          <img
+          <ItemIcon
             v-if="row.image"
             :src="row.image"
-            alt=""
             class="size-5 shrink-0 object-contain"
             loading="lazy"
-          >
+          />
           <UIcon
             v-else
             name="i-lucide-coins"
@@ -275,13 +274,12 @@ function isSelected(id: string): boolean {
               : 'border-default text-muted hover:border-accented hover:text-highlighted'"
             @click="emit('toggle', id)"
           >
-            <img
+            <ItemIcon
               v-if="lineById.get(id)?.image"
               :src="lineById.get(id)?.image"
-              alt=""
               class="size-4 object-contain"
               loading="lazy"
-            >
+            />
             <span>{{ lineById.get(id)?.name ?? id }}</span>
           </button>
         </div>

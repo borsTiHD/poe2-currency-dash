@@ -42,12 +42,12 @@ function update(value: number | null | undefined) {
         :class="own === null ? 'text-muted' : 'font-medium text-primary'"
       >{{ own === null ? t('arbitrage.plan.rateAverage') : t('arbitrage.plan.rateOwn') }}</span>
       <span class="text-default tabular-nums">1</span>
-      <img
+      <ItemIcon
         v-if="one.image"
         :src="one.image"
         :alt="one.name"
         class="size-4 shrink-0 object-contain"
-      >
+      />
       <span class="text-dimmed">=</span>
       <UInputNumber
         :key="fieldKey"
@@ -64,12 +64,12 @@ function update(value: number | null | undefined) {
         :aria-label="t('arbitrage.plan.rateLabel', { one: one.name, other: other.name })"
         @update:model-value="update"
       />
-      <img
+      <ItemIcon
         v-if="other.image"
         :src="other.image"
         :alt="other.name"
         class="size-4 shrink-0 object-contain"
-      >
+      />
     </div>
     <p
       v-if="own !== null"

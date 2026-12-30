@@ -1,5 +1,9 @@
 import { createDemoSeed } from '~~/shared/utils/demoHistory'
+import gggItems from '~~/shared/data/gggItems.json'
+import { itemArtSourceUrl } from '~~/shared/utils/itemArt'
+import { buildItemIconArt } from '~~/shared/utils/itemIcons'
 import { DemoApiError, handleDemoApiRequest } from '~/demo/demoApi'
+import { setItemIconAddress } from '~/utils/itemIcon'
 
 /**
  * Demo build only (NUXT_DEMO_BUILD=true, static SPA without a server; registered in
@@ -10,6 +14,13 @@ export default defineNuxtPlugin({
   name: 'demo-api',
   enforce: 'pre',
   setup() {
+    // Without a server the pictures come directly from RePoE, which lies on the same host (GitHub Pages).
+    const iconArt = buildItemIconArt(gggItems)
+    setItemIconAddress((icon) => {
+      const path = iconArt.get(icon)
+      return path ? itemArtSourceUrl(path) : undefined
+    })
+
     const seed = useState<number>('poe2-dashboard:demo-seed', () => createDemoSeed() || 1)
     const appVersion = String(useRuntimeConfig().public.appVersion ?? '')
     const nativeFetch = globalThis.fetch.bind(globalThis)

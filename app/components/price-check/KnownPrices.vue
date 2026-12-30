@@ -68,13 +68,12 @@ const rows = computed(() => matches.value.map((match) => {
           :to="row.to"
           class="flex items-center gap-3 px-4 py-2.5 hover:bg-accented/50"
         >
-          <img
+          <ItemIcon
             v-if="row.image"
             :src="row.image"
-            alt=""
             class="size-8 shrink-0 object-contain"
             loading="lazy"
-          >
+          />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium break-words text-highlighted">{{ row.name }}</span>
             <span
@@ -87,11 +86,11 @@ const rows = computed(() => matches.value.map((match) => {
             class="flex shrink-0 items-center gap-1.5 text-lg font-semibold text-highlighted tabular-nums"
           >
             {{ formatRateDisplay(row.price) }}
-            <img
+            <ItemIcon
               :src="TYPICAL_CURRENCY_META[targetId].image"
               :alt="TYPICAL_CURRENCY_META[targetId].name"
               class="size-5 object-contain"
-            >
+            />
           </span>
         </NuxtLink>
       </li>

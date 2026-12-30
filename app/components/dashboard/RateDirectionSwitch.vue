@@ -40,12 +40,12 @@ const fullText = computed(() => directionText(props.targetName))
         v-if="targetImage"
         :text="targetName"
       >
-        <img
+        <ItemIcon
           :src="targetImage"
           :alt="targetName"
           class="size-4.5 shrink-0 object-contain"
           loading="lazy"
-        >
+        />
       </UTooltip>
       <span
         v-else

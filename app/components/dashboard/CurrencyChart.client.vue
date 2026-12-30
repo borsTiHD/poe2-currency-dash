@@ -129,7 +129,8 @@ function seriesEmphasis(id: string, color: string) {
 const iconCache = new Map<string, HTMLCanvasElement | 'pending' | 'error'>()
 const iconTick = ref(0)
 
-function pointStyleFor(url: string | undefined): HTMLCanvasElement | 'circle' {
+function pointStyleFor(image: string | undefined): HTMLCanvasElement | 'circle' {
+  const url = itemIconUrl(image)
   if (!url) return 'circle'
   const cached = iconCache.get(url)
   if (cached instanceof HTMLCanvasElement) return cached

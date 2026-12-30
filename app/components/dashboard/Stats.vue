@@ -129,14 +129,14 @@ const cards = computed(() => props.items.map((stat) => {
           @focus="highlight(card.id)"
           @blur="highlight(null)"
         />
-        <img
+        <ItemIcon
           v-if="card.image"
+          :fallback="false"
           :src="card.image"
-          alt=""
           aria-hidden="true"
           class="pointer-events-none absolute -right-4 -bottom-6 -z-10 size-36 object-contain opacity-[0.13] transition-[opacity,scale,rotate] duration-500 ease-out select-none group-hover:scale-110 group-hover:-rotate-6 group-hover:opacity-25 dark:opacity-[0.16]"
           loading="lazy"
-        >
+        />
         <div
           v-if="card.sparkline?.length"
           class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/5"

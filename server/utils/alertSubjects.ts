@@ -2,12 +2,13 @@ import type { AlertRule } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { resolveAlertLinkBaseUrl } from '~~/server/utils/alertConfig'
 import { readItemCatalog } from '~~/server/utils/itemCatalog'
+import { publicIconUrl } from '~~/server/utils/itemArt'
 import { serverLog } from '~~/server/utils/serverLog'
 
 export interface AlertSubject {
   id: string
   name: string
-  /** Icon URL (http(s) only), as stored by the exchange provider or GGG Trade. */
+  /** Icon URL (http(s) only) that other services can load. */
   image?: string
 }
 
@@ -22,7 +23,7 @@ function httpImage(value: string | undefined): string | undefined {
   if (!value) return undefined
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined
+    return url.protocol === 'https:' || url.protocol === 'http:' ? publicIconUrl(url.toString()) : undefined
   } catch {
     return undefined
   }
@@ -31,7 +32,7 @@ function httpImage(value: string | undefined): string | undefined {
 function typicalSubject(id: string): AlertSubject | null {
   if (!TYPICAL_CURRENCY_ID_SET.has(id)) return null
   const meta = TYPICAL_CURRENCY_META[id as TypicalCurrencyId]
-  return { id, name: meta.name, image: meta.image }
+  return { id, name: meta.name, image: publicIconUrl(meta.image) }
 }
 
 export function alertDetailUrl(base: string, rule: Pick<AlertRule, 'type' | 'itemId' | 'targetId'>, league: string): string {

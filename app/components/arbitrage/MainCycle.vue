@@ -213,11 +213,11 @@ function percent(value: number): string {
               <span class="text-[10px] tabular-nums">{{ step.rate }}</span>
             </div>
             <div class="flex items-center gap-1.5 rounded-sm border border-default bg-default px-2 py-1">
-              <img
+              <ItemIcon
                 :src="image(step.currency)"
                 :alt="fullName(step.currency)"
                 class="size-5 object-contain"
-              >
+              />
               <span class="flex flex-col leading-tight tabular-nums">
                 <span class="font-medium text-highlighted">{{ step.amount }}</span>
                 <span

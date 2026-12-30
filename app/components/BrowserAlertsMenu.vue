@@ -81,13 +81,13 @@ function linkFor(rule: BrowserAlertRule) {
             :key="rule.id"
             class="flex items-center gap-2"
           >
-            <img
+            <ItemIcon
               v-if="rule.image"
               :src="rule.image"
               :alt="rule.name ?? rule.itemId"
               class="size-6 shrink-0 object-contain"
               loading="lazy"
-            >
+            />
             <UIcon
               v-else
               name="i-lucide-coins"

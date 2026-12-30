@@ -267,13 +267,12 @@ function badges(rule: AdminAlertRule): string[] {
                 class="flex items-center gap-2 text-sm font-medium wrap-anywhere"
                 :class="rule.enabled ? 'text-highlighted' : 'text-muted'"
               >
-                <img
+                <ItemIcon
                   v-if="rule.item.image"
                   :src="rule.item.image"
-                  alt=""
                   class="size-5 shrink-0 object-contain"
                   loading="lazy"
-                >
+                />
                 {{ ruleName(rule) }}
               </p>
               <p class="text-xs leading-5 text-toned wrap-anywhere">

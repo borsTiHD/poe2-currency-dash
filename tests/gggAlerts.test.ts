@@ -25,7 +25,7 @@ const { resetGggVolumesCacheForTests } = await import('~~/server/utils/gggVolume
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
 const { appendSnapshot } = await import('~~/server/utils/snapshotStore')
 const { GGG_REFERENCE_ITEM_IDS } = await import('~~/shared/utils/gggItems')
-const { TYPICAL_CURRENCY_META } = await import('~~/shared/utils/typicalCurrencies')
+const { itemArtSourceUrl } = await import('~~/shared/utils/itemArt')
 
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
@@ -131,7 +131,7 @@ describe('GGG exchange alerts', () => {
       title: 'Orb of Annulment',
       description: '**Exchange supply below 100 units**',
       thumbnail: { url: 'https://example.test/annul.webp' },
-      footer: { text: 'Rates in Exalted Orb · poe2-currency-dash', icon_url: TYPICAL_CURRENCY_META.exalted.image }
+      footer: { text: 'Rates in Exalted Orb · poe2-currency-dash', icon_url: itemArtSourceUrl('Currency/CurrencyAddModToRare') }
     })
     expect(embed.fields).toContainEqual({ name: 'Supply (median)', value: '80 units', inline: true })
 

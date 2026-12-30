@@ -58,12 +58,12 @@ const { t } = useI18n()
           class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap tabular-nums"
           :class="step.isItem ? 'text-default' : 'text-muted'"
         >
-          <img
+          <ItemIcon
             v-if="step.image"
             :src="step.image"
             :alt="step.name"
             class="size-4 max-w-none object-contain"
-          >
+          />
           <span
             v-else
             class="max-w-16 truncate"

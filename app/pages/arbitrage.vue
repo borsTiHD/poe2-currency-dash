@@ -899,13 +899,13 @@ useSeoMeta({
                         class="flex min-w-0 items-center gap-2"
                         :class="compact ? 'w-28' : ''"
                       >
-                        <img
+                        <ItemIcon
                           v-if="row.image"
                           :src="row.image"
                           :alt="row.name"
                           class="size-6 shrink-0 object-contain"
                           loading="lazy"
-                        >
+                        />
                         <NuxtLink
                           v-if="linkFor(row)"
                           :to="linkFor(row)"

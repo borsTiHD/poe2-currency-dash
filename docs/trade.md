@@ -176,7 +176,7 @@ The price check shows the item like in the game, on wide screens next to the edi
 - `#` stands for any value, for conditions without a limit.
 - Without a pasted item (a search by hand, or a link from before links contained the item) the card only shows the conditions, totals as one line.
 
-Frame and font only resemble the game. The pictures come from the [RePoE](https://repoe-fork.github.io/poe2/) export. The browser asks this server for them (`/api/item-art`), which loads each one once and keeps up to 24 MB in memory, so RePoE's host sees neither visitors nor their items. Items without a picture get a neutral icon. `shared/data/itemArt.json` lists the picture of every base type and unique; after a patch with new items run `pnpm item:art` once by hand and commit the result.
+Frame and font only resemble the game. The pictures come from the [RePoE](https://repoe-fork.github.io/poe2/) export. The browser asks this server for them (`/api/item-art`), which loads each one once and stores it ([Item icons](data-providers.md#item-icons)), so RePoE's host sees neither visitors nor their items. Items without a picture get a neutral icon. `shared/data/itemArt.json` lists the picture of every base type and unique; after a patch with new items run `pnpm item:art` once by hand and commit the result.
 
 ### Tiers
 

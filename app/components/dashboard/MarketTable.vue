@@ -207,13 +207,13 @@ const cellPadding = computed(() => compact.value
                   class="flex min-w-0 items-center"
                   :class="compact ? 'gap-2' : 'gap-3'"
                 >
-                  <img
+                  <ItemIcon
                     v-if="row.original.image"
                     :src="row.original.image"
                     :alt="row.original.name"
                     class="size-7 shrink-0 object-contain"
                     loading="lazy"
-                  >
+                  />
                   <UIcon
                     v-else
                     name="i-lucide-coins"

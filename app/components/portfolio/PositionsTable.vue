@@ -142,14 +142,14 @@ function onAmount(row: PortfolioTableRow, event: Event) {
                 class="flex min-w-0 items-center"
                 :class="compact ? 'gap-2' : 'gap-3'"
               >
-                <img
+                <ItemIcon
                   v-if="row.original.image"
                   :src="row.original.image"
                   :alt="row.original.name"
                   class="shrink-0 object-contain"
                   :class="compact ? 'size-6' : 'size-7'"
                   loading="lazy"
-                >
+                />
                 <UIcon
                   v-else
                   name="i-lucide-coins"
