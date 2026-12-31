@@ -147,10 +147,14 @@ export function selectJsonColumn(dialect: DatabaseDialect, column: AnyColumn): S
   return sql<unknown>`json(${column})`.mapWith(column)
 }
 
+/**
+ * Some keys of a JSON column. PostgreSQL unpacks a large compressed value again for every `->` on the column, so the
+ * value is read once first: `|| '{}'` gives an unpacked copy and `offset 0` keeps the planner from putting the column back in.
+ */
 export function selectJsonKeys(dialect: DatabaseDialect, column: AnyColumn, keys: string[]): SQL<unknown> {
   if (dialect === 'postgres') {
     const list = sql.join(keys.map(key => sql`${key}`), sql`, `)
-    return sql<unknown>`(select jsonb_object_agg(k, ${column} -> k) from unnest(array[${list}]::text[]) as k)`
+    return sql<unknown>`(select jsonb_object_agg(k, d.v -> k) from (select ${column} || '{}'::jsonb as v offset 0) as d, unnest(array[${list}]::text[]) as k)`
   }
   const paths = sql.join(keys.map(key => sql`${sqliteJsonPath(key)}`), sql`, `)
   return sql<unknown>`json_extract(${column}, ${paths})`

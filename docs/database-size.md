@@ -67,9 +67,26 @@ The cost of a history request grows with **snapshots per league and category × 
 Things that matter more than the file size:
 
 1. **Long ranges of large categories.** A shorter interval or longer retention multiplies the snapshots per category. At a 30-minute interval and 365 days, the `UniqueArmours` example above reads ~17,500 snapshots, which takes around 0.1 s per uncached request.
-2. **Concurrent users with SQLite.** `node:sqlite` blocks the server during a query. One person barely notices; several people loading long histories at the same time wait for each other.
+2. **Many visitors at the same time.** The app does most of its work (pages, JSON, compression) in one process on about one CPU core. That core is the limit with both databases, see [How many visitors](#how-many-visitors). `node:sqlite` also blocks the server during a query; long histories are read in small blocks, so other requests wait for a fraction of a second at most.
 3. **Storage location.** SQLite on a network share (NFS/SMB) or on a Windows path mounted into WSL/Docker is slow and can have file-locking problems at any size. Use a local disk or Docker volume.
 4. **Maintenance.** `VACUUM` temporarily needs about twice the file size in free disk space, and backups/copies take longer. Only noticeable from several GB on.
+
+## How many visitors
+
+Load test with simulated visitors who open the dashboard, detail pages, market table and map, arbitrage and portfolio (all categories, 2 leagues, 125 days, 936 MB as SQLite file). App on two threads of an i7-13700K, 95 % of the page views were faster than:
+
+| Page views per second | SQLite | PostgreSQL on the same two threads | PostgreSQL with its own cores |
+|---|---|---|---|
+| 10 | 0.2–0.3 s | 0.3 s | 0.2 s |
+| 20 | 0.3–0.5 s | 2.6 s | 0.5 s |
+| 30 | 0.9–1.1 s | overloaded | 0.9 s |
+| 40 | overloaded | overloaded | overloaded |
+
+With a 4.2 GB SQLite file (365 days, 30-minute interval) 10 page views per second took 0.5 s and 20 took 1.6 s.
+
+Somebody who uses the app actively opens a page about every 15 seconds, so 20 page views per second are about 300 active visitors. A small VPS has slower cores: expect a third to half of that, which is an estimate and was not measured. 10,000 visitors a day with 10 page views each are only about one page view per second on average.
+
+PostgreSQL does not raise the limit of one app process. On a small server where both share the cores it lowers it, because the database needs CPU time of its own.
 
 ## Rating thresholds
 
@@ -88,7 +105,9 @@ For PostgreSQL the value is `pg_database_size` of the whole database, including 
 | Personal use, default categories | SQLite, nothing to do. |
 | Personal use or a few friends, `preset:all`, default retention | SQLite is fine (< 1 GB). |
 | Shorter interval and/or retention > 180 days with large categories | SQLite still works; expect noticeable load times for `all` ranges of unique categories. Consider dropping categories you do not look at. |
-| Public instance or many concurrent users | PostgreSQL: queries run asynchronously, so one slow request does not hold up the others. |
+| Public instance, up to about 100 active visitors at the same time (small VPS) or 300 (fast core) | SQLite is fine, see [How many visitors](#how-many-visitors). |
+| Database of several GB and many visitors with long ranges | PostgreSQL with its own CPU cores: queries run outside the app process, so slow ones hold up the others less. |
+| More visitors than one app process can serve | PostgreSQL alone does not help, the app process is the limit. |
 | Several app instances on the same data | PostgreSQL. Never share one SQLite file between processes or containers. |
 
 Switching is described in [Deployment](deployment.md#postgresql-instead-of-sqlite); existing SQLite history can be imported.

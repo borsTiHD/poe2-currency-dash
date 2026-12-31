@@ -146,6 +146,20 @@ describe('snapshot store', () => {
     expect(await hasSnapshotsForLeague('Never-Seen-League')).toBe(false)
   })
 
+  it('reads some ids of large snapshots, with and without volumes', async () => {
+    const league = 'large-snapshots'
+    const base = Math.floor(Date.now() / 3600000) * 3600000 - 3600000
+    const values = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => [`some-unique-item-${index}`, index + 0.5]))
+    await appendSnapshot({ t: base, league, type: 'UniqueArmours', rates: values, volumes: values })
+    await appendSnapshot({ t: base + 3600000, league, type: 'UniqueArmours', rates: values })
+
+    const ids = Object.keys(values).slice(300, 400)
+    const expected = Object.fromEntries(ids.map(id => [id, values[id]]))
+    const rows = await readSnapshots(league, 'UniqueArmours', undefined, [...ids, 'missing'])
+    expect(rows.map(row => row.rates)).toEqual([expected, expected])
+    expect(rows.map(row => row.volumes)).toEqual([expected, undefined])
+  })
+
   it('records primary values, typical currency references and volume from lines', async () => {
     const league = 'Test-Overview'
     await recordSnapshotFromOverview(
