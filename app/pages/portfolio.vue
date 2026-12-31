@@ -282,13 +282,13 @@ useSeoMeta({
     </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
-      <section class="border border-default bg-elevated">
-        <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3 sm:px-5">
-          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+      <LayoutPanel header-class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <template #header>
+          <LayoutPanelTitle>
             {{ t('portfolio.valueTitle') }}
-          </h2>
+          </LayoutPanelTitle>
           <span class="text-xs text-muted">{{ t('portfolio.valueSubtitle', { league }) }}</span>
-        </header>
+        </template>
         <div class="space-y-4 p-4 sm:p-5">
           <div
             v-if="!portfolio.loaded.value || (hasPositions && exchangesLoading)"
@@ -389,14 +389,14 @@ useSeoMeta({
             </div>
           </template>
         </div>
-      </section>
+      </LayoutPanel>
 
-      <section class="border border-default bg-elevated">
-        <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3 sm:px-5">
+      <LayoutPanel header-class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <template #header>
           <div class="flex min-w-0 items-baseline gap-2">
-            <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            <LayoutPanelTitle>
               {{ t('portfolio.positionsTitle') }}
-            </h2>
+            </LayoutPanelTitle>
             <span class="text-xs text-dimmed">{{ portfolio.positions.value.length }} / {{ MAX_PORTFOLIO_POSITIONS }}</span>
             <span class="text-xs text-dimmed">· {{ t('watchlist.categoryCount', { count: types.length, max: MAX_PORTFOLIO_CATEGORIES }) }}</span>
           </div>
@@ -441,7 +441,7 @@ useSeoMeta({
               @change="importPortfolio"
             >
           </div>
-        </header>
+        </template>
 
         <form
           class="grid gap-3 border-b border-default px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,9rem)_auto] md:items-end"
@@ -594,7 +594,7 @@ useSeoMeta({
             {{ t('conversion.legend', { target: targetName }) }}
           </p>
         </template>
-      </section>
+      </LayoutPanel>
     </UContainer>
   </div>
 </template>

@@ -61,52 +61,33 @@ const unsettledText = computed(() => {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3">
-      <div class="flex min-w-0 items-center gap-2.5">
-        <UIcon
-          name="i-lucide-activity"
-          class="size-5 shrink-0 text-primary"
-        />
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] whitespace-nowrap text-highlighted uppercase">
-          {{ t('movers.title') }}
-        </h2>
-        <span class="font-condensed text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-primary uppercase">
-          {{ rangeLabel }}
-        </span>
-        <UPopover
-          mode="hover"
-          :open-delay="150"
-          :content="{ side: 'bottom', align: 'start' }"
-        >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            icon="i-lucide-info"
-            :aria-label="t('movers.details')"
-          />
-          <template #content>
-            <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
-              <p class="text-sm text-toned">
-                {{ allCategories ? t('movers.descriptionAll') : t('movers.description') }}
-              </p>
-              <p class="text-muted">
-                {{ sourceText }}
-              </p>
-              <p class="text-muted">
-                {{ t('movers.liquidityHelp') }}
-              </p>
-              <p class="text-muted">
-                {{ t('movers.unsettledHelp') }}
-              </p>
-              <p class="text-dimmed">
-                {{ t('recommendation.disclaimer') }}
-              </p>
-            </div>
-          </template>
-        </UPopover>
-      </div>
+  <LayoutPanel
+    narrow-header
+    header-class="flex flex-wrap items-center gap-x-4 gap-y-2"
+  >
+    <template #header>
+      <LayoutPanelInfoTitle
+        icon="i-lucide-activity"
+        :title="t('movers.title')"
+        :tag="rangeLabel"
+        :info-label="t('movers.details')"
+      >
+        <p class="text-sm text-toned">
+          {{ allCategories ? t('movers.descriptionAll') : t('movers.description') }}
+        </p>
+        <p class="text-muted">
+          {{ sourceText }}
+        </p>
+        <p class="text-muted">
+          {{ t('movers.liquidityHelp') }}
+        </p>
+        <p class="text-muted">
+          {{ t('movers.unsettledHelp') }}
+        </p>
+        <p class="text-dimmed">
+          {{ t('recommendation.disclaimer') }}
+        </p>
+      </LayoutPanelInfoTitle>
       <span class="min-w-0 truncate text-xs text-muted">{{ unitLabel }}</span>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto">
         <USwitch
@@ -126,7 +107,7 @@ const unsettledText = computed(() => {
         :page="layoutPage"
         section="movers"
       />
-    </div>
+    </template>
 
     <UAlert
       v-if="outlierCheck && !hideOutliers"
@@ -273,5 +254,5 @@ const unsettledText = computed(() => {
     >
       {{ t(allCategories ? 'movers.hiddenAll' : 'movers.hiddenIlliquid', { count: movers.hiddenIlliquid }) }}
     </p>
-  </section>
+  </LayoutPanel>
 </template>

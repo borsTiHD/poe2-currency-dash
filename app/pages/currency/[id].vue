@@ -293,21 +293,16 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
         :league="league"
       />
 
-      <div
+      <LayoutPanelLoading
         v-else-if="exchangeQuery.isLoading.value && !hasPair"
-        class="flex items-center justify-center gap-2 border border-default bg-elevated py-14 text-sm text-muted"
-      >
-        <UIcon
-          name="i-lucide-loader-circle"
-          class="size-4 animate-spin text-primary"
-        />
-        {{ t('detail.loadingCurrency') }}
-      </div>
+        :label="t('detail.loadingCurrency')"
+      />
 
       <template v-else>
-        <div
+        <LayoutPanel
           v-if="hasPair && !isHidden('detail', 'rates')"
-          class="group relative grid border border-t-2 border-default border-t-primary bg-elevated sm:grid-cols-2 xl:grid-cols-4"
+          accent
+          class="group relative grid sm:grid-cols-2 xl:grid-cols-4"
         >
           <div class="absolute top-1 right-1 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
             <LayoutHideButton
@@ -407,7 +402,7 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
               class="underline underline-offset-4 hover:text-highlighted"
             >{{ t('conversion.more') }}</NuxtLink>
           </div>
-        </div>
+        </LayoutPanel>
 
         <DashboardChartSection
           v-model:log-scale="logScale"

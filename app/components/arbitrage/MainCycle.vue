@@ -130,12 +130,12 @@ function percent(value: number): string {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-default px-4 py-3 sm:px-5">
+  <LayoutPanel header-class="flex flex-wrap items-end gap-x-6 gap-y-3">
+    <template #header>
       <div class="min-w-0 flex-1 basis-64 space-y-0.5">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+        <LayoutPanelTitle>
           {{ t('arbitrage.cycle.title') }}
-        </h2>
+        </LayoutPanelTitle>
         <p class="text-xs text-muted">
           {{ t('arbitrage.cycle.subtitle', { window: windowLabel }) }}
         </p>
@@ -181,7 +181,7 @@ function percent(value: number): string {
           :aria-label="t('arbitrage.cycle.start')"
         />
       </div>
-    </header>
+    </template>
 
     <div
       v-if="!loops.length"
@@ -347,5 +347,5 @@ function percent(value: number): string {
     <p class="layout-hint border-t border-default px-4 py-3 text-xs leading-5 text-muted sm:px-5">
       {{ t('arbitrage.cycle.explain') }}
     </p>
-  </section>
+  </LayoutPanel>
 </template>

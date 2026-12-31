@@ -154,19 +154,12 @@ function badges(rule: AdminAlertRule): string[] {
 </script>
 
 <template>
-  <section
+  <LayoutPanel
     v-if="state"
-    class="border border-default bg-elevated"
+    :title="t('admin.alerts.title')"
+    :subtitle="t('admin.items.active', { count: activeCount, max: state.maxRules })"
   >
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
-      <div class="min-w-0 space-y-1">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('admin.alerts.title') }}
-        </h2>
-        <p class="text-xs text-muted tabular-nums">
-          {{ t('admin.items.active', { count: activeCount, max: state.maxRules }) }}
-        </p>
-      </div>
+    <template #actions>
       <UButton
         icon="i-lucide-plus"
         size="sm"
@@ -175,7 +168,7 @@ function badges(rule: AdminAlertRule): string[] {
       >
         {{ t('admin.alerts.add') }}
       </UButton>
-    </header>
+    </template>
 
     <div class="space-y-4 p-4 sm:p-5">
       <UAlert
@@ -414,5 +407,5 @@ function badges(rule: AdminAlertRule): string[] {
       :loading="saving"
       @confirm="confirmDelete"
     />
-  </section>
+  </LayoutPanel>
 </template>

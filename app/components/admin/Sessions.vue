@@ -19,12 +19,7 @@ async function endAll() {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="border-b border-default px-4 py-3 sm:px-5">
-      <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-        {{ t('admin.sessions.title') }}
-      </h2>
-    </header>
+  <LayoutPanel :title="t('admin.sessions.title')">
     <div class="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
       <p class="max-w-2xl text-sm leading-6 text-muted">
         {{ t(loginMethod === 'password' ? 'admin.sessions.descriptionPassword' : 'admin.sessions.description') }}
@@ -46,5 +41,5 @@ async function endAll() {
       :loading="ending"
       @confirm="endAll"
     />
-  </section>
+  </LayoutPanel>
 </template>

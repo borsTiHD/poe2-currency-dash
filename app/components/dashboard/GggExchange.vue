@@ -99,52 +99,33 @@ function deviationClass(value: number | null): string {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3">
-      <div class="flex min-w-0 items-center gap-2.5">
-        <UIcon
-          name="i-lucide-arrow-left-right"
-          class="size-5 shrink-0 text-primary"
-        />
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] whitespace-nowrap text-highlighted uppercase">
-          {{ t('gggExchange.title') }}
-        </h2>
-        <span class="font-condensed text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-primary uppercase">
-          {{ rangeLabel }}
-        </span>
-        <UPopover
-          mode="hover"
-          :open-delay="150"
-          :content="{ side: 'bottom', align: 'start' }"
-        >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            icon="i-lucide-info"
-            :aria-label="t('gggExchange.details')"
-          />
-          <template #content>
-            <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
-              <p class="text-sm text-toned">
-                {{ t('gggExchange.description') }}
-              </p>
-              <p class="text-muted">
-                {{ t('gggExchange.helpRates') }}
-              </p>
-              <p class="text-muted">
-                {{ t('gggExchange.helpProvider') }}
-              </p>
-              <p class="text-muted">
-                {{ t('gggExchange.helpStock') }}
-              </p>
-              <p class="text-muted">
-                {{ t('gggExchange.helpSwing') }}
-              </p>
-            </div>
-          </template>
-        </UPopover>
-      </div>
+  <LayoutPanel
+    narrow-header
+    header-class="flex flex-wrap items-center gap-x-4 gap-y-2"
+  >
+    <template #header>
+      <LayoutPanelInfoTitle
+        icon="i-lucide-arrow-left-right"
+        :title="t('gggExchange.title')"
+        :tag="rangeLabel"
+        :info-label="t('gggExchange.details')"
+      >
+        <p class="text-sm text-toned">
+          {{ t('gggExchange.description') }}
+        </p>
+        <p class="text-muted">
+          {{ t('gggExchange.helpRates') }}
+        </p>
+        <p class="text-muted">
+          {{ t('gggExchange.helpProvider') }}
+        </p>
+        <p class="text-muted">
+          {{ t('gggExchange.helpStock') }}
+        </p>
+        <p class="text-muted">
+          {{ t('gggExchange.helpSwing') }}
+        </p>
+      </LayoutPanelInfoTitle>
       <span
         v-if="latestHourLabel"
         class="layout-hint min-w-0 truncate text-xs text-muted"
@@ -155,7 +136,7 @@ function deviationClass(value: number | null): string {
         section="ggg"
         class="sm:ml-auto"
       />
-    </div>
+    </template>
 
     <div
       v-if="loading && !data"
@@ -357,5 +338,5 @@ function deviationClass(value: number | null): string {
         </ul>
       </div>
     </div>
-  </section>
+  </LayoutPanel>
 </template>

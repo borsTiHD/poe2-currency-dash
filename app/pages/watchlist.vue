@@ -110,17 +110,17 @@ useSeoMeta({
     </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
-      <section class="border border-default bg-elevated">
-        <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3 sm:px-5">
+      <LayoutPanel header-class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <template #header>
           <div class="flex min-w-0 items-baseline gap-2">
-            <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            <LayoutPanelTitle>
               {{ t('watchlist.listTitle') }}
-            </h2>
+            </LayoutPanelTitle>
             <span class="text-xs text-dimmed">{{ rows.length }} / {{ MAX_WATCHLIST_ENTRIES }}</span>
             <span class="text-xs text-dimmed">· {{ t('watchlist.categoryCount', { count: types.length, max: MAX_WATCHLIST_CATEGORIES }) }}</span>
           </div>
           <span class="min-w-0 truncate text-xs text-muted">{{ unitLabel }}</span>
-          <div class="flex items-center gap-2 sm:ml-auto">
+          <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
             <USelect
               v-model="sort"
               :items="sortOptions"
@@ -152,7 +152,7 @@ useSeoMeta({
               @click="watchlist.clear()"
             />
           </div>
-        </header>
+        </template>
 
         <div
           v-if="!watchlist.loaded.value"
@@ -214,13 +214,13 @@ useSeoMeta({
               <NuxtLink
                 v-if="row.status === 'ok'"
                 :to="linkFor(row)"
-                class="block truncate text-sm font-medium text-highlighted after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                class="line-clamp-2 text-sm font-medium text-highlighted sm:line-clamp-1 after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
               >
                 {{ row.name }}
               </NuxtLink>
               <span
                 v-else
-                class="block truncate text-sm font-medium text-toned"
+                class="line-clamp-2 text-sm font-medium text-toned sm:line-clamp-1"
               >{{ row.name }}</span>
               <p class="truncate text-[11px] text-dimmed">
                 {{ categoryLabel(row) }}<template v-if="row.hint">
@@ -238,23 +238,32 @@ useSeoMeta({
                 :width="80"
                 :height="24"
               />
-              <span class="w-44 shrink-0 text-right whitespace-nowrap">
-                <ConvertedMark
-                  :conversion="row.conversion"
-                  :item-name="row.name"
-                  :target-name="targetName"
-                  :invert="invertRate"
-                  class="mr-1"
-                />
-                <span class="font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.rate) }}</span>
-                <span class="ml-1 text-xs text-dimmed">{{ invertRate ? '' : targetName }}</span>
-              </span>
-              <span
-                class="w-16 shrink-0 text-right text-sm font-semibold tabular-nums"
-                :class="changeClass(row.change)"
-              >
-                {{ formatChange(row.change) }}
-              </span>
+              <div class="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-3">
+                <span class="text-right whitespace-nowrap sm:w-44">
+                  <ConvertedMark
+                    :conversion="row.conversion"
+                    :item-name="row.name"
+                    :target-name="targetName"
+                    :invert="invertRate"
+                    class="mr-1"
+                  />
+                  <span class="font-semibold text-highlighted tabular-nums">{{ formatRateDisplay(row.rate) }}</span>
+                  <template v-if="!invertRate">
+                    <DashboardCurrencyUnit
+                      :name="targetName"
+                      :image="targetImage"
+                      class="ml-1 sm:hidden"
+                    />
+                    <span class="ml-1 hidden text-xs text-dimmed sm:inline">{{ targetName }}</span>
+                  </template>
+                </span>
+                <span
+                  class="text-right text-sm font-semibold tabular-nums sm:w-16"
+                  :class="changeClass(row.change)"
+                >
+                  {{ formatChange(row.change) }}
+                </span>
+              </div>
             </template>
             <USkeleton
               v-else-if="row.status === 'loading'"
@@ -268,7 +277,10 @@ useSeoMeta({
             </span>
 
             <div class="relative z-10 flex shrink-0 items-center">
-              <template v-if="customSort">
+              <div
+                v-if="customSort"
+                class="flex flex-col sm:flex-row"
+              >
                 <UButton
                   color="neutral"
                   variant="ghost"
@@ -287,7 +299,7 @@ useSeoMeta({
                   :aria-label="t('watchlist.moveDown', { name: row.name })"
                   @click="watchlist.move(row.key, 1)"
                 />
-              </template>
+              </div>
               <DashboardWatchlistToggle
                 :id="row.entry.id"
                 :type="row.entry.type"
@@ -303,7 +315,7 @@ useSeoMeta({
         >
           {{ t('conversion.legend', { target: targetName }) }}
         </p>
-      </section>
+      </LayoutPanel>
     </UContainer>
   </div>
 </template>

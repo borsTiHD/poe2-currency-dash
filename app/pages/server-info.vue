@@ -223,16 +223,10 @@ useSeoMeta({
         :description="t('serverInfo.loadErrorDescription')"
       />
 
-      <div
+      <LayoutPanelLoading
         v-else-if="pending && !info"
-        class="flex items-center justify-center gap-2 border border-default bg-elevated/60 py-14 text-sm text-muted"
-      >
-        <UIcon
-          name="i-lucide-loader-circle"
-          class="size-4 animate-spin text-primary"
-        />
-        {{ t('serverInfo.loading') }}
-      </div>
+        :label="t('serverInfo.loading')"
+      />
 
       <div
         v-else-if="info"

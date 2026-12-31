@@ -272,7 +272,7 @@ Focus is a brass bracket: four 7px corner marks drawn 4px outside buttons, radio
 
 ## Components
 
-Components are styled with Tailwind classes inside each component file, on top of the Nuxt UI defaults set in `app/app.config.ts`. This is deliberate: the user reverted an earlier refactor that moved card styling into a shared global layer, so do not centralize it again. New UI strings go into both `i18n/locales/en.json` and `i18n/locales/de.json`.
+Components are styled with Tailwind classes inside each component file, on top of the Nuxt UI defaults set in `app/app.config.ts`. Parts that repeat are shared components: panels are `LayoutPanel` with `LayoutPanelTitle`, page heads `LayoutPageHeader`, filter fields `FilterField`. New UI strings go into both `i18n/locales/en.json` and `i18n/locales/de.json`.
 
 ### Buttons
 - **Shape:** gently squared (2px), small size by default, pointer cursor.
@@ -335,6 +335,6 @@ Components are styled with Tailwind classes inside each component file, on top o
 - **Don't** round corners beyond 2px; only status dots are circular.
 - **Don't** use green, red or brass as a series identity colour.
 - **Don't** write a literal `dark` class in templates; bind the `darkScope` constant.
-- **Don't** move card or panel styling into a shared global component or class layer.
+- **Don't** build a panel frame or headline by hand; use `LayoutPanel` and `LayoutPanelTitle`.
 - **Don't** copy Path of Exile UI assets or frame art; icons come from the data providers.
 - **Don't** set functional text below 11px.

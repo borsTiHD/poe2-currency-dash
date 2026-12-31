@@ -223,13 +223,13 @@ function resetZoom() {
 </script>
 
 <template>
-  <section class="min-w-0 border border-default bg-elevated">
-    <header class="flex flex-col gap-3 border-b border-default px-4 py-3 md:flex-row md:items-center md:justify-between sm:px-5">
+  <LayoutPanel header-class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <template #header>
       <div class="min-w-0 space-y-0.5">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+          <LayoutPanelTitle>
             {{ t('chart.title') }}
-          </h2>
+          </LayoutPanelTitle>
           <span
             class="inline-flex items-center gap-1 font-condensed text-xs font-semibold tracking-[0.12em] uppercase"
             :class="sourceKind === 'external' ? 'text-info' : 'text-primary'"
@@ -365,7 +365,7 @@ function resetZoom() {
           <span>{{ t('chart.logScale') }}</span>
         </label>
       </div>
-    </header>
+    </template>
 
     <div class="space-y-3 px-2 pt-4 pb-3 sm:px-4">
       <UAlert
@@ -551,5 +551,5 @@ function resetZoom() {
         {{ invertRate ? 'price = primaryValue(target) / primaryValue(coin)' : 'price = primaryValue(coin) / primaryValue(target)' }}
       </p>
     </footer>
-  </section>
+  </LayoutPanel>
 </template>
