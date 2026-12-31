@@ -3,6 +3,7 @@ import { useLeagues } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useWatchlistRows } from '~/composables/useWatchlistRows'
+import { resolveLeague } from '~/utils/leagues'
 import { miniRefreshIntervalMs, parseMiniQuery } from '~/utils/miniView'
 import { resolveLines } from '~/utils/rates'
 
@@ -15,12 +16,7 @@ export function useMiniView() {
   const leaguesQuery = useLeagues()
   const { exchangeCacheMinutes } = useAppFeatures()
 
-  const fallbackLeague = computed(() => {
-    const leagues = leaguesQuery.data.value ?? []
-    if (settings.league.value && leagues.some(l => l.name === settings.league.value)) return settings.league.value
-    const current = leagues.filter(l => l.isCurrent)
-    return (current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0] ?? leagues[0])?.name ?? ''
-  })
+  const fallbackLeague = computed(() => leaguesQuery.data.value?.length ? resolveLeague(settings.league.value, leaguesQuery.data.value) : '')
   const league = computed(() => options.value.league ?? (settings.settingsLoaded.value ? fallbackLeague.value : ''))
   const range = computed(() => options.value.range)
   const invert = computed(() => options.value.invert)

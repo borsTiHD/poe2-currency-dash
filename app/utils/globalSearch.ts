@@ -1,4 +1,3 @@
-import type { PoeLeague } from '~~/shared/types/poe'
 import { parseWatchlist, watchlistKey, type WatchlistEntry } from '~/utils/watchlist'
 import type { CurrencyDetailLinkQuery } from '~/utils/routes'
 
@@ -14,18 +13,6 @@ export function parseRecentItems(raw: string | null): WatchlistEntry[] {
 export function addRecentItem(entries: WatchlistEntry[], entry: WatchlistEntry): WatchlistEntry[] {
   const key = watchlistKey(entry)
   return [entry, ...entries.filter(item => watchlistKey(item) !== key)].slice(0, MAX_RECENT_ITEMS)
-}
-
-/** League of the open page or the settings; without a known one the current softcore league like on the pages. */
-export function resolveSearchLeague(preferred: string | undefined, leagues: PoeLeague[] | undefined): string {
-  if (!leagues?.length) return preferred ?? ''
-  if (preferred && leagues.some(league => league.name === preferred)) return preferred
-  const current = leagues.filter(league => league.isCurrent)
-  const fallback = current.find(league => !/^hc\b|^hardcore\b/i.test(league.name))
-    ?? current[0]
-    ?? leagues.find(league => league.name.toLowerCase() === 'standard')
-    ?? leagues[0]
-  return fallback?.name ?? ''
 }
 
 type SearchView = Pick<CurrencyDetailLinkQuery, 'league' | 'range' | 'invert' | 'amount'>

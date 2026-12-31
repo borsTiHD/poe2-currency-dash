@@ -15,14 +15,6 @@ const BROWSER_ALERTS_STORAGE_KEY = 'poe2-dashboard:browser-alerts:v1'
 
 export type NotificationPermissionState = NotificationPermission | 'unsupported'
 
-function persist(rules: BrowserAlertRule[]) {
-  try {
-    localStorage.setItem(BROWSER_ALERTS_STORAGE_KEY, serializeBrowserAlerts(rules))
-  } catch {
-    // ignore storage errors (private mode/quota)
-  }
-}
-
 function readPermission(): NotificationPermissionState {
   return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
 }
@@ -35,30 +27,15 @@ function newId(): string {
 
 /** Per-browser price alerts (localStorage, synced across tabs); evaluated by `BrowserAlertsWatcher`. */
 export function useBrowserAlerts() {
-  const rules = useState<BrowserAlertRule[]>('poe2-dashboard:browser-alerts', () => [])
-  const loaded = useState<boolean>('poe2-dashboard:browser-alerts-loaded', () => false)
+  const { state: rules, loaded, set } = usePersistedState<BrowserAlertRule[]>(BROWSER_ALERTS_STORAGE_KEY, {
+    parse: parseBrowserAlerts,
+    serialize: serializeBrowserAlerts
+  })
   const permission = useState<NotificationPermissionState>('poe2-dashboard:notification-permission', () => 'default')
 
-  if (import.meta.client) {
-    onMounted(() => {
-      permission.value = readPermission()
-      if (loaded.value) return
-      loaded.value = true
-      try {
-        rules.value = parseBrowserAlerts(localStorage.getItem(BROWSER_ALERTS_STORAGE_KEY))
-      } catch {
-        rules.value = []
-      }
-      window.addEventListener('storage', (event) => {
-        if (event.key === BROWSER_ALERTS_STORAGE_KEY) rules.value = parseBrowserAlerts(event.newValue)
-      })
-    })
-  }
-
-  function set(next: BrowserAlertRule[]) {
-    rules.value = next
-    if (import.meta.client) persist(next)
-  }
+  onMounted(() => {
+    permission.value = readPermission()
+  })
 
   function add(input: BrowserAlertInput, currentRate: number | null): BrowserAlertAddResult {
     const { rules: next, result } = addBrowserAlert(rules.value, input, { id: newId(), now: Date.now(), currentRate })
@@ -89,7 +66,7 @@ export function useBrowserAlerts() {
 
   return {
     rules: computed(() => rules.value),
-    loaded: computed(() => loaded.value),
+    loaded,
     permission: computed(() => permission.value),
     set,
     add,

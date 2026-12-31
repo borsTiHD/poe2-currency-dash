@@ -417,6 +417,12 @@ export function formatChange(value: number | undefined): string {
   return `${sign}${value.toFixed(1)}%`
 }
 
+/** Color of a change; gray while it is shown as `0.0%`. */
+export function changeClass(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value) || Math.abs(value) < 0.05) return 'text-muted'
+  return value > 0 ? 'text-success' : 'text-error'
+}
+
 export function formatSwing(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   return `±${value.toFixed(1)}%`

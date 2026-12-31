@@ -12,3 +12,12 @@ export function seriesColor(index: number, dark: boolean): string {
   const palette = dark ? DARK_SERIES_COLORS : LIGHT_SERIES_COLORS
   return palette[index % palette.length] ?? palette[0]!
 }
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const normalized = hex.replace('#', '')
+  if (normalized.length !== 6) return hex
+  const r = Number.parseInt(normalized.slice(0, 2), 16)
+  const g = Number.parseInt(normalized.slice(2, 4), 16)
+  const b = Number.parseInt(normalized.slice(4, 6), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}

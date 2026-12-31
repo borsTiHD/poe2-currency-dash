@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_RECENT_ITEMS, addRecentItem, parseRecentItems, resolveSearchLeague, searchView } from '~/utils/globalSearch'
+import { MAX_RECENT_ITEMS, addRecentItem, parseRecentItems, searchView } from '~/utils/globalSearch'
 import { serializeWatchlist, type WatchlistEntry } from '~/utils/watchlist'
-
-const LEAGUES = [
-  { id: 'Standard', name: 'Standard' },
-  { id: 'HC Runes', name: 'HC Runes', isCurrent: true },
-  { id: 'Runes', name: 'Runes', isCurrent: true }
-]
 
 function entry(id: string): WatchlistEntry {
   return { type: 'Currency', id, name: id }
@@ -27,19 +21,6 @@ describe('recent items', () => {
     expect(parseRecentItems('{"entries":[{"type":"Nope","id":"x"}]}')).toEqual([])
     expect(parseRecentItems('broken')).toEqual([])
     expect(parseRecentItems(null)).toEqual([])
-  })
-})
-
-describe('resolveSearchLeague', () => {
-  it('keeps a known league and falls back to the current softcore league', () => {
-    expect(resolveSearchLeague('Standard', LEAGUES)).toBe('Standard')
-    expect(resolveSearchLeague('Gone', LEAGUES)).toBe('Runes')
-    expect(resolveSearchLeague(undefined, LEAGUES)).toBe('Runes')
-  })
-
-  it('uses the preferred league while the list is missing', () => {
-    expect(resolveSearchLeague('Runes', undefined)).toBe('Runes')
-    expect(resolveSearchLeague(undefined, [])).toBe('')
   })
 })
 

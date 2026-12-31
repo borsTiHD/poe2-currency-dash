@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
+import { changeClass, formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
 import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
 import { useGggItemExchange } from '~/composables/usePoeApi'
 import type { ExchangeType, GggItemExchangePartner } from '~~/shared/types/poe'
@@ -96,11 +96,6 @@ const errorMessage = computed(() => {
 const darkScope = 'dark'
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] text-muted uppercase'
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
-}
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
-import { formatChange, formatCompact, formatRate, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
+import { changeClass, formatChange, formatCompact, formatRate, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { LayoutPage } from '~/utils/layoutSections'
@@ -49,11 +49,6 @@ const volumeHint = computed(() => {
 
 const { highlightedId, highlight } = useHighlightedCurrency()
 const RIGHT_ALIGNED = new Set(['price', 'change', 'volume'])
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
-}
 
 function subtitle(row: CurrencyTableRow): string {
   if (!props.showCategory) return row.baseType ?? row.id

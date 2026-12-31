@@ -15,7 +15,7 @@ import { TRADE_TOTAL_MATCHES_CAP } from '~~/shared/types/constants'
 import { formatCompact } from '~/utils/rates'
 import type { ChartTooltipContent, ChartTooltipRow } from '~/utils/chartTooltip'
 import { compareText } from '~/utils/sort'
-import { seriesColor } from '~/utils/seriesColors'
+import { hexToRgba, seriesColor } from '~/utils/seriesColors'
 import {
   CHART_Y_AXIS_WIDTH,
   bucketGrid,
@@ -56,15 +56,6 @@ function barAlpha(id: string): number {
   const active = highlightedId.value
   if (!active || !props.series.some(s => s.id === active)) return 0.72
   return active === id ? 0.9 : 0.18
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const normalized = hex.replace('#', '')
-  if (normalized.length !== 6) return hex
-  const r = Number.parseInt(normalized.slice(0, 2), 16)
-  const g = Number.parseInt(normalized.slice(2, 4), 16)
-  const b = Number.parseInt(normalized.slice(4, 6), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
 const buckets = computed<Array<{ start: number, end: number, center: number }>>(() => {

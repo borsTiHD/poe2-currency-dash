@@ -4,7 +4,7 @@ import { usePortfolioTable } from '~/composables/usePortfolioTable'
 import { pageCount } from '~/utils/marketTable'
 import type { PortfolioDrop } from '~/utils/portfolio'
 import { PORTFOLIO_PAGE_SIZES, type PortfolioTableRow } from '~/utils/portfolioTable'
-import { formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
+import { changeClass, formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
 
 const props = defineProps<{
   rows: PortfolioTableRow[]
@@ -55,11 +55,6 @@ const nameWidth = computed(() => {
   if (compact.value) return width.value < 340 ? 'w-20' : 'w-24'
   return width.value >= 1200 ? 'max-w-72' : 'max-w-56'
 })
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || Math.abs(value) < 0.05) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
-}
 
 function onAmount(row: PortfolioTableRow, event: Event) {
   emit('amount', row, (event.target as HTMLInputElement).value)

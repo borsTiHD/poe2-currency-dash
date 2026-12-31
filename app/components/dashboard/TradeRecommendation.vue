@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
 import type { RecommendationCurrency, TradeRecommendation } from '~/utils/tradeRecommendation'
-import { formatChange, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
+import { changeClass, formatChange, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import type { LayoutPage } from '~/utils/layoutSections'
 
 const props = defineProps<{
@@ -15,10 +15,6 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const rangeLabel = computed(() => t(`recommendation.ranges.${props.range}`))
-const changeClass = computed(() => {
-  if (!Number.isFinite(props.recommendation.change) || props.recommendation.change === 0) return 'text-muted'
-  return props.recommendation.change > 0 ? 'text-success' : 'text-error'
-})
 function amountOf(currency: RecommendationCurrency): number {
   return currency.amount ?? 1
 }
@@ -133,7 +129,7 @@ const summary = computed(() => props.recommendation.change >= 0
         />
         <span
           class="text-lg font-semibold"
-          :class="changeClass"
+          :class="changeClass(recommendation.change)"
           :title="t('recommendation.changeLabel', { range: rangeLabel })"
         >
           {{ formatChange(recommendation.change) }}

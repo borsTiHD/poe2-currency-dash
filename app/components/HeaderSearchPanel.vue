@@ -5,7 +5,8 @@ import { QUICK_PICK_CURRENCY_IDS } from '~~/shared/types/constants'
 import { useLeagues } from '~/composables/usePoeApi'
 import { useItemPicker, type ItemPickerOption } from '~/composables/useItemPicker'
 import { chartRangeOf, loadDashboardSettings } from '~/composables/useDashboardSettings'
-import { MAX_SEARCH_RESULTS, addRecentItem, parseRecentItems, resolveSearchLeague, searchView } from '~/utils/globalSearch'
+import { MAX_SEARCH_RESULTS, addRecentItem, parseRecentItems, searchView } from '~/utils/globalSearch'
+import { resolveLeague } from '~/utils/leagues'
 import { highlightParts, searchItems } from '~/utils/itemSearch'
 import { currencyDetailLink } from '~/utils/routes'
 import { serializeWatchlist, watchlistKey, type WatchlistEntry } from '~/utils/watchlist'
@@ -29,7 +30,7 @@ const view = searchView(route, {
 })
 const leaguesQuery = useLeagues()
 const league = computed(() => leaguesQuery.data.value || leaguesQuery.isError.value
-  ? resolveSearchLeague(view.league, leaguesQuery.data.value)
+  ? resolveLeague(view.league, leaguesQuery.data.value)
   : '')
 
 const picker = useItemPicker(league)

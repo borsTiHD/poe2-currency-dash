@@ -4,6 +4,7 @@ import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
 import { fetchUpstreamJson } from '~~/server/utils/upstreamFetch'
 import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 import type { ExchangeProvider } from '~~/server/utils/providers/types'
+import { isHardcoreLeague } from '~~/shared/utils/leagues'
 
 const BASE = 'https://api.poe2scout.com'
 const REALM = 'poe2'
@@ -66,10 +67,6 @@ interface ScoutUniqueByCategoryResponse {
 function toNumber(value: unknown): number | null {
   const n = typeof value === 'string' ? Number(value) : value
   return typeof n === 'number' && Number.isFinite(n) ? n : null
-}
-
-function isHardcoreLeague(name: string): boolean {
-  return /^hc\b|^hardcore\b/i.test(name)
 }
 
 function leaguePath(league: string): string {

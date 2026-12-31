@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import {
-  downsampleValues,
   buildSeriesWithTargetSparkline,
   buildTargetOptionGroups,
-  formatChartNumber,
-  formatRateDisplay,
+  changeClass,
   computePercentChange,
+  downsampleValues,
   formatChange,
+  formatChartNumber,
   formatCompact,
   formatRate,
+  formatRateDisplay,
   invertCurrencySeries,
   invertRateValue,
   rangeToMs,
   resolveLines,
   resolveTypicalCurrencyLines,
   seriesForRange,
-  usesExternalSparkline,
   toTarget,
+  usesExternalSparkline,
   type ResolvedLine
 } from '~/utils/rates'
 
@@ -351,5 +352,13 @@ describe('downsampleValues', () => {
     expect(result).toHaveLength(120)
     expect(result[0]).toBe(0)
     expect(result[119]).toBe(999)
+  })
+})
+
+describe('changeClass', () => {
+  it('is gray for everything shown as 0.0 %', () => {
+    expect([0.05, 3].map(changeClass)).toEqual(['text-success', 'text-success'])
+    expect([-0.05, -3].map(changeClass)).toEqual(['text-error', 'text-error'])
+    expect([0, 0.049, -0.049, undefined, Number.NaN].map(changeClass)).toEqual(Array(5).fill('text-muted'))
   })
 })

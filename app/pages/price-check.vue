@@ -1,47 +1,19 @@
 <script setup lang="ts">
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
-import { useLeagues } from '~/composables/usePoeApi'
 import type { ItemEditorState } from '~/utils/itemEditor'
 import { editorFromQuery, isEditorHash } from '~/utils/itemEditorLink'
 import { priceCheckSearch } from '~/utils/priceCheck'
-import { compareText } from '~/utils/sort'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const queryLeague = computed(() => typeof route.query.league === 'string' ? route.query.league.trim() : '')
 const { league, settingsLoaded, typicalTargetId } = useDashboardSettings({ leagueOverride: queryLeague.value })
-const leaguesQuery = useLeagues()
-
-const leagueOptions = computed(() =>
-  (leaguesQuery.data.value ?? [])
-    .map(l => ({
-      label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name,
-      value: l.name
-    }))
-    .sort((a, b) => compareText(a.value, b.value))
-)
-
-const currentLeague = computed(() => {
-  const leagues = leaguesQuery.data.value ?? []
-  const current = leagues.filter(l => l.isCurrent)
-  return current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0]
-})
+const { leaguesQuery, leagueOptions } = useLeagueSelection(league, () => settingsLoaded.value && !queryLeague.value)
 
 watch([settingsLoaded, queryLeague], ([loaded, linked]) => {
   if (loaded && linked) league.value = linked
 }, { immediate: true })
-
-watchEffect(() => {
-  if (!settingsLoaded.value || queryLeague.value) return
-  const leagues = leaguesQuery.data.value
-  if (!leagues?.length) return
-  if (league.value && leagues.some(l => l.name === league.value)) return
-  const preferred = currentLeague.value
-    ?? leagues.find(l => l.name.toLowerCase() === 'standard')
-    ?? leagues[0]
-  league.value = preferred?.name ?? ''
-})
 
 const editor = ref<ItemEditorState | null>(editorFromQuery(route.query))
 const search = computed(() => priceCheckSearch(editor.value))

@@ -1,14 +1,12 @@
 import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { RANGE_MODES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
-import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
-import { useExchanges, useGggDrops, useHistories, useLeagues } from '~/composables/usePoeApi'
+import { useExchanges, useGggDrops, useHistories } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useItemPicker } from '~/composables/useItemPicker'
 import { usePortfolio } from '~/composables/usePortfolio'
 import { useStashTabs } from '~/composables/useStashTabs'
-import { compareText } from '~/utils/sort'
 import {
   buildPortfolioHistory,
   findPortfolioDrops,
@@ -33,18 +31,9 @@ export function usePortfolioPage() {
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
   const { tradeEnabled, gggExchangeEnabled } = useAppFeatures()
   const portfolio = usePortfolio(league)
-  const leaguesQuery = useLeagues()
   const range = ref<RangeMode>('7d')
 
-  watchEffect(() => {
-    if (!settingsLoaded.value) return
-    const leagues = leaguesQuery.data.value
-    if (!leagues?.length) return
-    if (league.value && leagues.some(l => l.name === league.value)) return
-    const current = leagues.filter(l => l.isCurrent)
-    const preferred = current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0] ?? leagues[0]
-    league.value = preferred?.name ?? ''
-  })
+  const { leaguesQuery, leagueOptions } = useLeagueSelection(league, settingsLoaded)
 
   const visiblePositions = computed(() => portfolio.positions.value
     .filter(position => position.type !== TRACKED_ITEMS_TYPE || tradeEnabled.value))
@@ -145,18 +134,7 @@ export function usePortfolioPage() {
   })
   const filteredRows = computed(() => filterPortfolioRows(rows.value, stashRecords.value, { query: search.value, stash: stashFilter.value }))
 
-  const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
-  const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)
-  const targetOptions = computed(() => TYPICAL_CURRENCY_IDS.map(id => ({
-    label: TYPICAL_CURRENCY_META[id].name,
-    value: id as TypicalCurrencyId,
-    avatar: { src: TYPICAL_CURRENCY_META[id].image, alt: TYPICAL_CURRENCY_META[id].name }
-  })))
-  const leagueOptions = computed(() =>
-    (leaguesQuery.data.value ?? [])
-      .map(l => ({ label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name, value: l.name }))
-      .sort((a, b) => compareText(a.value, b.value))
-  )
+  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
   const rangeOptions = computed(() => RANGE_MODES.map((value: RangeMode) => ({
     label: t(`portfolio.ranges.${value}`),
     value

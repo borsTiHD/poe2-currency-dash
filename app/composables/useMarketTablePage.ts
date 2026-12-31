@@ -1,13 +1,13 @@
+import type { LocationQuery } from 'vue-router'
 import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { ExchangeType, MarketCategoryInfo } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, isExchangeType, type ChangeRangeMode } from '~~/shared/types/constants'
-import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
-import demoFixtureIndex from '~/demo/fixture/index.json'
-import { useCurrencyReference, useExchange, useGggVolumes, useLeagues, useMarket, useMovers } from '~/composables/usePoeApi'
+import { isChangeRangeMode, isExchangeType } from '~~/shared/types/constants'
+import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
+import { useCurrencyReference, useExchange, useGggVolumes, useMarket, useMovers } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useDemoMode } from '~/composables/useDemoMode'
-import { compareByLabel, compareText } from '~/utils/sort'
+import { queryString } from '~/utils/query'
 import {
   MARKET_ALL_TYPES,
   MARKET_DEFAULT_PAGE_SIZE,
@@ -21,11 +21,6 @@ import {
 
 export type MarketScope = ExchangeType | typeof MARKET_ALL_TYPES
 
-function queryString(value: unknown): string {
-  const raw = Array.isArray(value) ? value[0] : value
-  return typeof raw === 'string' ? raw : ''
-}
-
 export interface MarketScopeOption {
   label: string
   value?: MarketScope
@@ -36,13 +31,10 @@ export interface MarketScopeOption {
 
 export function useMarketTablePage() {
   const { t } = useI18n()
-  const route = useRoute()
-  const router = useRouter()
   const { league, type, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
-  const { tradeEnabled, loaded: appFeaturesLoaded, exchangeProvider, exchangeCacheMinutes, gggExchangeEnabled } = useAppFeatures()
+  const { loaded: appFeaturesLoaded, exchangeProvider, exchangeCacheMinutes, gggExchangeEnabled } = useAppFeatures()
   const { demoMode, demoSeed, demoBuild } = useDemoMode()
   const recording = useRecording()
-  const leaguesQuery = useLeagues()
 
   const scope = ref<MarketScope>(MARKET_ALL_TYPES)
   const search = ref('')
@@ -50,16 +42,10 @@ export function useMarketTablePage() {
   const categoryFilter = ref<ExchangeType[]>([])
   const page = ref(1)
   const pageSize = ref<number>(MARKET_DEFAULT_PAGE_SIZE)
-  const queryApplied = ref(false)
 
-  const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
-  const isAvailableType = (value: ExchangeType) => {
-    if (value === TRACKED_ITEMS_TYPE) return tradeEnabled.value
-    return !demoTypes || demoTypes.has(value)
-  }
+  const { isAvailableType, availableTypes, primaryOptions, otherOptions } = useCategoryOptions()
 
-  function applyQuery() {
-    const query = route.query
+  function readQuery(query: LocationQuery) {
     const queryLeague = queryString(query.league)
     const queryType = queryString(query.type)
     const queryTarget = queryString(query.target)
@@ -76,23 +62,23 @@ export function useMarketTablePage() {
     if (query.liquid !== undefined) liquidOnly.value = queryString(query.liquid) === '1'
   }
 
-  // First for the server render and hydration, then again over the stored settings.
-  applyQuery()
-  watchEffect(() => {
-    if (queryApplied.value || !settingsLoaded.value) return
-    applyQuery()
-    queryApplied.value = true
+  const { queryApplied } = useQuerySync({
+    settingsLoaded,
+    read: readQuery,
+    write: () => {
+      const q = search.value.trim()
+      return {
+        ...(league.value ? { league: league.value } : {}),
+        type: scope.value,
+        target: typicalTargetId.value,
+        range: range.value,
+        ...(invertRate.value ? { invert: '1' } : {}),
+        ...(q ? { q } : {}),
+        ...(liquidOnly.value ? { liquid: '1' } : {})
+      }
+    }
   })
-
-  watchEffect(() => {
-    if (!queryApplied.value) return
-    const leagues = leaguesQuery.data.value
-    if (!leagues?.length) return
-    if (league.value && leagues.some(l => l.name === league.value)) return
-    const current = leagues.filter(l => l.isCurrent)
-    const preferred = current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0] ?? leagues[0]
-    league.value = preferred?.name ?? ''
-  })
+  const { leaguesQuery, leagueOptions } = useLeagueSelection(league, queryApplied)
 
   const allMode = computed(() => scope.value === MARKET_ALL_TYPES)
   const singleType = computed<ExchangeType>(() => scope.value === MARKET_ALL_TYPES ? type.value : scope.value)
@@ -104,22 +90,6 @@ export function useMarketTablePage() {
   watchEffect(() => {
     if (!appFeaturesLoaded.value || !queryApplied.value) return
     if (scope.value !== MARKET_ALL_TYPES && !isAvailableType(scope.value)) scope.value = 'Currency'
-  })
-
-  watch([queryApplied, league, scope, typicalTargetId, range, invertRate, search, liquidOnly], () => {
-    if (!import.meta.client || !queryApplied.value) return
-    const q = search.value.trim()
-    router.replace({
-      query: {
-        ...(league.value ? { league: league.value } : {}),
-        type: scope.value,
-        target: typicalTargetId.value,
-        range: range.value,
-        ...(invertRate.value ? { invert: '1' } : {}),
-        ...(q ? { q } : {}),
-        ...(liquidOnly.value ? { liquid: '1' } : {})
-      }
-    })
   })
 
   const marketQuery = useMarket(league, range, queryApplied)
@@ -216,64 +186,21 @@ export function useMarketTablePage() {
     return data?.start && data.end ? { from: data.start.t, to: data.end.t, oldestLatest: data.end.t } : null
   })
 
-  const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
-  const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)
-  const targetOptions = computed(() => TYPICAL_CURRENCY_IDS.map(id => ({
-    label: TYPICAL_CURRENCY_META[id].name,
-    value: id as TypicalCurrencyId,
-    avatar: { src: TYPICAL_CURRENCY_META[id].image, alt: TYPICAL_CURRENCY_META[id].name }
-  })))
+  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
 
-  const leagueOptions = computed(() =>
-    (leaguesQuery.data.value ?? [])
-      .map(l => ({
-        label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name,
-        value: l.name
-      }))
-      .sort((a, b) => compareText(a.value, b.value))
-  )
-
-  const visibleTypes = computed(() => EXCHANGE_TYPES.filter(isAvailableType))
   const scopeOptions = computed<MarketScopeOption[][]>(() => {
     const allLabel = t('marketTable.allCategories', {
       available: availableCategories.value.length,
-      total: visibleTypes.value.length
+      total: availableTypes.value.length
     })
-    const primary = (['Currency', TRACKED_ITEMS_TYPE] as ExchangeType[])
-      .filter(isAvailableType)
-      .map(value => ({ label: t(`categories.${value}`), value: value as MarketScope }))
-    const others = visibleTypes.value
-      .filter(value => value !== 'Currency' && value !== TRACKED_ITEMS_TYPE)
-      .map(value => ({ label: t(`categories.${value}`), value: value as MarketScope }))
-      .sort(compareByLabel)
     return [
       [{ label: allLabel, value: MARKET_ALL_TYPES, disabled: !allAvailable.value, icon: 'i-lucide-database' }],
-      [{ type: 'label', label: t('targetGroups.primary') }, ...primary],
-      [{ type: 'label', label: t('targetGroups.otherCategories') }, ...others]
+      [{ type: 'label', label: t('targetGroups.primary') }, ...primaryOptions.value],
+      [{ type: 'label', label: t('targetGroups.otherCategories') }, ...otherOptions.value]
     ]
   })
 
-  const notRecorded = computed(() => !demoBuild && !allMode.value && Boolean(league.value) && recording.isNotRecorded(league.value, singleType.value))
-
-  watchEffect(() => {
-    if (!queryApplied.value || !notRecorded.value || singleType.value === TRACKED_ITEMS_TYPE) return
-    range.value = '7d'
-  })
-
-  const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => {
-    const external = !allMode.value && recording.isExternalRange(value, league.value, singleType.value)
-    const disabled = !external && notRecorded.value
-    return {
-      label: external
-        ? t('ranges.7d', { provider: exchangeProvider.value })
-        : disabled
-          ? t('watchlist.rangeNotRecorded', { range: t(`recommendation.ranges.${value}`) })
-          : t(isShortRangeMode(value) ? 'watchlist.rangeShortSnapshots' : 'watchlist.rangeSnapshots', { range: t(`recommendation.ranges.${value}`) }),
-      value,
-      external,
-      disabled
-    }
-  }))
+  const { rangeOptions } = useChangeRangeOptions({ league, type: singleType, range, ready: queryApplied, singleCategory: () => !allMode.value })
 
   const fetchedAt = computed(() => allMode.value || !exchange.value ? null : pricesAsOf(exchange.value))
   const sourceName = computed(() => priceSourceName(exchange.value, exchangeProvider.value))

@@ -4,7 +4,7 @@ import { QUICK_PICK_CURRENCY_IDS } from '~~/shared/types/constants'
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import type { ResolvedLine } from '~/utils/rates'
 import { seriesColor } from '~/utils/seriesColors'
-import { formatChange, formatRateDisplay, seriesForRange } from '~/utils/rates'
+import { changeClass, formatChange, formatRateDisplay, seriesForRange } from '~/utils/rates'
 import type { useItemPicker } from '~/composables/useItemPicker'
 import { MAX_DASHBOARD_CATEGORIES, type DashboardItem } from '~/utils/dashboardItems'
 
@@ -83,10 +83,7 @@ const selectedRows = computed(() => selectedIds.value
       reading: series ? formatRateDisplay(series.primaryValue) : null,
       conversion: series?.conversion,
       unit: props.invertRate ? line?.name ?? id : props.targetName,
-      change,
-      changeClass: change === undefined || !Number.isFinite(change) || change === 0
-        ? 'text-muted'
-        : change > 0 ? 'text-success' : 'text-error'
+      change
     }
   }))
 
@@ -240,7 +237,7 @@ function isSelected(id: string): boolean {
             <span
               v-if="row.change !== undefined"
               class="ml-1.5 inline-block w-14"
-              :class="row.changeClass"
+              :class="changeClass(row.change)"
             >{{ formatChange(row.change) }}</span>
           </span>
           <UButton
