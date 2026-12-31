@@ -60,7 +60,7 @@ const contentClass = [
     </button>
 
     <template #content="{ close }">
-      <HeaderSearchPanel @close="close" />
+      <LazyHeaderSearchPanel @close="close" />
     </template>
   </UModal>
 </template>

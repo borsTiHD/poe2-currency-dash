@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <div>
+  <div class="min-w-0">
     <component
       :is="group ? 'span' : 'label'"
       class="mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase"
