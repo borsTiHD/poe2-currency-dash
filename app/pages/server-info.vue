@@ -4,6 +4,7 @@ import { hasRole } from '~~/shared/utils/authRole'
 import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import type { ServerInfoTabItem } from '~/components/server-info/Tabs.vue'
 import { adminLoginRoute, isLoginRequiredError } from '~/utils/adminAccess'
+import { isTabChange } from '~/utils/navigation'
 import {
   RUN_GRACE_MS,
   alertsHealth,
@@ -19,8 +20,7 @@ import {
 
 definePageMeta({
   middleware: async (to, from) => {
-    // Tab changes keep the path. Not on the server: there `from` is this page already on the first load.
-    if (import.meta.client && to.path === from.path && from.matched.length) return
+    if (isTabChange(to, from, useNuxtApp())) return
     const request = useRequestFetch()
     const config = await request<AppConfigResponse>('/api/config').catch(() => null)
     if (config && !config.serverInfoEnabled) {

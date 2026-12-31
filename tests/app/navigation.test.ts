@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_NAV_STYLE, MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, availableNavLinks, isNavLinkActive, isNavStyle, marketLinkTarget } from '~/utils/navigation'
+import { DEFAULT_NAV_STYLE, MARKET_NAV_LINKS, PRIMARY_NAV_LINKS, activeMarketLink, availableNavLinks, isNavLinkActive, isNavStyle, isTabChange, marketLinkTarget } from '~/utils/navigation'
 
 describe('navigation', () => {
   it('marks the market overview active on the dashboard and detail pages', () => {
@@ -45,5 +45,25 @@ describe('navigation', () => {
     expect(marketLinkTarget('/market-map')).toBe('/market-map')
     expect(marketLinkTarget('/watchlist')).toBe('/')
     expect(marketLinkTarget(undefined)).toBe('/')
+  })
+})
+
+describe('isTabChange', () => {
+  const page = { path: '/admin', matched: [{}] }
+  const loaded = { isHydrating: false, payload: { serverRendered: true } }
+
+  it('is true when only the query of the open page changes', () => {
+    expect(isTabChange(page, page, loaded)).toBe(true)
+    expect(isTabChange(page, page, { isHydrating: false, payload: {} })).toBe(true)
+  })
+
+  it('is false for another page and without a page before', () => {
+    expect(isTabChange(page, { path: '/', matched: [{}] }, loaded)).toBe(false)
+    expect(isTabChange({ path: '/' }, { path: '/', matched: [] }, loaded)).toBe(false)
+  })
+
+  it('is false on the first load unless the server has checked the page', () => {
+    expect(isTabChange(page, page, { isHydrating: true, payload: {} })).toBe(false)
+    expect(isTabChange(page, page, { isHydrating: true, payload: { serverRendered: true } })).toBe(true)
   })
 })

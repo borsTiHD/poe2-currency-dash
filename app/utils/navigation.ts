@@ -59,3 +59,17 @@ export function isNavStyle(value: unknown): value is NavStyle {
 export function marketLinkTarget(lastView: unknown): string {
   return MARKET_NAV_LINKS.find(link => link.to === lastView)?.to ?? '/'
 }
+
+/**
+ * Whether a navigation stays on the open page and only changes its query, e.g. the tab.
+ * On the first load `from` is this page already: the server has to check it, and without
+ * server rendering (demo build) the browser.
+ */
+export function isTabChange(
+  to: { path: string },
+  from: { path: string, matched: readonly unknown[] },
+  app: { isHydrating?: boolean, payload: { serverRendered?: boolean } }
+): boolean {
+  if (import.meta.server || (app.isHydrating && !app.payload.serverRendered)) return false
+  return to.path === from.path && from.matched.length > 0
+}
