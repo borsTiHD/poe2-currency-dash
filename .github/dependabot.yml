@@ -1,0 +1,16 @@
+# Keeps the pinned GitHub Actions up to date: one pull request a week for all of them.
+# Security updates of the npm packages do not need an entry here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']

@@ -130,6 +130,7 @@ A server-less demo SPA can be built from a committed fixture of real prices; his
 - **GGG data** (`.github/workflows/ggg-data.yml`): every Monday or manually via **Run workflow**. Changed items or gold fees end up in a pull request from the branch `automation/ggg-data` (overwritten by every run, do not commit there); typecheck and tests run inside the workflow, because pull requests of the built-in token do not start the CI. New versions in the GGG developer changelog open an issue labelled `ggg-changelog` with a checklist; every version is reported once, keep the label and the hidden marker in the issue text. The run fails when a source cannot be read. Requires **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. GitHub pauses scheduled workflows after 60 days without repository activity.
 - **Published image**: `ghcr.io/borstihd/poe2-currency-dash` with tags `latest`, `1`, `1.0`, `1.0.0` for release `1.0.0` (a `v` prefix is stripped).
 - The release workflow uses the built-in `GITHUB_TOKEN` and needs workflow permissions `contents: write` and `packages: write`. The version commit created with that token does not trigger another workflow run; the release workflow builds the image itself.
+- The actions are pinned to a commit (`uses: owner/action@<sha> # vX.Y.Z`), so a moved tag cannot change what runs. Dependabot (`.github/dependabot.yml`) opens one pull request a week with new versions, at the earliest a week after their release. Pin new actions the same way.
 
 Example release:
 
