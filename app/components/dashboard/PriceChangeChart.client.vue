@@ -12,45 +12,26 @@ import {
 import type { CurrencySeries } from '~~/shared/types/poe'
 import { periodChanges } from '~/utils/periodChange'
 import type { ChartTooltipContent } from '~/utils/chartTooltip'
-import {
-  CHART_Y_AXIS_WIDTH,
-  bucketGrid,
-  formatBucketRange,
-  formatTimeTick,
-  intervalMs,
-  nextBucketStart,
-  tickStepIsSubDay,
-  timeTicks,
-  type ChartInterval
-} from '~/utils/chartInterval'
+import { formatBucketRange, intervalMs, chartBuckets, type ChartInterval, type TimeWindow } from '~/utils/chartInterval'
+import { baseChartOptions, fixedAxisWidth, timeScaleOptions } from '~/utils/chartOptions'
 
 ChartJS.register(LinearScale, BarController, BarElement, Tooltip)
 
-type ViewWindow = { min: number, max: number }
 type XYPoint = { x: number, y: number | null }
 
 const props = defineProps<{
   series: CurrencySeries | null
   interval: ChartInterval | null
-  window: ViewWindow | null
-  view?: ViewWindow | null
+  window: TimeWindow | null
+  view?: TimeWindow | null
   loading?: boolean
 }>()
 
 const { t, locale } = useI18n()
 const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
+const { colors } = useChartTheme()
 
-const buckets = computed(() => {
-  const window = props.window
-  const interval = props.interval
-  if (!window || !interval) return []
-  return bucketGrid(window.min, window.max - 1, interval).map((start) => {
-    const end = nextBucketStart(start, interval)
-    return { start, end, center: start + (end - start) / 2 }
-  })
-})
+const buckets = computed(() => chartBuckets(props.window, props.interval))
 
 const changes = computed(() => {
   const interval = props.interval
@@ -64,14 +45,10 @@ function formatPercent(value: number | null | undefined, digits = 2): string {
   return `${sign}${value.toLocaleString(locale.value, { maximumFractionDigits: digits })} %`
 }
 
-const barColors = computed(() => isDark.value
-  ? { up: '#5db59a', down: '#e5765a' }
-  : { up: '#2f7d68', down: '#b23e21' })
-
 const chartData = computed<ChartData<'bar', XYPoint[]>>(() => {
   const byT = new Map(changes.value.map(point => [point.t, point.v]))
   const data = buckets.value.map(b => ({ x: b.center, y: byT.get(b.start) ?? null }))
-  const { up, down } = barColors.value
+  const { up, down } = colors.value
   return {
     datasets: [{
       label: t('chart.changeTitle'),
@@ -96,55 +73,29 @@ const tooltipContent = computed<ChartTooltipContent | null>(() => {
       key: 'change',
       label: t('chart.tooltipChange'),
       value: formatPercent(item.y),
-      color: item.y < 0 ? barColors.value.down : barColors.value.up
+      color: item.y < 0 ? colors.value.down : colors.value.up
     }]
   }
 })
 
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
-  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
-  const zero = isDark.value ? 'rgba(232,223,204,0.35)' : 'rgba(40,35,29,0.35)'
-  const tick = isDark.value ? '#ada18d' : '#584f42'
-  const visible = props.view ?? props.window
   return {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    animation: { duration: 150 },
-    transitions: { active: { animation: { duration: 0 } } },
+    ...baseChartOptions(),
     plugins: {
       legend: { display: false },
       tooltip: tooltipOptions
     },
     scales: {
-      x: {
-        type: 'linear',
-        min: visible?.min,
-        max: visible?.max,
-        offset: false,
-        grid: { color: grid, offset: false },
-        afterBuildTicks: (scale) => {
-          scale.ticks = timeTicks(scale.min, scale.max).map(value => ({ value }))
-        },
-        ticks: {
-          color: tick,
-          maxRotation: 0,
-          callback(value) {
-            return formatTimeTick(Number(value), tickStepIsSubDay(this.min, this.max), locale.value)
-          }
-        }
-      },
+      x: timeScaleOptions({ colors: colors.value, locale: locale.value, view: props.view ?? props.window }),
       y: {
         grid: {
-          color: ctx => ctx.tick?.value === 0 ? zero : grid,
+          color: ctx => ctx.tick?.value === 0 ? colors.value.guide : colors.value.grid,
           lineWidth: ctx => ctx.tick?.value === 0 ? 1.5 : 1
         },
         grace: '10%',
-        afterFit: (scale) => {
-          scale.width = CHART_Y_AXIS_WIDTH
-        },
+        afterFit: fixedAxisWidth,
         ticks: {
-          color: tick,
+          color: colors.value.text,
           callback: value => formatPercent(Number(value), 1)
         }
       }

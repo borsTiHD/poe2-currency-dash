@@ -13,7 +13,7 @@ import {
 import type { PortfolioHistoryPoint } from '~/utils/portfolio'
 import type { ChartTooltipContent } from '~/utils/chartTooltip'
 import { formatCompact, relativeLabel } from '~/utils/rates'
-import { formatTimeTick, tickStepIsSubDay, timeTicks } from '~/utils/chartInterval'
+import { baseChartOptions, timeScaleOptions } from '~/utils/chartOptions'
 
 ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Filler)
 
@@ -24,8 +24,7 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
+const { isDark, colors } = useChartTheme()
 
 const chartData = computed<ChartData<'line', Array<{ x: number, y: number }>>>(() => ({
   datasets: [{
@@ -52,37 +51,18 @@ const tooltipContent = computed<ChartTooltipContent | null>(() => {
 })
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
-  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
-  const tick = isDark.value ? '#ada18d' : '#584f42'
   return {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    animation: { duration: 150 },
-    transitions: { active: { animation: { duration: 0 } } },
+    ...baseChartOptions(),
     plugins: {
       legend: { display: false },
       tooltip: tooltipOptions
     },
     scales: {
-      x: {
-        type: 'linear',
-        grid: { color: grid },
-        afterBuildTicks: (scale) => {
-          scale.ticks = timeTicks(scale.min, scale.max).map(value => ({ value }))
-        },
-        ticks: {
-          color: tick,
-          maxRotation: 0,
-          callback(value) {
-            return formatTimeTick(Number(value), tickStepIsSubDay(this.min, this.max), locale.value)
-          }
-        }
-      },
+      x: timeScaleOptions({ colors: colors.value, locale: locale.value }),
       y: {
-        grid: { color: grid },
-        ticks: { color: tick, callback: value => formatCompact(Number(value)) },
-        title: { display: true, text: props.unit, color: tick, font: { size: 11 } }
+        grid: { color: colors.value.grid },
+        ticks: { color: colors.value.text, callback: value => formatCompact(Number(value)) },
+        title: { display: true, text: props.unit, color: colors.value.text, font: { size: 11 } }
       }
     }
   }

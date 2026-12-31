@@ -16,26 +16,16 @@ import { formatCompact } from '~/utils/rates'
 import type { ChartTooltipContent, ChartTooltipRow } from '~/utils/chartTooltip'
 import { compareText } from '~/utils/sort'
 import { hexToRgba, seriesColor } from '~/utils/seriesColors'
-import {
-  CHART_Y_AXIS_WIDTH,
-  bucketGrid,
-  formatBucketRange,
-  formatTimeTick,
-  nextBucketStart,
-  tickStepIsSubDay,
-  timeTicks,
-  type ChartInterval
-} from '~/utils/chartInterval'
+import { formatBucketRange, chartBuckets, type ChartInterval, type TimeWindow } from '~/utils/chartInterval'
+import { baseChartOptions, fixedAxisWidth, timeScaleOptions } from '~/utils/chartOptions'
 
 ChartJS.register(LinearScale, BarController, BarElement, Tooltip, Legend)
-
-type ViewWindow = { min: number, max: number }
 
 const props = defineProps<{
   series: CurrencySeries[]
   interval: ChartInterval | null
-  window: ViewWindow | null
-  view?: ViewWindow | null
+  window: TimeWindow | null
+  view?: TimeWindow | null
   volumeUnit?: string | null
   listings?: boolean
   loading?: boolean
@@ -43,8 +33,7 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
+const { isDark, colors } = useChartTheme()
 
 const { highlightedId } = useHighlightedCurrency()
 
@@ -58,15 +47,7 @@ function barAlpha(id: string): number {
   return active === id ? 0.9 : 0.18
 }
 
-const buckets = computed<Array<{ start: number, end: number, center: number }>>(() => {
-  const window = props.window
-  const interval = props.interval
-  if (!window || !interval) return []
-  return bucketGrid(window.min, window.max - 1, interval).map((start) => {
-    const end = nextBucketStart(start, interval)
-    return { start, end, center: start + (end - start) / 2 }
-  })
-})
+const buckets = computed(() => chartBuckets(props.window, props.interval))
 
 const hasVolumeData = computed(() => props.series.some(s => s.volumeHistory.length > 0))
 
@@ -127,22 +108,15 @@ const tooltipContent = computed<ChartTooltipContent | null>(() => {
 })
 
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
-  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
-  const tick = isDark.value ? '#ada18d' : '#584f42'
-  const visible = props.view ?? props.window
   const stacked = !props.listings
   return {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    animation: { duration: 150 },
-    transitions: { active: { animation: { duration: 0 } } },
+    ...baseChartOptions(),
     plugins: {
       legend: {
         display: true,
         position: 'bottom',
         labels: {
-          color: tick,
+          color: colors.value.text,
           boxWidth: 10,
           boxHeight: 10,
           padding: 14,
@@ -153,39 +127,20 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
       tooltip: tooltipOptions
     },
     scales: {
-      x: {
-        type: 'linear',
-        stacked,
-        min: visible?.min,
-        max: visible?.max,
-        offset: false,
-        grid: { color: grid, offset: false },
-        afterBuildTicks: (scale) => {
-          scale.ticks = timeTicks(scale.min, scale.max).map(value => ({ value }))
-        },
-        ticks: {
-          color: tick,
-          maxRotation: 0,
-          callback(value) {
-            return formatTimeTick(Number(value), tickStepIsSubDay(this.min, this.max), locale.value)
-          }
-        }
-      },
+      x: { ...timeScaleOptions({ colors: colors.value, locale: locale.value, view: props.view ?? props.window }), stacked },
       y: {
         stacked,
         beginAtZero: true,
-        grid: { color: grid },
-        afterFit: (scale) => {
-          scale.width = CHART_Y_AXIS_WIDTH
-        },
+        grid: { color: colors.value.grid },
+        afterFit: fixedAxisWidth,
         ticks: {
-          color: tick,
+          color: colors.value.text,
           callback: value => formatCompact(Number(value))
         },
         title: {
           display: true,
           text: axisTitle.value,
-          color: tick,
+          color: colors.value.text,
           font: { size: 11 }
         }
       }

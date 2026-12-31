@@ -61,6 +61,26 @@ export function bucketGrid(start: number, end: number, interval: ChartInterval):
   return out
 }
 
+export interface TimeWindow {
+  min: number
+  max: number
+}
+
+export interface ChartBucket {
+  start: number
+  end: number
+  center: number
+}
+
+/** Intervals of a chart window; points are drawn at `center`. */
+export function chartBuckets(window: TimeWindow | null | undefined, interval: ChartInterval | null | undefined): ChartBucket[] {
+  if (!window || !interval) return []
+  return bucketGrid(window.min, window.max - 1, interval).map((start) => {
+    const end = nextBucketStart(start, interval)
+    return { start, end, center: start + (end - start) / 2 }
+  })
+}
+
 export function availableIntervals(snapshotIntervalMinutes: number | undefined): ChartInterval[] {
   const min = Math.max(HISTORY_BASE_RESOLUTION_MINUTES, snapshotIntervalMinutes ?? 0)
   const list = CHART_INTERVALS.filter(i => CHART_INTERVAL_MINUTES[i] >= min)

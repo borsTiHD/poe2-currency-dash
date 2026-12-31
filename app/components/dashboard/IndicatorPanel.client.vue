@@ -9,16 +9,8 @@ import {
   type ChartData,
   type ChartOptions
 } from 'chart.js'
-import {
-  CHART_Y_AXIS_WIDTH,
-  bucketGrid,
-  formatBucketRange,
-  formatTimeTick,
-  nextBucketStart,
-  tickStepIsSubDay,
-  timeTicks,
-  type ChartInterval
-} from '~/utils/chartInterval'
+import { formatBucketRange, chartBuckets, type ChartInterval, type TimeWindow } from '~/utils/chartInterval'
+import { baseChartOptions, fixedAxisWidth, timeScaleOptions } from '~/utils/chartOptions'
 import {
   RSI_OVERBOUGHT,
   RSI_OVERSOLD,
@@ -33,26 +25,21 @@ import type { ChartTooltipContent } from '~/utils/chartTooltip'
 
 ChartJS.register(LinearScale, PointElement, LineElement, Tooltip)
 
-type ViewWindow = { min: number, max: number }
 type XYPoint = { x: number, y: number | null }
 
 const props = defineProps<{
   kind: 'rsi' | 'volatility'
   closes: TimedValue[]
   interval: ChartInterval
-  window: ViewWindow
-  view?: ViewWindow | null
+  window: TimeWindow
+  view?: TimeWindow | null
 }>()
 
 const { t, locale } = useI18n()
 const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
+const { colors } = useChartTheme()
 
-const buckets = computed(() => bucketGrid(props.window.min, props.window.max - 1, props.interval).map((start) => {
-  const end = nextBucketStart(start, props.interval)
-  return { start, end, center: start + (end - start) / 2 }
-}))
+const buckets = computed(() => chartBuckets(props.window, props.interval))
 
 const values = computed(() => props.kind === 'rsi' ? rsi(props.closes, RSI_PERIOD) : volatility(props.closes, VOLATILITY_PERIOD))
 const minCandles = computed(() => indicatorMinCandles(props.kind))
@@ -72,11 +59,9 @@ function formatValue(value: number | null | undefined): string {
     : `${value.toLocaleString(locale.value, { maximumFractionDigits: 2 })} %`
 }
 
-const lineColor = computed(() => isDark.value ? '#d9b25f' : '#9a6f22')
-
 const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
   const byT = new Map(values.value.map(point => [point.t, point.v]))
-  const line = lineColor.value
+  const line = colors.value.accent
   const data = buckets.value.map(b => ({ x: b.center, y: byT.get(b.start) ?? null }))
   const datasets: ChartData<'line', XYPoint[]>['datasets'] = [{
     label: title.value,
@@ -90,14 +75,13 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
     spanGaps: false
   }]
   if (props.kind === 'rsi') {
-    const guide = isDark.value ? 'rgba(232,223,204,0.35)' : 'rgba(40,35,29,0.35)'
     const first = buckets.value[0]?.center ?? props.window.min
     const last = buckets.value.at(-1)?.center ?? props.window.max
     for (const level of [RSI_OVERBOUGHT, RSI_OVERSOLD]) {
       datasets.push({
         label: String(level),
         data: [{ x: first, y: level }, { x: last, y: level }],
-        borderColor: guide,
+        borderColor: colors.value.guide,
         borderDash: [4, 4],
         borderWidth: 1,
         pointRadius: 0,
@@ -114,20 +98,13 @@ const tooltipContent = computed<ChartTooltipContent | null>(() => {
   const bucket = buckets.value[item.dataIndex]
   return {
     title: bucket ? formatBucketRange(bucket.start, bucket.end, props.interval, locale.value) : '',
-    rows: [{ key: props.kind, label: title.value, value: formatValue(item.y), color: lineColor.value }]
+    rows: [{ key: props.kind, label: title.value, value: formatValue(item.y), color: colors.value.accent }]
   }
 })
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
-  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
-  const tick = isDark.value ? '#ada18d' : '#584f42'
-  const visible = props.view ?? props.window
   return {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    animation: { duration: 150 },
-    transitions: { active: { animation: { duration: 0 } } },
+    ...baseChartOptions(),
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -136,33 +113,15 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       }
     },
     scales: {
-      x: {
-        type: 'linear',
-        min: visible.min,
-        max: visible.max,
-        offset: false,
-        grid: { color: grid },
-        afterBuildTicks: (scale) => {
-          scale.ticks = timeTicks(scale.min, scale.max).map(value => ({ value }))
-        },
-        ticks: {
-          color: tick,
-          maxRotation: 0,
-          callback(value) {
-            return formatTimeTick(Number(value), tickStepIsSubDay(this.min, this.max), locale.value)
-          }
-        }
-      },
+      x: timeScaleOptions({ colors: colors.value, locale: locale.value, view: props.view ?? props.window }),
       y: {
         min: props.kind === 'rsi' ? 0 : undefined,
         max: props.kind === 'rsi' ? 100 : undefined,
         beginAtZero: true,
-        grid: { color: grid },
-        afterFit: (scale) => {
-          scale.width = CHART_Y_AXIS_WIDTH
-        },
+        grid: { color: colors.value.grid },
+        afterFit: fixedAxisWidth,
         ticks: {
-          color: tick,
+          color: colors.value.text,
           stepSize: props.kind === 'rsi' ? 25 : undefined,
           callback: value => props.kind === 'rsi' ? String(value) : `${Number(value).toLocaleString(locale.value, { maximumFractionDigits: 2 })} %`
         }
