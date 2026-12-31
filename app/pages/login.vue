@@ -42,7 +42,7 @@ useSeoMeta({
 
 <template>
   <UContainer class="flex justify-center py-12 sm:py-20">
-    <section class="w-full max-w-md space-y-5 border border-default bg-elevated p-5 sm:p-6">
+    <LayoutPanel class="w-full max-w-md space-y-5 p-5 sm:p-6">
       <div class="space-y-1.5">
         <h1 class="font-condensed text-2xl font-semibold tracking-tight text-highlighted">
           {{ t('auth.title') }}
@@ -73,6 +73,6 @@ useSeoMeta({
           {{ failure ? t('auth.retry') : t('auth.signIn') }}
         </UButton>
       </template>
-    </section>
+    </LayoutPanel>
   </UContainer>
 </template>

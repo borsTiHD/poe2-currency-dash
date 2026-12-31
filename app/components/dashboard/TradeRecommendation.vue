@@ -29,46 +29,25 @@ const summary = computed(() => props.recommendation.change >= 0
 </script>
 
 <template>
-  <section class="border border-t-2 border-default border-t-primary bg-elevated">
+  <LayoutPanel accent>
     <div class="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
-      <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <UIcon
-          name="i-lucide-telescope"
-          class="size-5 shrink-0 text-primary"
-        />
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] whitespace-nowrap text-highlighted uppercase">
-          {{ t('recommendation.title') }}
-        </h2>
-        <span class="font-condensed text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-primary uppercase">
-          {{ rangeLabel }}
-        </span>
-        <UPopover
-          mode="hover"
-          :open-delay="150"
-          :content="{ side: 'bottom', align: 'start' }"
-        >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            icon="i-lucide-info"
-            :aria-label="t('recommendation.details')"
-          />
-          <template #content>
-            <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
-              <p class="text-sm text-toned">
-                {{ summary }}
-              </p>
-              <p class="text-muted">
-                {{ invertRate ? t('recommendation.subtitleOn') : t('recommendation.subtitleOff') }}
-              </p>
-              <p class="text-dimmed">
-                {{ t('recommendation.disclaimer') }}
-              </p>
-            </div>
-          </template>
-        </UPopover>
-      </div>
+      <LayoutPanelInfoTitle
+        icon="i-lucide-telescope"
+        :title="t('recommendation.title')"
+        :tag="rangeLabel"
+        :info-label="t('recommendation.details')"
+        class="flex-wrap gap-y-1"
+      >
+        <p class="text-sm text-toned">
+          {{ summary }}
+        </p>
+        <p class="text-muted">
+          {{ invertRate ? t('recommendation.subtitleOn') : t('recommendation.subtitleOff') }}
+        </p>
+        <p class="text-dimmed">
+          {{ t('recommendation.disclaimer') }}
+        </p>
+      </LayoutPanelInfoTitle>
 
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span class="text-sm text-dimmed">{{ formatTargetAmount(amountOf(recommendation.from)) }}</span>
@@ -153,5 +132,5 @@ const summary = computed(() => props.recommendation.change >= 0
         />
       </div>
     </div>
-  </section>
+  </LayoutPanel>
 </template>

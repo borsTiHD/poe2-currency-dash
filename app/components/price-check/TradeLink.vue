@@ -22,7 +22,7 @@ if (import.meta.client) {
 </script>
 
 <template>
-  <section class="border border-t-2 border-default border-t-primary bg-elevated">
+  <LayoutPanel accent>
     <div class="space-y-3 p-4">
       <h2 class="font-condensed text-base font-semibold tracking-[0.08em] break-words text-highlighted">
         {{ search?.title || t('priceCheck.link.title') }}
@@ -54,5 +54,5 @@ if (import.meta.client) {
       />
       {{ t('priceCheck.link.disclaimer') }}
     </p>
-  </section>
+  </LayoutPanel>
 </template>

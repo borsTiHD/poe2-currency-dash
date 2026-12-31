@@ -182,13 +182,13 @@ useSeoMeta({
     </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
-      <section class="min-w-0 border border-default bg-elevated">
-        <header class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-default px-4 py-3 sm:px-5">
+      <LayoutPanel header-class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <template #header>
           <div class="flex min-w-0 flex-col gap-0.5">
             <div class="flex flex-wrap items-baseline gap-x-2">
-              <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+              <LayoutPanelTitle>
                 {{ scopeLabel }}
-              </h2>
+              </LayoutPanelTitle>
               <span
                 v-if="filtered.rows.length"
                 class="text-xs text-dimmed"
@@ -227,7 +227,7 @@ useSeoMeta({
               :available="marketTable?.availableColumns"
             />
           </div>
-        </header>
+        </template>
 
         <div
           v-if="allMode && availableCategories.length"
@@ -346,7 +346,7 @@ useSeoMeta({
             {{ t('marketMap.fetchedAt', { time: formatTime(fetchedAt) }) }}
           </p>
         </div>
-      </section>
+      </LayoutPanel>
     </UContainer>
   </div>
 </template>

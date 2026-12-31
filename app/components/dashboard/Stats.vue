@@ -69,9 +69,9 @@ const cards = computed(() => props.items.map((stat) => {
     <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div class="space-y-0.5">
         <div class="flex items-center gap-1.5">
-          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+          <LayoutPanelTitle>
             {{ t('stats.title') }}
-          </h2>
+          </LayoutPanelTitle>
           <LayoutHideButton
             v-if="layoutPage"
             :page="layoutPage"

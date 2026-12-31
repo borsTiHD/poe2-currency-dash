@@ -309,9 +309,9 @@ async function submit() {
       </div>
     </div>
 
-    <div
-      class="space-y-1 border border-default bg-elevated px-3 py-2.5 text-sm"
+    <LayoutPanel
       aria-live="polite"
+      class="space-y-1 px-3 py-2.5 text-sm"
     >
       <p class="text-xs text-muted">
         {{ t('admin.alerts.preview') }}
@@ -328,7 +328,7 @@ async function submit() {
       >
         {{ t(mode === 'create' ? 'admin.alerts.firesAtOnce' : 'admin.alerts.firesAgain') }}
       </p>
-    </div>
+    </LayoutPanel>
 
     <UFormField
       :label="t('admin.alerts.channels')"

@@ -75,12 +75,12 @@ function conversionPair(row: CurrencyTableRow) {
 </script>
 
 <template>
-  <section class="min-w-0 border border-default bg-elevated">
-    <header class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+  <LayoutPanel header-class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <template #header>
       <div class="min-w-0 space-y-0.5">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+        <LayoutPanelTitle>
           {{ t('table.title') }}
-        </h2>
+        </LayoutPanelTitle>
         <p class="layout-hint text-xs text-muted">
           <span v-if="invertRate">{{ t('table.invertNote', { amount: amountLabel, target: targetName }) }}</span>
           <span v-else>{{ t('table.pricesIn', { target: targetName }) }}</span>
@@ -114,7 +114,7 @@ function conversionPair(row: CurrencyTableRow) {
           section="table"
         />
       </div>
-    </header>
+    </template>
 
     <div
       ref="container"
@@ -284,5 +284,5 @@ function conversionPair(row: CurrencyTableRow) {
     >
       {{ t('conversion.legend', { target: targetName }) }}
     </p>
-  </section>
+  </LayoutPanel>
 </template>

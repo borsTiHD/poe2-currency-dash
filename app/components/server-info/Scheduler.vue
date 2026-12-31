@@ -167,17 +167,10 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
 
 <template>
   <div class="space-y-6">
-    <section class="border border-default bg-elevated">
-      <header class="border-b border-default px-4 py-3 sm:px-5">
-        <div class="space-y-1">
-          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-            {{ t('serverInfo.snapshotTitle') }}
-          </h2>
-          <p class="text-xs text-muted">
-            {{ t('serverInfo.snapshotSubtitle') }}
-          </p>
-        </div>
-      </header>
+    <LayoutPanel
+      :title="t('serverInfo.snapshotTitle')"
+      :subtitle="t('serverInfo.snapshotSubtitle')"
+    >
       <div class="p-4 sm:p-5 space-y-4">
         <dl class="divide-y divide-default text-sm">
           <div class="flex items-center justify-between gap-4 py-2">
@@ -216,19 +209,12 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
           {{ t('serverInfo.snapshotNote') }}
         </p>
       </div>
-    </section>
+    </LayoutPanel>
 
-    <section class="border border-default bg-elevated">
-      <header class="border-b border-default px-4 py-3 sm:px-5">
-        <div class="space-y-1">
-          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-            {{ t('serverInfo.diagnosticsTitle') }}
-          </h2>
-          <p class="text-xs text-muted">
-            {{ t('serverInfo.diagnosticsSubtitle') }}
-          </p>
-        </div>
-      </header>
+    <LayoutPanel
+      :title="t('serverInfo.diagnosticsTitle')"
+      :subtitle="t('serverInfo.diagnosticsSubtitle')"
+    >
       <div>
         <div class="grid divide-y divide-default lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           <section
@@ -351,18 +337,18 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
           </section>
         </div>
       </div>
-    </section>
+    </LayoutPanel>
 
-    <section
+    <LayoutPanel
       v-if="ggg"
-      class="border border-default bg-elevated"
+      header-class="block"
     >
-      <header class="border-b border-default px-4 py-3 sm:px-5">
+      <template #header>
         <div class="flex flex-wrap items-center gap-2">
           <div class="min-w-0 flex-1 space-y-1">
-            <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            <LayoutPanelTitle>
               {{ t('serverInfo.ggg.title') }}
-            </h2>
+            </LayoutPanelTitle>
             <p class="text-xs text-muted">
               {{ t('serverInfo.ggg.schedulerSubtitle') }}
             </p>
@@ -381,7 +367,7 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
             :now-ms="nowMs"
           />
         </div>
-      </header>
+      </template>
       <div class="p-4 sm:p-5 space-y-3">
         <p
           v-if="!ggg.status.enabled"
@@ -415,6 +401,6 @@ const timelineRows = computed<Record<'exchange' | 'trade', TimelineRowView[]>>((
           <ServerInfoGggExchangeProgress :status="ggg.status" />
         </template>
       </div>
-    </section>
+    </LayoutPanel>
   </div>
 </template>

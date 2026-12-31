@@ -50,10 +50,7 @@ const rows = computed(() => matches.value.map((match) => {
 </script>
 
 <template>
-  <section
-    v-if="rows.length"
-    class="border border-default bg-elevated"
-  >
+  <LayoutPanel v-if="rows.length">
     <header class="border-b border-default px-4 py-2.5">
       <h2 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
         {{ t('priceCheck.known.title') }}
@@ -95,5 +92,5 @@ const rows = computed(() => matches.value.map((match) => {
         </NuxtLink>
       </li>
     </ul>
-  </section>
+  </LayoutPanel>
 </template>

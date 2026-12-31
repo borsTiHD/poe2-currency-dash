@@ -96,14 +96,14 @@ useSeoMeta({
 
     <UContainer class="py-6 lg:py-8">
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
-        <section class="min-w-0 border border-default bg-elevated">
+        <LayoutPanel>
           <ItemEditorForm
             v-model="editor"
             v-model:marked="marked"
             paste-anywhere
             card-on-page
           />
-        </section>
+        </LayoutPanel>
 
         <div class="flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)]">
           <PriceCheckTradeLink

@@ -18,17 +18,11 @@ const latestHour = computed(() => formatDateTime(props.status.latestPublishedHou
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="border-b border-default px-4 py-3 sm:px-5">
-      <div class="space-y-1">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('serverInfo.ggg.title') }}
-        </h2>
-        <p class="layout-hint text-xs text-muted">
-          {{ t('serverInfo.ggg.subtitle') }}
-        </p>
-      </div>
-    </header>
+  <LayoutPanel
+    :title="t('serverInfo.ggg.title')"
+    :subtitle="t('serverInfo.ggg.subtitle')"
+    hint-subtitle
+  >
     <div class="p-4 sm:p-5 space-y-4">
       <dl class="divide-y divide-default text-sm">
         <div class="flex items-center justify-between gap-4 py-2">
@@ -124,5 +118,5 @@ const latestHour = computed(() => formatDateTime(props.status.latestPublishedHou
         :coverage="status.coverage"
       />
     </div>
-  </section>
+  </LayoutPanel>
 </template>

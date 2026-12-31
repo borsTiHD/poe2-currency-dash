@@ -462,12 +462,12 @@ useSeoMeta({
         :title="t('demoBuild.arbitrageTitle')"
         :description="t('demoBuild.arbitrageDescription')"
       />
-      <p
+      <LayoutPanel
         v-if="statusText"
-        class="border border-default bg-elevated px-4 py-6 text-center text-sm text-muted"
+        class="px-4 py-6 text-center text-sm text-muted"
       >
         {{ statusText }}
-      </p>
+      </LayoutPanel>
 
       <template v-else>
         <ArbitrageMainCycle
@@ -476,10 +476,10 @@ useSeoMeta({
           :window-label="mainRatesLabel"
         />
 
-        <section class="layout-hint border border-default bg-elevated px-4 py-4 sm:px-5">
-          <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+        <LayoutPanel class="layout-hint px-4 py-4 sm:px-5">
+          <LayoutPanelTitle>
             {{ t('arbitrage.howTo.title') }}
-          </h2>
+          </LayoutPanelTitle>
           <ol class="mt-3 grid gap-4 text-sm leading-6 text-muted md:grid-cols-3">
             <li
               v-for="step in 3"
@@ -516,9 +516,9 @@ useSeoMeta({
               </li>
             </ul>
           </div>
-        </section>
+        </LayoutPanel>
 
-        <section class="border border-default bg-elevated">
+        <LayoutPanel>
           <div class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-5 xl:grid-cols-4">
             <FilterField
               :label="t('arbitrage.base')"
@@ -628,15 +628,15 @@ useSeoMeta({
               </p>
             </FilterField>
           </div>
-        </section>
+        </LayoutPanel>
 
-        <section class="min-w-0 border border-default bg-elevated">
-          <header class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:gap-6">
+        <LayoutPanel header-class="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
+          <template #header>
             <div class="flex min-w-0 flex-col gap-0.5 lg:flex-1">
               <div class="flex flex-wrap items-baseline gap-x-2">
-                <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+                <LayoutPanelTitle>
                   {{ t('arbitrage.tableTitle') }}
-                </h2>
+                </LayoutPanelTitle>
                 <span class="text-xs text-dimmed">{{ t('arbitrage.rowCount', { count: tableRows.length, total: data?.rows.length ?? 0 }) }}</span>
               </div>
               <span class="text-xs text-muted">{{ t('arbitrage.tableSummary', { count: notableCount, window: windowLabel }) }}</span>
@@ -698,7 +698,7 @@ useSeoMeta({
                 </UTooltip>
               </div>
             </div>
-          </header>
+          </template>
 
           <div
             v-if="implausible.length"
@@ -1055,7 +1055,7 @@ useSeoMeta({
               </UButton>
             </div>
           </div>
-        </section>
+        </LayoutPanel>
 
         <p class="layout-hint max-w-4xl text-xs leading-5 text-muted">
           {{ t('arbitrage.converted') }}

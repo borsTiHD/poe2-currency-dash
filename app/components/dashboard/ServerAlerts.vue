@@ -27,12 +27,12 @@ function conditionLabel(rule: AlertRule): string {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
+  <LayoutPanel>
+    <template #header>
       <div class="min-w-0 flex-1 space-y-1">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+        <LayoutPanelTitle>
           {{ t('serverInfo.alerts.title') }}
-        </h2>
+        </LayoutPanelTitle>
         <p class="text-xs text-muted">
           {{ t('serverInfo.alerts.subtitle') }}
         </p>
@@ -47,7 +47,7 @@ function conditionLabel(rule: AlertRule): string {
       >
         {{ t('admin.alerts.manage') }}
       </UButton>
-    </header>
+    </template>
     <div class="space-y-4 p-4 sm:p-5">
       <div class="grid gap-2 text-xs sm:grid-cols-2">
         <p class="text-muted">
@@ -194,5 +194,5 @@ function conditionLabel(rule: AlertRule): string {
         </div>
       </div>
     </div>
-  </section>
+  </LayoutPanel>
 </template>

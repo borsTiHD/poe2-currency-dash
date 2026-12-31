@@ -103,12 +103,12 @@ useSeoMeta({
     </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
-      <section class="border border-default bg-elevated">
-        <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3 sm:px-5">
+      <LayoutPanel header-class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <template #header>
           <div class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            <LayoutPanelTitle>
               {{ typeLabel }}
-            </h2>
+            </LayoutPanelTitle>
             <span
               v-if="data.items.length"
               class="text-xs text-dimmed"
@@ -141,7 +141,7 @@ useSeoMeta({
               :aria-label="t('marketMap.sizeLabel')"
             />
           </div>
-        </header>
+        </template>
 
         <div class="space-y-3 p-3 sm:p-4">
           <UAlert
@@ -198,7 +198,7 @@ useSeoMeta({
             </p>
           </div>
         </div>
-      </section>
+      </LayoutPanel>
     </UContainer>
   </div>
 </template>

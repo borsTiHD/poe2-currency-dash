@@ -110,12 +110,12 @@ useSeoMeta({
     </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
-      <section class="border border-default bg-elevated">
-        <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3 sm:px-5">
+      <LayoutPanel header-class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <template #header>
           <div class="flex min-w-0 items-baseline gap-2">
-            <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+            <LayoutPanelTitle>
               {{ t('watchlist.listTitle') }}
-            </h2>
+            </LayoutPanelTitle>
             <span class="text-xs text-dimmed">{{ rows.length }} / {{ MAX_WATCHLIST_ENTRIES }}</span>
             <span class="text-xs text-dimmed">· {{ t('watchlist.categoryCount', { count: types.length, max: MAX_WATCHLIST_CATEGORIES }) }}</span>
           </div>
@@ -152,7 +152,7 @@ useSeoMeta({
               @click="watchlist.clear()"
             />
           </div>
-        </header>
+        </template>
 
         <div
           v-if="!watchlist.loaded.value"
@@ -303,7 +303,7 @@ useSeoMeta({
         >
           {{ t('conversion.legend', { target: targetName }) }}
         </p>
-      </section>
+      </LayoutPanel>
     </UContainer>
   </div>
 </template>

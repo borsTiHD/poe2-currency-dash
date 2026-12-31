@@ -708,7 +708,7 @@
       "**Don't** round corners beyond 2px; only status dots are circular.",
       "**Don't** use green, red or brass as a series identity colour.",
       "**Don't** write a literal `dark` class in templates; bind the `darkScope` constant.",
-      "**Don't** move card or panel styling into a shared global component or class layer.",
+      "**Don't** build a panel frame or headline by hand; use `LayoutPanel` and `LayoutPanelTitle`.",
       "**Don't** copy Path of Exile UI assets or frame art; icons come from the data providers.",
       "**Don't** set functional text below 11px."
     ]

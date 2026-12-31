@@ -36,16 +36,11 @@ function trackedItemLink(profile: TrackedItemProfile) {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
-      <div class="space-y-1">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('serverInfo.trackedTitle') }}
-        </h2>
-        <p class="text-xs text-muted">
-          {{ t('serverInfo.trackedSubtitle') }}
-        </p>
-      </div>
+  <LayoutPanel
+    :title="t('serverInfo.trackedTitle')"
+    :subtitle="t('serverInfo.trackedSubtitle')"
+  >
+    <template #actions>
       <UButton
         v-if="isAdmin"
         to="/admin"
@@ -56,7 +51,7 @@ function trackedItemLink(profile: TrackedItemProfile) {
       >
         {{ t('admin.items.manage') }}
       </UButton>
-    </header>
+    </template>
     <div class="p-4 sm:p-5 space-y-4">
       <div class="grid gap-2 text-xs sm:grid-cols-2">
         <div class="space-y-1">
@@ -170,5 +165,5 @@ function trackedItemLink(profile: TrackedItemProfile) {
         </div>
       </div>
     </div>
-  </section>
+  </LayoutPanel>
 </template>

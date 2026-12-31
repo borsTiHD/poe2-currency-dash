@@ -64,16 +64,10 @@ const text = computed(() => {
 </script>
 
 <template>
-  <div
+  <LayoutPanelLoading
     v-if="reason === 'checking'"
-    class="flex items-center justify-center gap-2 border border-default bg-elevated py-14 text-sm text-muted"
-  >
-    <UIcon
-      name="i-lucide-loader-circle"
-      class="size-4 animate-spin text-primary"
-    />
-    {{ t('common.loading') }}
-  </div>
+    :label="t('common.loading')"
+  />
   <UAlert
     v-else
     color="neutral"

@@ -46,64 +46,43 @@ const asOf = computed(() => {
 </script>
 
 <template>
-  <section
+  <LayoutPanel
     v-if="visible"
-    class="border border-default bg-elevated"
+    narrow-header
+    header-class="flex flex-wrap items-center gap-x-4 gap-y-2"
   >
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-3">
-      <div class="flex min-w-0 items-center gap-2.5">
-        <UIcon
-          name="i-lucide-shield-check"
-          class="size-5 shrink-0 text-primary"
-        />
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] whitespace-nowrap text-highlighted uppercase">
-          {{ t('stability.title') }}
-        </h2>
-        <span class="font-condensed text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-primary uppercase">
-          {{ t('stability.window') }}
-        </span>
-        <UPopover
-          mode="hover"
-          :open-delay="150"
-          :content="{ side: 'bottom', align: 'start' }"
+    <template #header>
+      <LayoutPanelInfoTitle
+        icon="i-lucide-shield-check"
+        :title="t('stability.title')"
+        :tag="t('stability.window')"
+        :info-label="t('stability.details')"
+      >
+        <p class="text-sm text-toned">
+          {{ t('stability.description', { hours: stability.coveredHours }) }}
+        </p>
+        <p class="text-muted">
+          {{ t('stability.measure') }}
+        </p>
+        <p class="text-muted">
+          {{ t('stability.priceHint', { target: priceUnit.name }) }}
+        </p>
+        <p class="text-muted">
+          {{ t('stability.filter', { count: stability.ranked }) }}
+        </p>
+        <p class="text-muted">
+          {{ t('stability.costs') }}
+        </p>
+        <p
+          v-if="asOf"
+          class="text-muted"
         >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            icon="i-lucide-info"
-            :aria-label="t('stability.details')"
-          />
-          <template #content>
-            <div class="max-w-sm space-y-2 p-3 text-xs leading-5">
-              <p class="text-sm text-toned">
-                {{ t('stability.description', { hours: stability.coveredHours }) }}
-              </p>
-              <p class="text-muted">
-                {{ t('stability.measure') }}
-              </p>
-              <p class="text-muted">
-                {{ t('stability.priceHint', { target: priceUnit.name }) }}
-              </p>
-              <p class="text-muted">
-                {{ t('stability.filter', { count: stability.ranked }) }}
-              </p>
-              <p class="text-muted">
-                {{ t('stability.costs') }}
-              </p>
-              <p
-                v-if="asOf"
-                class="text-muted"
-              >
-                {{ t('stability.asOf', { time: asOf }) }}
-              </p>
-              <p class="text-dimmed">
-                {{ t('recommendation.disclaimer') }}
-              </p>
-            </div>
-          </template>
-        </UPopover>
-      </div>
+          {{ t('stability.asOf', { time: asOf }) }}
+        </p>
+        <p class="text-dimmed">
+          {{ t('recommendation.disclaimer') }}
+        </p>
+      </LayoutPanelInfoTitle>
       <span class="min-w-0 truncate text-xs text-muted">{{ t('stability.unit') }}</span>
       <LayoutHideButton
         v-if="layoutPage"
@@ -111,7 +90,7 @@ const asOf = computed(() => {
         section="stability"
         class="ml-auto"
       />
-    </div>
+    </template>
 
     <p
       v-if="!rows.length"
@@ -316,5 +295,5 @@ const asOf = computed(() => {
         </tr>
       </tbody>
     </table>
-  </section>
+  </LayoutPanel>
 </template>

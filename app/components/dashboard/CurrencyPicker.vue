@@ -93,11 +93,15 @@ function isSelected(id: string): boolean {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col border border-default bg-elevated">
-    <header class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
-      <h2 class="min-w-0 truncate font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
+  <LayoutPanel
+    narrow-header
+    header-class="flex items-center justify-between gap-3"
+    class="flex flex-col"
+  >
+    <template #header>
+      <LayoutPanelTitle class="min-w-0 truncate">
         {{ itemPicker ? t('dashboard.itemsTitle') : t('picker.title') }}
-      </h2>
+      </LayoutPanelTitle>
       <div class="flex shrink-0 items-center gap-1">
         <UTooltip
           v-if="miniLink && selectedIds.length"
@@ -130,7 +134,7 @@ function isSelected(id: string): boolean {
           {{ t('picker.clear') }}
         </UButton>
       </div>
-    </header>
+    </template>
 
     <div class="space-y-4 p-4">
       <p class="layout-hint text-xs text-muted">
@@ -292,5 +296,5 @@ function isSelected(id: string): boolean {
         <p>{{ t('picker.noteOtherCategories') }}</p>
       </template>
     </div>
-  </section>
+  </LayoutPanel>
 </template>

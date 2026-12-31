@@ -104,16 +104,12 @@ const legend = computed(() => [
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="flex flex-wrap items-start justify-between gap-3 border-b border-default px-4 py-3 sm:px-5">
-      <div class="space-y-1">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('serverInfo.rateLimits.title') }}
-        </h2>
-        <p class="text-xs text-muted">
-          {{ t('serverInfo.rateLimits.subtitle') }}
-        </p>
-      </div>
+  <LayoutPanel
+    :title="t('serverInfo.rateLimits.title')"
+    :subtitle="t('serverInfo.rateLimits.subtitle')"
+    header-class="flex flex-wrap items-start justify-between gap-3"
+  >
+    <template #actions>
       <div class="flex items-center gap-2 text-xs text-dimmed">
         <span
           v-if="updatedLabel"
@@ -130,7 +126,7 @@ const legend = computed(() => [
           @click="refresh()"
         />
       </div>
-    </header>
+    </template>
 
     <div class="space-y-5 p-4 sm:p-5">
       <UAlert
@@ -484,5 +480,5 @@ const legend = computed(() => [
         </p>
       </template>
     </div>
-  </section>
+  </LayoutPanel>
 </template>

@@ -63,17 +63,10 @@ const databaseSize = computed(() => {
 </script>
 
 <template>
-  <section class="border border-default bg-elevated">
-    <header class="border-b border-default px-4 py-3 sm:px-5">
-      <div class="space-y-1">
-        <h2 class="font-condensed text-base font-semibold tracking-[0.08em] text-highlighted uppercase">
-          {{ t('serverInfo.databaseTitle') }}
-        </h2>
-        <p class="text-xs text-muted">
-          {{ t('serverInfo.databaseSubtitle') }}
-        </p>
-      </div>
-    </header>
+  <LayoutPanel
+    :title="t('serverInfo.databaseTitle')"
+    :subtitle="t('serverInfo.databaseSubtitle')"
+  >
     <div class="p-4 sm:p-5 space-y-4">
       <dl class="divide-y divide-default text-sm">
         <div class="flex items-center justify-between gap-4 py-2">
@@ -161,5 +154,5 @@ const databaseSize = computed(() => {
         </div>
       </dl>
     </div>
-  </section>
+  </LayoutPanel>
 </template>
