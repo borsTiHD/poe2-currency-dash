@@ -45,6 +45,10 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 - Set `POE2_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config paths, scheduler errors); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened. To keep it for yourself instead, set `POE2_SERVER_INFO_ACCESS=admin` and configure a [login](authentication.md).
 - Use the [OIDC login](authentication.md#oidc) for the admin area. The admin password (`POE2_ADMIN_PASSWORD`) is meant for private use.
 
+### Compression
+
+The server sends pages, JSON, scripts and styles compressed (scripts and styles also with Brotli), so a reverse proxy does not have to. Compression in the proxy does no harm, it leaves answers alone that are already compressed. The login and the admin area are sent uncompressed on purpose, because the size of a compressed answer can give away protected content; exclude `/admin`, `/login`, `/api/admin` and `/api/auth` in the proxy, too, if it compresses.
+
 ## Mini view and app install
 
 `/mini` shows a compact rate list without header or footer, meant for a second screen, a phone or an OBS browser source. Open it from the dashboard (icon in the currency picker) or the watchlist (**Mini view** button); the link carries the current selection. Query parameters:

@@ -57,6 +57,8 @@ describe('server flags', () => {
     expect(limiter.hit('a', 0).ok).toBe(true)
     expect(limiter.hit('a', 10).ok).toBe(true)
     expect(limiter.hit('a', 20)).toEqual({ ok: false, retryAfterMs: 980 })
+    limiter.charge('unknown', 5)
+    expect(limiter.size()).toBe(1)
     expect(limiter.hit('a', 1000).ok).toBe(true)
     for (const key of ['b', 'c', 'd', 'e']) limiter.hit(key, 1100)
     expect(limiter.size()).toBeLessThanOrEqual(3)

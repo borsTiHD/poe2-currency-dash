@@ -6,6 +6,7 @@ import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurr
 import { serverLog } from '~~/server/utils/serverLog'
 import { upsertItemCatalog, type CatalogLine } from '~~/server/utils/itemCatalog'
 import { bumpHistoryVersion } from '~~/server/utils/historyCache'
+import { nextWorkTurn } from '~~/server/utils/workTurns'
 
 type SnapshotRow = {
   league: string
@@ -223,6 +224,23 @@ export async function readSnapshots(
     .orderBy(asc(snapshots.t))
   const rows = options.limit === undefined ? await query : await query.limit(options.limit)
   return rows.map(row => toRecord(row as SnapshotRow))
+}
+
+/** Values (rows × ids) read in one go before other requests get their turn, about 30 ms with SQLite. */
+const READ_BLOCK_VALUES = 20_000
+
+/** `readSnapshots` for some ids in blocks: SQLite works synchronously, so one large read would hold up every other request. */
+export async function readSnapshotsInBlocks(league: string, type: ExchangeType, since: number | undefined, ids: string[], blockValues = READ_BLOCK_VALUES): Promise<SnapshotRecord[]> {
+  const limit = Math.max(1, Math.floor(blockValues / Math.max(1, ids.length)))
+  const all: SnapshotRecord[] = []
+  let from = since
+  while (true) {
+    await nextWorkTurn()
+    const block = await readSnapshots(league, type, from, ids, { limit })
+    for (const snapshot of block) all.push(snapshot)
+    if (block.length < limit) return all
+    from = block.at(-1)!.t + 1
+  }
 }
 
 export interface StoredSnapshot {

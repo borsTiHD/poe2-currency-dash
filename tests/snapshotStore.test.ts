@@ -12,6 +12,7 @@ import {
   readNewestSnapshotLeagues,
   readSnapshotMeta,
   readSnapshots,
+  readSnapshotsInBlocks,
   recordSnapshotFromOverview
 } from '~~/server/utils/snapshotStore'
 
@@ -79,6 +80,15 @@ describe('snapshot store', () => {
       rates: { divine: 1, coin: 3 },
       volumes: { coin: 100 }
     })
+  })
+
+  it.each([1, 2, 3, 4, 100])('reads the same snapshots in blocks of %i values', async (blockValues) => {
+    const league = `Test-Blocks-${blockValues}`
+    const base = Math.floor(Date.now() / 3600000) * 3600000 - 10 * 3600000
+    for (let i = 0; i < 4; i++) await appendSnapshot({ t: base + i * 3600000, league, type: 'Currency', rates: { divine: 1, chaos: i + 1 } })
+    for (const since of [undefined, base + 3600000, base + 5 * 3600000]) {
+      expect(await readSnapshotsInBlocks(league, 'Currency', since, ['chaos'], blockValues)).toEqual(await readSnapshots(league, 'Currency', since, ['chaos']))
+    }
   })
 
   it('reads latest snapshot, metadata and since filters', async () => {

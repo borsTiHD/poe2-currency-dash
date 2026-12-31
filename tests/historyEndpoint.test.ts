@@ -179,4 +179,54 @@ describe('GET /api/history', () => {
     expect(third.snapshotCount).toBe(3)
     historyRateLimiter.reset()
   })
+
+  it('counts requests by the stored values they read, cached ones and short ranges only once', async () => {
+    const league = 'Test-History-Cost'
+    const nowBucket = Math.floor(Date.now() / HOUR_MS) * HOUR_MS
+    const ids = Array.from({ length: 100 }, (_, i) => `item-${i}`)
+    const rates = Object.fromEntries(ids.map((id, i) => [id, i + 1]))
+    for (let i = 599; i >= 0; i--) await appendSnapshot({ t: nowBucket - i * HOUR_MS, league, type: 'Currency', rates: { divine: 1, ...rates } })
+    const query = (requested: string[], extra: Record<string, string> = {}, ip = '10.2.0.1') => {
+      currentQuery = { league, type: 'Currency', target: 'divine', ids: requested.join(','), ...extra }
+      return historyHandler!({ ip })
+    }
+    /** Requests of a client that are left in this minute. */
+    const left = (ip: string) => {
+      let count = 0
+      while (historyRateLimiter.hit(ip).ok) count++
+      return count
+    }
+    const max = LIMIT_DEFAULTS.history.rateLimitPerMinute
+
+    historyRateLimiter.reset()
+    // 600 snapshots x 100 ids = 60,000 values, two more than a normal request.
+    const response = await query(ids)
+    expect(response.points['item-99']).toHaveLength(600)
+    expect(response.points['item-99']!.map(point => point.t)).toEqual(Array.from({ length: 600 }, (_, i) => nowBucket - (599 - i) * HOUR_MS))
+    expect(left('10.2.0.1')).toBe(max - 3)
+    await query(ids, {}, '10.2.0.2')
+    expect(left('10.2.0.2')).toBe(max - 1)
+    await query(ids, { since: String(nowBucket - 23 * HOUR_MS) }, '10.2.0.3')
+    expect(left('10.2.0.3')).toBe(max - 1)
+    await query(ids.slice(0, 5), {}, '10.2.0.4')
+    expect(left('10.2.0.4')).toBe(max - 1)
+    historyRateLimiter.reset()
+  }, 30_000)
+
+  it('lets other work run during a large read', async () => {
+    historyRateLimiter.reset()
+    currentQuery = { league: 'Test-History-Cost', type: 'Currency', target: 'divine', ids: Array.from({ length: 100 }, (_, i) => `item-${i}`).join(','), resolution: '240' }
+    let turns = 0
+    let done = false
+    const count = () => {
+      if (done) return
+      turns++
+      setImmediate(count)
+    }
+    setImmediate(count)
+    await historyHandler!({ ip: '10.2.0.5' })
+    done = true
+    expect(turns).toBeGreaterThan(5)
+    historyRateLimiter.reset()
+  })
 })

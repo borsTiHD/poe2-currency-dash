@@ -1,15 +1,20 @@
 import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, snapshotBucketMs } from '~~/shared/types/constants'
-import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapshots, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
+import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapshotsInBlocks, resolveSnapshotIntervalMinutes, type SnapshotMeta } from '~~/server/utils/snapshotStore'
 import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { serverLog } from '~~/server/utils/serverLog'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
 import { resolveClientIp } from '~~/server/utils/trustProxy'
 import { alignHistorySince, historyCacheKey, readCachedHistory, readHistoryVersion, storeCachedHistory } from '~~/server/utils/historyCache'
 import { incCounter } from '~~/server/utils/metrics'
+import { nextWorkTurn } from '~~/server/utils/workTurns'
 
 const MAX_HISTORY_IDS = 100
 const MAX_PARAM_LENGTH = 200
+/** Stored values (snapshots × ids) that count as one more request; 100 ids over 125 days are 12. */
+const VALUES_PER_REQUEST = 25_000
+/** Series prepared in one go before other requests get their turn. */
+const SERIES_PER_BLOCK = 10
 
 function isExchangeType(value: unknown): value is ExchangeType {
   return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
@@ -24,7 +29,8 @@ function isExchangeType(value: unknown): value is ExchangeType {
  *        ids (comma-separated currency ids, required unless metaOnly, max 100)
  */
 export default defineEventHandler(async (event): Promise<HistoryApiResponse> => {
-  const limit = historyRateLimiter.hit(resolveClientIp(event))
+  const client = resolveClientIp(event)
+  const limit = historyRateLimiter.hit(client)
   if (!limit.ok) {
     setResponseHeader(event, 'Retry-After', Math.max(1, Math.ceil(limit.retryAfterMs / 1000)))
     throw createError({ statusCode: 429, statusMessage: 'Too many history requests. Please slow down.' })
@@ -74,10 +80,10 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     since,
     resolution: requestedResolution
   })
-  const [meta, snapshots] = await Promise.all([
-    readSnapshotMeta(league, typeRaw),
-    metaOnly ? Promise.resolve([]) : readSnapshots(league, typeRaw, since, [...requestedIds, target])
-  ])
+  const meta = await readSnapshotMeta(league, typeRaw)
+  // Charged before the snapshots are read, so many requests at once cannot get past the limit.
+  if (!metaOnly) historyRateLimiter.charge(client, Math.floor(estimateSnapshots(meta, since, intervalMinutes) * requestedIds.length / VALUES_PER_REQUEST))
+  const snapshots = metaOnly ? [] : await readSnapshotsInBlocks(league, typeRaw, since, [...requestedIds, target])
 
   let resolutionMinutes: number | null = null
   if (typeof requestedResolution === 'number') {
@@ -90,7 +96,8 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
 
   const points: Record<string, { t: number, v: number, o?: number, h?: number, l?: number }[]> = {}
   const volumes: Record<string, { t: number, v: number }[]> = {}
-  for (const id of requestedIds) {
+  for (const [index, id] of requestedIds.entries()) {
+    if (index % SERIES_PER_BLOCK === 0) await nextWorkTurn()
     const raw = extractSeriesPoints(snapshots, id, target)
     points[id] = resolutionMinutes === null ? raw : aggregateOhlcPoints(raw, resolutionMinutes)
     const rawVolumes = extractVolumePoints(snapshots, id)
@@ -122,8 +129,17 @@ export default defineEventHandler(async (event): Promise<HistoryApiResponse> => 
     resolutionMinutes
   }
   storeCachedHistory(cacheKey, cacheVersion, response)
+  // Turning the answer into JSON is one more block: without a turn of its own, requests that finish together would do it in a row.
+  if (!metaOnly) await nextWorkTurn()
   return response
 })
+
+/** Snapshots a request will read, from the number of stored ones and the time asked for. */
+function estimateSnapshots(meta: SnapshotMeta, since: number | undefined, intervalMinutes: number): number {
+  if (since === undefined || meta.availableTo === undefined) return meta.count
+  const intervals = Math.floor((meta.availableTo - since) / snapshotBucketMs(intervalMinutes)) + 1
+  return Math.min(meta.count, Math.max(0, intervals))
+}
 
 function parseResolution(raw: string): 'raw' | 'auto' | number {
   if (!raw || raw === 'raw') return 'raw'
