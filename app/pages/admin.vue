@@ -2,11 +2,11 @@
 import type { AuthSessionResponse } from '~~/shared/types/poe'
 import { hasRole } from '~~/shared/utils/authRole'
 import { ADMIN_TABS, adminLoginRoute, parseAdminTab, type AdminTab } from '~/utils/adminAccess'
+import { isTabChange } from '~/utils/navigation'
 
 definePageMeta({
   middleware: async (to, from) => {
-    // Tab changes keep the path. Not on the server: there `from` is this page already on the first load.
-    if (import.meta.client && to.path === from.path && from.matched.length) return
+    if (isTabChange(to, from, useNuxtApp())) return
     const session = await useRequestFetch()<AuthSessionResponse>('/api/auth/session').catch(() => null)
     if (!session?.method) {
       return abortNavigation(createError({ statusCode: 404, statusMessage: 'Page Not Found' }))
