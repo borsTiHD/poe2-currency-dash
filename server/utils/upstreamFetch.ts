@@ -36,7 +36,7 @@ interface HostState {
 }
 
 const hosts = new Map<string, HostState>()
-const priorityContext = new AsyncLocalStorage<UpstreamPriority>()
+const priorityContext = new AsyncLocalStorage<{ priority: UpstreamPriority, maxWaitMs?: number }>()
 
 export interface UpstreamHostState {
   host: string
@@ -87,13 +87,16 @@ export function readUpstreamRateLimits(now = Date.now()): UpstreamHostRateLimit[
   })
 }
 
-/** Runs `fn` so that all upstream requests made inside it use the given priority. */
-export function runWithUpstreamPriority<T>(priority: UpstreamPriority, fn: () => T): T {
-  return priorityContext.run(priority, fn)
+/**
+ * Runs `fn` so that all upstream requests made inside it use the given priority. Scheduler requests wait
+ * for a slot as long as it takes; `maxWaitMs` limits that when a visitor waits for the answer.
+ */
+export function runWithUpstreamPriority<T>(priority: UpstreamPriority, fn: () => T, options: { maxWaitMs?: number } = {}): T {
+  return priorityContext.run({ priority, ...options }, fn)
 }
 
 export function currentUpstreamPriority(): UpstreamPriority {
-  return priorityContext.getStore() ?? 'interactive'
+  return priorityContext.getStore()?.priority ?? 'interactive'
 }
 
 function hostState(host: string): HostState {
@@ -165,7 +168,7 @@ function pump(host: string) {
     for (const waiter of [...state.waiters]) {
       if (waiter.deadline !== null && waiter.deadline < readyAt(state, waiter, budget, now)) {
         removeWaiter(state, waiter)
-        serverLog.warn(`[upstream] dropping user request for ${host}: no free slot within its wait limit (capacity reserved for scheduler)`)
+        serverLog.warn(`[upstream] dropping ${waiter.priority} request for ${host}: no free slot within its wait limit`)
         incCounter('poe2_dash_upstream_rejected_total', { host })
         recordRateLimitActivity('rejected')
         waiter.reject(capacityError(host, readyAt(state, waiter, budget, now) - now))
@@ -219,7 +222,8 @@ export async function fetchUpstreamJson<T>(url: string, opts: UpstreamOptions = 
   const host = hostOf(url)
   if (opts.role) hostState(host).role = opts.role
   const activity = opts.role === 'gggExchange' ? 'ggg' : priority
-  const deadline = priority === 'interactive' ? Date.now() + limits.interactiveMaxWaitMs : null
+  const maxWaitMs = priority === 'interactive' ? limits.interactiveMaxWaitMs : priorityContext.getStore()?.maxWaitMs
+  const deadline = maxWaitMs === undefined ? null : Date.now() + maxWaitMs
 
   for (let attempt = 0; ; attempt++) {
     const waitStartedAt = Date.now()

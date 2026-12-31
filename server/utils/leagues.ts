@@ -1,14 +1,18 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
 import { hasSnapshotsForLeague, readNewestSnapshotLeagues } from '~~/server/utils/snapshotStore'
-import { resolveCacheLimits } from '~~/server/utils/limits'
+import { resolveCacheLimits, resolveUpstreamLimits } from '~~/server/utils/limits'
 import type { PoeLeague } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
+import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
 
 const MAX_LEAGUE_NAME_LENGTH = 100
 
 /** Pause before an incomplete or failed league list is requested again. */
 export const LEAGUES_RETRY_MS = 10 * 60_000
+
+/** Pause after a failed request while there is no list yet, so visitors cannot cause one request each. */
+export const LEAGUES_FAILURE_PAUSE_MS = 30_000
 
 interface LeagueList {
   leagues: PoeLeague[]
@@ -23,10 +27,12 @@ interface CachedLeagues {
 }
 
 let cached: CachedLeagues | null = null
+let failed: { provider: string, error: unknown, until: number } | null = null
 let loading: { provider: string, promise: Promise<PoeLeague[]> } | null = null
 
 export function clearLeaguesCache(): void {
   cached = null
+  failed = null
   loading = null
 }
 
@@ -71,7 +77,10 @@ async function loadLeagues(provider: string, previous: CachedLeagues | null): Pr
     cached = { provider, leagues, expiresAt: Date.now() + (complete ? ttlMs : retryMs) }
     return leagues
   } catch (err) {
-    if (!previous) throw err
+    if (!previous) {
+      failed = { provider, error: err, until: Date.now() + LEAGUES_FAILURE_PAUSE_MS }
+      throw err
+    }
     serverLog.warn('[leagues] could not refresh the league list, keeping the previous one', err)
     cached = { ...previous, expiresAt: Date.now() + retryMs }
     return previous.leagues
@@ -81,14 +90,19 @@ async function loadLeagues(provider: string, previous: CachedLeagues | null): Pr
 /**
  * Cached league list (POE2_CACHE_LEAGUES_MINUTES, default 6h). An outdated list is still answered while
  * a new one is loaded, and a failed or incomplete answer never replaces a good list. Shared by
- * `/api/leagues` and league validation so validation never causes extra upstream calls.
+ * `/api/leagues` and league validation so validation never causes extra upstream calls. Every page needs
+ * the list, so it is loaded ahead of the visitor requests and does not wait for a whole snapshot run after
+ * a start.
  */
 export async function getLeagues(): Promise<PoeLeague[]> {
   const provider = getExchangeProvider().name
   const known = cached?.provider === provider ? cached : null
   if (known && Date.now() < known.expiresAt) return known.leagues
+  if (!known && failed?.provider === provider && Date.now() < failed.until) throw failed.error
   if (loading?.provider !== provider) {
-    const promise = loadLeagues(provider, known).finally(() => {
+    const promise = runWithUpstreamPriority('scheduler', () => loadLeagues(provider, known), {
+      maxWaitMs: resolveUpstreamLimits().interactiveMaxWaitMs
+    }).finally(() => {
       if (loading?.promise === promise) loading = null
     })
     loading = { provider, promise }

@@ -162,6 +162,21 @@ describe('fetchUpstreamJson scheduler reservation', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
+  it('limits the wait of a scheduler request when asked to', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}))
+    const url = uniqueUrl()
+    const options = { maxWaitMs: 12_000 }
+    const request = () => runWithUpstreamPriority('scheduler', () => fetchUpstreamJson(url, { minIntervalMs: 5000 }), options)
+    const answers = [request(), request(), request()]
+    await settleWithTimers(Promise.all(answers), vi)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '600' } }))
+    const startedAt = Date.now()
+    await expect(settleWithTimers(request(), vi)).rejects.toMatchObject({ statusCode: 503 })
+    expect(Date.now() - startedAt).toBeLessThanOrEqual(options.maxWaitMs)
+  })
+
   it('serves only scheduler requests when the user share is 0', async () => {
     runtime.upstream = { interactiveRequestLimit: 0 }
     fetchMock.mockImplementation(async () => jsonResponse({ ok: true }))
