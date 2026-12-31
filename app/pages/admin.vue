@@ -44,8 +44,6 @@ const activeTab = computed<AdminTab>({
 })
 const current = computed(() => activeTab.value === 'items' ? trackedItems : alertRules)
 
-const darkScope = 'dark'
-
 useSeoMeta({
   title: () => t('admin.title'),
   description: () => t('admin.subtitle'),
@@ -55,27 +53,22 @@ useSeoMeta({
 
 <template>
   <div>
-    <section
-      :class="darkScope"
-      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    <LayoutPageHeader
+      :title="t('admin.title')"
+      :subtitle="t('admin.subtitle')"
+      content-class="pt-6 pb-3"
     >
-      <UContainer class="space-y-1.5 pt-6 pb-3">
-        <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-          {{ t('admin.title') }}
-        </h1>
-        <p class="layout-hint text-sm leading-6 text-muted">
-          {{ t('admin.subtitle') }}
-        </p>
-      </UContainer>
-      <UContainer v-if="!loginRequired">
-        <LayoutPageTabs
-          v-model="activeTab"
-          :tabs="tabs"
-          :label="t('admin.tabs.label')"
-          id-prefix="admin"
-        />
-      </UContainer>
-    </section>
+      <template #tabs>
+        <UContainer v-if="!loginRequired">
+          <LayoutPageTabs
+            v-model="activeTab"
+            :tabs="tabs"
+            :label="t('admin.tabs.label')"
+            id-prefix="admin"
+          />
+        </UContainer>
+      </template>
+    </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
       <AdminPasswordNotice v-if="loginMethod === 'password'" />

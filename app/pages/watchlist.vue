@@ -19,16 +19,12 @@ const {
   types,
   targetName,
   targetImage,
-  targetOptions,
   leagueOptions,
   rangeOptions,
   sortOptions,
   leaguesQuery,
   watchlist
 } = useWatchlistPage()
-
-const darkScope = 'dark'
-const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 
 const unitLabel = computed(() => invertRate.value
   ? t('watchlist.unitInverted', { target: targetName.value })
@@ -68,81 +64,50 @@ useSeoMeta({
 
 <template>
   <div>
-    <section
-      :class="darkScope"
-      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    <LayoutPageHeader
+      :title="t('watchlist.title')"
+      :subtitle="t('watchlist.subtitle', { entries: MAX_WATCHLIST_ENTRIES, categories: MAX_WATCHLIST_CATEGORIES })"
     >
-      <UContainer class="flex flex-col gap-5 py-6">
-        <div class="max-w-2xl space-y-1.5">
-          <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-            {{ t('watchlist.title') }}
-          </h1>
-          <p class="layout-hint text-sm leading-6 text-muted">
-            {{ t('watchlist.subtitle', { entries: MAX_WATCHLIST_ENTRIES, categories: MAX_WATCHLIST_CATEGORIES }) }}
+      <div class="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-[minmax(0,16rem)_minmax(0,14rem)_auto_auto] xl:items-end">
+        <FilterLeague
+          v-model="league"
+          :options="leagueOptions"
+          :loading="leaguesQuery.isLoading.value"
+        />
+        <FilterTarget v-model="typicalTargetId" />
+        <FilterRange
+          v-model="range"
+          :options="rangeOptions"
+        >
+          <p
+            v-if="notRecordedNote"
+            class="mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
+          >
+            <UIcon
+              name="i-lucide-database"
+              class="mt-0.5 size-3.5 shrink-0 text-warning"
+            />
+            {{ notRecordedNote }}
           </p>
-        </div>
-        <div class="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-[minmax(0,16rem)_minmax(0,14rem)_auto_auto] xl:items-end">
-          <div>
-            <label :class="fieldLabel">{{ t('filters.league') }}</label>
-            <USelectMenu
-              v-model="league"
-              :items="leagueOptions"
-              value-key="value"
-              label-key="label"
-              :loading="leaguesQuery.isLoading.value"
-              :placeholder="t('filters.selectLeague')"
-              class="w-full"
+          <p
+            v-if="mixedSourceNote"
+            class="layout-hint mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
+          >
+            <UIcon
+              name="i-lucide-globe"
+              class="mt-0.5 size-3.5 shrink-0 text-info"
             />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('filters.valueShownIn') }}</label>
-            <USelectMenu
-              v-model="typicalTargetId"
-              :items="targetOptions"
-              value-key="value"
-              label-key="label"
-              :avatar="{ src: targetImage, alt: targetName }"
-              :search-input="false"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <span :class="fieldLabel">{{ t('filters.timeRange') }}</span>
-            <DashboardRangeSelect
-              v-model="range"
-              :options="rangeOptions"
-              :label="t('filters.timeRange')"
-            />
-            <p
-              v-if="notRecordedNote"
-              class="mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
-            >
-              <UIcon
-                name="i-lucide-database"
-                class="mt-0.5 size-3.5 shrink-0 text-warning"
-              />
-              {{ notRecordedNote }}
-            </p>
-            <p
-              v-if="mixedSourceNote"
-              class="layout-hint mt-2 flex max-w-80 items-start gap-1.5 text-xs leading-5 text-muted"
-            >
-              <UIcon
-                name="i-lucide-globe"
-                class="mt-0.5 size-3.5 shrink-0 text-info"
-              />
-              {{ mixedSourceNote }}
-            </p>
-          </div>
-          <DashboardRateDirectionSwitch
-            v-model="invertRate"
-            class="pb-1.5"
-            :target-name="targetName"
-            :target-image="targetImage"
-          />
-        </div>
-      </UContainer>
-    </section>
+            {{ mixedSourceNote }}
+          </p>
+        </FilterRange>
+        <DashboardRateDirectionSwitch
+          v-model="invertRate"
+          class="pb-1.5"
+          :target-name="targetName"
+          :target-image="targetImage"
+        />
+      </div>
+    </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
       <section class="border border-default bg-elevated">

@@ -34,25 +34,23 @@ import { isFinitePositive } from '~~/shared/utils/values'
 import { buildCandles, type Candle } from '~/utils/candles'
 import { BOLLINGER_PERIOD, BOLLINGER_STD_DEV, bollingerBands, type ChartIndicator } from '~/utils/indicators'
 import {
-  CHART_Y_AXIS_WIDTH,
   MOVING_AVERAGE_PERIOD,
   bucketCoverage,
-  bucketGrid,
+  chartBuckets,
   formatBucketRange,
-  formatTimeTick,
   intervalMs,
   movingAverage as computeMovingAverage,
   nextBucketStart,
-  tickStepIsSubDay,
-  timeTicks,
   type BucketCoverage,
-  type ChartInterval
+  type ChartBucket,
+  type ChartInterval,
+  type TimeWindow
 } from '~/utils/chartInterval'
+import { baseChartOptions, fixedAxisWidth, timeScaleOptions } from '~/utils/chartOptions'
 
 ChartJS.register(LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
 ChartJS.defaults.font.family = '\'Archivo\', ui-sans-serif, system-ui, sans-serif'
 
-type ViewWindow = { min: number, max: number }
 type XYPoint = { x: number, y: number | null }
 
 const { t, locale } = useI18n()
@@ -70,8 +68,8 @@ const props = defineProps<{
   sparklineWindowHours?: number
   snapshotIntervalMinutes?: number
   interval?: ChartInterval | null
-  window?: ViewWindow | null
-  view?: ViewWindow | null
+  window?: TimeWindow | null
+  view?: TimeWindow | null
   dataStart?: number
   chartType?: 'line' | 'candles'
   indicators?: ChartIndicator[]
@@ -79,13 +77,12 @@ const props = defineProps<{
   loadingLabel?: string
 }>()
 
-const emit = defineEmits<{ 'view-change': [view: ViewWindow | null] }>()
+const emit = defineEmits<{ 'view-change': [view: TimeWindow | null] }>()
 
 const chartRef = ref<{ chart?: Chart<'line'> } | null>(null)
 const { highlightedId, highlight } = useHighlightedCurrency()
 const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
+const { isDark, colors } = useChartTheme()
 // chartjs-plugin-zoom accepts a single modifier key, so map it per platform.
 const zoomModifier = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)
   ? 'meta'
@@ -136,15 +133,9 @@ function seriesEmphasis(id: string, color: string) {
   return { color: hexToRgba(color, isDark.value ? 0.2 : 0.25), width: 1.5 }
 }
 
-interface Bucket {
-  start: number
-  end: number
-  center: number
-}
-
 interface HistoryTimeline {
   interval: ChartInterval
-  buckets: Bucket[]
+  buckets: ChartBucket[]
   pointMaps: Array<Map<number, CurrencyPoint>>
 }
 
@@ -155,10 +146,7 @@ const logAxis = computed(() => props.logScale && !percentMode.value)
 const historyTimeline = computed<HistoryTimeline | null>(() => {
   if (props.mode !== 'history' || !props.interval || !props.window) return null
   const interval = props.interval
-  const buckets = bucketGrid(props.window.min, props.window.max - 1, interval).map((start) => {
-    const end = nextBucketStart(start, interval)
-    return { start, end, center: start + (end - start) / 2 }
-  })
+  const buckets = chartBuckets(props.window, interval)
   const pointMaps = drawnSeries.value.map(s => new Map(s.history.map(p => [p.t, p])))
   return { interval, buckets, pointMaps }
 })
@@ -170,7 +158,7 @@ const sparklineTimestamps = computed<number[]>(() => {
   return sparklineLabels(base, props.sparklineWindowHours ?? 168).map(iso => new Date(iso).getTime())
 })
 
-const xBounds = computed<ViewWindow | null>(() => {
+const xBounds = computed<TimeWindow | null>(() => {
   if (props.mode === 'history') return props.window ?? null
   const ts = sparklineTimestamps.value
   const first = ts[0]
@@ -307,8 +295,8 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
       datasets.push({
         label: t('chart.movingAverageLabel', { period: MOVING_AVERAGE_PERIOD }),
         data: ma,
-        borderColor: isDark.value ? '#d9b25f' : '#9a6f22',
-        backgroundColor: isDark.value ? '#d9b25f' : '#9a6f22',
+        borderColor: colors.value.accent,
+        backgroundColor: colors.value.accent,
         borderDash: [5, 4],
         borderWidth: 1.5,
         pointRadius: 0,
@@ -348,8 +336,8 @@ const missingBands = computed<Array<{ from: number, to: number, leading: boolean
   const timeline = historyTimeline.value
   if (!timeline) return []
   const bands: Array<{ from: number, to: number, leading: boolean }> = []
-  let start: Bucket | null = null
-  let prev: Bucket | null = null
+  let start: ChartBucket | null = null
+  let prev: ChartBucket | null = null
   let leading = true
   for (const bucket of timeline.buckets) {
     const has = timeline.pointMaps.some(map => map.has(bucket.start))
@@ -410,8 +398,7 @@ const historyOverlayPlugin: Plugin<'line'> = {
     ctx.clip()
 
     if (props.chartType === 'candles') {
-      const up = isDark.value ? '#5db59a' : '#2f7d68'
-      const down = isDark.value ? '#e5765a' : '#b23e21'
+      const { up, down } = colors.value
       for (const bucket of timeline.buckets) {
         const left = x.getPixelForValue(bucket.start)
         const right = x.getPixelForValue(bucket.end)
@@ -474,7 +461,7 @@ const historyOverlayPlugin: Plugin<'line'> = {
   }
 }
 
-const visibleRange = computed<ViewWindow | null>(() => props.view ?? xBounds.value)
+const visibleRange = computed<TimeWindow | null>(() => props.view ?? xBounds.value)
 
 const candleBounds = computed<{ min: number, max: number } | null>(() => {
   const timeline = historyTimeline.value
@@ -507,7 +494,7 @@ const candleBounds = computed<{ min: number, max: number } | null>(() => {
   return { min: Math.max(0, min - pad), max: max + pad }
 })
 
-function bucketAt(dataIndex: number): Bucket | undefined {
+function bucketAt(dataIndex: number): ChartBucket | undefined {
   return historyTimeline.value?.buckets[dataIndex]
 }
 
@@ -641,19 +628,11 @@ const minZoomRange = computed(() => {
 })
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
-  const grid = isDark.value ? 'rgba(232,223,204,0.07)' : 'rgba(40,35,29,0.08)'
-  const tick = isDark.value ? '#ada18d' : '#584f42'
-  const zeroLine = isDark.value ? 'rgba(232,223,204,0.35)' : 'rgba(40,35,29,0.4)'
   const bounds = candleBounds.value
   const full = xBounds.value
-  const visible = visibleRange.value
   const seriesCount = props.series.length
   return {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    animation: { duration: 150 },
-    transitions: { active: { animation: { duration: 0 } } },
+    ...baseChartOptions(),
     plugins: {
       legend: {
         display: true,
@@ -666,7 +645,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         },
         onLeave: () => highlight(null),
         labels: {
-          color: tick,
+          color: colors.value.text,
           boxWidth: 10,
           boxHeight: 10,
           usePointStyle: true,
@@ -704,34 +683,15 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
       tooltip: tooltipOptions
     },
     scales: {
-      x: {
-        type: 'linear',
-        min: visible?.min,
-        max: visible?.max,
-        offset: false,
-        grid: { color: grid },
-        afterBuildTicks: (scale) => {
-          scale.ticks = timeTicks(scale.min, scale.max).map(value => ({ value }))
-        },
-        ticks: {
-          color: tick,
-          maxRotation: 0,
-          autoSkip: true,
-          callback(value) {
-            return formatTimeTick(Number(value), tickStepIsSubDay(this.min, this.max), locale.value)
-          }
-        }
-      },
+      x: timeScaleOptions({ colors: colors.value, locale: locale.value, view: visibleRange.value }),
       y: {
         type: logAxis.value ? 'logarithmic' : 'linear',
         min: bounds?.min,
         max: bounds?.max,
-        grid: { color: ctx => percentMode.value && ctx.tick?.value === 0 ? zeroLine : grid },
-        afterFit: (scale) => {
-          scale.width = CHART_Y_AXIS_WIDTH
-        },
+        grid: { color: ctx => percentMode.value && ctx.tick?.value === 0 ? colors.value.guide : colors.value.grid },
+        afterFit: fixedAxisWidth,
         ticks: {
-          color: tick,
+          color: colors.value.text,
           callback: (tickValue, index, ticks) => {
             // Chart.js may pass formatted strings in some modes; also use tick.label when present.
             const raw = (ticks[index] as { value?: number, label?: string } | undefined)?.value ?? tickValue
@@ -747,7 +707,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             : props.invertRate
               ? t('chart.axisValueInverted', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
               : t('chart.axisValueIn', { target: props.targetName }),
-          color: tick,
+          color: colors.value.text,
           font: { size: 11 }
         }
       }

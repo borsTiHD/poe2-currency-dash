@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { FlexRender } from '@tanstack/vue-table'
 import { usePortfolioTable } from '~/composables/usePortfolioTable'
-import { pageCount } from '~/utils/marketTable'
 import type { PortfolioDrop } from '~/utils/portfolio'
 import { PORTFOLIO_PAGE_SIZES, type PortfolioTableRow } from '~/utils/portfolioTable'
 import { changeClass, formatChange, formatCompact, formatRateDisplay } from '~/utils/rates'
@@ -29,24 +27,14 @@ const { t, locale } = useI18n()
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
-const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, droppedColumns, compact, withSparkline } = usePortfolioTable(toRef(props, 'rows'), {
-  changeHeader: computed(() => props.changeHeader),
+const { table, sorting, total, pageRows, droppedColumns, compact, withSparkline } = usePortfolioTable(toRef(props, 'rows'), {
+  changeHeader: toRef(props, 'changeHeader'),
   page,
   pageSize,
   width
 })
 
 const RIGHT_ALIGNED = new Set(['amount', 'price', 'change', 'value', 'share', 'actions'])
-
-const total = computed(() => sortedRows.value.length)
-const pages = computed(() => pageCount(total.value, pageSize.value))
-const firstIndex = computed(() => total.value ? (page.value - 1) * pageSize.value + 1 : 0)
-const lastIndex = computed(() => Math.min(total.value, page.value * pageSize.value))
-const pageSizeOptions = computed(() => PORTFOLIO_PAGE_SIZES.map(value => ({ label: t('marketTable.perPage', { count: value }), value: value as number })))
-
-watch(pages, (value) => {
-  if (page.value > value) page.value = value
-})
 
 const cellPadding = computed(() => compact.value
   ? 'px-1 first:pl-3 last:pr-2'
@@ -68,43 +56,13 @@ function onAmount(row: PortfolioTableRow, event: Event) {
       class="overflow-x-auto"
     >
       <table class="min-w-full text-sm">
-        <thead>
-          <tr
-            v-for="headerGroup in table.getHeaderGroups()"
-            :key="headerGroup.id"
-          >
-            <th
-              v-for="header in headerGroup.headers"
-              :key="header.id"
-              scope="col"
-              class="border-b border-default py-2.5 font-condensed text-[11px] font-semibold tracking-[0.1em] text-muted uppercase"
-              :class="[cellPadding, RIGHT_ALIGNED.has(header.column.id) ? 'text-right' : 'text-left', compact ? '' : 'whitespace-nowrap']"
-              :aria-sort="header.column.id === 'actions' ? undefined : ariaSort(header.column.id)"
-            >
-              <span
-                v-if="header.column.id === 'actions'"
-                class="sr-only"
-              >
-                <FlexRender :header="header" />
-              </span>
-              <button
-                v-else
-                type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-highlighted"
-                :class="isSorted(header.column.id) ? 'text-highlighted' : ''"
-                @click="header.column.toggleSorting()"
-              >
-                <FlexRender :header="header" />
-                <UIcon
-                  v-if="!compact || isSorted(header.column.id)"
-                  :name="sortIcon(header.column.id)"
-                  class="size-3.5 shrink-0"
-                  :class="isSorted(header.column.id) ? 'text-primary' : 'text-dimmed'"
-                />
-              </button>
-            </th>
-          </tr>
-        </thead>
+        <TableHead
+          :header-groups="table.getHeaderGroups()"
+          :sorting="sorting"
+          :right-aligned="RIGHT_ALIGNED"
+          :padding="cellPadding"
+          :compact="compact"
+        />
 
         <tbody class="divide-y divide-(--ui-border-muted)">
           <tr v-if="!pageRows.length">
@@ -132,69 +90,40 @@ function onAmount(row: PortfolioTableRow, event: Event) {
               class="py-2 align-middle whitespace-nowrap"
               :class="[cellPadding, RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : '']"
             >
-              <div
+              <TableNameCell
                 v-if="cell.column.id === 'name'"
-                class="flex min-w-0 items-center"
-                :class="compact ? 'gap-2' : 'gap-3'"
+                :name="row.original.name"
+                :image="row.original.image"
+                :to="row.original.status === 'ok' ? linkFor(row.original) : undefined"
+                :name-width="nameWidth"
+                :icon-size="compact ? 'size-6' : 'size-7'"
+                :compact="compact"
               >
-                <ItemIcon
-                  v-if="row.original.image"
-                  :src="row.original.image"
-                  :alt="row.original.name"
-                  class="shrink-0 object-contain"
-                  :class="compact ? 'size-6' : 'size-7'"
-                  loading="lazy"
-                />
-                <UIcon
-                  v-else
-                  name="i-lucide-coins"
-                  class="size-5 shrink-0 text-dimmed"
-                />
-                <div
-                  class="min-w-0"
-                  :class="nameWidth"
+                <p
+                  v-if="row.original.detail"
+                  class="truncate text-[11px] text-dimmed"
                 >
-                  <NuxtLink
-                    v-if="row.original.status === 'ok'"
-                    :to="linkFor(row.original)"
-                    :title="row.original.name"
-                    class="block max-w-full text-sm font-medium text-highlighted hover:underline hover:decoration-primary"
-                    :class="compact ? 'leading-5 break-words whitespace-normal' : 'truncate'"
-                  >
-                    {{ row.original.name }}
-                  </NuxtLink>
-                  <span
-                    v-else
-                    :title="row.original.name"
-                    class="block text-sm font-medium text-toned"
-                    :class="compact ? 'leading-5 break-words whitespace-normal' : 'truncate'"
-                  >{{ row.original.name }}</span>
-                  <p
-                    v-if="row.original.detail"
-                    class="truncate text-[11px] text-dimmed"
-                  >
-                    {{ row.original.detail }}
-                  </p>
-                  <p
-                    v-if="row.original.status === 'error' || row.original.status === 'missing'"
-                    class="text-[11px] whitespace-normal text-muted"
-                  >
-                    {{ row.original.status === 'error' ? t('watchlist.statusError') : t('watchlist.statusMissing') }}
-                  </p>
-                  <p
-                    v-if="drops.get(row.original.key)"
-                    class="flex items-start gap-1 text-[11px] whitespace-normal"
-                    :class="drops.get(row.original.key)!.level === 'warning' ? 'font-semibold text-error' : 'text-toned'"
-                  >
-                    <UIcon
-                      :name="drops.get(row.original.key)!.level === 'warning' ? 'i-lucide-triangle-alert' : 'i-lucide-trending-down'"
-                      class="mt-0.5 size-3 shrink-0"
-                      :class="drops.get(row.original.key)!.level === 'warning' ? '' : 'text-warning'"
-                    />
-                    {{ t('portfolio.dropRow', { percent: Math.round(drops.get(row.original.key)!.percent) }) }}
-                  </p>
-                </div>
-              </div>
+                  {{ row.original.detail }}
+                </p>
+                <p
+                  v-if="row.original.status === 'error' || row.original.status === 'missing'"
+                  class="text-[11px] whitespace-normal text-muted"
+                >
+                  {{ row.original.status === 'error' ? t('watchlist.statusError') : t('watchlist.statusMissing') }}
+                </p>
+                <p
+                  v-if="drops.get(row.original.key)"
+                  class="flex items-start gap-1 text-[11px] whitespace-normal"
+                  :class="drops.get(row.original.key)!.level === 'warning' ? 'font-semibold text-error' : 'text-toned'"
+                >
+                  <UIcon
+                    :name="drops.get(row.original.key)!.level === 'warning' ? 'i-lucide-triangle-alert' : 'i-lucide-trending-down'"
+                    class="mt-0.5 size-3 shrink-0"
+                    :class="drops.get(row.original.key)!.level === 'warning' ? '' : 'text-warning'"
+                  />
+                  {{ t('portfolio.dropRow', { percent: Math.round(drops.get(row.original.key)!.percent) }) }}
+                </p>
+              </TableNameCell>
 
               <span
                 v-else-if="cell.column.id === 'category'"
@@ -318,28 +247,13 @@ function onAmount(row: PortfolioTableRow, event: Event) {
       has-menu
     />
 
-    <footer
+    <TableFooter
       v-if="total > PORTFOLIO_PAGE_SIZES[0]"
-      class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-default px-4 py-3 sm:px-5"
-    >
-      <span class="text-xs text-muted tabular-nums">{{ t('marketTable.range', { from: firstIndex, to: lastIndex, total }) }}</span>
-      <USelect
-        v-model="pageSize"
-        :items="pageSizeOptions"
-        size="xs"
-        class="w-36"
-        :aria-label="t('marketTable.pageSize')"
-      />
-      <UPagination
-        v-if="pages > 1"
-        v-model:page="page"
-        :total="total"
-        :items-per-page="pageSize"
-        :sibling-count="width > 0 && width < 400 ? 0 : 1"
-        size="xs"
-        show-edges
-        class="sm:ml-auto"
-      />
-    </footer>
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="PORTFOLIO_PAGE_SIZES"
+      :width="width"
+    />
   </div>
 </template>

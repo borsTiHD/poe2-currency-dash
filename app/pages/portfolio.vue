@@ -48,14 +48,10 @@ const {
   categoryOptions,
   targetName,
   targetImage,
-  targetOptions,
   leagueOptions,
   rangeOptions,
   leaguesQuery
 } = usePortfolioPage()
-
-const darkScope = 'dark'
-const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 
 const pickerId = ref<string | undefined>()
 const pickerAmount = ref('')
@@ -267,55 +263,23 @@ useSeoMeta({
 
 <template>
   <div>
-    <section
-      :class="darkScope"
-      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    <LayoutPageHeader
+      :title="t('portfolio.title')"
+      :subtitle="t('portfolio.subtitle')"
     >
-      <UContainer class="flex flex-col gap-5 py-6">
-        <div class="max-w-2xl space-y-1.5">
-          <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-            {{ t('portfolio.title') }}
-          </h1>
-          <p class="layout-hint text-sm leading-6 text-muted">
-            {{ t('portfolio.subtitle') }}
-          </p>
-        </div>
-        <div class="grid gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-[minmax(0,16rem)_minmax(0,14rem)_auto]">
-          <div>
-            <label :class="fieldLabel">{{ t('filters.league') }}</label>
-            <USelectMenu
-              v-model="league"
-              :items="leagueOptions"
-              value-key="value"
-              label-key="label"
-              :loading="leaguesQuery.isLoading.value"
-              :placeholder="t('filters.selectLeague')"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('filters.valueShownIn') }}</label>
-            <USelectMenu
-              v-model="typicalTargetId"
-              :items="targetOptions"
-              value-key="value"
-              label-key="label"
-              :avatar="{ src: targetImage, alt: targetName }"
-              :search-input="false"
-              class="w-full"
-            />
-          </div>
-          <div>
-            <span :class="fieldLabel">{{ t('filters.timeRange') }}</span>
-            <DashboardRangeSelect
-              v-model="range"
-              :options="rangeOptions"
-              :label="t('filters.timeRange')"
-            />
-          </div>
-        </div>
-      </UContainer>
-    </section>
+      <div class="grid gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-[minmax(0,16rem)_minmax(0,14rem)_auto]">
+        <FilterLeague
+          v-model="league"
+          :options="leagueOptions"
+          :loading="leaguesQuery.isLoading.value"
+        />
+        <FilterTarget v-model="typicalTargetId" />
+        <FilterRange
+          v-model="range"
+          :options="rangeOptions"
+        />
+      </div>
+    </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
       <section class="border border-default bg-elevated">
@@ -483,8 +447,7 @@ useSeoMeta({
           class="grid gap-3 border-b border-default px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,9rem)_auto] md:items-end"
           @submit.prevent="addPosition"
         >
-          <div>
-            <label :class="fieldLabel">{{ t('portfolio.item') }}</label>
+          <FilterField :label="t('portfolio.item')">
             <USelectMenu
               ref="itemSelect"
               v-model="pickerId"
@@ -507,9 +470,8 @@ useSeoMeta({
                 {{ pickerEmptyText }}
               </template>
             </USelectMenu>
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('portfolio.categoryFilter') }}</label>
+          </FilterField>
+          <FilterField :label="t('portfolio.categoryFilter')">
             <USelectMenu
               v-model="pickerType"
               :items="categoryOptions"
@@ -517,9 +479,8 @@ useSeoMeta({
               label-key="label"
               class="w-full"
             />
-          </div>
-          <div>
-            <label :class="fieldLabel">{{ t('portfolio.amount') }}</label>
+          </FilterField>
+          <FilterField :label="t('portfolio.amount')">
             <UInput
               ref="amountInput"
               v-model="pickerAmount"
@@ -530,7 +491,7 @@ useSeoMeta({
               :placeholder="t('portfolio.amountPlaceholder')"
               class="w-full"
             />
-          </div>
+          </FilterField>
           <UButton
             type="submit"
             icon="i-lucide-plus"

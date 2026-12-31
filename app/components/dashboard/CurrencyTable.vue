@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { FlexRender } from '@tanstack/vue-table'
 import type { CurrencySeries } from '~~/shared/types/poe'
 import { changeClass, formatChange, formatCompact, formatRate, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import { useCurrencyTable, type CurrencyTableRow } from '~/composables/useCurrencyTable'
@@ -23,11 +22,9 @@ const props = defineProps<{
 const { t } = useI18n()
 const invertRate = defineModel<boolean>('invertRate', { required: true })
 
-const seriesRef = toRef(props, 'series')
-const rangeRef = toRef(props, 'range')
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
-const { q, sorting, table, sortIcon, ariaSort, showListings, droppedColumns, compact } = useCurrencyTable(seriesRef, rangeRef, width)
+const { q, sorting, table, pageRows, showListings, droppedColumns, compact } = useCurrencyTable(toRef(props, 'series'), toRef(props, 'range'), width)
 const nameWidth = computed(() => {
   if (compact.value) return width.value < 340 ? 'w-20' : 'w-24'
   return 'max-w-60'
@@ -42,10 +39,11 @@ const columnLabels = computed(() => ({
   volume: showListings.value ? t('layout.columnNames.listings') : t('layout.columnNames.volume')
 }))
 
-const volumeHint = computed(() => {
-  const unit = props.volumeUnit
-  return unit ? t('table.volumeHint', { unit }) : t('table.volumeHintGeneric')
-})
+const hints = computed(() => ({
+  volume: showListings.value
+    ? undefined
+    : props.volumeUnit ? t('table.volumeHint', { unit: props.volumeUnit }) : t('table.volumeHintGeneric')
+}))
 
 const { highlightedId, highlight } = useHighlightedCurrency()
 const RIGHT_ALIGNED = new Set(['price', 'change', 'volume'])
@@ -123,85 +121,27 @@ function conversionPair(row: CurrencyTableRow) {
       class="overflow-x-auto"
     >
       <table class="min-w-full text-sm">
-        <thead>
-          <tr
-            v-for="headerGroup in table.getHeaderGroups()"
-            :key="headerGroup.id"
-          >
-            <th
-              v-for="header in headerGroup.headers"
-              :key="header.id"
-              scope="col"
-              class="border-b border-default py-2.5 font-condensed text-[11px] font-semibold tracking-[0.1em] text-muted uppercase"
-              :class="[cellPadding, RIGHT_ALIGNED.has(header.column.id) ? 'text-right' : 'text-left', compact ? '' : 'whitespace-nowrap']"
-              :aria-sort="ariaSort(header.column.id)"
-            >
-              <button
-                v-if="!header.isPlaceholder && header.column.getCanSort()"
-                type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-highlighted"
-                :class="sorting.some(s => s.id === header.column.id) ? 'text-highlighted' : ''"
-                @click="header.column.toggleSorting()"
-              >
-                <FlexRender :header="header" />
-                <UIcon
-                  v-if="!compact || sorting.some(s => s.id === header.column.id)"
-                  :name="sortIcon(header.column.id)"
-                  class="size-3.5 shrink-0"
-                  :class="sorting.some(s => s.id === header.column.id) ? 'text-primary' : 'text-dimmed'"
-                />
-              </button>
-              <template v-else-if="!header.isPlaceholder">
-                <FlexRender :header="header" />
-              </template>
-              <UTooltip
-                v-if="header.column.id === 'volume' && !showListings"
-                :text="volumeHint"
-                :delay-duration="250"
-              >
-                <UIcon
-                  name="i-lucide-info"
-                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
-                />
-              </UTooltip>
-            </th>
-          </tr>
-        </thead>
+        <TableHead
+          :header-groups="table.getHeaderGroups()"
+          :sorting="sorting"
+          :right-aligned="RIGHT_ALIGNED"
+          :padding="cellPadding"
+          :compact="compact"
+          :hints="hints"
+        />
 
         <tbody class="divide-y divide-(--ui-border-muted)">
-          <tr v-if="loading">
-            <td
-              :colspan="table.getAllLeafColumns().length || 5"
-              class="px-4 py-14 text-center text-sm text-muted sm:px-5"
-            >
-              <span class="inline-flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-loader-circle"
-                  class="size-4 animate-spin text-primary"
-                />
-                {{ t('table.loading') }}
-              </span>
-            </td>
-          </tr>
-
-          <tr v-else-if="table.getRowModel().rows.length === 0">
-            <td
-              :colspan="table.getAllLeafColumns().length || 5"
-              class="px-4 py-14 text-center sm:px-5"
-            >
-              <div class="mx-auto max-w-sm space-y-1">
-                <p class="text-sm font-medium text-highlighted">
-                  {{ t('table.emptyTitle') }}
-                </p>
-                <p class="text-xs text-muted">
-                  {{ t('table.emptyDescription') }}
-                </p>
-              </div>
-            </td>
-          </tr>
+          <TablePlaceholder
+            v-if="loading || !pageRows.length"
+            :colspan="table.getAllLeafColumns().length || 5"
+            :loading="loading"
+            :loading-text="t('table.loading')"
+            :empty-title="t('table.emptyTitle')"
+            :empty-description="t('table.emptyDescription')"
+          />
 
           <tr
-            v-for="row in table.getRowModel().rows"
+            v-for="row in pageRows"
             :key="row.id"
             class="relative cursor-pointer transition-colors hover:bg-muted"
             :class="highlightedId === row.original.id ? 'bg-primary/8' : ''"
@@ -214,71 +154,26 @@ function conversionPair(row: CurrencyTableRow) {
               class="py-2.5 align-middle whitespace-nowrap"
               :class="[cellPadding, RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : '']"
             >
-              <template v-if="cell.column.id === 'name'">
-                <div
-                  class="flex min-w-0 items-center"
-                  :class="compact ? 'gap-2' : 'gap-3'"
+              <TableNameCell
+                v-if="cell.column.id === 'name'"
+                :name="row.original.name"
+                :image="row.original.image"
+                :to="linkFor(row.original.id)"
+                row-link
+                :item="row.original"
+                :trade-url="row.original.tradeUrl"
+                :name-width="nameWidth"
+                :compact="compact"
+                @focus="highlight(row.original.id)"
+                @blur="highlight(null)"
+              >
+                <p
+                  class="truncate text-[11px] text-dimmed"
+                  :class="row.original.baseType || showCategory ? '' : 'font-mono'"
                 >
-                  <ItemIcon
-                    v-if="row.original.image"
-                    :src="row.original.image"
-                    :alt="row.original.name"
-                    class="size-7 shrink-0 object-contain"
-                    loading="lazy"
-                  />
-                  <UIcon
-                    v-else
-                    name="i-lucide-coins"
-                    class="size-5 shrink-0 text-dimmed"
-                  />
-                  <div
-                    class="min-w-0"
-                    :class="nameWidth"
-                  >
-                    <NuxtLink
-                      :to="linkFor(row.original.id)"
-                      :title="row.original.name"
-                      class="block max-w-full text-left text-sm font-medium text-highlighted after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
-                      :class="compact ? 'leading-5 break-words whitespace-normal' : 'truncate'"
-                      @focus="highlight(row.original.id)"
-                      @blur="highlight(null)"
-                    >
-                      {{ row.original.name }}
-                    </NuxtLink>
-                    <p
-                      class="truncate text-[11px] text-dimmed"
-                      :class="row.original.baseType || showCategory ? '' : 'font-mono'"
-                    >
-                      {{ subtitle(row.original) }}
-                    </p>
-                  </div>
-                  <DashboardWatchlistToggle
-                    v-if="!compact"
-                    :id="row.original.id"
-                    :type="row.original.type"
-                    :name="row.original.name"
-                    :image="row.original.image"
-                  />
-                  <UTooltip
-                    v-if="row.original.tradeUrl && !compact"
-                    :text="t('table.openTrade')"
-                  >
-                    <a
-                      :href="row.original.tradeUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="relative z-10 ml-1 inline-flex shrink-0 text-dimmed hover:text-primary"
-                      :aria-label="t('table.openTrade')"
-                      @click.stop
-                    >
-                      <UIcon
-                        name="i-lucide-external-link"
-                        class="size-4"
-                      />
-                    </a>
-                  </UTooltip>
-                </div>
-              </template>
+                  {{ subtitle(row.original) }}
+                </p>
+              </TableNameCell>
 
               <template v-else-if="cell.column.id === 'price'">
                 <ConvertedMark
@@ -372,10 +267,6 @@ function conversionPair(row: CurrencyTableRow) {
 
               <template v-else-if="cell.column.id === 'volume'">
                 <span class="text-toned">{{ formatCompact(row.original.volume) }}</span>
-              </template>
-
-              <template v-else>
-                <FlexRender :cell="cell" />
               </template>
             </td>
           </tr>

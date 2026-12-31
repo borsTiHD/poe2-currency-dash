@@ -163,9 +163,6 @@ const viewOptions = computed(() => [
   { label: t('arbitrage.view.detail'), value: 'detail' }
 ])
 
-const darkScope = 'dark'
-const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
-
 function formatTime(ts: number): string {
   return formatShortDateTime(ts, locale.value)
 }
@@ -433,42 +430,28 @@ useSeoMeta({
 
 <template>
   <div>
-    <section
-      :class="darkScope"
-      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    <LayoutPageHeader
+      :title="t('arbitrage.title')"
+      :subtitle="t('arbitrage.subtitle')"
+      fixed-subtitle
+      content-class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 py-6"
     >
-      <UContainer class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 py-6">
-        <div class="max-w-2xl space-y-1.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-              {{ t('arbitrage.title') }}
-            </h1>
-            <UBadge
-              color="warning"
-              variant="subtle"
-              icon="i-lucide-flask-conical"
-            >
-              {{ t('arbitrage.experimental') }}
-            </UBadge>
-          </div>
-          <p class="text-sm leading-6 text-muted">
-            {{ t('arbitrage.subtitle') }}
-          </p>
-        </div>
-        <div class="w-full sm:w-72">
-          <label :class="fieldLabel">{{ t('filters.league') }}</label>
-          <USelectMenu
-            v-model="league"
-            :items="leagueOptions"
-            value-key="value"
-            label-key="label"
-            :loading="leaguesQuery.isLoading.value"
-            :placeholder="t('filters.selectLeague')"
-            class="w-full"
-          />
-        </div>
-      </UContainer>
-    </section>
+      <template #badge>
+        <UBadge
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-flask-conical"
+        >
+          {{ t('arbitrage.experimental') }}
+        </UBadge>
+      </template>
+      <FilterLeague
+        v-model="league"
+        class="w-full sm:w-72"
+        :options="leagueOptions"
+        :loading="leaguesQuery.isLoading.value"
+      />
+    </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:py-8">
       <UAlert
@@ -537,8 +520,10 @@ useSeoMeta({
 
         <section class="border border-default bg-elevated">
           <div class="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-5 xl:grid-cols-4">
-            <div>
-              <span :class="fieldLabel">{{ t('arbitrage.base') }}</span>
+            <FilterField
+              :label="t('arbitrage.base')"
+              group
+            >
               <div class="flex">
                 <UButton
                   v-for="currency in ARBITRAGE_CURRENCIES"
@@ -553,25 +538,22 @@ useSeoMeta({
                   {{ currencyName(currency) }}
                 </UButton>
               </div>
-            </div>
-            <div>
-              <label :class="fieldLabel">{{ t('arbitrage.window') }}</label>
+            </FilterField>
+            <FilterField :label="t('arbitrage.window')">
               <USelect
                 v-model="settings.window"
                 :items="windowOptions"
                 class="w-full"
               />
-            </div>
-            <div>
-              <label :class="fieldLabel">{{ t('arbitrage.via') }}</label>
+            </FilterField>
+            <FilterField :label="t('arbitrage.via')">
               <USelect
                 v-model="settings.via"
                 :items="viaOptions"
                 class="w-full"
               />
-            </div>
-            <div>
-              <label :class="fieldLabel">{{ t('arbitrage.amount', { base: baseLabel }) }}</label>
+            </FilterField>
+            <FilterField :label="t('arbitrage.amount', { base: baseLabel })">
               <UFieldGroup class="w-full">
                 <UTooltip :text="t('arbitrage.autoAmountHint', { tolerance: LOOP_PLAN_TOLERANCE * 100 })">
                   <UButton
@@ -600,7 +582,7 @@ useSeoMeta({
                   class="flex w-full items-center rounded-r-md border border-default px-2.5 text-xs text-muted"
                 >{{ t('arbitrage.autoAmountActive') }}</span>
               </UFieldGroup>
-            </div>
+            </FilterField>
           </div>
           <div class="flex flex-wrap items-center gap-3 border-t border-default px-4 py-2 sm:px-5">
             <UButton
@@ -627,11 +609,11 @@ useSeoMeta({
             v-if="showFilters"
             class="grid gap-x-6 gap-y-4 border-t border-default px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4"
           >
-            <div
+            <FilterField
               v-for="field in (['minVolume', 'minPrice', 'maxSpan', 'minUnits', 'minHours', 'streakMin', 'maxGold'] as const)"
               :key="field"
+              :label="t(`arbitrage.filters.${field}`, { base: baseLabel })"
             >
-              <label :class="fieldLabel">{{ t(`arbitrage.filters.${field}`, { base: baseLabel }) }}</label>
               <UInputNumber
                 v-model="settings[field]"
                 :min="0"
@@ -644,7 +626,7 @@ useSeoMeta({
               <p class="mt-1 text-[11px] leading-4 text-dimmed">
                 {{ t(`arbitrage.filters.${field}Hint`) }}
               </p>
-            </div>
+            </FilterField>
           </div>
         </section>
 

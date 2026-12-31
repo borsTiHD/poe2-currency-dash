@@ -382,7 +382,6 @@
     "loadingCurrency": "Loading currency…",
     "compareWith": "Compare with",
     "selectComparison": "Select comparison currency",
-    "timeRange": "Time range",
     "demoHistory": "Demo history",
     "preparingDemo": "Preparing demo data…",
     "oneCoin": "1 {coin}",
@@ -617,7 +616,6 @@
   "priceCheck": {
     "title": "Price check",
     "subtitle": "Paste an item from the game or a link from GGG Trade, or put together a search yourself, and open it on GGG Trade.",
-    "league": "League",
     "selectLeague": "Select a league",
     "link": {
       "title": "Search on GGG Trade",

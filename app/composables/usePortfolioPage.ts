@@ -134,7 +134,7 @@ export function usePortfolioPage() {
   })
   const filteredRows = computed(() => filterPortfolioRows(rows.value, stashRecords.value, { query: search.value, stash: stashFilter.value }))
 
-  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
+  const { targetName, targetImage } = useTypicalTargetOptions(typicalTargetId)
   const rangeOptions = computed(() => RANGE_MODES.map((value: RangeMode) => ({
     label: t(`portfolio.ranges.${value}`),
     value
@@ -168,7 +168,6 @@ export function usePortfolioPage() {
     categoryOptions: picker.categoryOptions,
     targetName,
     targetImage,
-    targetOptions,
     leagueOptions,
     rangeOptions,
     leaguesQuery

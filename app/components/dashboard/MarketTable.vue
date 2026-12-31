@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { FlexRender } from '@tanstack/vue-table'
 import { changeClass, formatChange, formatCompact, formatRate, formatRateDisplay, formatSwing } from '~/utils/rates'
-import { MARKET_PAGE_SIZES, pageCount, type MarketRow } from '~/utils/marketTable'
+import { MARKET_PAGE_SIZES, type MarketRow } from '~/utils/marketTable'
 import { useMarketTable } from '~/composables/useMarketTable'
 
 const props = defineProps<{
@@ -28,11 +27,9 @@ function categoryLabel(row: MarketRow): string {
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
-const rowsRef = toRef(props, 'rows')
-const changeHeader = computed(() => props.changeHeader)
-const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, showGggVolume, showGggStock, showGggSwing, availableColumns, droppedColumns, compact } = useMarketTable(rowsRef, {
+const { table, sorting, total, pageRows, availableColumns, droppedColumns, compact } = useMarketTable(toRef(props, 'rows'), {
   categoryLabel,
-  changeHeader,
+  changeHeader: toRef(props, 'changeHeader'),
   page,
   pageSize,
   width
@@ -41,15 +38,8 @@ const { table, pageRows, sortedRows, sortIcon, ariaSort, isSorted, showVolume, s
 const RIGHT_ALIGNED = new Set(['price', 'change', 'volume', 'gggVolume', 'gggStock', 'gggSwing', 'listings'])
 
 defineExpose({ availableColumns })
-const total = computed(() => sortedRows.value.length)
-const pages = computed(() => pageCount(total.value, pageSize.value))
-const firstIndex = computed(() => total.value ? (page.value - 1) * pageSize.value + 1 : 0)
-const lastIndex = computed(() => Math.min(total.value, page.value * pageSize.value))
-const pageSizeOptions = computed(() => MARKET_PAGE_SIZES.map(value => ({ label: t('marketTable.perPage', { count: value }), value: value as number })))
-
-watch(pages, (value) => {
-  if (page.value > value) page.value = value
-})
+const hints = computed(() => Object.fromEntries((['volume', 'gggVolume', 'gggStock', 'gggSwing'] as const)
+  .map(id => [id, t(`marketTable.${id}Hint`, { target: props.targetName })])))
 
 interface PriceUnit {
   name: string
@@ -82,109 +72,24 @@ const cellPadding = computed(() => compact.value
       class="overflow-x-auto"
     >
       <table class="min-w-full text-sm">
-        <thead>
-          <tr
-            v-for="headerGroup in table.getHeaderGroups()"
-            :key="headerGroup.id"
-          >
-            <th
-              v-for="header in headerGroup.headers"
-              :key="header.id"
-              scope="col"
-              class="border-b border-default py-2.5 font-condensed text-[11px] font-semibold tracking-[0.1em] text-muted uppercase"
-              :class="[cellPadding, RIGHT_ALIGNED.has(header.column.id) ? 'text-right' : 'text-left', compact ? '' : 'whitespace-nowrap']"
-              :aria-sort="ariaSort(header.column.id)"
-            >
-              <button
-                v-if="!header.isPlaceholder"
-                type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-highlighted"
-                :class="isSorted(header.column.id) ? 'text-highlighted' : ''"
-                @click="header.column.toggleSorting()"
-              >
-                <FlexRender :header="header" />
-                <UIcon
-                  v-if="!compact || isSorted(header.column.id)"
-                  :name="sortIcon(header.column.id)"
-                  class="size-3.5 shrink-0"
-                  :class="isSorted(header.column.id) ? 'text-primary' : 'text-dimmed'"
-                />
-              </button>
-              <UTooltip
-                v-if="header.column.id === 'gggVolume' && showGggVolume"
-                :text="t('marketTable.gggVolumeHint', { target: targetName })"
-                :delay-duration="250"
-              >
-                <UIcon
-                  name="i-lucide-info"
-                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
-                />
-              </UTooltip>
-              <UTooltip
-                v-if="header.column.id === 'gggStock' && showGggStock"
-                :text="t('marketTable.gggStockHint', { target: targetName })"
-                :delay-duration="250"
-              >
-                <UIcon
-                  name="i-lucide-info"
-                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
-                />
-              </UTooltip>
-              <UTooltip
-                v-if="header.column.id === 'gggSwing' && showGggSwing"
-                :text="t('marketTable.gggSwingHint', { target: targetName })"
-                :delay-duration="250"
-              >
-                <UIcon
-                  name="i-lucide-info"
-                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
-                />
-              </UTooltip>
-              <UTooltip
-                v-if="header.column.id === 'volume' && showVolume"
-                :text="t('marketTable.volumeHint', { target: targetName })"
-                :delay-duration="250"
-              >
-                <UIcon
-                  name="i-lucide-info"
-                  class="ml-1 inline-block size-3.5 align-text-bottom text-dimmed"
-                />
-              </UTooltip>
-            </th>
-          </tr>
-        </thead>
+        <TableHead
+          :header-groups="table.getHeaderGroups()"
+          :sorting="sorting"
+          :right-aligned="RIGHT_ALIGNED"
+          :padding="cellPadding"
+          :compact="compact"
+          :hints="hints"
+        />
 
         <tbody class="divide-y divide-(--ui-border-muted)">
-          <tr v-if="loading && !rows.length">
-            <td
-              :colspan="table.getAllLeafColumns().length || 4"
-              class="px-4 py-14 text-center text-sm text-muted sm:px-5"
-            >
-              <span class="inline-flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-loader-circle"
-                  class="size-4 animate-spin text-primary"
-                />
-                {{ t('marketTable.loading') }}
-              </span>
-            </td>
-          </tr>
-
-          <tr v-else-if="!pageRows.length">
-            <td
-              :colspan="table.getAllLeafColumns().length || 4"
-              class="px-4 py-14 text-center sm:px-5"
-            >
-              <div class="mx-auto max-w-sm space-y-1">
-                <p class="text-sm font-medium text-highlighted">
-                  {{ t('marketTable.emptyTitle') }}
-                </p>
-                <p class="text-xs text-muted">
-                  {{ t('marketTable.emptyDescription') }}
-                </p>
-              </div>
-            </td>
-          </tr>
+          <TablePlaceholder
+            v-if="!pageRows.length"
+            :colspan="table.getAllLeafColumns().length || 4"
+            :loading="loading && !rows.length"
+            :loading-text="t('marketTable.loading')"
+            :empty-title="t('marketTable.emptyTitle')"
+            :empty-description="t('marketTable.emptyDescription')"
+          />
 
           <tr
             v-for="row in pageRows"
@@ -197,69 +102,24 @@ const cellPadding = computed(() => compact.value
               class="py-2 align-middle whitespace-nowrap"
               :class="[cellPadding, RIGHT_ALIGNED.has(cell.column.id) ? 'text-right' : '']"
             >
-              <template v-if="cell.column.id === 'name'">
-                <div
-                  class="flex min-w-0 items-center"
-                  :class="compact ? 'gap-2' : 'gap-3'"
+              <TableNameCell
+                v-if="cell.column.id === 'name'"
+                :name="row.original.name"
+                :image="row.original.image"
+                :to="linkFor(row.original)"
+                row-link
+                :item="row.original"
+                :trade-url="row.original.tradeUrl"
+                :name-width="nameWidth"
+                :compact="compact"
+              >
+                <p
+                  v-if="row.original.hint"
+                  class="truncate text-[11px] text-dimmed"
                 >
-                  <ItemIcon
-                    v-if="row.original.image"
-                    :src="row.original.image"
-                    :alt="row.original.name"
-                    class="size-7 shrink-0 object-contain"
-                    loading="lazy"
-                  />
-                  <UIcon
-                    v-else
-                    name="i-lucide-coins"
-                    class="size-5 shrink-0 text-dimmed"
-                  />
-                  <div
-                    class="min-w-0"
-                    :class="nameWidth"
-                  >
-                    <NuxtLink
-                      :to="linkFor(row.original)"
-                      :title="row.original.name"
-                      class="block max-w-full text-left text-sm font-medium text-highlighted after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
-                      :class="compact ? 'leading-5 break-words whitespace-normal' : 'truncate'"
-                    >
-                      {{ row.original.name }}
-                    </NuxtLink>
-                    <p
-                      v-if="row.original.hint"
-                      class="truncate text-[11px] text-dimmed"
-                    >
-                      {{ row.original.hint }}
-                    </p>
-                  </div>
-                  <DashboardWatchlistToggle
-                    v-if="!compact"
-                    :id="row.original.id"
-                    :type="row.original.type"
-                    :name="row.original.name"
-                    :image="row.original.image"
-                  />
-                  <UTooltip
-                    v-if="row.original.tradeUrl && !compact"
-                    :text="t('table.openTrade')"
-                  >
-                    <a
-                      :href="row.original.tradeUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="relative z-10 inline-flex shrink-0 text-dimmed hover:text-primary"
-                      :aria-label="t('table.openTrade')"
-                      @click.stop
-                    >
-                      <UIcon
-                        name="i-lucide-external-link"
-                        class="size-4"
-                      />
-                    </a>
-                  </UTooltip>
-                </div>
-              </template>
+                  {{ row.original.hint }}
+                </p>
+              </TableNameCell>
 
               <template v-else-if="cell.column.id === 'category'">
                 <span class="text-sm text-toned">{{ categoryLabel(row.original) }}</span>
@@ -359,28 +219,13 @@ const cellPadding = computed(() => compact.value
       has-menu
     />
 
-    <footer
+    <TableFooter
       v-if="total"
-      class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-default px-4 py-3 sm:px-5"
-    >
-      <span class="text-xs text-muted tabular-nums">{{ t('marketTable.range', { from: firstIndex, to: lastIndex, total }) }}</span>
-      <USelect
-        v-model="pageSize"
-        :items="pageSizeOptions"
-        size="xs"
-        class="w-36"
-        :aria-label="t('marketTable.pageSize')"
-      />
-      <UPagination
-        v-if="pages > 1"
-        v-model:page="page"
-        :total="total"
-        :items-per-page="pageSize"
-        :sibling-count="width > 0 && width < 400 ? 0 : 1"
-        size="xs"
-        show-edges
-        class="sm:ml-auto"
-      />
-    </footer>
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="MARKET_PAGE_SIZES"
+      :width="width"
+    />
   </div>
 </template>

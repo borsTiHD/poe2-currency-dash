@@ -12,7 +12,6 @@ import {
 import { GGG_PRICE_MIN_TURNOVER } from '~~/shared/utils/gggPrices'
 
 const { t } = useI18n()
-const darkScope = 'dark'
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
 const features = useAppFeatures()
@@ -91,19 +90,12 @@ useSeoMeta({
 
 <template>
   <div>
-    <section
-      :class="darkScope"
-      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
-    >
-      <UContainer class="space-y-1.5 py-6">
-        <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-          {{ t('dataInfo.title') }}
-        </h1>
-        <p class="max-w-2xl text-sm leading-6 text-muted">
-          {{ t('dataInfo.subtitle') }}
-        </p>
-      </UContainer>
-    </section>
+    <LayoutPageHeader
+      :title="t('dataInfo.title')"
+      :subtitle="t('dataInfo.subtitle')"
+      fixed-subtitle
+      content-class="py-6"
+    />
 
     <UContainer class="grid gap-x-12 gap-y-6 py-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
       <nav

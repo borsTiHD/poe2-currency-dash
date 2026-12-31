@@ -162,8 +162,6 @@ const activeTab = computed<ServerInfoTab>({
   }
 })
 
-const darkScope = 'dark'
-
 useSeoMeta({
   title: () => t('serverInfo.title'),
   description: () => t('serverInfo.subtitle')
@@ -172,36 +170,29 @@ useSeoMeta({
 
 <template>
   <div>
-    <section
-      :class="darkScope"
-      class="border-b border-(--cabinet-rule) bg-(--cabinet-lining) text-default"
+    <LayoutPageHeader
+      :title="t('serverInfo.title')"
+      :subtitle="t('serverInfo.subtitle')"
+      content-class="flex flex-col gap-4 pt-6 pb-3 lg:flex-row lg:items-end lg:justify-between"
     >
-      <UContainer class="flex flex-col gap-4 pt-6 pb-3 lg:flex-row lg:items-end lg:justify-between">
-        <div class="max-w-2xl space-y-1.5">
-          <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
-            {{ t('serverInfo.title') }}
-          </h1>
-          <p class="layout-hint text-sm leading-6 text-muted">
-            {{ t('serverInfo.subtitle') }}
-          </p>
-        </div>
-        <div
-          v-if="info && !loginRequired"
-          class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted"
-        >
-          <span class="font-mono text-primary">v{{ info.version }}</span>
-          <span>{{ info.provider }}</span>
-          <span>{{ databaseLabel }}</span>
-          <span>{{ snapshotInterval }}</span>
-        </div>
-      </UContainer>
-      <UContainer v-if="info && !loginRequired">
-        <ServerInfoTabs
-          v-model="activeTab"
-          :tabs="tabs"
-        />
-      </UContainer>
-    </section>
+      <div
+        v-if="info && !loginRequired"
+        class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted"
+      >
+        <span class="font-mono text-primary">v{{ info.version }}</span>
+        <span>{{ info.provider }}</span>
+        <span>{{ databaseLabel }}</span>
+        <span>{{ snapshotInterval }}</span>
+      </div>
+      <template #tabs>
+        <UContainer v-if="info && !loginRequired">
+          <ServerInfoTabs
+            v-model="activeTab"
+            :tabs="tabs"
+          />
+        </UContainer>
+      </template>
+    </LayoutPageHeader>
 
     <UContainer class="space-y-6 py-6 lg:space-y-8 lg:py-8">
       <UAlert
