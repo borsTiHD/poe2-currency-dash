@@ -24,7 +24,7 @@ const globals = globalThis as unknown as Record<string, unknown>
 globals.useRuntimeConfig = () => runtime
 globals.createError = (input: Record<string, unknown>) => Object.assign(new Error(String(input.statusMessage ?? 'error')), input)
 
-const { assertKnownLeague, clearLeaguesCache, getLeagues, LEAGUES_RETRY_MS, rememberAutoSnapshotLeague, resolveConfiguredSnapshotLeagues, resolveRecordedLeagues, resolveScheduledLeagues } = await import('~~/server/utils/leagues')
+const { assertKnownLeague, clearLeaguesCache, getLeagues, LEAGUES_FAILURE_PAUSE_MS, LEAGUES_RETRY_MS, rememberAutoSnapshotLeague, resolveConfiguredSnapshotLeagues, resolveRecordedLeagues, resolveScheduledLeagues } = await import('~~/server/utils/leagues')
 
 beforeEach(() => {
   runtime = { snapshot: { leagues: '' } }
@@ -210,9 +210,13 @@ describe('cached league list', () => {
     expect(await current()).toEqual(['Rise'])
   })
 
-  it('stores nothing when the first request fails', async () => {
+  it('asks again after a short pause when the first request fails', async () => {
     fetchLeagues.mockRejectedValueOnce(new Error('down'))
     await expect(getLeagues()).rejects.toThrow('down')
+    later(LEAGUES_FAILURE_PAUSE_MS - 1)
+    await expect(getLeagues()).rejects.toThrow('down')
+    expect(fetchLeagues).toHaveBeenCalledTimes(1)
+    later(1)
     expect(await current()).toEqual(['Rise'])
   })
 

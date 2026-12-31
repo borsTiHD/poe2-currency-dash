@@ -80,7 +80,7 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `POE2_UPSTREAM_MIN_INTERVAL_MS` | `5000` | Minimum gap between two requests to the same exchange provider host (poe.ninja / poe2scout). |
 | `POE2_UPSTREAM_TIMEOUT_MS` | `15000` | Timeout of a single provider request (min 1000). |
 | `POE2_UPSTREAM_MAX_RETRIES` | `3` | Retries after HTTP 429 (0–10). Every 429 pauses the whole host (`Retry-After`, else 5/10/20/30s). |
-| `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` | `8` | Provider requests per host that user traffic (cache misses of `/api/exchange`, `/api/leagues`) may cause per window. The rest is reserved for the snapshot scheduler, which always gets the next free slot. `0` = only the scheduler calls the provider. |
+| `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` | `8` | Provider requests per host that user traffic (cache misses of `/api/exchange`) may cause per window. The rest is reserved for the snapshot scheduler, which always gets the next free slot. `0` = only the scheduler calls the provider. |
 | `POE2_UPSTREAM_INTERACTIVE_WINDOW_MINUTES` | `5` | Window for the limit above (poe.ninja documents ~12 requests / 5 minutes). |
 | `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` | `30` | How long a user-triggered provider request may wait for a slot before the API answers 503. |
 | `POE2_CACHE_EXCHANGE_MINUTES` | `10` | Freshness of cached `/api/exchange` responses per league+category. Higher = fewer provider requests, older live prices. |

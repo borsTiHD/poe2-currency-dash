@@ -45,7 +45,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 ### `GET /api/leagues`
 
 - Returns `PoeLeague[]`: `{ id, name, isCurrent, url?, realm? }`.
-- Cached in the server process for 6h (`POE2_CACHE_LEAGUES_MINUTES`) with SWR, per provider (`getLeagues()` in `server/utils/leagues.ts`). An empty or failed answer keeps the previous list and is requested again after 10 minutes.
+- Cached in the server process for 6h (`POE2_CACHE_LEAGUES_MINUTES`) with SWR, per provider (`getLeagues()` in `server/utils/leagues.ts`). An empty or failed answer keeps the previous list and is requested again after 10 minutes. It is loaded with the priority of the scheduler, so it does not wait behind a whole snapshot run after a start; without any list a failure is answered for 30 seconds before the next request.
 - Leagues come from the configured provider. `isCurrent` is always merged from poe2scout's league endpoint (`IsCurrent`), even when the exchange provider is poe.ninja.
 - Makes no snapshot writes.
 

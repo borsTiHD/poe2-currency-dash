@@ -139,10 +139,7 @@ const aggregatedSeries = computed<CurrencySeries[]>(() => {
 })
 
 const intervalLabel = computed(() => interval.value ? t(`chart.intervalLabels.${interval.value}`) : '')
-const timeZone = computed(() => {
-  if (!import.meta.client) return ''
-  return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
-})
+const { timeZone } = useLocalDateTime()
 const aggregatedNote = computed(() =>
   interval.value ? t('chart.aggregated', { interval: intervalLabel.value, timeZone: timeZone.value }) : ''
 )
