@@ -1,3 +1,4 @@
+import { isIPv6 } from 'node:net'
 import type { H3Event } from 'h3'
 
 const MAX_TRUSTED_PROXY_HOPS = 10
@@ -43,10 +44,29 @@ export function pickClientAddress(forwardedFor: string | undefined, remoteAddres
   return chain[Math.max(0, index)]
 }
 
-/** Client IP for per-client limits; honours `POE2_TRUST_PROXY` without trusting spoofed left-most entries. */
+/**
+ * One key per connection instead of per address: an IPv6 connection usually has a whole /64 network to pick
+ * addresses from. Local addresses stay as they are, there the devices of one home share the network.
+ */
+export function clientNetwork(address: string): string {
+  const plain = address.replace(/%.*$/, '').toLowerCase()
+  if (!isIPv6(plain)) return address
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(plain)
+  if (mapped) return mapped[1]!
+  if (/^(?:f[cd]|fe[89ab]|::)/.test(plain)) return plain
+  const [head = '', tail] = plain.split('::')
+  const groups = head.split(':')
+  if (tail !== undefined) {
+    const last = tail ? tail.split(':') : []
+    groups.push(...Array.from<string>({ length: Math.max(0, 8 - groups.length - last.length) }).fill('0'), ...last)
+  }
+  return `${groups.slice(0, 4).map(group => Number.parseInt(group, 16).toString(16)).join(':')}::/64`
+}
+
+/** Client for per-client limits (IPv6: its /64 network); honours `POE2_TRUST_PROXY` without trusting spoofed left-most entries. */
 export function resolveClientIp(event: H3Event): string {
   const remote = getRequestIP(event) ?? undefined
   const hops = resolveTrustedProxyHops()
   const forwardedFor = hops > 0 ? getRequestHeader(event, 'x-forwarded-for') : undefined
-  return pickClientAddress(forwardedFor, remote, hops) ?? 'unknown'
+  return clientNetwork(pickClientAddress(forwardedFor, remote, hops) ?? 'unknown')
 }

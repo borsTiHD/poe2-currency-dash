@@ -83,7 +83,7 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` | `8` | Provider requests per host that user traffic (cache misses of `/api/exchange`) may cause per window. The rest is reserved for the snapshot scheduler, which always gets the next free slot. `0` = only the scheduler calls the provider. |
 | `POE2_UPSTREAM_INTERACTIVE_WINDOW_MINUTES` | `5` | Window for the limit above (poe.ninja documents ~12 requests / 5 minutes). |
 | `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` | `30` | How long a user-triggered provider request may wait for a slot before the API answers 503. |
-| `POE2_CACHE_EXCHANGE_MINUTES` | `10` | Freshness of cached `/api/exchange` responses per league+category. Higher = fewer provider requests, older live prices. |
+| `POE2_CACHE_EXCHANGE_MINUTES` | `10` | Freshness of cached `/api/exchange` responses per league+category. Responses older than one hour (or this value, if it is longer) are refreshed before the answer and only shown when the provider fails. Higher = fewer provider requests, older live prices. |
 | `POE2_CACHE_LEAGUES_MINUTES` | `360` | Freshness of the cached league list. |
 | `POE2_HISTORY_RATE_LIMIT_PER_MINUTE` | `120` | Requests for stored data (history, market, movers, GGG exchange) per client IP and minute (429 + `Retry-After` above it). Large history requests count as several: one more per 25,000 stored values (snapshots × items), unless the answer is cached. |
 | `POE2_TRADE_REQUEST_SPACING_MS` | `750` | Minimum gap between two GGG Trade requests (in addition to GGG's `X-Rate-Limit-*` headers). |

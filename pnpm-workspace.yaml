@@ -16,4 +16,4 @@ permissions:
 
 overrides:
   tar: ^8.0.2
-  minimatch@<11.0.8: ^11.0.8
+  minimatch@<11.0.25: ^11.0.25

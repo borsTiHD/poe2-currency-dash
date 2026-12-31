@@ -4,7 +4,7 @@ import { installNitroGlobals } from './helpers/nitro'
 installNitroGlobals({})
 
 const { buildSecurityHeaders, resolveFrameAncestors } = await import('~~/server/utils/securityHeaders')
-const { redactDiagnosticErrors, redactErrorText } = await import('~~/server/utils/diagnosticRedaction')
+const { hideConfigFolders, redactDiagnosticErrors, redactErrorText } = await import('~~/server/utils/diagnosticRedaction')
 
 describe('security headers', () => {
   it('defaults to same-origin framing and quotes keywords', () => {
@@ -24,17 +24,22 @@ describe('security headers', () => {
   it('builds the header set', () => {
     expect(buildSecurityHeaders('\'self\'')).toMatchObject({
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': 'frame-ancestors \'self\'',
+      'Content-Security-Policy': 'base-uri \'self\'; object-src \'none\'; frame-ancestors \'self\'',
       'X-Frame-Options': 'SAMEORIGIN'
     })
     expect(buildSecurityHeaders('\'none\'')['X-Frame-Options']).toBe('DENY')
     const open = buildSecurityHeaders(null)
-    expect(open['Content-Security-Policy']).toBeUndefined()
+    expect(open['Content-Security-Policy']).toBe('base-uri \'self\'; object-src \'none\'')
     expect(open['X-Frame-Options']).toBeUndefined()
   })
 })
 
 describe('diagnostic error redaction', () => {
+  it('keeps only the file name of config paths', () => {
+    expect(hideConfigFolders({ trackedItems: { configPath: '/home/me/data/tracked-items.json', items: [] }, runs: [{ details: { configPath: '/data/a.json', path: 'x' } }] }))
+      .toEqual({ trackedItems: { configPath: 'tracked-items.json', items: [] }, runs: [{ details: { configPath: 'a.json', path: 'x' } }] })
+  })
+
   it('removes credentials, secrets and query strings and caps the length', () => {
     expect(redactErrorText('connect to postgres://poe2:hunter2@db:5432/poe2 failed')).toBe('connect to postgres://***@db:5432/poe2 failed')
     expect(redactErrorText('bad password=hunter2 and token: abc')).toBe('bad password=*** and token: ***')

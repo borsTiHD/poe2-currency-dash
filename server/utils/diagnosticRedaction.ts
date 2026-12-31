@@ -1,3 +1,5 @@
+import { basename } from 'node:path'
+
 const MAX_ERROR_LENGTH = 300
 const TEXT_KEYS = new Set(['error', 'lastError', 'skipped'])
 
@@ -27,4 +29,12 @@ export function redactDiagnosticErrors<T>(value: T): T {
       : redactDiagnosticErrors(entry)
   }
   return out as T
+}
+
+/** Returns a copy with only the file name of every `configPath`; the folders of the server are nobody's business. */
+export function hideConfigFolders<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(item => hideConfigFolders(item)) as T
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) =>
+    [key, key === 'configPath' && typeof entry === 'string' ? basename(entry) : hideConfigFolders(entry)])) as T
 }

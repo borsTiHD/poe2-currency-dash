@@ -10,3 +10,7 @@ logs
 .env
 .env.*
 coverage
+plans
+docs
+tests
+.github

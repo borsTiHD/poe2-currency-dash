@@ -72,7 +72,7 @@ describe('GET /api/server-info', () => {
       demoEnabled: true,
       tradeEnabled: true,
       snapshots: { intervalMinutes: 30, retentionDays: 90, leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes'] },
-      trackedItems: { intervalMinutes: 120, configPath: join(db.dir, 'tracked-items.json') },
+      trackedItems: { intervalMinutes: 120, configPath: 'tracked-items.json' },
       diagnostics: { exchange: null, trade: null },
       nextRuns: { exchange: Date.UTC(2026, 11, 17, 10, 30, 0), trade: Date.UTC(2026, 11, 17, 12, 0, 0) },
       serverTime: Date.now()

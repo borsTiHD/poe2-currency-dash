@@ -1,5 +1,7 @@
+import type { H3Event } from 'h3'
 import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import { getExchangeProvider } from '~~/server/utils/providers'
+import { resolveCacheLimits } from '~~/server/utils/limits'
 import { serverLog } from '~~/server/utils/serverLog'
 
 export const EXCHANGE_CACHE_NAME = 'poe2-exchange'
@@ -46,5 +48,67 @@ export async function readCachedExchange(league: string, type: string): Promise<
   } catch (err) {
     serverLog.warn('[cache] failed to read cached exchange response', { league, type, error: err instanceof Error ? err.message : String(err) })
     return null
+  }
+}
+
+/** Older responses are only shown while the provider does not answer; younger ones are shown while they are refreshed. */
+export const EXCHANGE_MAX_STALE_MS = 60 * 60_000
+/** After a failed refresh the old response is shown again without waiting. */
+const REFRESH_PAUSE_MS = 60_000
+
+interface CachedResponse {
+  /** Time of the entry in epoch ms. */
+  mtime?: number
+  value?: { body?: unknown }
+}
+
+/** Outdated entries taken out of the cache while their refresh is running. */
+const outdatedEntries = new Map<string, CachedResponse>()
+const refreshPausedUntil = new Map<string, number>()
+
+export function resetExchangeRefreshState(): void {
+  outdatedEntries.clear()
+  refreshPausedUntil.clear()
+}
+
+function isOutdated(entry: CachedResponse | null, now: number): entry is CachedResponse {
+  if (!entry?.value?.body || typeof entry.mtime !== 'number') return false
+  return now - entry.mtime > Math.max(EXCHANGE_MAX_STALE_MS, resolveCacheLimits().exchangeSeconds * 1000)
+}
+
+function isRequestError(err: unknown): boolean {
+  const status = (err as { statusCode?: unknown } | null)?.statusCode
+  return typeof status === 'number' && status >= 400 && status < 500 && status !== 429
+}
+
+/**
+ * Nitro answers from the cache however old the entry is and refreshes it afterwards, so the first visitor
+ * after a long break would see prices of days ago. Here such a request waits for the new prices; the old
+ * ones are only the answer when the provider fails.
+ */
+export async function withoutOutdatedExchange(event: H3Event, league: string, type: string, respond: () => Promise<unknown>): Promise<unknown> {
+  if (event.method === 'HEAD') return respond()
+  const key = storageKey(exchangeCacheKey(league, type))
+  if ((refreshPausedUntil.get(key) ?? 0) > Date.now()) return respond()
+  const storage = useStorage()
+  const stored = await storage.getItem<CachedResponse>(key).catch(() => null)
+  const outdated = stored ?? outdatedEntries.get(key) ?? null
+  if (!isOutdated(outdated, Date.now())) return respond()
+  outdatedEntries.set(key, outdated)
+  try {
+    if (stored) await storage.removeItem(key)
+    return await respond()
+  } catch (err) {
+    if (isRequestError(err)) throw err
+    refreshPausedUntil.set(key, Date.now() + REFRESH_PAUSE_MS)
+    if (!await storage.getItem(key)) await storage.setItem(key, outdated as never)
+    serverLog.warn('[api] exchange refresh failed, answering with the outdated response', {
+      league,
+      type,
+      error: err instanceof Error ? err.message : String(err)
+    })
+    return outdated.value?.body
+  } finally {
+    outdatedEntries.delete(key)
   }
 }

@@ -22,8 +22,7 @@ export const snapshots = sqliteTable('snapshots', {
   volumes: jsonbNumberMap('volumes'),
   source: text('source').$type<SnapshotSource>()
 }, table => [
-  primaryKey({ columns: [table.league, table.type, table.t] }),
-  index('idx_snapshots_lookup').on(table.league, table.type, table.t)
+  primaryKey({ columns: [table.league, table.type, table.t] })
 ])
 
 export const trackedItemQuotes = sqliteTable('tracked_item_quotes', {
