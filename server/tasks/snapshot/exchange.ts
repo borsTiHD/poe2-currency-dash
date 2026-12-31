@@ -2,35 +2,23 @@ import { getExchangeProvider } from '~~/server/utils/providers'
 import { pruneSnapshotStorage, readLatestSnapshot, readSnapshotMeta, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes, snapshotIntervalLabel } from '~~/server/utils/snapshotStore'
 import { resolveRecordedTypes } from '~~/server/utils/recording'
 import { isTimestampInCurrentInterval } from '~~/server/utils/schedulerStartup'
-import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { TRACKED_ITEMS_TYPE, isExchangeType } from '~~/shared/types/constants'
 import type { ExchangeType, SchedulerRunResult } from '~~/shared/types/poe'
-import {
-  EXCHANGE_SNAPSHOT_TASK,
-  recordSchedulerRunSafely,
-  summarizeSchedulerStatus
-} from '~~/server/utils/schedulerDiagnostics'
-import {
-  enqueueSchedulerRetry,
-  pruneExpiredSchedulerRetries,
-  readDueSchedulerRetries,
-  removeSchedulerRetry,
-  rescheduleSchedulerRetry
-} from '~~/server/utils/schedulerRetryQueue'
+import { EXCHANGE_SNAPSHOT_TASK, recordSchedulerRunSafely } from '~~/server/utils/schedulerDiagnostics'
+import { readDueSchedulerRetries } from '~~/server/utils/schedulerRetryQueue'
+import { recordFailedRun, recordFinishedRun, resolveCycleDeadline, useTaskRetries, type QueryOutcome } from '~~/server/utils/schedulerRun'
 import { serverLog } from '~~/server/utils/serverLog'
 import { runWithUpstreamPriority } from '~~/server/utils/upstreamFetch'
 import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveScheduledLeagues } from '~~/server/utils/leagues'
 import { findGggMetadataDue, readGggPricedTypes, recordGggSnapshot, rememberProviderMetadata } from '~~/server/utils/gggOverview'
 
+const retries = useTaskRetries(EXCHANGE_SNAPSHOT_TASK, '[snapshot]')
+
 type ExchangeProvider = ReturnType<typeof getExchangeProvider>
 
-function resolveCycleDeadline(startedAt: number, intervalMinutes: number): number {
-  const intervalMs = intervalMinutes * 60 * 1000
-  return Math.floor(startedAt / intervalMs) * intervalMs + intervalMs
-}
-
 function isSnapshotType(value: string): value is ExchangeType {
-  return value !== TRACKED_ITEMS_TYPE && (EXCHANGE_TYPES as string[]).includes(value)
+  return value !== TRACKED_ITEMS_TYPE && isExchangeType(value)
 }
 
 /**
@@ -53,7 +41,7 @@ async function executeExchangeItem(
   provider: ExchangeProvider,
   league: string,
   type: ExchangeType
-): Promise<{ ok: boolean, result: SchedulerRunResult, error?: unknown }> {
+): Promise<QueryOutcome> {
   const itemStartedAt = Date.now()
   try {
     if (!await storeGggPriced(provider, league, type)) {
@@ -67,26 +55,14 @@ async function executeExchangeItem(
     const meta = await readSnapshotMeta(league, type)
     const durationMs = Date.now() - itemStartedAt
     serverLog.debug(`[snapshot] stored ${league}/${type}`, { snapshotCount: meta.count, durationMs })
-    return {
-      ok: true,
-      result: { league, type, ok: true, points: meta.count, durationMs }
-    }
+    return { result: { league, type, ok: true, points: meta.count, durationMs } }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     serverLog.warn(`[snapshot] fetch failed for ${league}/${type}`, { error: message, durationMs: Date.now() - itemStartedAt })
     return {
-      ok: false,
       result: { league, type, ok: false, error: message, durationMs: Date.now() - itemStartedAt },
       error: err
     }
-  }
-}
-
-async function clearQueuedRetry(league: string, type: string): Promise<void> {
-  try {
-    await removeSchedulerRetry(EXCHANGE_SNAPSHOT_TASK, league, type)
-  } catch (err) {
-    serverLog.warn('[snapshot] failed to clear retry queue entry', err)
   }
 }
 
@@ -97,11 +73,7 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   const intervalMinutes = resolveSnapshotIntervalMinutes()
   const expiresAt = resolveCycleDeadline(startedAt, intervalMinutes)
   const results: SchedulerRunResult[] = []
-  try {
-    await pruneExpiredSchedulerRetries(EXCHANGE_SNAPSHOT_TASK, startedAt)
-  } catch (err) {
-    serverLog.warn('[snapshot] failed to prune expired retry queue entries', err)
-  }
+  await retries.prune(startedAt)
   try {
     const pruned = await pruneSnapshotStorage({
       recorded: leaguesResolved ? { leagues, types: resolveRecordedTypes() } : undefined,
@@ -173,49 +145,21 @@ async function runRegular(startedAt: number, options: { startup?: boolean } = {}
   }
 
   for (const { league, type } of targets) {
-    const outcome = await executeExchangeItem(provider, league, type)
-    if (outcome.ok) {
-      await clearQueuedRetry(league, type)
-      results.push(outcome.result)
-      continue
-    }
-    let queueResult: Awaited<ReturnType<typeof enqueueSchedulerRetry>> | null = null
-    try {
-      queueResult = await enqueueSchedulerRetry({
-        task: EXCHANGE_SNAPSHOT_TASK,
-        league,
-        queryKey: type,
-        error: outcome.error,
-        errorMessage: outcome.result.error ?? 'Unknown error',
-        expiresAt
-      })
-    } catch (err) {
-      serverLog.warn('[snapshot] failed to enqueue failed item for retry', err)
-    }
-    results.push({
-      ...outcome.result,
-      attempts: queueResult?.attempts,
-      queued: queueResult?.queued ?? false,
-      nextRetryAt: queueResult?.nextRetryAt ?? undefined
-    })
+    results.push(await retries.settle(await executeExchangeItem(provider, league, type), expiresAt))
   }
 
-  const finishedAt = Date.now()
   const interval = snapshotIntervalLabel()
   const reportedResults = options.startup ? [...freshResults, ...results] : results
-  const status = summarizeSchedulerStatus(reportedResults)
-  await recordSchedulerRunSafely({
+  const { finishedAt, durationMs, status } = await recordFinishedRun({
     task: EXCHANGE_SNAPSHOT_TASK,
     startedAt,
-    finishedAt,
-    status,
     intervalMinutes,
     details: { provider: provider.name, interval, leagues, types, results: reportedResults }
   })
   serverLog.info(`[snapshot] exchange run finished (${status})`, {
     provider: provider.name,
     interval,
-    durationMs: finishedAt - startedAt,
+    durationMs,
     results: reportedResults.map(result => ({
       league: result.league,
       type: result.type,
@@ -243,51 +187,24 @@ async function runRetryQueue(startedAt: number) {
 
   for (const item of due) {
     if (!isSnapshotType(item.queryKey)) {
-      await clearQueuedRetry(item.league, item.queryKey)
+      await retries.clear(item.league, item.queryKey)
       continue
     }
-    const outcome = await executeExchangeItem(provider, item.league, item.queryKey)
-    if (outcome.ok) {
-      await clearQueuedRetry(item.league, item.queryKey)
-      results.push({
-        ...outcome.result,
-        retried: true,
-        attempts: item.attempts + 1,
-        queued: false
-      })
-      continue
-    }
-    let rescheduled: Awaited<ReturnType<typeof rescheduleSchedulerRetry>> | null = null
-    try {
-      rescheduled = await rescheduleSchedulerRetry(item, outcome.error, outcome.result.error ?? 'Unknown error')
-    } catch (err) {
-      serverLog.warn('[snapshot] failed to reschedule retry queue entry', err)
-    }
-    results.push({
-      ...outcome.result,
-      retried: true,
-      attempts: rescheduled?.attempts ?? item.attempts + 1,
-      queued: rescheduled?.queued ?? false,
-      nextRetryAt: rescheduled?.nextRetryAt ?? undefined
-    })
+    results.push(await retries.settleRetry(item, await executeExchangeItem(provider, item.league, item.queryKey)))
   }
 
   if (!results.length) {
     return { result: { ranAt: new Date().toISOString(), retried: 0, results } }
   }
-  const finishedAt = Date.now()
   const interval = snapshotIntervalLabel()
-  const status = summarizeSchedulerStatus(results)
-  await recordSchedulerRunSafely({
+  const { finishedAt, durationMs, status } = await recordFinishedRun({
     task: EXCHANGE_SNAPSHOT_TASK,
     startedAt,
-    finishedAt,
-    status,
     intervalMinutes: resolveSnapshotIntervalMinutes(),
     details: { provider: provider.name, interval, retryRun: true, results }
   })
   serverLog.info(`[snapshot] exchange retry run finished (${status})`, {
-    durationMs: finishedAt - startedAt,
+    durationMs,
     retried: results.length,
     results: results.map(result => ({
       league: result.league,
@@ -335,13 +252,7 @@ async function runExchangeTask(payload: Record<string, unknown> | undefined): Pr
   try {
     return await runRegular(startedAt, { startup: payload?.startup === true })
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    await recordSchedulerRunSafely({
-      task: EXCHANGE_SNAPSHOT_TASK,
-      startedAt,
-      status: 'error',
-      details: { error: message, results: [] }
-    })
+    await recordFailedRun(EXCHANGE_SNAPSHOT_TASK, startedAt, err)
     throw err
   }
 }
