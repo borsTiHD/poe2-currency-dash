@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref, type Ref } from 'vue'
+
+const stored = new Map<string, string>()
+const states = new Map<string, Ref<unknown>>()
+const listeners: Array<(event: { key: string, newValue: string | null }) => void> = []
+const setItem = vi.fn((key: string, value: string) => {
+  stored.set(key, value)
+})
+
+beforeEach(() => {
+  stored.clear()
+  states.clear()
+  listeners.length = 0
+  setItem.mockClear()
+  vi.stubGlobal('computed', computed)
+  vi.stubGlobal('onMounted', (hook: () => void) => hook())
+  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
+    if (!states.has(key)) states.set(key, ref(init()))
+    return states.get(key)
+  })
+  vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem })
+  vi.stubGlobal('window', { addEventListener: (_: string, listener: typeof listeners[number]) => listeners.push(listener) })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+const { useWatchlist } = await import('~/composables/useWatchlist')
+const { usePortfolio } = await import('~/composables/usePortfolio')
+const { useBrowserAlerts } = await import('~/composables/useBrowserAlerts')
+const { usePersistedState } = await import('~/composables/usePersistedState')
+beforeEach(() => vi.stubGlobal('usePersistedState', usePersistedState))
+
+const WATCHLIST = 'poe2-dashboard:watchlist:v1'
+const PORTFOLIO = 'poe2-dashboard:portfolio:v1'
+const ALERTS = 'poe2-dashboard:browser-alerts:v1'
+
+describe('stored lists', () => {
+  it('reads and writes the watchlist in its known place and form', () => {
+    stored.set(WATCHLIST, '{"entries":[{"type":"Currency","id":"divine","name":"Divine Orb"}]}')
+    const { entries, loaded, toggle } = useWatchlist()
+    expect(loaded.value).toBe(true)
+    expect(entries.value).toEqual([{ type: 'Currency', id: 'divine', name: 'Divine Orb' }])
+    toggle({ type: 'Runes', id: 'iron' })
+    expect(JSON.parse(stored.get(WATCHLIST)!).entries.map((entry: { id: string }) => entry.id)).toEqual(['divine', 'iron'])
+  })
+
+  it('reads and writes the portfolio per league', () => {
+    stored.set(PORTFOLIO, '{"leagues":{"Rise":[{"type":"Currency","id":"divine","amount":2}],"Standard":[{"type":"Currency","id":"chaos","amount":5}]}}')
+    const { positions, upsert } = usePortfolio(ref('Rise'))
+    expect(positions.value).toMatchObject([{ id: 'divine', amount: 2 }])
+    upsert({ type: 'Currency', id: 'exalted', amount: 3 })
+    const { leagues } = JSON.parse(stored.get(PORTFOLIO)!)
+    expect(leagues.Rise).toHaveLength(2)
+    expect(leagues.Standard).toMatchObject([{ id: 'chaos', amount: 5 }])
+  })
+
+  it('reads and writes the browser alerts', () => {
+    const { add } = useBrowserAlerts()
+    add({ league: 'Rise', type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'above', value: 300 }, 200)
+    expect(JSON.parse(stored.get(ALERTS)!).rules).toMatchObject([{ itemId: 'divine', value: 300, active: false }])
+    states.clear()
+    expect(useBrowserAlerts().rules.value).toMatchObject([{ itemId: 'divine', value: 300 }])
+  })
+
+  it('shares one state, reads the storage once and follows other tabs', () => {
+    const first = useWatchlist()
+    const second = useWatchlist()
+    expect(listeners).toHaveLength(1)
+    listeners[0]!({ key: PORTFOLIO, newValue: '{}' })
+    expect(first.entries.value).toEqual([])
+    listeners[0]!({ key: WATCHLIST, newValue: '{"entries":[{"type":"Currency","id":"divine"}]}' })
+    expect(second.entries.value).toHaveLength(1)
+    expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('works without a usable storage', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('blocked') }
+    })
+    const { entries, toggle } = useWatchlist()
+    expect(entries.value).toEqual([])
+    toggle({ type: 'Currency', id: 'divine' })
+    expect(entries.value).toHaveLength(1)
+  })
+})
