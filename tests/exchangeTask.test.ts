@@ -123,12 +123,17 @@ describe('snapshot:exchange task', () => {
 
   it('skips the startup catch-up when the current interval already has snapshots', async () => {
     vi.setSystemTime(BASE_TIME + 10 * 60 * 1000)
+    const readAttempts = async () => {
+      const { timeline } = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
+      return timeline.exchange.find(item => item.league === 'Rise' && item.queryKey === 'Currency')?.buckets.at(-1)?.attempts
+    }
+    const before = await readAttempts()
+    expect(before?.length).toBeGreaterThan(0)
     const { result } = await task.run({ payload: { startup: true } })
     expect(result.skipped).toBe('snapshots already present for current interval')
     expect(result.results.map(item => [item.type, item.fresh])).toEqual([['Currency', true], ['Runes', true]])
     expect(fetchExchange).not.toHaveBeenCalled()
-    const diagnostics = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })
-    expect(diagnostics.timeline.exchange.find(item => item.queryKey === 'Currency')?.buckets.at(-1)?.attempts).toHaveLength(1)
+    expect(await readAttempts()).toEqual(before)
 
     vi.setSystemTime(BASE_TIME + 60 * 60 * 1000)
     fetchExchange.mockResolvedValue(overview(0.004))
@@ -137,7 +142,7 @@ describe('snapshot:exchange task', () => {
     expect(fetchExchange).toHaveBeenCalledTimes(2)
   })
 
-  it('resolves the current non-hardcore league when none is configured and falls back to Standard', async () => {
+  it('resolves the current non-hardcore league when none is configured and keeps it while the lookup fails', async () => {
     runtime.snapshot.leagues = ''
     runtime.snapshot.types = ''
     fetchExchange.mockResolvedValue(overview(0.0025))
@@ -148,6 +153,6 @@ describe('snapshot:exchange task', () => {
 
     fetchCurrentLeagueNames.mockRejectedValueOnce(new Error('poe2scout down'))
     const fallback = await task.run({ payload: {} })
-    expect(fallback.result.leagues).toEqual(['Standard'])
+    expect(fallback.result.leagues).toEqual(['Rise'])
   })
 })

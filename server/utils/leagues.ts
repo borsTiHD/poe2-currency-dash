@@ -1,19 +1,43 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { fetchCurrentLeagueNames, pickPrimaryCurrentLeague } from '~~/server/utils/providers/poe2scout'
-import { hasSnapshotsForLeague } from '~~/server/utils/snapshotStore'
+import { hasSnapshotsForLeague, readNewestSnapshotLeagues } from '~~/server/utils/snapshotStore'
 import { resolveCacheLimits } from '~~/server/utils/limits'
 import type { PoeLeague } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
 
 const MAX_LEAGUE_NAME_LENGTH = 100
 
+/** Pause before an incomplete or failed league list is requested again. */
+export const LEAGUES_RETRY_MS = 10 * 60_000
+
+interface LeagueList {
+  leagues: PoeLeague[]
+  /** False when the current league is unknown or the provider named no leagues at all. */
+  complete: boolean
+}
+
+interface CachedLeagues {
+  provider: string
+  leagues: PoeLeague[]
+  expiresAt: number
+}
+
+let cached: CachedLeagues | null = null
+let loading: { provider: string, promise: Promise<PoeLeague[]> } | null = null
+
+export function clearLeaguesCache(): void {
+  cached = null
+  loading = null
+}
+
 /**
  * Loads the leagues served by the configured exchange provider, annotated
  * with the "current" flag. The flag always comes from poe2scout's league
  * endpoint (`IsCurrent`) so the UI can preselect the current league even when
- * exchange data is served by poe.ninja.
+ * exchange data is served by poe.ninja. While that lookup fails, the leagues
+ * that were current in the `previous` list keep the flag.
  */
-export async function fetchLeaguesWithCurrentFlag(): Promise<PoeLeague[]> {
+async function fetchLeagueList(previous: PoeLeague[]): Promise<LeagueList> {
   const provider = getExchangeProvider()
   const startedAt = Date.now()
   serverLog.debug('[leagues] loading leagues upstream (cache miss or stale revalidation)', { provider: provider.name })
@@ -23,8 +47,9 @@ export async function fetchLeaguesWithCurrentFlag(): Promise<PoeLeague[]> {
     leagues: leagues.length,
     durationMs: Date.now() - startedAt
   })
+  if (!leagues.length) return { leagues: previous, complete: false }
   if (provider.name === 'poe2scout' || leagues.some(l => l.isCurrent !== undefined)) {
-    return leagues.map(l => ({ ...l, isCurrent: l.isCurrent === true }))
+    return { leagues: leagues.map(l => ({ ...l, isCurrent: l.isCurrent === true })), complete: true }
   }
 
   let currentNames: string[] = []
@@ -33,24 +58,42 @@ export async function fetchLeaguesWithCurrentFlag(): Promise<PoeLeague[]> {
   } catch (err) {
     serverLog.error('[leagues] failed to resolve current league flag', err)
   }
-  const current = new Set(currentNames)
-  return leagues.map(l => ({ ...l, isCurrent: current.has(l.name) }))
+  const complete = currentNames.length > 0
+  const current = new Set(complete ? currentNames : previous.filter(l => l.isCurrent).map(l => l.name))
+  return { leagues: leagues.map(l => ({ ...l, isCurrent: current.has(l.name) })), complete }
 }
 
-let cachedLeagues: (() => Promise<PoeLeague[]>) | null = null
+async function loadLeagues(provider: string, previous: CachedLeagues | null): Promise<PoeLeague[]> {
+  const ttlMs = resolveCacheLimits().leaguesSeconds * 1000
+  const retryMs = Math.min(LEAGUES_RETRY_MS, ttlMs)
+  try {
+    const { leagues, complete } = await fetchLeagueList(previous?.leagues ?? [])
+    cached = { provider, leagues, expiresAt: Date.now() + (complete ? ttlMs : retryMs) }
+    return leagues
+  } catch (err) {
+    if (!previous) throw err
+    serverLog.warn('[leagues] could not refresh the league list, keeping the previous one', err)
+    cached = { ...previous, expiresAt: Date.now() + retryMs }
+    return previous.leagues
+  }
+}
 
 /**
- * Cached league list (POE2_CACHE_LEAGUES_MINUTES, default 6h, SWR, keyed per provider). Shared by `/api/leagues`
- * and league validation so validation never causes extra upstream calls.
+ * Cached league list (POE2_CACHE_LEAGUES_MINUTES, default 6h). An outdated list is still answered while
+ * a new one is loaded, and a failed or incomplete answer never replaces a good list. Shared by
+ * `/api/leagues` and league validation so validation never causes extra upstream calls.
  */
-export function getLeagues(): Promise<PoeLeague[]> {
-  cachedLeagues ??= defineCachedFunction(fetchLeaguesWithCurrentFlag, {
-    maxAge: resolveCacheLimits().leaguesSeconds,
-    swr: true,
-    name: 'poe2-leagues',
-    getKey: () => `leagues:${getExchangeProvider().name}`
-  })
-  return cachedLeagues()
+export async function getLeagues(): Promise<PoeLeague[]> {
+  const provider = getExchangeProvider().name
+  const known = cached?.provider === provider ? cached : null
+  if (known && Date.now() < known.expiresAt) return known.leagues
+  if (loading?.provider !== provider) {
+    const promise = loadLeagues(provider, known).finally(() => {
+      if (loading?.promise === promise) loading = null
+    })
+    loading = { provider, promise }
+  }
+  return known ? known.leagues : await loading.promise
 }
 
 export function resolveConfiguredSnapshotLeagues(): string[] {
@@ -67,13 +110,27 @@ export function rememberAutoSnapshotLeague(league: string | null): void {
   autoLeague = league
 }
 
+/** League to keep recording while the current one cannot be looked up. */
+async function resolveLastKnownLeague(logPrefix: string): Promise<string> {
+  const [recorded] = await resolveRecordedLeagues() ?? []
+  if (recorded) return recorded
+  try {
+    const stored = pickPrimaryCurrentLeague((await readNewestSnapshotLeagues()).filter(league => league !== 'Standard'))
+    if (stored) return stored
+  } catch (err) {
+    serverLog.warn(`${logPrefix} could not read the league of the newest snapshots`, err)
+  }
+  return 'Standard'
+}
+
 /**
  * Leagues for a scheduler run: the configured leagues, else the current non-hardcore league
- * (fresh from poe2scout). `resolved` is false when that lookup failed and `Standard` is used instead.
+ * (fresh from poe2scout). `resolved` is false when that lookup failed and the last known league is used instead.
  */
 export async function resolveScheduledLeagues(logPrefix: string): Promise<{ leagues: string[], resolved: boolean }> {
   const configured = resolveConfiguredSnapshotLeagues()
   if (configured.length) return { leagues: configured, resolved: true }
+  let failure: unknown = 'no current league in the answer'
   try {
     const current = pickPrimaryCurrentLeague(await fetchCurrentLeagueNames())
     if (current) {
@@ -81,9 +138,11 @@ export async function resolveScheduledLeagues(logPrefix: string): Promise<{ leag
       return { leagues: [current], resolved: true }
     }
   } catch (err) {
-    serverLog.error(`${logPrefix} failed to resolve current league, falling back to Standard`, err)
+    failure = err
   }
-  return { leagues: ['Standard'], resolved: false }
+  const league = await resolveLastKnownLeague(logPrefix)
+  serverLog.error(`${logPrefix} failed to resolve current league, using ${league}`, failure)
+  return { leagues: [league], resolved: false }
 }
 
 /**

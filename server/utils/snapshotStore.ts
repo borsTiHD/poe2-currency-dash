@@ -89,6 +89,17 @@ export async function hasSnapshotsForLeague(league: string): Promise<boolean> {
   return Boolean(row)
 }
 
+/** Leagues of the newest stored snapshots, several when they were stored for the same interval. */
+export async function readNewestSnapshotLeagues(): Promise<string[]> {
+  const { db, tables: { snapshots } } = await useDb()
+  const rows = await db
+    .select({ league: snapshots.league, t: max(snapshots.t) })
+    .from(snapshots)
+    .groupBy(snapshots.league)
+  const newest = Math.max(...rows.map(row => Number(row.t)))
+  return rows.filter(row => Number(row.t) === newest).map(row => row.league)
+}
+
 export async function readLatestSnapshot(
   league: string,
   type: ExchangeType

@@ -23,7 +23,7 @@ POE2_ADMIN_PASSWORD=<openssl rand -hex 16>
 **Do not use it for a public server.** There is no second factor and only one password for everyone. The admin area and a warning at start remind you of that. These limits reduce the damage if the server becomes public by accident:
 
 - Without `https` the login only works under `localhost`, private IP addresses and local names (`nas`, `*.local`, `*.lan`, `*.internal`, `*.home.arpa`), otherwise others could read the password.
-- 10 attempts per client in 5 minutes, 100 for the whole server in 10 minutes. The correct password counts too, so during an attack you may have to wait yourself. Existing sessions keep working. Behind a reverse proxy set [`POE2_TRUST_PROXY`](deployment.md#public-deployments), otherwise all visitors share one limit.
+- 10 attempts per client in 5 minutes, 100 for the whole server in 10 minutes. The correct password and requests with an unusable body count too, so during an attack you may have to wait yourself. Existing sessions keep working. Behind a reverse proxy set [`POE2_TRUST_PROXY`](deployment.md#public-deployments), otherwise all visitors share one limit.
 - Any `POE2_OIDC_*` login setting turns the password off, also while the OIDC configuration is incomplete.
 - A new password ends all sessions.
 
