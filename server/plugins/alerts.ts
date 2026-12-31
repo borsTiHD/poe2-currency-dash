@@ -4,6 +4,7 @@ import { flushAlertDeliveries } from '~~/server/utils/alertNotifier'
 import { onGggHoursStored } from '~~/server/utils/gggExchangeTask'
 import { onSnapshotStored } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
+import { onShutdown } from '~~/server/utils/shutdown'
 
 export default defineNitroPlugin((nitroApp) => {
   if (!resolveAlertsEnabled()) return
@@ -15,7 +16,7 @@ export default defineNitroPlugin((nitroApp) => {
   const unsubscribeSnapshots = onSnapshotStored(snapshot => evaluateAlertsForSnapshot(snapshot))
   const unsubscribeGgg = onGggHoursStored(event => evaluateGggAlerts(event))
 
-  nitroApp.hooks.hook('close', async () => {
+  onShutdown(nitroApp, 'alerts', async () => {
     unsubscribeSnapshots()
     unsubscribeGgg()
     await flushAlertDeliveries()

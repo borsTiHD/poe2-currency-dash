@@ -20,14 +20,14 @@ export default defineEventHandler(async (event) => {
   if (!allowsPasswordLogin(new URL(getRequestHeader(event, 'origin')!))) {
     throw refuse(403, 'Password login needs https outside of private networks', 'insecure')
   }
-  const { password } = await readJsonBody(event, MAX_BODY_BYTES)
-
+  // Before the body is read, so requests with a refused body count as well.
   const client = passwordClientLimiter.hit(resolveClientIp(event))
   const limit = client.ok ? passwordServerLimiter.hit('all') : client
   if (!limit.ok) {
     setResponseHeader(event, 'retry-after', Math.ceil(limit.retryAfterMs / 1000))
     throw refuse(429, 'Too many login attempts', 'tooMany')
   }
+  const { password } = await readJsonBody(event, MAX_BODY_BYTES)
   if (!isAdminPassword(password)) {
     serverLog.warn('[auth] login refused: wrong admin password')
     throw refuse(401, 'Wrong password', 'wrong')

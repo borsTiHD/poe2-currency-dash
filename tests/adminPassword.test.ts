@@ -132,6 +132,12 @@ describe('password login', () => {
     expect((await login(browser)).status).toBe(200)
   })
 
+  it('counts requests with an unusable body as attempts', async () => {
+    const browser = createBrowser()
+    for (let i = 0; i < 10; i++) expect((await login(browser, 'x'.repeat(3000))).status).toBe(413)
+    expect((await login(browser)).status).toBe(429)
+  })
+
   it('limits attempts of many clients together', async () => {
     const browser = createBrowser()
     for (let i = 0; i < 100; i++) expect((await login(browser, 'wrong', { ip: `10.0.1.${i}` })).status).toBe(401)

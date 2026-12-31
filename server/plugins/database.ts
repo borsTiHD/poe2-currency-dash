@@ -1,7 +1,6 @@
 import { closeDb } from '~~/server/utils/db'
+import { onShutdown } from '~~/server/utils/shutdown'
 
 export default defineNitroPlugin((nitroApp) => {
-  nitroApp.hooks.hook('close', async () => {
-    await closeDb()
-  })
+  onShutdown(nitroApp, 'database', closeDb)
 })

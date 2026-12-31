@@ -9,6 +9,7 @@ import {
   extractVolumePoints,
   hasSnapshotsForLeague,
   readLatestSnapshot,
+  readNewestSnapshotLeagues,
   readSnapshotMeta,
   readSnapshots,
   recordSnapshotFromOverview
@@ -43,6 +44,16 @@ afterAll(() => {
 })
 
 describe('snapshot store', () => {
+  it('names the leagues with the newest snapshots', async () => {
+    expect(await readNewestSnapshotLeagues()).toEqual([])
+    const base = Math.floor(Date.now() / 3600000) * 3600000 - 48 * 3600000
+    const store = (league: string, t: number) => appendSnapshot({ t, league, type: 'Currency', rates: { divine: 1 } })
+    await store('Newest-Old', base - 3600000)
+    await store('Newest-A', base)
+    await store('Newest-B', base)
+    expect((await readNewestSnapshotLeagues()).sort()).toEqual(['Newest-A', 'Newest-B'])
+  })
+
   it('dedupes by bucket, upserts rates and preserves volumes on later upserts', async () => {
     const league = 'Test-Upsert'
     const base = Math.floor(Date.now() / 3600000) * 3600000

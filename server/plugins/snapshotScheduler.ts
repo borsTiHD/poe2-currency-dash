@@ -1,6 +1,7 @@
 import { resolveSchedulerRetryLimits } from '~~/server/utils/limits'
 import { resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
 import { serverLog } from '~~/server/utils/serverLog'
+import { onShutdown, waitForTask } from '~~/server/utils/shutdown'
 
 const TASK_NAME = 'snapshot:exchange'
 const STARTUP_DELAY_MS = 5000
@@ -15,6 +16,7 @@ export default defineNitroPlugin((nitroApp) => {
 
   function enqueueTask(payload: Record<string, unknown>): Promise<unknown> {
     const run = taskChain.then(async () => {
+      if (stopped) return
       try {
         await runTask(TASK_NAME, { payload })
       } catch (err) {
@@ -45,12 +47,13 @@ export default defineNitroPlugin((nitroApp) => {
     }, resolveSchedulerRetryLimits().pollMs)
   }
 
-  nitroApp.hooks.hook('close', () => {
+  onShutdown(nitroApp, 'schedulers', () => {
     stopped = true
     if (timer) clearTimeout(timer)
     if (retryTimer) clearTimeout(retryTimer)
     timer = null
     retryTimer = null
+    return waitForTask(taskChain)
   })
 
   timer = setTimeout(async () => {

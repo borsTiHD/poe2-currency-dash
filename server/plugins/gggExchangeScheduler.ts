@@ -2,12 +2,14 @@ import { GGG_EXCHANGE_TASK, resolveGggExchangeEnabled } from '~~/server/utils/gg
 import { gggExchangeDelayAfter, setGggNextRunAt, type GggExchangeTaskResult } from '~~/server/utils/gggExchangeTask'
 import { resolveGggExchangeLimits } from '~~/server/utils/limits'
 import { serverLog } from '~~/server/utils/serverLog'
+import { onShutdown, waitForTask } from '~~/server/utils/shutdown'
 
 const STARTUP_DELAY_MS = 20_000
 export default defineNitroPlugin((nitroApp) => {
   if (!resolveGggExchangeEnabled()) return
   let timer: ReturnType<typeof setTimeout> | null = null
   let stopped = false
+  let running: Promise<unknown> = Promise.resolve()
 
   async function run(): Promise<GggExchangeTaskResult | null> {
     try {
@@ -25,16 +27,19 @@ export default defineNitroPlugin((nitroApp) => {
     timer = setTimeout(async () => {
       if (stopped) return
       setGggNextRunAt(null)
-      const result = await run()
+      const current = run()
+      running = current
+      const result = await current
       schedule(gggExchangeDelayAfter(result, Date.now(), resolveGggExchangeLimits().availabilityDelayMs))
     }, delayMs)
   }
 
-  nitroApp.hooks.hook('close', () => {
+  onShutdown(nitroApp, 'schedulers', () => {
     stopped = true
     setGggNextRunAt(null)
     if (timer) clearTimeout(timer)
     timer = null
+    return waitForTask(running)
   })
 
   schedule(STARTUP_DELAY_MS)

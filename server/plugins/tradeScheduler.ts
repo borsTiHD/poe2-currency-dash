@@ -1,6 +1,7 @@
 import { resolveSchedulerRetryLimits } from '~~/server/utils/limits'
 import { ensureTrackedItemsConfigFile, resolveTradeEnabled, resolveTradeItemIntervalMinutes } from '~~/server/utils/tradeConfig'
 import { serverLog } from '~~/server/utils/serverLog'
+import { onShutdown, waitForTask } from '~~/server/utils/shutdown'
 import { runTrackedItemRefresh, setTrackedItemRefreshQueue } from '~~/server/utils/tradeItemRefresh'
 
 const TASK_NAME = 'snapshot:trade-items'
@@ -67,13 +68,14 @@ export default defineNitroPlugin((nitroApp) => {
     void enqueue(() => runTrackedItemRefresh(profileIds => runTask(TASK_NAME, { payload: { profileIds } })))
   })
 
-  nitroApp.hooks.hook('close', () => {
+  onShutdown(nitroApp, 'schedulers', () => {
     stopped = true
     setTrackedItemRefreshQueue(null)
     if (timer) clearTimeout(timer)
     if (retryTimer) clearTimeout(retryTimer)
     timer = null
     retryTimer = null
+    return waitForTask(taskChain)
   })
 
   serverLog.info(`[trade] tracked items task scheduled every ${minutes} min`)

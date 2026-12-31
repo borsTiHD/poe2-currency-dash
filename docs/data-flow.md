@@ -45,7 +45,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 ### `GET /api/leagues`
 
 - Returns `PoeLeague[]`: `{ id, name, isCurrent, url?, realm? }`.
-- Implemented as `defineCachedEventHandler`, cached 6h (`POE2_CACHE_LEAGUES_MINUTES`) with SWR, key `leagues:${provider}`.
+- Cached in the server process for 6h (`POE2_CACHE_LEAGUES_MINUTES`) with SWR, per provider (`getLeagues()` in `server/utils/leagues.ts`). An empty or failed answer keeps the previous list and is requested again after 10 minutes.
 - Leagues come from the configured provider. `isCurrent` is always merged from poe2scout's league endpoint (`IsCurrent`), even when the exchange provider is poe.ninja.
 - Makes no snapshot writes.
 
@@ -201,7 +201,7 @@ The reference unit cancels out, so the stored data is target-independent. For ex
 | Browser `localStorage` (`poe2-dashboard:recent-items:v1`) | Last 6 items opened from the header search | Per browser |
 | Browser cookies (`poe2-dashboard:hidden-sections`, `:hints`, `:hidden-nav`, `:hidden-columns`) | Hidden page sections, explanatory texts, header entries and table columns | Per browser |
 | TanStack Query client cache | Response cache for `/api/leagues`, `/api/exchange`, `/api/history` (5 min stale for exchange/history, 1h for leagues) | Per browser tab/session |
-| Nitro cached handlers | `/api/leagues` (6h SWR) and `/api/exchange` (10min SWR) response caches | Shared across users |
+| Server caches | `/api/leagues` (6h SWR, own cache in `server/utils/leagues.ts`) and `/api/exchange` (10min SWR, Nitro cached handler) | Shared across users |
 | In-process history cache | `/api/history` responses until the next snapshot of the league/category (max 10 min) | Shared across users, per server process |
 | SQLite (`POE2_DATABASE_PATH`, default `.data/snapshots.sqlite`) or PostgreSQL (`POE2_DATABASE_URL`) | Persistent snapshot rows `(league, type, t, rates)` | Shared across users, persists across restarts; mount a Docker volume to keep it |
 
