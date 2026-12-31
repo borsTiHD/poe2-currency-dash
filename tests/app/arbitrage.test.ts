@@ -7,8 +7,11 @@ import {
   filterArbitrageGold,
   arbitrageLoopSteps,
   arbitrageQuery,
+  convertArbitrageAmounts,
   enrichArbitrageRows,
   filterArbitrageRows,
+  hasExtraFilters,
+  hasMovingRates,
   mainRate,
   medianOf,
   newestMainRates,
@@ -51,6 +54,21 @@ const rows = [
 ]
 
 describe('arbitrage settings', () => {
+  it('converts the amounts into another base currency and keeps switched off filters', () => {
+    expect(convertArbitrageAmounts({ minVolume: 500, minPrice: 1, amount: 100 }, 1 / 308)).toEqual({ minVolume: 1.6, minPrice: 0.003, amount: 1 })
+    expect(convertArbitrageAmounts({ minVolume: 0, minPrice: 0.02, amount: 3 }, 308)).toEqual({ minVolume: 0, minPrice: 6.2, amount: 920 })
+  })
+
+  it('notices changed filters behind "More filters" only', () => {
+    expect(hasExtraFilters(ARBITRAGE_DEFAULTS)).toBe(false)
+    expect(hasExtraFilters({ ...ARBITRAGE_DEFAULTS, base: 'divine', sort: 'volume' })).toBe(false)
+    expect(hasExtraFilters({ ...ARBITRAGE_DEFAULTS, maxGold: 1000 })).toBe(true)
+  })
+
+  it('marks rates that moved clearly in either direction', () => {
+    expect([null, 10, -10, 10.1, -12].map(drift => hasMovingRates({ drift }))).toEqual([false, false, false, true, true])
+  })
+
   it('parses the URL query with defaults and validation', () => {
     expect(parseArbitrageQuery({})).toEqual(ARBITRAGE_DEFAULTS)
     const parsed = parseArbitrageQuery({ base: 'divine', window: '12', via: 'divine', minVol: '2', streak: 'x', amount: '-1', sort: 'streak', view: 'detail', q: 'orb' })

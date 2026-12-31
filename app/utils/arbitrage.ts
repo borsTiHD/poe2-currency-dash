@@ -133,6 +133,26 @@ export function arbitrageQuery(settings: ArbitrageSettings): Record<string, stri
   return out
 }
 
+/** Filters behind "More filters". */
+export const ARBITRAGE_EXTRA_FILTERS = ['minVolume', 'minPrice', 'maxSpan', 'minUnits', 'minHours', 'streakMin', 'maxGold'] as const
+
+export function hasExtraFilters(settings: ArbitrageSettings): boolean {
+  return ARBITRAGE_EXTRA_FILTERS.some(field => settings[field] !== ARBITRAGE_DEFAULTS[field])
+}
+
+function niceNumber(value: number): number {
+  return value >= 1 ? Number(value.toPrecision(2)) : Number(value.toPrecision(1))
+}
+
+/** Amounts of the settings in another base currency (`rate` = its units per unit of the former one), rounded to short numbers. */
+export function convertArbitrageAmounts(settings: Pick<ArbitrageSettings, 'minVolume' | 'minPrice' | 'amount'>, rate: number): Pick<ArbitrageSettings, 'minVolume' | 'minPrice' | 'amount'> {
+  return {
+    minVolume: settings.minVolume && niceNumber(settings.minVolume * rate),
+    minPrice: settings.minPrice && niceNumber(settings.minPrice * rate),
+    amount: Math.max(1, Math.round(niceNumber(settings.amount * rate)))
+  }
+}
+
 export interface ArbitrageRow extends GggArbitrageRow {
   /**
    * Distance of the deviation from the median of the shown rows on the same detour (percentage points), signed in
@@ -156,6 +176,11 @@ export interface ArbitrageRow extends GggArbitrageRow {
   cycleFactor: number
 }
 
+/** One item can appear once per detour currency. */
+export function arbitrageRowKey(row: Pick<GggArbitrageRow, 'metadataId' | 'via'>): string {
+  return `${row.metadataId}|${row.via}`
+}
+
 /** Main currency rates of the window and of the newest hour. */
 export interface ArbitrageRates {
   window: GggArbitrageReferenceRates | null
@@ -163,13 +188,17 @@ export interface ArbitrageRates {
 }
 
 /** From this change (percent) between window average and newest hour a row is marked as moving. */
-export const ARBITRAGE_DRIFT_LIMIT = 10
+const ARBITRAGE_DRIFT_LIMIT = 10
 
 function latestDrift(row: GggArbitrageRow): number | null {
   if (!row.latest) return null
   const direct = (row.latest.direct / row.direct - 1) * 100
   const indirect = (row.latest.indirect / row.indirect - 1) * 100
   return Math.abs(direct) >= Math.abs(indirect) ? direct : indirect
+}
+
+export function hasMovingRates(row: Pick<ArbitrageRow, 'drift'>): boolean {
+  return row.drift !== null && Math.abs(row.drift) > ARBITRAGE_DRIFT_LIMIT
 }
 
 /** Newest main currency rates when all three are known, else the window averages. */

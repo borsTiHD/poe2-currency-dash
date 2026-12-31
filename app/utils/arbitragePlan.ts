@@ -1,6 +1,10 @@
 import type { GggArbitrageCurrency, GggArbitrageReferenceRates } from '~~/shared/types/poe'
-import { arbitrageLoopSteps, mainRate } from '~/utils/arbitrage'
-import type { ArbitrageLoopStep, ArbitrageRates, ArbitrageRow } from '~/utils/arbitrage'
+import type { GoldTrade } from '~~/shared/utils/goldFees'
+import { sumGoldFees } from '~~/shared/utils/goldFees'
+import { knownTradeGoldFee } from '~~/shared/utils/goldFeeTable'
+import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
+import { arbitrageLoopSteps, mainRate, profitPerGold } from '~/utils/arbitrage'
+import type { ArbitrageGold, ArbitrageLoopStep, ArbitrageRates, ArbitrageRow } from '~/utils/arbitrage'
 
 /** Units received per 1 unit given for the three trades of a loop. */
 export type LoopRates = [number, number, number]
@@ -185,6 +189,22 @@ export function planArbitrageRows(rows: ArbitrageRow[], base: GggArbitrageCurren
   })
 }
 
+/** Trades of a row for a plan, or with fractions for its start amount without one. */
+export function rowTrades(row: Pick<PlannedArbitrageRow, 'unitSteps' | 'startAmount'>, plan: LoopPlan | null): ArbitrageTrade[] {
+  if (!row.unitSteps) return []
+  return plan ? planTrades(row.unitSteps, plan) : arbitrageTrades(row.unitSteps.map(step => ({ ...step, amount: step.amount * row.startAmount })))
+}
+
+export function tradesForGold(itemName: string, trades: ArbitrageTrade[]): GoldTrade[] {
+  const entry = (step: ArbitrageLoopStep) => ({ name: step.kind === 'item' ? itemName : TYPICAL_CURRENCY_META[step.currency].name, amount: step.amount })
+  return trades.map(({ from, to }) => ({ give: entry(from), get: entry(to) }))
+}
+
+/** Gold fee of all trades, null without trades or when a fee is unknown. */
+export function tradesGold(itemName: string, trades: ArbitrageTrade[]): number | null {
+  return trades.length ? sumGoldFees(tradesForGold(itemName, trades).map(knownTradeGoldFee)).byReceived : null
+}
+
 /** What a visitor changed for a single loop. */
 export interface LoopChange {
   amount: number | null
@@ -221,6 +241,43 @@ export function resolveLoop(average: LoopRates, change: LoopChange | undefined, 
   const plan = typed !== null ? loopPlanFor(rates, typed) : amount === null ? autoLoopPlan(rates) : wholeLoopPlan(rates, amount)
   const detail = plan ?? autoLoopPlan(rates)
   return { rates, plan: change ? detail : plan, detail }
+}
+
+export type ArbitrageLoopRow = PlannedArbitrageRow & ArbitrageGold
+
+export interface ShownLoop {
+  rates: LoopRates | null
+  /** Plan of the row, null when its amount is too small for whole units. */
+  plan: LoopPlan | null
+  /** Plan of the detail row, always in whole units. */
+  detail: LoopPlan | null
+  trades: ArbitrageTrade[]
+  start: number
+  factor: number
+  exactFactor: number
+  gold: number | null
+  profitPerGold: number | null
+}
+
+/** The loop of a row as shown, with the visitor's change and one example amount or (`null`) the best fitting amount. */
+export function shownLoop(row: ArbitrageLoopRow, custom: LoopChange | undefined, amount: number | null): ShownLoop {
+  const loop = row.loopRates ? resolveLoop(row.loopRates, custom, amount) : null
+  const plan = loop?.plan ?? null
+  const trades = rowTrades(row, plan)
+  const start = plan?.start ?? row.startAmount
+  const factor = plan ? plan.end / plan.start : row.cycleFactor
+  const gold = custom ? tradesGold(row.name, trades) : row.gold
+  return {
+    rates: loop?.rates ?? null,
+    plan,
+    detail: loop?.detail ?? null,
+    trades,
+    start,
+    factor,
+    exactFactor: plan ? plan.exactGain + 1 : row.cycleFactor,
+    gold,
+    profitPerGold: custom ? profitPerGold(start * (factor - 1), gold) : row.profitPerGold
+  }
 }
 
 /** Rates of the loop start -> second -> third -> start between the main currencies, null when one is missing. */

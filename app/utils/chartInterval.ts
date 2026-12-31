@@ -72,6 +72,13 @@ export interface ChartBucket {
   center: number
 }
 
+/** Buckets of the shown window with the points of every series by bucket start. */
+export interface ChartTimeline {
+  interval: ChartInterval
+  buckets: ChartBucket[]
+  pointMaps: Array<Map<number, CurrencyPoint>>
+}
+
 /** Intervals of a chart window; points are drawn at `center`. */
 export function chartBuckets(window: TimeWindow | null | undefined, interval: ChartInterval | null | undefined): ChartBucket[] {
   if (!window || !interval) return []
