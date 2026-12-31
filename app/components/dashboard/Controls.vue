@@ -76,8 +76,6 @@ const otherType = computed<DashboardScope | undefined>({
 function isRecorded(value: DashboardScope): boolean {
   return value !== ALL_CATEGORIES && recording.isRecordedType(value)
 }
-
-const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 </script>
 
 <template>
@@ -88,31 +86,18 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
   >
     <UContainer class="py-4">
       <div class="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,16rem)_auto] xl:items-start">
-        <div>
-          <label :class="fieldLabel">{{ t('filters.league') }}</label>
-          <USelectMenu
-            v-model="league"
-            :items="leagueOptions"
-            value-key="value"
-            label-key="label"
-            :loading="leaguesLoading"
-            :placeholder="t('filters.selectLeague')"
-            searchable
-            class="w-full"
-          >
-            <template #item-trailing="{ item }">
-              <UIcon
-                v-if="!demoBuild && recording.isRecordedLeague(item.value)"
-                name="i-lucide-database"
-                class="size-3.5 text-primary"
-                :aria-label="t('recording.recordedLeague')"
-              />
-            </template>
-          </USelectMenu>
-        </div>
+        <FilterLeague
+          v-model="league"
+          :options="leagueOptions"
+          :loading="leaguesLoading"
+          :show-recorded="!demoBuild"
+        />
 
-        <div class="min-w-0">
-          <span :class="fieldLabel">{{ t('filters.category') }}</span>
+        <FilterField
+          :label="t('filters.category')"
+          group
+          class="min-w-0"
+        >
           <div class="flex flex-wrap items-stretch gap-1.5">
             <div
               class="inline-flex"
@@ -163,10 +148,9 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
               </template>
             </USelectMenu>
           </div>
-        </div>
+        </FilterField>
 
-        <div>
-          <label :class="fieldLabel">{{ t('filters.valueShownIn') }}</label>
+        <FilterField :label="t('filters.valueShownIn')">
           <UFieldGroup class="flex w-full">
             <USelectMenu
               v-model="targetId"
@@ -191,15 +175,12 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :target-name="selectedTarget?.label ?? t('common.target')"
             :target-image="selectedTarget?.avatar?.src"
           />
-        </div>
+        </FilterField>
 
-        <div>
-          <span :class="fieldLabel">{{ t('filters.timeRange') }}</span>
-          <DashboardRangeSelect
-            v-model="range"
-            :options="rangeOptions"
-            :label="t('filters.timeRange')"
-          />
+        <FilterRange
+          v-model="range"
+          :options="rangeOptions"
+        >
           <DashboardDataSourceHint
             :range="range"
             :provider="provider"
@@ -214,7 +195,7 @@ const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracki
             :league="league"
             :type="sourceType"
           />
-        </div>
+        </FilterRange>
       </div>
 
       <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-default pt-3 text-xs text-muted">

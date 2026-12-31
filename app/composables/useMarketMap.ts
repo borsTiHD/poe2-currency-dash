@@ -118,7 +118,7 @@ export function useMarketMap() {
     || (!externalSparkline.value && moversQuery.isLoading.value))
   const error = computed(() => Boolean(exchangeQuery.error.value))
 
-  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
+  const { targetName, targetImage } = useTypicalTargetOptions(typicalTargetId)
 
   const typeOptions = computed<Array<Array<{ label: string, value?: ExchangeType, type?: 'label' }>>>(() => [
     [{ type: 'label', label: t('targetGroups.primary') }, ...primaryOptions.value],
@@ -172,7 +172,6 @@ export function useMarketMap() {
     noSnapshotHistory,
     targetName,
     targetImage,
-    targetOptions,
     leagueOptions,
     typeOptions,
     rangeOptions,

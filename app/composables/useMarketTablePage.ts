@@ -186,7 +186,7 @@ export function useMarketTablePage() {
     return data?.start && data.end ? { from: data.start.t, to: data.end.t, oldestLatest: data.end.t } : null
   })
 
-  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
+  const { targetName, targetImage } = useTypicalTargetOptions(typicalTargetId)
 
   const scopeOptions = computed<MarketScopeOption[][]>(() => {
     const allLabel = t('marketTable.allCategories', {
@@ -233,7 +233,6 @@ export function useMarketTablePage() {
     intervalMinutes: computed(() => marketQuery.data.value?.intervalMinutes ?? null),
     targetName,
     targetImage,
-    targetOptions,
     leagueOptions,
     scopeOptions,
     rangeOptions,

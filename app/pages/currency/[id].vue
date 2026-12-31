@@ -94,7 +94,6 @@ const errorMessage = computed(() => {
 })
 
 const darkScope = 'dark'
-const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] text-muted uppercase'
 </script>
 
@@ -197,8 +196,10 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
             v-if="!exchangeQuery.isError.value && !notFound"
             class="flex flex-wrap items-end gap-x-6 gap-y-4"
           >
-            <div class="w-full sm:w-64">
-              <label :class="fieldLabel">{{ t('detail.compareWith') }}</label>
+            <FilterField
+              :label="t('detail.compareWith')"
+              class="w-full sm:w-64"
+            >
               <UFieldGroup class="flex w-full">
                 <USelectMenu
                   v-model="targetId"
@@ -216,14 +217,11 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
                   class="w-20 shrink-0"
                 />
               </UFieldGroup>
-            </div>
-            <div>
-              <span :class="fieldLabel">{{ t('detail.timeRange') }}</span>
-              <DashboardRangeSelect
-                v-model="range"
-                :options="rangeOptions"
-                :label="t('detail.timeRange')"
-              />
+            </FilterField>
+            <FilterRange
+              v-model="range"
+              :options="rangeOptions"
+            >
               <DashboardDataSourceHint
                 :range="range"
                 :provider="provider"
@@ -238,7 +236,7 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
                 :league="league"
                 :type="type"
               />
-            </div>
+            </FilterRange>
           </div>
         </div>
 

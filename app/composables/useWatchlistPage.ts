@@ -38,7 +38,7 @@ export function useWatchlistPage() {
     ? t('watchlist.mixedSources', { categories: externalTypes.value.map(recording.categoryName).join(', '), provider: exchangeProvider.value })
     : '')
 
-  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
+  const { targetName, targetImage } = useTypicalTargetOptions(typicalTargetId)
 
   const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => ({
     label: value === '7d' && externalTypes.value.length
@@ -66,7 +66,6 @@ export function useWatchlistPage() {
     mixedSourceNote,
     targetName,
     targetImage,
-    targetOptions,
     leagueOptions,
     rangeOptions,
     sortOptions,
