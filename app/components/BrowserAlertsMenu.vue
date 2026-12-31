@@ -3,6 +3,7 @@ import { useBrowserAlertExchanges, useBrowserAlerts } from '~/composables/useBro
 import { browserAlertSourceKey, rateForBrowserAlert, type BrowserAlertRule } from '~/utils/browserAlerts'
 import { formatRateDisplay } from '~/utils/rates'
 import { currencyDetailLink } from '~/utils/routes'
+import { formatShortDateTime } from '~/utils/dateTime'
 
 const { t, locale } = useI18n()
 const alerts = useBrowserAlerts()
@@ -24,7 +25,7 @@ function ruleText(rule: BrowserAlertRule): string {
 }
 
 function formatTime(value: number): string {
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'short', timeStyle: 'short' }).format(value)
+  return formatShortDateTime(value, locale.value)
 }
 
 function linkFor(rule: BrowserAlertRule) {

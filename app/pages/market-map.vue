@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useMarketMap } from '~/composables/useMarketMap'
+import { formatShortDateTime } from '~/utils/dateTime'
 
 const { t, locale } = useI18n()
 
@@ -49,7 +50,7 @@ const sizeSource = computed(() => {
 })
 
 function formatTime(ts: number): string {
-  return new Date(ts).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+  return formatShortDateTime(ts, locale.value)
 }
 
 const colorSource = computed(() => {

@@ -2,7 +2,7 @@
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { currencyDetailLink } from '~/utils/routes'
-import { formatChange, formatRateDisplay, formatSwing } from '~/utils/rates'
+import { changeClass, formatChange, formatRateDisplay, formatSwing } from '~/utils/rates'
 import {
   MARKET_MAP_COLORS,
   MARKET_MAP_GROUP_HEADER,
@@ -155,11 +155,6 @@ const cardStyle = computed(() => {
 })
 
 const othersPreview = computed(() => (hovered.value?.others ?? []).slice(0, 8))
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || Math.abs(value) < 0.05) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
-}
 
 const legendSteps = computed(() => {
   const steps: Array<{ color: string, key: string }> = []

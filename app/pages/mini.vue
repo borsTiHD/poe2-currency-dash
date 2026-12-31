@@ -2,7 +2,7 @@
 import { CHANGE_RANGE_MODES, type ChangeRangeMode } from '~~/shared/types/constants'
 import { useMiniView } from '~/composables/useMiniView'
 import { MINI_DEFAULT_RANGE } from '~/utils/miniView'
-import { formatChange, formatRateDisplay } from '~/utils/rates'
+import { changeClass, formatChange, formatRateDisplay } from '~/utils/rates'
 import type { WatchlistRow } from '~/utils/watchlist'
 
 const { t, locale } = useI18n()
@@ -68,11 +68,6 @@ const refreshMinutes = computed(() => Math.round(refetchIntervalMs.value / 60_00
 
 function rangeLabel(): string {
   return t(`portfolio.ranges.${range.value}`)
-}
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
 }
 
 function trendIcon(row: WatchlistRow): string {

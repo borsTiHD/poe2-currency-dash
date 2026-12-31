@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatChange } from '~/utils/rates'
+import { changeClass, formatChange } from '~/utils/rates'
 import type { PriceConversion } from '~~/shared/utils/priceOrigin'
 import type { LayoutPage } from '~/utils/layoutSections'
 import type { useItemPicker } from '~/composables/useItemPicker'
@@ -51,11 +51,6 @@ const visibleSelection = computed({
 
 function hideCard(id: string) {
   statCurrencyIds.value = statCurrencyIds.value.filter(x => x !== id)
-}
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
 }
 
 function changeIcon(value: number | undefined): string {

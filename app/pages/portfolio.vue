@@ -4,7 +4,7 @@ import { usePortfolioPage } from '~/composables/usePortfolioPage'
 import type { StashImportResult } from '~/composables/useStashImport'
 import { useStashTabs } from '~/composables/useStashTabs'
 import { currencyDetailLink } from '~/utils/routes'
-import { formatChange, formatCompact } from '~/utils/rates'
+import { changeClass, formatChange, formatCompact } from '~/utils/rates'
 import {
   MAX_PORTFOLIO_CATEGORIES,
   MAX_PORTFOLIO_POSITIONS,
@@ -235,11 +235,6 @@ function linkFor(row: PortfolioRow) {
 
 function categoryLabel(type: ExchangeType): string {
   return t(`categories.${type}`)
-}
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
 }
 
 function formatShare(value: number | null): string {

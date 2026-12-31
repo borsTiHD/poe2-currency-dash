@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { LocationQuery } from 'vue-router'
 import { DATA_INFO_NAV_LINK } from '~/utils/navigation'
 import type { GggArbitrageCurrency } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
 import { sumGoldFees } from '~~/shared/utils/goldFees'
 import { knownTradeGoldFee } from '~~/shared/utils/goldFeeTable'
-import { useGggArbitrage, useLeagues } from '~/composables/usePoeApi'
+import { useGggArbitrage } from '~/composables/usePoeApi'
 import {
   ARBITRAGE_CURRENCIES,
   ARBITRAGE_DEFAULTS,
@@ -44,26 +45,23 @@ import type { ArbitrageIssue } from '~/utils/arbitrageMarket'
 import { formatArbitrageAmount, formatArbitragePercent } from '~/utils/arbitrageFormat'
 import { currencyDetailLink } from '~/utils/routes'
 import { ARBITRAGE_TABLE_FIT, fitColumns, type ArbitrageColumnId } from '~/utils/tableColumns'
-import { compareText } from '~/utils/sort'
+import { formatShortDateTime } from '~/utils/dateTime'
+import { queryString } from '~/utils/query'
 
 type ArbitrageGoldPlannedRow = PlannedArbitrageRow & ArbitrageGold
 
 const { t, locale } = useI18n()
-const route = useRoute()
-const router = useRouter()
 const { league, settingsLoaded } = useDashboardSettings()
 const { gggExchangeEnabled, loaded: featuresLoaded } = useAppFeatures()
 const demoBuild = useDemoBuild()
-const leaguesQuery = useLeagues()
 
 const settings = reactive<ArbitrageSettings>({ ...ARBITRAGE_DEFAULTS })
 const limit = ref(ARBITRAGE_PAGE_SIZE)
-const queryApplied = ref(false)
 const showFilters = ref(false)
 
-function applyQuery() {
-  Object.assign(settings, parseArbitrageQuery(route.query))
-  if (typeof route.query.league === 'string' && route.query.league) league.value = route.query.league
+function readQuery(query: LocationQuery) {
+  Object.assign(settings, parseArbitrageQuery(query))
+  league.value = queryString(query.league) || league.value
   showFilters.value = settings.minVolume !== ARBITRAGE_DEFAULTS.minVolume
     || settings.minPrice !== ARBITRAGE_DEFAULTS.minPrice
     || settings.maxSpan !== ARBITRAGE_DEFAULTS.maxSpan
@@ -73,26 +71,12 @@ function applyQuery() {
     || settings.minHours !== ARBITRAGE_DEFAULTS.minHours
 }
 
-// First for the server render and hydration, then again over the stored settings.
-applyQuery()
-watch(settingsLoaded, (loaded) => {
-  if (!loaded || queryApplied.value) return
-  applyQuery()
-  queryApplied.value = true
+const { queryApplied } = useQuerySync({
+  settingsLoaded,
+  read: readQuery,
+  write: () => ({ ...(league.value ? { league: league.value } : {}), ...arbitrageQuery(settings) })
 })
-
-watch([leaguesQuery.data, queryApplied], () => {
-  const leagues = leaguesQuery.data.value
-  if (!queryApplied.value || !leagues?.length) return
-  if (league.value && leagues.some(l => l.name === league.value)) return
-  const current = leagues.filter(l => l.isCurrent)
-  league.value = (current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0] ?? leagues[0])?.name ?? ''
-}, { immediate: true })
-
-watch([queryApplied, league, () => ({ ...settings })], () => {
-  if (!queryApplied.value) return
-  router.replace({ query: { ...(league.value ? { league: league.value } : {}), ...arbitrageQuery(settings) } })
-}, { deep: true })
+const { leaguesQuery, leagueOptions } = useLeagueSelection(league, queryApplied)
 
 watch([league, () => settings.base, () => settings.window, () => settings.via, () => settings.query, () => settings.sort], () => {
   limit.value = ARBITRAGE_PAGE_SIZE
@@ -157,9 +141,6 @@ const visibleRows = computed(() => tableRows.value.slice(0, limit.value))
 const notableCount = computed(() => goldRows.value.filter(row => signedStreak(row) >= 3).length)
 
 const baseLabel = computed(() => t(`arbitrage.currency.${settings.base}`))
-const leagueOptions = computed(() => (leaguesQuery.data.value ?? [])
-  .map(l => ({ label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name, value: l.name }))
-  .sort((a, b) => compareText(a.value, b.value)))
 const windowOptions = computed(() => ARBITRAGE_WINDOWS.map(value => ({ label: t('arbitrage.windowOption', { hours: value }), value })))
 const viaOptions = computed(() => [
   { label: t('arbitrage.viaAll'), value: 'all' },
@@ -186,7 +167,7 @@ const darkScope = 'dark'
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 
 function formatTime(ts: number): string {
-  return new Date(ts).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+  return formatShortDateTime(ts, locale.value)
 }
 
 const windowLabel = computed(() => {

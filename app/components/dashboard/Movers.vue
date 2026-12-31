@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RangeMode } from '~/composables/useDashboardSettings'
-import type { MoverEntry, MoversResult } from '~/utils/movers'
-import { formatChange, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
+import type { MoversResult } from '~/utils/movers'
+import { changeClass, formatChange, formatRateDisplay, formatTargetAmount } from '~/utils/rates'
 import type { ExchangeType } from '~~/shared/types/poe'
 import type { LayoutPage } from '~/utils/layoutSections'
 
@@ -58,10 +58,6 @@ const unsettledText = computed(() => {
   const more = entries.length - MAX_UNSETTLED_NAMES
   return t('movers.unsettled', { names: more > 0 ? t('portfolio.namesMore', { names, more }) : names })
 })
-
-function changeClass(entry: MoverEntry): string {
-  return entry.change > 0 ? 'text-success' : 'text-error'
-}
 </script>
 
 <template>
@@ -241,7 +237,7 @@ function changeClass(entry: MoverEntry): string {
               /> {{ formatRateDisplay(entry.rate) }}</span>
               <span
                 class="w-16 shrink-0 text-right text-sm font-semibold tabular-nums"
-                :class="changeClass(entry)"
+                :class="changeClass(entry.change)"
               >
                 {{ formatChange(entry.change) }}
               </span>

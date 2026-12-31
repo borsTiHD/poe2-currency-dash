@@ -28,7 +28,7 @@ import {
   type ChartTooltipRow
 } from '~/utils/chartTooltip'
 import { compareText } from '~/utils/sort'
-import { seriesColor } from '~/utils/seriesColors'
+import { hexToRgba, seriesColor } from '~/utils/seriesColors'
 import { toPercentSeries } from '~/utils/percentView'
 import { isFinitePositive } from '~~/shared/utils/values'
 import { buildCandles, type Candle } from '~/utils/candles'
@@ -392,15 +392,6 @@ const missingDataPlugin: Plugin<'line'> = {
     }
     ctx.restore()
   }
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const normalized = hex.replace('#', '')
-  if (normalized.length !== 6) return hex
-  const r = Number.parseInt(normalized.slice(0, 2), 16)
-  const g = Number.parseInt(normalized.slice(2, 4), 16)
-  const b = Number.parseInt(normalized.slice(4, 6), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
 const historyOverlayPlugin: Plugin<'line'> = {

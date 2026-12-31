@@ -2,7 +2,7 @@
 import { useWatchlistPage } from '~/composables/useWatchlistPage'
 import { currencyDetailLink } from '~/utils/routes'
 import { buildMiniQuery } from '~/utils/miniView'
-import { formatChange, formatRateDisplay } from '~/utils/rates'
+import { changeClass, formatChange, formatRateDisplay } from '~/utils/rates'
 import { MAX_WATCHLIST_CATEGORIES, MAX_WATCHLIST_ENTRIES, type WatchlistRow } from '~/utils/watchlist'
 
 const { t } = useI18n()
@@ -45,11 +45,6 @@ function linkFor(row: WatchlistRow) {
     target: typicalTargetId.value,
     range: range.value
   })
-}
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || value === 0) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
 }
 
 const customSort = computed(() => sort.value === 'custom')

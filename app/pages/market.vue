@@ -5,6 +5,7 @@ import { TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { useMarketTablePage } from '~/composables/useMarketTablePage'
 import { currencyDetailLink } from '~/utils/routes'
 import type { MarketRow } from '~/utils/marketTable'
+import { formatShortDateTime } from '~/utils/dateTime'
 
 const { t, locale } = useI18n()
 
@@ -63,7 +64,7 @@ const darkScope = 'dark'
 const fieldLabel = 'mb-1.5 block font-condensed text-[11px] font-semibold tracking-[0.14em] text-primary uppercase'
 
 function formatTime(ts: number): string {
-  return new Date(ts).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+  return formatShortDateTime(ts, locale.value)
 }
 
 const scopeLabel = computed(() => allMode.value

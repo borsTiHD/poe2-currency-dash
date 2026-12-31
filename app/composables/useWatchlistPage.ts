@@ -1,10 +1,7 @@
 import { CHANGE_RANGE_MODES, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
-import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
-import { useLeagues } from '~/composables/usePoeApi'
 import { useWatchlistRows } from '~/composables/useWatchlistRows'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { compareText } from '~/utils/sort'
 import { sortWatchlistRows, type WatchlistSort } from '~/utils/watchlist'
 
 export function useWatchlistPage() {
@@ -12,18 +9,9 @@ export function useWatchlistPage() {
   const { league, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
   const { exchangeProvider } = useAppFeatures()
   const watchlist = useWatchlist()
-  const leaguesQuery = useLeagues()
   const sort = ref<WatchlistSort>('custom')
 
-  watchEffect(() => {
-    if (!settingsLoaded.value) return
-    const leagues = leaguesQuery.data.value
-    if (!leagues?.length) return
-    if (league.value && leagues.some(l => l.name === league.value)) return
-    const current = leagues.filter(l => l.isCurrent)
-    const preferred = current.find(l => !/^hc\b|^hardcore\b/i.test(l.name)) ?? current[0] ?? leagues[0]
-    league.value = preferred?.name ?? ''
-  })
+  const { leaguesQuery, leagueOptions } = useLeagueSelection(league, settingsLoaded)
 
   const { rows: rawRows, types } = useWatchlistRows({
     entries: watchlist.entries,
@@ -50,22 +38,7 @@ export function useWatchlistPage() {
     ? t('watchlist.mixedSources', { categories: externalTypes.value.map(recording.categoryName).join(', '), provider: exchangeProvider.value })
     : '')
 
-  const targetName = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].name)
-  const targetImage = computed(() => TYPICAL_CURRENCY_META[typicalTargetId.value].image)
-  const targetOptions = computed(() => TYPICAL_CURRENCY_IDS.map(id => ({
-    label: TYPICAL_CURRENCY_META[id].name,
-    value: id as TypicalCurrencyId,
-    avatar: { src: TYPICAL_CURRENCY_META[id].image, alt: TYPICAL_CURRENCY_META[id].name }
-  })))
-
-  const leagueOptions = computed(() =>
-    (leaguesQuery.data.value ?? [])
-      .map(l => ({
-        label: l.isCurrent ? t('common.currentLeague', { name: l.name }) : l.name,
-        value: l.name
-      }))
-      .sort((a, b) => compareText(a.value, b.value))
-  )
+  const { targetName, targetImage, targetOptions } = useTypicalTargetOptions(typicalTargetId)
 
   const rangeOptions = computed(() => CHANGE_RANGE_MODES.map((value: ChangeRangeMode) => ({
     label: value === '7d' && externalTypes.value.length

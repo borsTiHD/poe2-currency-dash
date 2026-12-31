@@ -21,15 +21,9 @@ import { loadTargetAmount, loadTargetPreference, resolvePreferredTargetId, saveT
 import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
+import { resolveLeague } from '~/utils/leagues'
+import { queryString } from '~/utils/query'
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
-
-function asQueryString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
-function isHardcoreLeague(name: string): boolean {
-  return /^hc\b|^hardcore\b/i.test(name)
-}
 
 export function useCurrencyDetail() {
   const { t } = useI18n()
@@ -41,12 +35,12 @@ export function useCurrencyDetail() {
     return Array.isArray(raw) ? (raw[0] ?? '') : String(raw ?? '')
   })
 
-  const queryType = asQueryString(route.query.type)
-  const queryRange = asQueryString(route.query.range)
-  const queryInterval = asQueryString(route.query.interval)
-  const league = ref(asQueryString(route.query.league))
+  const queryType = queryString(route.query.type)
+  const queryRange = queryString(route.query.range)
+  const queryInterval = queryString(route.query.interval)
+  const league = ref(queryString(route.query.league))
   const type = ref<ExchangeType>(isExchangeType(queryType) ? queryType : 'Currency')
-  const queryTarget = asQueryString(route.query.target)
+  const queryTarget = queryString(route.query.target)
   const currentTargetId = ref(queryTarget || DEFAULT_TARGET_ID)
   const preferredTypicalTargetId = ref<string>(DEFAULT_TARGET_ID)
   const targetId = computed<string>({
@@ -57,7 +51,7 @@ export function useCurrencyDetail() {
     }
   })
 
-  const queryAmount = normalizeTargetAmount(asQueryString(route.query.amount))
+  const queryAmount = normalizeTargetAmount(queryString(route.query.amount))
   const currentTargetAmount = ref(queryAmount ?? 1)
   const targetAmount = computed<number>({
     get: () => currentTargetAmount.value,
@@ -99,19 +93,11 @@ export function useCurrencyDetail() {
 
   watch([league, type, targetId, targetAmount, invert, range, interval, indicators], syncQuery)
 
-  const { demoMode, demoAvailable, demoSeed, demoBuild } = useDemoMode()
+  const { demoMode, demoAvailable, demoSeed } = useDemoMode()
   const { exchangeProvider } = useAppFeatures()
   const leaguesQuery = useLeagues()
   watchEffect(() => {
-    if (league.value) return
-    const leagues = leaguesQuery.data.value
-    if (!leagues?.length) return
-    const current = leagues.filter(l => l.isCurrent)
-    const preferred = current.find(l => !isHardcoreLeague(l.name))
-      ?? current[0]
-      ?? leagues.find(l => l.name.toLowerCase() === 'standard')
-      ?? leagues[0]
-    league.value = preferred?.name ?? ''
+    if (!league.value && leaguesQuery.data.value?.length) league.value = resolveLeague(undefined, leaguesQuery.data.value)
   })
 
   const exchangeQuery = useExchange(league, type)
@@ -196,28 +182,12 @@ export function useCurrencyDetail() {
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
-  const notRecorded = computed(() => !demoBuild && Boolean(league.value) && recording.isNotRecorded(league.value, type.value))
-
-  const rangeOptions = computed(() => {
-    const snapCount = historyQuery.data.value?.snapshotCount ?? 0
-    const hasHistory = snapCount >= 2 && !notRecorded.value
-    const summary = notRecorded.value
-      ? t('common.notRecorded')
-      : hasHistory ? t('common.points', { count: snapCount }) : t('common.noSnapshotsYet')
-    return [
-      { label: t('ranges.24h', { summary }), value: '24h' as RangeMode, disabled: !hasHistory },
-      { label: t('ranges.3d', { summary }), value: '3d' as RangeMode, disabled: !hasHistory },
-      recording.isExternalRange('7d', league.value, type.value)
-        ? { label: t('ranges.7d', { provider: provider.value }), value: '7d' as RangeMode, external: true }
-        : { label: t('ranges.7dSnapshots', { summary }), value: '7d' as RangeMode, disabled: !hasHistory },
-      { label: t('ranges.30d', { summary }), value: '30d' as RangeMode, disabled: !hasHistory },
-      { label: t('ranges.90d', { summary }), value: '90d' as RangeMode, disabled: !hasHistory },
-      { label: notRecorded.value ? t('ranges.allNotRecorded') : t('ranges.all', { count: snapCount }), value: 'all' as RangeMode, disabled: !hasHistory }
-    ]
-  })
-
-  watchEffect(() => {
-    if (notRecorded.value && range.value !== '7d' && !isTrackedType.value) range.value = '7d'
+  const { rangeOptions } = useChartRangeOptions({
+    league,
+    type,
+    range,
+    provider,
+    snapshotCount: () => historyQuery.data.value?.snapshotCount ?? 0
   })
 
   const baseSeries = computed<CurrencySeries | null>(() => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ExchangeType, GggStabilityResponse } from '~~/shared/types/poe'
 import { TYPICAL_CURRENCY_META } from '~~/shared/utils/typicalCurrencies'
-import { formatChange, formatChartNumber, formatCompact } from '~/utils/rates'
+import { changeClass, formatChange, formatChartNumber, formatCompact } from '~/utils/rates'
 import { formatLoss, stabilityPriceUnit, stabilityTrend } from '~/utils/stability'
 import type { LayoutPage } from '~/utils/layoutSections'
 
@@ -43,11 +43,6 @@ const asOf = computed(() => {
   const hour = props.stability.latestHour
   return hour === null ? null : formatDateTime(hour + 3_600_000)
 })
-
-function changeClass(change: number): string {
-  if (change === 0) return 'text-muted'
-  return change > 0 ? 'text-success' : 'text-error'
-}
 </script>
 
 <template>

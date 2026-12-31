@@ -3,6 +3,7 @@ import type { ExchangeType, GggItemExchangePartner, GggItemExchangeResponse } fr
 import type { RangeMode } from '~~/shared/types/constants'
 import type { LayoutPage } from '~/utils/layoutSections'
 import { formatChange, formatChartNumber, formatCompact, formatSwing } from '~/utils/rates'
+import { formatShortDateTime } from '~/utils/dateTime'
 
 const props = defineProps<{
   data: GggItemExchangeResponse | undefined
@@ -51,7 +52,7 @@ const recentStats = computed(() => {
 const latestHourLabel = computed(() => {
   const hour = props.data?.latestHour
   if (!hour) return null
-  return new Date(hour + 3_600_000).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+  return formatShortDateTime(hour + 3_600_000, locale.value)
 })
 
 const partners = computed(() => {
@@ -75,7 +76,7 @@ const partners = computed(() => {
 function bucketLabel(t0: number): string {
   return daily.value
     ? new Date(t0).toLocaleDateString(locale.value, { dateStyle: 'medium', timeZone: 'UTC' })
-    : new Date(t0).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+    : formatShortDateTime(t0, locale.value)
 }
 
 function barHeight(value: number): string {

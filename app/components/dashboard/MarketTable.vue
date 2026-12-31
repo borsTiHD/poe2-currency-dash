@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FlexRender } from '@tanstack/vue-table'
-import { formatChange, formatCompact, formatRate, formatRateDisplay, formatSwing } from '~/utils/rates'
+import { changeClass, formatChange, formatCompact, formatRate, formatRateDisplay, formatSwing } from '~/utils/rates'
 import { MARKET_PAGE_SIZES, pageCount, type MarketRow } from '~/utils/marketTable'
 import { useMarketTable } from '~/composables/useMarketTable'
 
@@ -50,11 +50,6 @@ const pageSizeOptions = computed(() => MARKET_PAGE_SIZES.map(value => ({ label: 
 watch(pages, (value) => {
   if (page.value > value) page.value = value
 })
-
-function changeClass(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value) || Math.abs(value) < 0.05) return 'text-muted'
-  return value > 0 ? 'text-success' : 'text-error'
-}
 
 interface PriceUnit {
   name: string
