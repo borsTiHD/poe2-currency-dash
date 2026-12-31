@@ -12,6 +12,8 @@ export function useLocalDateTime() {
   const zone = () => hydrated.value ? {} : { timeZone: 'UTC' }
 
   return {
+    /** Name of the time zone the times are shown in. */
+    timeZone: computed(() => hydrated.value ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'),
     formatDateTime: (ts: number, options?: Intl.DateTimeFormatOptions) =>
       new Date(ts).toLocaleString(locale.value, { ...options, ...zone() }),
     formatTime: (ts: number, options?: Intl.DateTimeFormatOptions) =>
