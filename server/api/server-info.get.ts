@@ -9,12 +9,13 @@ import {
   resolveTradeEnabled,
   resolveTradeItemIntervalMinutes
 } from '~~/server/utils/tradeConfig'
+import { readAuthSessionInfo } from '~~/server/utils/authSession'
 import { serverLog } from '~~/server/utils/serverLog'
 import { nextIntervalStart } from '~~/server/utils/schedulerSchedule'
 import { assertServerInfoAccess } from '~~/server/utils/serverInfoConfig'
 import { resolveDatabaseConfig } from '~~/server/utils/db'
 import { readDatabaseSize } from '~~/server/utils/databaseSize'
-import { redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
+import { hideConfigFolders, redactDiagnosticErrors } from '~~/server/utils/diagnosticRedaction'
 import { readAlertsInfo } from '~~/server/utils/alertState'
 import { resolveAlertsConfigPath, resolveAlertsEnabled } from '~~/server/utils/alertConfig'
 import { buildSnapshotBudget, parseSnapshotList, resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
@@ -88,7 +89,7 @@ export default defineEventHandler(async (event): Promise<ServerInfoResponse> => 
     serverLog.warn('[server-info] failed to read database size', err)
   }
 
-  return {
+  const info: ServerInfoResponse = {
     version: String(config.public.appVersion ?? ''),
     provider: resolveExchangeProviderName(config.exchangeProvider),
     contact: resolveContactStatus(),
@@ -118,4 +119,5 @@ export default defineEventHandler(async (event): Promise<ServerInfoResponse> => 
     },
     serverTime: now
   }
+  return (await readAuthSessionInfo(event)).role === 'admin' ? info : hideConfigFolders(info)
 })

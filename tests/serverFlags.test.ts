@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveServerInfoEnabled } from '~~/server/utils/serverInfoConfig'
-import { pickClientAddress, resolveTrustedProxyHops, resolveTrustProxy } from '~~/server/utils/trustProxy'
+import { clientNetwork, pickClientAddress, resolveTrustedProxyHops, resolveTrustProxy } from '~~/server/utils/trustProxy'
 import { createRateLimiter } from '~~/server/utils/rateLimit'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveAppUserAgent, resolveContactStatus, warnAboutContact, warnAboutRemovedSettings } from '~~/server/utils/userAgent'
@@ -50,6 +50,16 @@ describe('server flags', () => {
     expect(pickClientAddress('spoofed, 2.2.2.2', '10.0.0.1', 1)).toBe('2.2.2.2')
     expect(pickClientAddress('spoofed, 3.3.3.3, 172.16.0.1', '10.0.0.1', 2)).toBe('3.3.3.3')
     expect(pickClientAddress('4.4.4.4', '10.0.0.1', 3)).toBe('4.4.4.4')
+  })
+
+  it('counts an IPv6 connection by its /64 network and keeps local addresses apart', () => {
+    expect(clientNetwork('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64')
+    expect(clientNetwork('2001:0DB8:0001:0002:ffff::1')).toBe('2001:db8:1:2::/64')
+    expect(clientNetwork('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(clientNetwork('2001:db8:1::5:6:7:8')).toBe('2001:db8:1:0::/64')
+    expect(clientNetwork('::ffff:192.168.0.7')).toBe('192.168.0.7')
+    for (const address of ['::1', 'fd00::12', 'fe80::1', '203.0.113.9', 'unknown']) expect(clientNetwork(address)).toBe(address)
+    expect(clientNetwork('fe80::1%eth0')).toBe('fe80::1')
   })
 
   it('limits hits per key and window with a bounded key map', () => {
