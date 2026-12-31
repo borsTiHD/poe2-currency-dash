@@ -110,3 +110,29 @@ export function sparklineAsHistory(values: ReadonlyArray<number | null>, hours: 
   const step = hours * 3_600_000 / (values.length - 1)
   return values.flatMap((v, index) => v === null ? [] : [{ t: Math.round(now - (values.length - 1 - index) * step), v }])
 }
+
+/** First items of a category: the known defaults of `Currency` that exist, else the first `count` ones. */
+function firstIds(type: ExchangeType, ids: string[], currencyIds: readonly string[], count: number): string[] {
+  const defaults = type === 'Currency' ? currencyIds.filter(id => ids.includes(id)) : []
+  return defaults.length ? defaults : ids.slice(0, count)
+}
+
+export function defaultSelectionIds(type: ExchangeType, ids: string[]): string[] {
+  return firstIds(type, ids, DEFAULT_CURRENCY_IDS, 6)
+}
+
+export function defaultCardIds(type: ExchangeType, ids: string[]): string[] {
+  return firstIds(type, ids, DEFAULT_DASHBOARD_CARDS.map(item => item.id), 3)
+}
+
+/**
+ * What a stored selection has to change to: the defaults on the first visit or when none of its items is left, else
+ * the items that still exist. Null when it can stay, also when it was emptied on purpose.
+ */
+export function availableSelection(stored: string[] | undefined, available: string[], defaults: () => string[]): string[] | null {
+  if (stored === undefined) return defaults()
+  const known = new Set(available)
+  const left = stored.filter(id => known.has(id))
+  if (left.length === stored.length) return null
+  return left.length ? left : defaults()
+}

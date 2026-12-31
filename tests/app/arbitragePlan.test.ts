@@ -8,9 +8,13 @@ import {
   loopPlanLoss,
   nextLoopPlan,
   resolveLoop,
+  rowTrades,
+  shownLoop,
+  tradesForGold,
+  tradesGold,
   wholeLoopPlan
 } from '~/utils/arbitragePlan'
-import type { LoopRates } from '~/utils/arbitragePlan'
+import type { ArbitrageLoopRow, LoopRates } from '~/utils/arbitragePlan'
 
 /** 1,200 exalted buy 1 rune, which sells for 5.8 divine of 308 exalted each. */
 const RUNE: LoopRates = [1 / 1200, 5.8, 308]
@@ -131,5 +135,56 @@ describe('changing the amount', () => {
     expect(change).toEqual({ amount: 5, rates: [null, null, null] })
     expect(changeLoop(change!, { rates: [null, 2, null] })).toEqual({ amount: 5, rates: [null, 2, null] })
     expect(changeLoop(change!, { amount: null })).toBeNull()
+  })
+})
+
+describe('shownLoop', () => {
+  const auto = autoLoopPlan(RUNE)!
+  const row = {
+    name: 'Not a known item',
+    unitSteps: [
+      { kind: 'currency', currency: 'exalted', amount: 1 },
+      { kind: 'item', amount: RUNE[0] },
+      { kind: 'currency', currency: 'divine', amount: RUNE[0] * RUNE[1] },
+      { kind: 'currency', currency: 'exalted', amount: RUNE[0] * RUNE[1] * RUNE[2] }
+    ],
+    loopRates: RUNE,
+    plan: auto,
+    startAmount: 100,
+    cycleFactor: 1.5,
+    gold: 7,
+    profitPerGold: 3
+  } as unknown as ArbitrageLoopRow
+
+  it('shows whole units with a plan and fractions without one', () => {
+    expect(rowTrades(row, auto).map(({ from, to }) => [from.amount, to.amount])).toEqual(auto.trades.map(trade => [trade.give, trade.get]))
+    expect(rowTrades(row, null)[0]).toMatchObject({ from: { amount: 100 }, to: { amount: expect.closeTo(100 / 1200) } })
+    expect(rowTrades({ unitSteps: null, startAmount: 1 }, null)).toEqual([])
+  })
+
+  it('takes the values of the row while nothing is changed', () => {
+    const loop = shownLoop(row, undefined, null)
+    expect(loop).toMatchObject({ plan: auto, detail: auto, start: auto.start, factor: auto.end / auto.start, gold: 7, profitPerGold: 3 })
+    expect(loop.exactFactor).toBeCloseTo(RUNE[0] * RUNE[1] * RUNE[2])
+  })
+
+  it('falls back to fractions when the example amount is too small', () => {
+    expect(shownLoop(row, undefined, 100)).toMatchObject({ plan: null, detail: auto, start: 100, factor: 1.5, exactFactor: 1.5 })
+  })
+
+  it('calculates a changed loop again, with an unknown fee instead of the one of the row', () => {
+    const loop = shownLoop(row, { amount: 1200, rates: [null, null, null] }, null)
+    expect(loop.start).toBe(1200)
+    expect(loop.gold).toBe(tradesGold(row.name, loop.trades))
+    expect(loop.gold).not.toBe(7)
+  })
+
+  it('names the item and the full currency names for the gold fee', () => {
+    expect(tradesForGold('Rune', rowTrades(row, auto)).map(({ give, get }) => [give.name, get.name])).toEqual([
+      ['Exalted Orb', 'Rune'],
+      ['Rune', 'Divine Orb'],
+      ['Divine Orb', 'Exalted Orb']
+    ])
+    expect(tradesGold('Rune', [])).toBeNull()
   })
 })

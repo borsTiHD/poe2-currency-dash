@@ -18,34 +18,24 @@ import {
 import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES } from '~~/shared/types/constants'
 import type { RangeMode } from '~/composables/useDashboardSettings'
-import { formatChange, formatChartNumber, formatTargetAmount, relativeLabel, sparklineLabels } from '~/utils/rates'
-import {
-  hasPriceRange,
-  mergeTooltipNotes,
-  shortNameList,
-  type ChartTooltipContent,
-  type ChartTooltipNote,
-  type ChartTooltipRow
-} from '~/utils/chartTooltip'
+import { formatChartNumber, formatTargetAmount, sparklineLabels } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
 import { hexToRgba, seriesColor } from '~/utils/seriesColors'
 import { toPercentSeries } from '~/utils/percentView'
-import { isFinitePositive } from '~~/shared/utils/values'
-import { buildCandles, type Candle } from '~/utils/candles'
+import { buildCandles, candleAxisBounds, type Candle } from '~/utils/candles'
 import { BOLLINGER_PERIOD, BOLLINGER_STD_DEV, bollingerBands, type ChartIndicator } from '~/utils/indicators'
 import {
   MOVING_AVERAGE_PERIOD,
   bucketCoverage,
   chartBuckets,
-  formatBucketRange,
   intervalMs,
   movingAverage as computeMovingAverage,
-  nextBucketStart,
   type BucketCoverage,
-  type ChartBucket,
   type ChartInterval,
+  type ChartTimeline,
   type TimeWindow
 } from '~/utils/chartInterval'
+import { drawCandles, drawMissingBands, drawRangeBands, missingBands } from '~/utils/chartOverlays'
 import { baseChartOptions, fixedAxisWidth, timeScaleOptions } from '~/utils/chartOptions'
 
 ChartJS.register(LinearScale, LogarithmicScale, PointElement, LineElement, Tooltip, Legend, Filler, zoomPlugin)
@@ -83,45 +73,6 @@ const chartRef = ref<{ chart?: Chart<'line'> } | null>(null)
 const { highlightedId, highlight } = useHighlightedCurrency()
 const { hovered, clearTooltip, tooltipOptions } = useChartTooltip()
 const { isDark, colors } = useChartTheme()
-// chartjs-plugin-zoom accepts a single modifier key, so map it per platform.
-const zoomModifier = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent)
-  ? 'meta'
-  : 'ctrl'
-
-let viewTimer: ReturnType<typeof setTimeout> | null = null
-
-function scheduleViewSync(chart: Chart) {
-  if (viewTimer) clearTimeout(viewTimer)
-  viewTimer = setTimeout(() => {
-    viewTimer = null
-    const scale = chart.scales.x
-    const full = xBounds.value
-    if (!scale || !full) return
-    const min = scale.min
-    const max = scale.max
-    const tolerance = (full.max - full.min) * 0.005
-    if (Math.abs(min - full.min) <= tolerance && Math.abs(max - full.max) <= tolerance) {
-      emit('view-change', null)
-      return
-    }
-    emit('view-change', { min, max })
-  }, 150)
-}
-
-function resetZoom() {
-  if (viewTimer) clearTimeout(viewTimer)
-  viewTimer = null
-  emit('view-change', null)
-  const chart = chartRef.value?.chart
-  if (chart) chart.resetZoom()
-}
-
-onBeforeUnmount(() => {
-  if (viewTimer) clearTimeout(viewTimer)
-})
-
-defineExpose({ resetZoom })
-
 function colorFor(_id: string, index: number): string {
   return seriesColor(index, isDark.value)
 }
@@ -133,17 +84,11 @@ function seriesEmphasis(id: string, color: string) {
   return { color: hexToRgba(color, isDark.value ? 0.2 : 0.25), width: 1.5 }
 }
 
-interface HistoryTimeline {
-  interval: ChartInterval
-  buckets: ChartBucket[]
-  pointMaps: Array<Map<number, CurrencyPoint>>
-}
-
 const percentMode = computed(() => Boolean(props.percent) && props.chartType !== 'candles')
 const drawnSeries = computed(() => percentMode.value ? props.series.map(toPercentSeries) : props.series)
 const logAxis = computed(() => props.logScale && !percentMode.value)
 
-const historyTimeline = computed<HistoryTimeline | null>(() => {
+const historyTimeline = computed<ChartTimeline | null>(() => {
   if (props.mode !== 'history' || !props.interval || !props.window) return null
   const interval = props.interval
   const buckets = chartBuckets(props.window, interval)
@@ -332,53 +277,19 @@ const chartData = computed<ChartData<'line', XYPoint[]>>(() => {
   }
 })
 
-const missingBands = computed<Array<{ from: number, to: number, leading: boolean }>>(() => {
+const gaps = computed(() => {
   const timeline = historyTimeline.value
-  if (!timeline) return []
-  const bands: Array<{ from: number, to: number, leading: boolean }> = []
-  let start: ChartBucket | null = null
-  let prev: ChartBucket | null = null
-  let leading = true
-  for (const bucket of timeline.buckets) {
-    const has = timeline.pointMaps.some(map => map.has(bucket.start))
-    if (!has && !start) start = bucket
-    if (has) {
-      if (start && prev) bands.push({ from: start.start, to: prev.end, leading })
-      start = null
-      leading = false
-    }
-    prev = bucket
-  }
-  if (start && prev) bands.push({ from: start.start, to: prev.end, leading })
-  return bands
+  return timeline ? missingBands(timeline.buckets, bucket => timeline.pointMaps.some(map => map.has(bucket.start))) : []
 })
 
 const missingDataPlugin: Plugin<'line'> = {
   id: 'missingDataBands',
   beforeDatasetsDraw(chart) {
-    const bands = missingBands.value
-    if (!bands.length) return
-    const { ctx, chartArea, scales } = chart
-    const x = scales.x!
-    const fill = isDark.value ? 'rgba(232,223,204,0.04)' : 'rgba(40,35,29,0.05)'
-    const text = isDark.value ? 'rgba(232,223,204,0.5)' : 'rgba(40,35,29,0.55)'
-
-    ctx.save()
-    for (const band of bands) {
-      const left = Math.max(chartArea.left, x.getPixelForValue(band.from))
-      const right = Math.min(chartArea.right, x.getPixelForValue(band.to))
-      if (right <= left) continue
-      ctx.fillStyle = fill
-      ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top)
-      if (right - left > 96) {
-        ctx.fillStyle = text
-        ctx.font = `11px ${ChartJS.defaults.font.family}`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(band.leading ? t('chart.noDataYet') : t('chart.noData'), (left + right) / 2, chartArea.top + 12)
-      }
-    }
-    ctx.restore()
+    drawMissingBands(chart, gaps.value, {
+      isDark: isDark.value,
+      fontFamily: String(ChartJS.defaults.font.family),
+      label: band => band.leading ? t('chart.noDataYet') : t('chart.noData')
+    })
   }
 }
 
@@ -386,250 +297,66 @@ const historyOverlayPlugin: Plugin<'line'> = {
   id: 'historyOhlcOverlay',
   beforeDatasetsDraw(chart) {
     const timeline = historyTimeline.value
-    if (!timeline || props.mode !== 'history') return
-    const { ctx, chartArea, scales } = chart
-    const x = scales.x
-    const y = scales.y
-    if (!x || !y || !timeline.buckets.length) return
-
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top)
-    ctx.clip()
-
+    if (!timeline) return
     if (props.chartType === 'candles') {
-      const { up, down } = colors.value
-      for (const bucket of timeline.buckets) {
-        const left = x.getPixelForValue(bucket.start)
-        const right = x.getPixelForValue(bucket.end)
-        if (right < chartArea.left || left > chartArea.right) continue
-        const xCenter = x.getPixelForValue(bucket.center)
-        const bodyWidth = Math.max(1, Math.min(18, (right - left) * 0.7))
-        timeline.pointMaps.forEach((map, seriesIndex) => {
-          const candle = candleMaps.value[seriesIndex]?.get(bucket.start)
-          if (!candle) return
-          const { o: open, h: high, l: low, c: close } = candle
-          if (![open, high, low, close].every(isFinitePositive)) return
-          const coverage = coverageFor(bucket.start, bucket.end, map.get(bucket.start))
-          const color = close >= open ? up : down
-          ctx.globalAlpha = coverage?.partial ? 0.4 : 1
-          ctx.strokeStyle = color
-          ctx.fillStyle = color
-          ctx.lineWidth = 1
-          ctx.setLineDash(coverage?.partial ? [2, 2] : [])
-          ctx.beginPath()
-          ctx.moveTo(xCenter, y.getPixelForValue(high))
-          ctx.lineTo(xCenter, y.getPixelForValue(low))
-          ctx.stroke()
-          ctx.setLineDash([])
-          const yOpen = y.getPixelForValue(open)
-          const yClose = y.getPixelForValue(close)
-          const top = Math.min(yOpen, yClose)
-          const height = Math.max(1, Math.abs(yClose - yOpen))
-          if (coverage?.forming) {
-            ctx.fillStyle = isDark.value ? '#1a1612' : '#f7f2e8'
-            ctx.fillRect(xCenter - bodyWidth / 2, top, bodyWidth, height)
-            ctx.strokeRect(xCenter - bodyWidth / 2 + 0.5, top + 0.5, Math.max(0, bodyWidth - 1), Math.max(0, height - 1))
-          } else {
-            ctx.fillRect(xCenter - bodyWidth / 2, top, bodyWidth, height)
-          }
-        })
-      }
-      ctx.globalAlpha = 1
-    } else {
-      timeline.pointMaps.forEach((map, seriesIndex) => {
-        const s = props.series[seriesIndex]
-        if (!s) return
-        ctx.fillStyle = hexToRgba(colorFor(s.id, seriesIndex), isDark.value ? 0.16 : 0.12)
-        for (const bucket of timeline.buckets) {
-          const p = map.get(bucket.start)
-          if (!p || p.h === undefined || p.l === undefined) continue
-          if (!Number.isFinite(p.h) || !Number.isFinite(p.l) || p.h <= p.l) continue
-          if (!percentMode.value && p.l <= 0) continue
-          const left = x.getPixelForValue(bucket.start)
-          const right = x.getPixelForValue(bucket.end)
-          const width = Math.max(1, (right - left) * 0.9)
-          const xCenter = x.getPixelForValue(bucket.center)
-          const yHigh = y.getPixelForValue(p.h)
-          const yLow = y.getPixelForValue(p.l)
-          ctx.fillRect(xCenter - width / 2, yHigh, width, yLow - yHigh)
-        }
+      drawCandles(chart, timeline.buckets, {
+        up: colors.value.up,
+        down: colors.value.down,
+        hollow: isDark.value ? '#1a1612' : '#f7f2e8',
+        candlesAt: bucket => timeline.pointMaps.map((map, index) => ({
+          candle: candleMaps.value[index]?.get(bucket.start),
+          coverage: coverageFor(bucket.start, bucket.end, map.get(bucket.start))
+        }))
       })
+      return
     }
-
-    ctx.restore()
+    drawRangeBands(chart, timeline.buckets, timeline.pointMaps.flatMap((points, index) => {
+      const series = props.series[index]
+      return series ? [{ points, color: hexToRgba(colorFor(series.id, index), isDark.value ? 0.16 : 0.12) }] : []
+    }), { allowNegative: percentMode.value })
   }
 }
 
 const visibleRange = computed<TimeWindow | null>(() => props.view ?? xBounds.value)
 
-const candleBounds = computed<{ min: number, max: number } | null>(() => {
+const candleBounds = computed(() => {
   const timeline = historyTimeline.value
   if (!timeline || props.chartType !== 'candles') return null
-  const visible = visibleRange.value
-  let min = Number.POSITIVE_INFINITY
-  let max = Number.NEGATIVE_INFINITY
-  for (const map of candleMaps.value) {
-    for (const candle of map.values()) {
-      const end = nextBucketStart(candle.t, timeline.interval)
-      if (visible && (end < visible.min || candle.t > visible.max)) continue
-      for (const value of [candle.h, candle.l]) {
-        if (!isFinitePositive(value)) continue
-        min = Math.min(min, value)
-        max = Math.max(max, value)
-      }
-    }
-  }
-  for (const band of bollingerPoints.value) {
-    if (visible && (band.t > visible.max || nextBucketStart(band.t, timeline.interval) < visible.min)) continue
-    if (isFinitePositive(band.upper)) max = Math.max(max, band.upper)
-    if (isFinitePositive(band.lower)) min = Math.min(min, band.lower)
-  }
-  if (!Number.isFinite(min) || !Number.isFinite(max)) return null
-  if (props.logScale) {
-    const pad = Math.max(min * 0.02, 1e-9)
-    return { min: Math.max(1e-9, min - pad), max: max + pad }
-  }
-  const pad = max === min ? max * 0.05 : (max - min) * 0.05
-  return { min: Math.max(0, min - pad), max: max + pad }
-})
-
-function bucketAt(dataIndex: number): ChartBucket | undefined {
-  return historyTimeline.value?.buckets[dataIndex]
-}
-
-function pointAt(datasetIndex: number, dataIndex: number): CurrencyPoint | undefined {
-  const bucket = bucketAt(dataIndex)
-  if (!bucket) return undefined
-  return historyTimeline.value?.pointMaps[datasetIndex]?.get(bucket.start)
-}
-
-function candleAt(datasetIndex: number, dataIndex: number): Candle | undefined {
-  const bucket = bucketAt(dataIndex)
-  if (!bucket) return undefined
-  return candleMaps.value[datasetIndex]?.get(bucket.start)
-}
-
-/** Price behind a point of the percent view. */
-function absoluteAt(datasetIndex: number, dataIndex: number): number | null {
-  const series = props.series[datasetIndex]
-  if (!series) return null
-  if (props.mode !== 'history') {
-    return series.sparkline[dataIndex - (sparklineTimestamps.value.length - series.sparkline.length)] ?? null
-  }
-  const start = bucketAt(dataIndex)?.start
-  return series.history.find(point => point.t === start)?.v ?? null
-}
-
-/** Hints about the snapshots behind a point: incomplete interval, calculated from GGG exchange hours. */
-function notesAt(datasetIndex: number, dataIndex: number): ChartTooltipNote[] {
-  const bucket = bucketAt(dataIndex)
-  const point = pointAt(datasetIndex, dataIndex)
-  if (!bucket || !point) return []
-  const notes: ChartTooltipNote[] = []
-  const coverage = coverageFor(bucket.start, bucket.end, point)
-  if (coverage?.forming || coverage?.partial) {
-    notes.push({
-      kind: coverage.forming ? 'forming' : 'partial',
-      count: coverage.snapshots,
-      total: Math.max(coverage.snapshots, coverage.expected)
-    })
-  }
-  if (point.g) notes.push({ kind: 'calculated', count: point.g, total: point.n ?? 1 })
-  return notes
-}
-
-const tooltipSubtitle = computed(() => props.invertRate
-  ? t('chart.tooltipPerTarget', { amount: formatTargetAmount(props.targetAmount ?? 1), target: props.targetName })
-  : t('chart.axisValueIn', { target: props.targetName }))
-
-function tooltipTitle(x: number, dataIndex: number): string {
-  if (props.mode !== 'history') return relativeLabel(new Date(x).toISOString(), locale.value)
-  const bucket = bucketAt(dataIndex)
-  return bucket ? formatBucketRange(bucket.start, bucket.end, props.interval ?? null, locale.value) : ''
-}
-
-const tooltipContent = computed<ChartTooltipContent | null>(() => {
-  const state = hovered.value
-  const first = state?.items[0]
-  if (!state || !first) return null
-  const drawn = state.items.flatMap((item) => {
-    const series = props.series[item.datasetIndex]
-    return series ? [{ ...item, series, point: pointAt(item.datasetIndex, item.dataIndex) }] : []
+  return candleAxisBounds({
+    candles: candleMaps.value.flatMap(map => [...map.values()]),
+    bands: bollingerPoints.value,
+    interval: timeline.interval,
+    visible: visibleRange.value,
+    logScale: props.logScale
   })
-  const withRange = percentMode.value ? [] : drawn.filter(item => hasPriceRange(item.point, formatChartNumber))
-  const single = drawn.length === 1 ? withRange[0] : undefined
-
-  const rows = drawn.map((item): ChartTooltipRow => {
-    const row = {
-      key: item.series.id,
-      label: item.series.name,
-      image: item.series.image,
-      color: props.chartType === 'candles' ? undefined : colorFor(item.series.id, item.datasetIndex)
-    }
-    if (percentMode.value) {
-      return { ...row, value: formatChange(item.y), detail: formatChartNumber(absoluteAt(item.datasetIndex, item.dataIndex)) }
-    }
-    if (single) return { ...row, value: '' }
-    const range = withRange.includes(item) ? item.point : undefined
-    return {
-      ...row,
-      value: formatChartNumber(item.y),
-      detail: range ? `${formatChartNumber(range.l)} – ${formatChartNumber(range.h)}` : undefined
-    }
-  })
-
-  const candle = single && props.chartType === 'candles' ? candleAt(single.datasetIndex, single.dataIndex) : undefined
-  const cells = single?.point && [
-    { label: t('chart.tooltipOpen'), value: formatChartNumber(candle?.o ?? single.point.o) },
-    { label: t('chart.tooltipHigh'), value: formatChartNumber(candle?.h ?? single.point.h) },
-    { label: t('chart.tooltipLow'), value: formatChartNumber(candle?.l ?? single.point.l) },
-    { label: t('chart.tooltipClose'), value: formatChartNumber(single.point.v), strong: true }
-  ]
-
-  const columns = percentMode.value
-    ? { value: t('chart.tooltipChange'), detail: t('chart.tooltipPrice') }
-    : withRange.length && !single
-      ? { value: t('chart.tooltipClose'), detail: t('chart.tooltipLowHigh') }
-      : undefined
-
-  const notes = mergeTooltipNotes(drawn.map(item => ({
-    name: item.series.name,
-    notes: notesAt(item.datasetIndex, item.dataIndex)
-  }))).map((note) => {
-    const text = t(`chart.tooltipNotes.${note.kind}`, { count: note.count, total: note.total })
-    return note.names.length ? `${text} (${shortNameList(note.names)})` : text
-  })
-
-  return {
-    title: tooltipTitle(first.x, first.dataIndex),
-    subtitle: tooltipSubtitle.value,
-    rows,
-    columns,
-    cells,
-    notes,
-    extraRows: state.items.filter(item => item.datasetIndex >= props.series.length).map((item) => {
-      const dataset = chartData.value.datasets[item.datasetIndex]
-      return {
-        key: String(item.datasetIndex),
-        label: dataset?.label ?? '',
-        value: formatChartNumber(item.y),
-        color: typeof dataset?.borderColor === 'string' ? dataset.borderColor : undefined
-      }
-    }),
-    focusKey: props.series[state.nearest]?.id,
-    highlightKey: rows.some(row => row.key === highlightedId.value) ? highlightedId.value ?? undefined : undefined
-  }
 })
 
 const minZoomRange = computed(() => {
   const snapshotMs = (props.snapshotIntervalMinutes ?? DEFAULT_SNAPSHOT_INTERVAL_MINUTES) * 60 * 1000
   return Math.max(6 * snapshotMs, 6 * 60 * 60 * 1000)
 })
+const { zoomOptions, resetZoom } = useChartZoom({
+  chart: () => chartRef.value?.chart,
+  bounds: xBounds,
+  minRange: minZoomRange,
+  onView: view => emit('view-change', view)
+})
+defineExpose({ resetZoom })
+
+const tooltipContent = useCurrencyChartTooltip({
+  props,
+  hovered,
+  timeline: historyTimeline,
+  candles: candleMaps,
+  sparklineTimestamps,
+  percentMode,
+  colorFor,
+  coverageFor,
+  datasets: computed(() => chartData.value.datasets)
+})
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
   const bounds = candleBounds.value
-  const full = xBounds.value
   const seriesCount = props.series.length
   return {
     ...baseChartOptions(),
@@ -656,30 +383,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           filter: item => item.text !== bollingerLabels.value.lower && item.text !== bollingerLabels.value.mid
         }
       },
-      zoom: {
-        pan: {
-          enabled: true,
-          mode: 'x',
-          modifierKey: 'shift',
-          onPanComplete: ({ chart }) => scheduleViewSync(chart)
-        },
-        limits: full
-          ? { x: { min: full.min, max: full.max, minRange: Math.min(minZoomRange.value, full.max - full.min) } }
-          : {},
-        zoom: {
-          mode: 'x',
-          wheel: { enabled: true, modifierKey: zoomModifier, speed: 0.15 },
-          pinch: { enabled: true },
-          drag: {
-            enabled: true,
-            threshold: 4,
-            backgroundColor: 'rgba(195,147,64,0.14)',
-            borderColor: 'rgba(195,147,64,0.7)',
-            borderWidth: 1
-          },
-          onZoomComplete: ({ chart }) => scheduleViewSync(chart)
-        }
-      },
+      zoom: zoomOptions.value,
       tooltip: tooltipOptions
     },
     scales: {

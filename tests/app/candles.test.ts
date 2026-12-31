@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCandles, flatCandleShare } from '~/utils/candles'
+import { buildCandles, candleAxisBounds, flatCandleShare } from '~/utils/candles'
 
 const HOUR = 60 * 60 * 1000
 
@@ -57,5 +57,25 @@ describe('flatCandleShare', () => {
 
     expect(flatCandleShare(candles.values())).toBe(0.75)
     expect(flatCandleShare([])).toBe(0)
+  })
+})
+
+describe('candleAxisBounds', () => {
+  const candles = [{ t: 0, o: 10, h: 20, l: 10, c: 12 }, { t: 10 * HOUR, o: 90, h: 100, l: 80, c: 95 }]
+  const base = { candles, bands: [], interval: '1h' as const, visible: null, logScale: false }
+
+  it('covers everything with a margin of 5 %', () => {
+    expect(candleAxisBounds(base)).toEqual({ min: 5.5, max: 104.5 })
+    expect(candleAxisBounds({ ...base, candles: [] })).toBeNull()
+  })
+
+  it('only looks at the visible window', () => {
+    expect(candleAxisBounds({ ...base, visible: { min: 9 * HOUR, max: 12 * HOUR } })).toEqual({ min: 79, max: 101 })
+  })
+
+  it('includes the bands and stays above zero on a log scale', () => {
+    const bounds = candleAxisBounds({ ...base, bands: [{ t: 0, upper: 200, lower: -5 }], logScale: true })!
+    expect(bounds.min).toBeCloseTo(9.8)
+    expect(bounds.max).toBeCloseTo(200.2)
   })
 })

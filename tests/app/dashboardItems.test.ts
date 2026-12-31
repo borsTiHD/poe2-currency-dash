@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ExchangeType } from '~~/shared/types/poe'
+import { DEFAULT_CURRENCY_IDS } from '~~/shared/types/constants'
 import {
   MAX_DASHBOARD_CATEGORIES,
   MAX_DASHBOARD_ITEMS,
+  availableSelection,
+  defaultCardIds,
+  defaultSelectionIds,
   dashboardItemTypes,
   historyAsSparkline,
   parseDashboardItems,
@@ -83,5 +87,26 @@ describe('sparklineAsHistory', () => {
   it('spreads the points over the window, ends now and skips gaps', () => {
     expect(sparklineAsHistory([null, 2, null, 4], 72, now)).toEqual([{ t: now - 48 * HOUR, v: 2 }, { t: now, v: 4 }])
     expect(sparklineAsHistory([1], 72, now)).toEqual([])
+  })
+})
+
+describe('selection of a category', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+
+  it('starts with the known currencies, else with the first items', () => {
+    expect(defaultCardIds('Currency', ['chaos', 'other', 'divine'])).toEqual(['divine', 'chaos'])
+    expect(defaultCardIds('Currency', ids)).toEqual(['a', 'b', 'c'])
+    expect(defaultCardIds('Runes', ['divine', ...ids])).toEqual(['divine', 'a', 'b'])
+    expect(defaultSelectionIds('Runes', ids)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+    expect(defaultSelectionIds('Currency', ['x', DEFAULT_CURRENCY_IDS[1]!])).toEqual([DEFAULT_CURRENCY_IDS[1]])
+  })
+
+  it('changes a stored selection only when it has to', () => {
+    const defaults = () => ['a']
+    expect(availableSelection(undefined, ids, defaults)).toEqual(['a'])
+    expect(availableSelection([], ids, defaults)).toBeNull()
+    expect(availableSelection(['b', 'c'], ids, defaults)).toBeNull()
+    expect(availableSelection(['b', 'gone'], ids, defaults)).toEqual(['b'])
+    expect(availableSelection(['gone'], ids, defaults)).toEqual(['a'])
   })
 })

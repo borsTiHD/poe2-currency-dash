@@ -63,7 +63,7 @@ app/
   components/item-editor/         # Search editor: paste an item, find modifiers, limits
   components/price-check/         # Link to GGG Trade, known prices
   composables/usePoeApi.ts        # TanStack Query hooks (client -> /api/* only)
-  composables/useCurrencyDashboard.ts  # Main dashboard state
+  composables/useCurrencyDashboard.ts  # Main dashboard state, connects the useDashboard* parts
   utils/rates.ts                  # Cross-rate math + formatting
   demo/                           # Static demo build (fixture + in-browser API mock)
 server/
