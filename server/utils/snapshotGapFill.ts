@@ -17,7 +17,7 @@ import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
-import { parseBoolean } from '~~/server/utils/tradeConfig'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
 
 /** Hours between the start of the newest hour in the price window and the snapshot it stands for: own prices include the hour before the snapshot, poe.ninja publishes it later. */
 const OWN_DELAY_HOURS = 1

@@ -1,6 +1,7 @@
 import type { CurrencySeries } from '~~/shared/types/poe'
 import type { PriceConversion } from '~~/shared/utils/priceOrigin'
-import { isFinitePositive, seriesForRange } from '~/utils/rates'
+import { seriesForRange } from '~/utils/rates'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export interface RecommendationCurrency {
   id: string

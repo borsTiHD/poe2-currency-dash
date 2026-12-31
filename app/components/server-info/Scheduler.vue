@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SchedulerRetryQueueItem, SchedulerRunDiagnostic, SchedulerRunStatus, SchedulerTimelineBucket, SchedulerTimelineItem, ServerInfoResponse, TrackedItemProfile } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
+import { isExchangeType, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { formatCountdown } from '~/utils/countdown'
 import { formatRunDuration, scheduleState, type ScheduleState, type TimelineRowView } from '~/utils/serverInfoStatus'
 import { trackedItemLabel } from '~~/shared/utils/trackedItems'
@@ -79,7 +79,7 @@ function diagnosticTradeProfileLabel(profileId: string): string {
 
 function diagnosticQueryLabel(cardKey: 'exchange' | 'trade', queryKey: string): string {
   if (cardKey === 'exchange') {
-    return (EXCHANGE_TYPES as string[]).includes(queryKey)
+    return isExchangeType(queryKey)
       ? t(`categories.${queryKey}`)
       : t('serverInfo.diagnostics.unknownCategory')
   }

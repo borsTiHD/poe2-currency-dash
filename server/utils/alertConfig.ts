@@ -1,11 +1,12 @@
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { AdminAlertChannel, AlertChannelType, AlertRule } from '~~/shared/types/poe'
-import { ALERT_CHANNEL_TYPES, isRecord, readAlertRule, trimmed } from '~~/shared/utils/alertRules'
+import { ALERT_CHANNEL_TYPES, readAlertRule, trimmed } from '~~/shared/utils/alertRules'
 import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
-import { parseBoolean } from '~~/server/utils/tradeConfig'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
 import { resolveAlertLimits } from '~~/server/utils/limits'
 import { serverLog } from '~~/server/utils/serverLog'
+import { isRecord } from '~~/shared/utils/values'
 
 const DEFAULT_CONFIG_FILE = 'alerts.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', DEFAULT_CONFIG_FILE)

@@ -1,4 +1,5 @@
 import type { GggArbitrageCurrency, GggArbitrageReferenceRates, GggArbitrageRow, GggArbitrageWindow } from '~~/shared/types/poe'
+import { median } from '~~/shared/utils/values'
 
 export const ARBITRAGE_CURRENCIES: GggArbitrageCurrency[] = ['exalted', 'divine', 'chaos']
 export const ARBITRAGE_WINDOWS: GggArbitrageWindow[] = [1, 3, 6, 12, 24]
@@ -183,10 +184,7 @@ export function buysViaDetour(row: Pick<GggArbitrageRow, 'direct' | 'indirect'>)
 }
 
 export function medianOf(values: number[]): number | null {
-  if (!values.length) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = sorted.length >> 1
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
+  return values.length ? median(values) : null
 }
 
 export function routeMedians(rows: GggArbitrageRow[]): Map<GggArbitrageCurrency, number> {

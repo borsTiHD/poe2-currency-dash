@@ -1,6 +1,7 @@
 import type { CurrencyPoint, ExchangeApiResponse, ExchangeType, HistoryApiResponse, MoversApiResponse, Sparkline } from '../types/poe'
 import { rangeModeToMs, type ChangeRangeMode } from '../types/constants'
 import { resolveTypicalCurrencyPrimaryValues } from './typicalCurrencies'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export const DEMO_HISTORY_DAYS = 120
 export const DEMO_INTERVAL_MINUTES = 60
@@ -66,10 +67,6 @@ export function demoRandom(seed: number): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-}
-
-function isFinitePositive(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
 }
 
 export function createDemoSeed(): number {

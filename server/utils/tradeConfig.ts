@@ -13,21 +13,10 @@ import {
 import { classifyTrackedItems } from '~~/shared/utils/trackedItems'
 import { serverLog } from '~~/server/utils/serverLog'
 import { ensureDataConfigFile, resolveDataConfigPath } from '~~/server/utils/configFile'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
 
 const DEFAULT_CONFIG_PATH_IN_DB_DIR = 'tracked-items.json'
 const BUNDLED_CONFIG_PATH = resolve(process.cwd(), 'config', 'tracked-items.json')
-
-export function parseBoolean(value: unknown, fallback: boolean): boolean {
-  if (typeof value === 'boolean') return value
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase()
-    if (['false', '0', 'no', 'off'].includes(normalized)) return false
-    if (['true', '1', 'yes', 'on'].includes(normalized)) return true
-  }
-  if (value === 0) return false
-  if (value === 1) return true
-  return fallback
-}
 
 export function resolveTradeEnabled(): boolean {
   const raw: unknown = useRuntimeConfig().trade.enabled

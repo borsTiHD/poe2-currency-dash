@@ -1,5 +1,5 @@
 import type { ExchangeType } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, isChangeRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
+import { isChangeRangeMode, isExchangeType, type ChangeRangeMode } from '~~/shared/types/constants'
 import {
   MAX_WATCHLIST_CATEGORIES,
   MAX_WATCHLIST_ENTRIES,
@@ -44,10 +44,6 @@ function first(value: QueryValue | unknown): string | undefined {
 function isFlag(value: unknown): boolean {
   const raw = first(value)?.toLowerCase()
   return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on'
-}
-
-function isExchangeType(value: string): value is ExchangeType {
-  return (EXCHANGE_TYPES as string[]).includes(value)
 }
 
 /** Parses `Type:id,Type:id`; unknown types, duplicates and entries beyond the watchlist limits are dropped. */

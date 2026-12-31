@@ -2,6 +2,7 @@ import type { TrackedItemErrors, TrackedItemField, TrackedItemProfile, TradeItem
 import { MAX_CONFIG_ID_LENGTH, isConfigEntryId, suggestConfigEntryId } from '~~/shared/utils/configEntryId'
 import { buildTradeSearchBody, isTradeStatId, MAX_TRADE_STATS, TRADE_EQUIPMENT_FILTERS, type TradeQueryParams, type TradeRange, type TradeStatFilter } from '~~/shared/utils/tradeQuery'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
+import { isRecord } from '~~/shared/utils/values'
 
 export const TRADE_ITEM_RARITIES: readonly TradeItemRarity[] = ['normal', 'magic', 'rare', 'unique', 'nonunique', 'any']
 export const MAX_TRACKED_ITEM_ID_LENGTH = MAX_CONFIG_ID_LENGTH
@@ -19,10 +20,6 @@ const EDITABLE_FIELDS = [
   'label', 'baseType', 'name', 'term', 'category', 'rarity', 'minItemLevel', 'maxItemLevel', 'minQuality', 'maxQuality', 'corrupted',
   'equipment', 'stats', 'minMatches', 'instantBuyout', 'onlineOnly', 'enabled'
 ] as const satisfies ReadonlyArray<Exclude<TrackedItemField, 'id'>>
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
 
 /** Normal items have no modifiers, so a search for them means the other ones. */
 export function defaultTrackedItemRarity({ name, stats }: Pick<TradeQueryParams, 'name' | 'stats'>): TradeItemRarity {

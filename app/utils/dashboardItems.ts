@@ -1,5 +1,5 @@
 import type { CurrencyPoint, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_CURRENCY_IDS, EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { DEFAULT_CURRENCY_IDS, isExchangeType } from '~~/shared/types/constants'
 
 /** Dashboard scope: one category, or a free selection over all categories. */
 export const ALL_CATEGORIES = 'all'
@@ -30,7 +30,7 @@ export function parseDashboardItems(value: unknown): DashboardItem[] | undefined
   for (const entry of value) {
     if (!entry || typeof entry !== 'object') continue
     const { type, id, name, image } = entry as Record<string, unknown>
-    if (typeof type !== 'string' || !(EXCHANGE_TYPES as string[]).includes(type)) continue
+    if (!isExchangeType(type)) continue
     if (typeof id !== 'string' || !id || seen.has(id) || out.length >= MAX_DASHBOARD_ITEMS) continue
     if (!types.has(type as ExchangeType) && types.size >= MAX_DASHBOARD_CATEGORIES) continue
     seen.add(id)

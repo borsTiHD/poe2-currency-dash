@@ -1,5 +1,5 @@
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { isExchangeType } from '~~/shared/types/constants'
 import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import {
   invertRateValue,
@@ -24,10 +24,6 @@ export type WatchlistAddResult = 'added' | 'removed' | 'limitEntries' | 'limitCa
 
 export function watchlistKey(entry: Pick<WatchlistEntry, 'type' | 'id'>): string {
   return `${entry.type}:${entry.id}`
-}
-
-function isExchangeType(value: unknown): value is ExchangeType {
-  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
 }
 
 export function parseWatchlist(raw: string | null): WatchlistEntry[] {

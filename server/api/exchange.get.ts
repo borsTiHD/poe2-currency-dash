@@ -1,20 +1,16 @@
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
-import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, isExchangeType } from '~~/shared/types/constants'
 import { resolveCacheLimits } from '~~/server/utils/limits'
 import { resolveTradeEnabled } from '~~/server/utils/tradeConfig'
 import { buildTrackedItemsOverview } from '~~/server/utils/tradeItemsOverview'
-import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
+import type { ExchangeApiResponse } from '~~/shared/types/poe'
 import { serverLog } from '~~/server/utils/serverLog'
 import { assertKnownLeague } from '~~/server/utils/leagues'
 import { isRecordedPair } from '~~/server/utils/recording'
 import { incCounter } from '~~/server/utils/metrics'
 import { loadGggOverview } from '~~/server/utils/gggOverview'
 import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeCache'
-
-function isExchangeType(value: unknown): value is ExchangeType {
-  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
-}
 
 /**
  * Exchange overview for a league+type. Recorded exchange categories are calculated from the stored

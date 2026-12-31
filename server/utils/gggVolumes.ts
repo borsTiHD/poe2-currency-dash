@@ -6,11 +6,10 @@ import { gggReferenceIndexes, readGggCatalogMatches } from '~~/server/utils/gggI
 import { GGG_HOUR_MS, gggPairSides } from '~~/shared/utils/gggItemSeries'
 import { collectGggItemStats } from '~~/server/utils/gggItemStats'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
+import { createKeyedCache } from '~~/server/utils/keyedCache'
 
 export const GGG_VOLUME_WINDOW_HOURS = 24
-const CACHE_MAX_LEAGUES = 20
-
-const cache = new Map<string, GggVolumesResponse>()
+const cache = createKeyedCache<GggVolumesResponse>({ max: 20 })
 
 /** Traded units per exchange item index over the given hours (sum over all partners). */
 export function sumGggItemVolumes(hours: Iterable<number[][]>): Map<number, number> {
@@ -23,22 +22,26 @@ export function sumGggItemVolumes(hours: Iterable<number[][]>): Map<number, numb
   return out
 }
 
+function emptyVolumes(league: string, status: GggVolumesResponse['status'], latestHour: number | null): GggVolumesResponse {
+  return { league, status, latestHour, hours: GGG_VOLUME_WINDOW_HOURS, coveredHours: 0, units: {}, stats: {} }
+}
+
 /**
  * GGG exchange volume, supply and rate swing of the last 24 stored hours for every cataloged line of a league that has an
  * exchange item, keyed `type:id`, for market wide views (table columns, map tile size, liquidity filter). Cached until
  * the next stored hour.
  */
 export async function readGggLeagueVolumes(league: string, now = Date.now()): Promise<GggVolumesResponse> {
-  const empty = (status: GggVolumesResponse['status'], latestHour: number | null = null): GggVolumesResponse =>
-    ({ league, status, latestHour, hours: GGG_VOLUME_WINDOW_HOURS, coveredHours: 0, units: {}, stats: {} })
+  const empty = (status: GggVolumesResponse['status'], latestHour: number | null = null) => emptyVolumes(league, status, latestHour)
   if (!resolveGggExchangeEnabled()) return empty('disabled')
   const recorded = await resolveRecordedLeagues()
   if (recorded && !recorded.includes(league)) return empty('notRecorded')
   const latestHour = await readGggLeagueCursor(league)
   if (latestHour === null) return empty('empty')
-  const cached = cache.get(league)
-  if (cached && cached.latestHour === latestHour) return cached
+  return await cache.read(league, () => calculateVolumes(league, latestHour, now), { version: latestHour }) ?? empty('empty', latestHour)
+}
 
+async function calculateVolumes(league: string, latestHour: number, now: number): Promise<GggVolumesResponse> {
   const rows = await readGggHourRows(league, latestHour - (GGG_VOLUME_WINDOW_HOURS - 1) * GGG_HOUR_MS)
   const volumes = sumGggItemVolumes(rows.map(row => row.pairs))
   const indexes = await readGggItemIndexes()
@@ -54,11 +57,7 @@ export async function readGggLeagueVolumes(league: string, now = Date.now()): Pr
     const entry = itemStats.get(idx)
     if (entry) stats[key] = entry
   }
-  const response: GggVolumesResponse = { ...empty(Object.keys(units).length ? 'ok' : 'empty', latestHour), coveredHours: rows.length, units, stats }
-  cache.delete(league)
-  cache.set(league, response)
-  while (cache.size > CACHE_MAX_LEAGUES) cache.delete(cache.keys().next().value as string)
-  return response
+  return { ...emptyVolumes(league, Object.keys(units).length ? 'ok' : 'empty', latestHour), coveredHours: rows.length, units, stats }
 }
 
 export function resetGggVolumesCacheForTests(): void {

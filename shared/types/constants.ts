@@ -157,6 +157,10 @@ export type ShortRangeMode = typeof SHORT_RANGE_MODES[number]
 
 const HOUR_MS = 60 * 60 * 1000
 
+export function isExchangeType(value: unknown): value is ExchangeType {
+  return typeof value === 'string' && (EXCHANGE_TYPES as readonly string[]).includes(value)
+}
+
 export function isRangeMode(value: unknown): value is RangeMode {
   return typeof value === 'string' && (RANGE_MODES as readonly string[]).includes(value)
 }

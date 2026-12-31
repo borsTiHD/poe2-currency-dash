@@ -30,6 +30,7 @@ import {
 import { compareText } from '~/utils/sort'
 import { seriesColor } from '~/utils/seriesColors'
 import { toPercentSeries } from '~/utils/percentView'
+import { isFinitePositive } from '~~/shared/utils/values'
 import { buildCandles, type Candle } from '~/utils/candles'
 import { BOLLINGER_PERIOD, BOLLINGER_STD_DEV, bollingerBands, type ChartIndicator } from '~/utils/indicators'
 import {
@@ -402,10 +403,6 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-function isFinitePositiveNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-}
-
 const historyOverlayPlugin: Plugin<'line'> = {
   id: 'historyOhlcOverlay',
   beforeDatasetsDraw(chart) {
@@ -434,7 +431,7 @@ const historyOverlayPlugin: Plugin<'line'> = {
           const candle = candleMaps.value[seriesIndex]?.get(bucket.start)
           if (!candle) return
           const { o: open, h: high, l: low, c: close } = candle
-          if (![open, high, low, close].every(isFinitePositiveNumber)) return
+          if (![open, high, low, close].every(isFinitePositive)) return
           const coverage = coverageFor(bucket.start, bucket.end, map.get(bucket.start))
           const color = close >= open ? up : down
           ctx.globalAlpha = coverage?.partial ? 0.4 : 1
@@ -499,7 +496,7 @@ const candleBounds = computed<{ min: number, max: number } | null>(() => {
       const end = nextBucketStart(candle.t, timeline.interval)
       if (visible && (end < visible.min || candle.t > visible.max)) continue
       for (const value of [candle.h, candle.l]) {
-        if (!isFinitePositiveNumber(value)) continue
+        if (!isFinitePositive(value)) continue
         min = Math.min(min, value)
         max = Math.max(max, value)
       }
@@ -507,8 +504,8 @@ const candleBounds = computed<{ min: number, max: number } | null>(() => {
   }
   for (const band of bollingerPoints.value) {
     if (visible && (band.t > visible.max || nextBucketStart(band.t, timeline.interval) < visible.min)) continue
-    if (isFinitePositiveNumber(band.upper)) max = Math.max(max, band.upper)
-    if (isFinitePositiveNumber(band.lower)) min = Math.min(min, band.lower)
+    if (isFinitePositive(band.upper)) max = Math.max(max, band.upper)
+    if (isFinitePositive(band.lower)) min = Math.min(min, band.lower)
   }
   if (!Number.isFinite(min) || !Number.isFinite(max)) return null
   if (props.logScale) {

@@ -3,16 +3,13 @@ import type { LoginFailureReason } from '~~/shared/types/poe'
 import { DEFAULT_RETURN_TO } from '~~/shared/utils/returnTo'
 import type { OidcConfig } from '~~/server/utils/oidcConfig'
 import { createRateLimiter } from '~~/server/utils/rateLimit'
-import { resolveClientIp } from '~~/server/utils/trustProxy'
+import { assertRateLimit } from '~~/server/utils/apiRequest'
 
 /** Login starts and callbacks per client; a login needs two of them. */
 export const authRateLimiter = createRateLimiter({ max: 40, windowMs: 60_000 })
 
 export function assertAuthRateLimit(event: H3Event): void {
-  const { ok, retryAfterMs } = authRateLimiter.hit(resolveClientIp(event))
-  if (ok) return
-  setResponseHeader(event, 'retry-after', Math.ceil(retryAfterMs / 1000))
-  throw createError({ statusCode: 429, statusMessage: 'Too many login attempts' })
+  assertRateLimit(event, authRateLimiter, 'Too many login attempts')
 }
 
 /** Failed logins end on the login page, which explains the reason and does not start another attempt by itself. */

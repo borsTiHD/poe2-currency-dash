@@ -1,5 +1,5 @@
 import type { AdminAlertRule, AdminAlertRulesResponse, AlertChannelTestResponse, AlertRuleEntry, AlertRuleErrors } from '~~/shared/types/poe'
-import { changesAlertTrigger, classifyAlertRules, isRecord, mergeAlertRuleEntry, validateAlertRule } from '~~/shared/utils/alertRules'
+import { changesAlertTrigger, classifyAlertRules, mergeAlertRuleEntry, validateAlertRule } from '~~/shared/utils/alertRules'
 import { changeAdminConfigFile, hasEntryId } from '~~/server/utils/adminConfigFile'
 import { adminError } from '~~/server/utils/adminRequest'
 import {
@@ -19,6 +19,7 @@ import { readItemCatalog } from '~~/server/utils/itemCatalog'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveAlertLimits } from '~~/server/utils/limits'
 import { serverLog } from '~~/server/utils/serverLog'
+import { isRecord } from '~~/shared/utils/values'
 
 /** Raw rules of the file; null when `rules` is something else than a list, which is never overwritten. */
 function rawRules(data: Record<string, unknown>): unknown[] | null {

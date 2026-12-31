@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import { parseBoolean } from '~~/server/utils/tradeConfig'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
 
 export function resolveMetricsEnabled(): boolean {
   const raw: unknown = useRuntimeConfig().metrics?.enabled

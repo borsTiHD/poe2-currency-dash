@@ -1,9 +1,10 @@
 import type { ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, EXCHANGE_TYPES, isChangeRangeMode, isRangeMode, type ChangeRangeMode, type RangeMode } from '~~/shared/types/constants'
+import { DEFAULT_CURRENCY_IDS, DEFAULT_TARGET_ID, isChangeRangeMode, isRangeMode, isExchangeType, type ChangeRangeMode, type RangeMode } from '~~/shared/types/constants'
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { normalizeTargetAmount } from '~/utils/rates'
 import { DEFAULT_DASHBOARD_CARDS, DEFAULT_DASHBOARD_ITEMS, parseDashboardItems, type DashboardItem } from '~/utils/dashboardItems'
+import { isRecord } from '~~/shared/utils/values'
 
 export type { ChangeRangeMode, RangeMode }
 
@@ -34,10 +35,6 @@ export interface DashboardSettings {
 const DEFAULT_TYPICAL_TARGET_ID: TypicalCurrencyId = isTypicalCurrencyId(DEFAULT_TARGET_ID) ? DEFAULT_TARGET_ID : 'exalted'
 const DEFAULT_SELECTED_IDS: ExchangeTypeMap<string[]> = { Currency: [...DEFAULT_CURRENCY_IDS] }
 const DEFAULT_STAT_IDS: ExchangeTypeMap<string[]> = { Currency: [...DEFAULT_STAT_CURRENCY_IDS] }
-
-function isExchangeType(value: string): value is ExchangeType {
-  return (EXCHANGE_TYPES as string[]).includes(value)
-}
 
 export function isTypicalCurrencyId(value: unknown): value is TypicalCurrencyId {
   return typeof value === 'string' && TYPICAL_CURRENCY_ID_SET.has(value)
@@ -70,10 +67,6 @@ export function clearTargetOverride(preference: TargetPreference, type: Exchange
     Object.entries(preference.targetIdByType).filter(([key]) => key !== type)
   ) as ExchangeTypeMap<string>
   return { ...preference, targetIdByType }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
 function parseTargetMap(value: unknown): ExchangeTypeMap<string> | undefined {

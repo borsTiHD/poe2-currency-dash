@@ -1,7 +1,7 @@
 import { priceSourceName } from '~/utils/priceSource'
 import type { CurrencySeries, ExchangeType } from '~~/shared/types/poe'
 import { parseIndicators, serializeIndicators, type ChartIndicator } from '~/utils/indicators'
-import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
+import { DEFAULT_TARGET_ID, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_TYPE, isExchangeType, isRangeMode } from '~~/shared/types/constants'
 import {
   buildSeriesWithTargetSparkline,
   buildTargetOptionGroups,
@@ -23,18 +23,8 @@ import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { isChartIntervalSetting, type ChartIntervalSetting } from '~/utils/chartInterval'
 
-const RANGE_MODES: RangeMode[] = ['24h', '3d', '7d', '30d', '90d', 'all']
-
 function asQueryString(value: unknown): string {
   return typeof value === 'string' ? value : ''
-}
-
-function isExchangeType(value: string): value is ExchangeType {
-  return (EXCHANGE_TYPES as string[]).includes(value)
-}
-
-function isRangeMode(value: string): value is RangeMode {
-  return (RANGE_MODES as string[]).includes(value)
 }
 
 function isHardcoreLeague(name: string): boolean {

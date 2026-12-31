@@ -1,8 +1,7 @@
 import { findIconArt, isItemArt, loadItemArt, readItemArt } from '~~/server/utils/itemArt'
 import { createRateLimiter } from '~~/server/utils/rateLimit'
-import { resolveClientIp } from '~~/server/utils/trustProxy'
+import { assertRateLimit, MAX_PARAM_LENGTH } from '~~/server/utils/apiRequest'
 
-const MAX_PARAM_LENGTH = 200
 const BROWSER_CACHE_SECONDS = 30 * 24 * 60 * 60
 /** Only pictures that have to be loaded first count; one page can show more than a hundred of them. */
 const downloadRateLimiter = createRateLimiter({ max: 400, windowMs: 60_000 })
@@ -24,11 +23,7 @@ export default defineEventHandler(async (event) => {
   if (!path) throw createError({ statusCode: 404, statusMessage: 'Unknown picture' })
   let picture = await readItemArt(path)
   if (!picture) {
-    const limit = downloadRateLimiter.hit(resolveClientIp(event))
-    if (!limit.ok) {
-      setResponseHeader(event, 'Retry-After', Math.max(1, Math.ceil(limit.retryAfterMs / 1000)))
-      throw createError({ statusCode: 429, statusMessage: 'Too many picture requests. Please slow down.' })
-    }
+    assertRateLimit(event, downloadRateLimiter, 'Too many picture requests. Please slow down.')
     picture = await loadItemArt(path)
   }
   if (!picture) throw createError({ statusCode: 503, statusMessage: 'Picture not available right now' })

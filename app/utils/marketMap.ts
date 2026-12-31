@@ -1,10 +1,11 @@
 import type { ExchangeApiResponse, GggItemStats, MoversApiResponse } from '~~/shared/types/poe'
 import type { ChangeRangeMode } from '~~/shared/types/constants'
 import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
-import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
+import { invertRateValue, resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 import { lineRangeChange } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
 import { squarify, type TreemapRect } from '~/utils/treemap'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export const MARKET_MAP_SIZE_MODES = ['sqrt', 'linear', 'equal'] as const
 export type MarketMapSizeMode = typeof MARKET_MAP_SIZE_MODES[number]

@@ -3,7 +3,7 @@ import type { ServerInfoAccess } from '~~/shared/types/poe'
 import { requireAdmin } from '~~/server/utils/authSession'
 import { resolveLoginState } from '~~/server/utils/loginConfig'
 import { serverLog } from '~~/server/utils/serverLog'
-import { parseBoolean } from '~~/server/utils/tradeConfig'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
 
 export function resolveServerInfoEnabled(): boolean {
   const raw: unknown = useRuntimeConfig().serverInfo?.enabled

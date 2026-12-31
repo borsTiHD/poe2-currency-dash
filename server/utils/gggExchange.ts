@@ -1,7 +1,7 @@
 import { fetchUpstreamJson } from '~~/server/utils/upstreamFetch'
 import { resolveAppUserAgent } from '~~/server/utils/userAgent'
 import { resolveGggExchangeLimits } from '~~/server/utils/limits'
-import { parseBoolean } from '~~/server/utils/tradeConfig'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
 import { serverLog } from '~~/server/utils/serverLog'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
 import type { GggExchangePairsMode } from '~~/shared/types/poe'
