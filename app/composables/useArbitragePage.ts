@@ -59,7 +59,9 @@ export function useArbitragePage() {
     if (newest) lastRates.value = newest
   })
 
-  watch(base, (next, previous) => {
+  // Only for another base currency in the same settings: a reset or the URL replaces them with values that already fit.
+  watch([settings, base], ([current, next], [former, previous]) => {
+    if (current !== former) return
     if (settings.value.via === next) settings.value.via = 'all'
     const rate = lastRates.value ? mainRate(lastRates.value, previous, next) : null
     if (rate && queryApplied.value) Object.assign(settings.value, convertArbitrageAmounts(settings.value, rate))
