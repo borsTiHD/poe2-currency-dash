@@ -1,15 +1,10 @@
 import type { GggItemStats } from '~~/shared/types/poe'
+import { median } from '~~/shared/utils/values'
 
 /** Hours with trades needed before the rate swing says anything. */
 export const GGG_SWING_MIN_HOURS = 6
 
 const EMPTY_STATS: GggItemStats = { stock: null, tradedHours: 0, swing: null }
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
-}
 
 function amount(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0

@@ -1,7 +1,8 @@
 import type { AlertChannelType, AlertCondition, AlertRuleEntry, AlertRuleErrors, ExchangeType } from '~~/shared/types/poe'
-import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, isUniqueItemType } from '~~/shared/types/constants'
+import { DEFAULT_TARGET_ID, EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, isUniqueItemType, isExchangeType } from '~~/shared/types/constants'
 import { ALERT_CONDITIONS, isChangeAlertCondition, isGggAlertCondition } from '~~/shared/utils/alertConditions'
 import { MAX_CONFIG_ID_LENGTH, isConfigEntryId, slug, suggestConfigEntryId } from '~~/shared/utils/configEntryId'
+import { isRecord } from '~~/shared/utils/values'
 
 export const ALERT_CHANNEL_TYPES: readonly AlertChannelType[] = ['discord', 'ntfy', 'generic']
 export const DEFAULT_ALERT_COOLDOWN_MINUTES = 60
@@ -21,10 +22,6 @@ const EDITABLE_FIELDS = [
 /** Fields that decide what is checked: after a change of one of them the stored state belongs to another rule. */
 const TRIGGER_FIELDS = ['league', 'type', 'itemId', 'targetId', 'condition', 'value', 'windowHours'] as const satisfies ReadonlyArray<keyof AlertRuleEntry>
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
-
 export function trimmed(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -43,7 +40,7 @@ export function readAlertRule(raw: unknown): AlertRuleReading {
   const id = trimmed(raw.id)
   if (!id) return unusable('missing id')
   const type = trimmed(raw.type) || 'Currency'
-  if (!(EXCHANGE_TYPES as string[]).includes(type)) return unusable(`unknown type "${type}"`)
+  if (!isExchangeType(type)) return unusable(`unknown type "${type}"`)
   const itemId = trimmed(raw.itemId)
   if (!itemId) return unusable('missing itemId')
   const targetId = trimmed(raw.targetId) || DEFAULT_TARGET_ID

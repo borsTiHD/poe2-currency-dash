@@ -16,7 +16,8 @@ import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { serverLog } from '~~/server/utils/serverLog'
 import { resolveSnapshotTypes } from '~~/server/utils/snapshotConfig'
 import { recordItemCatalog, recordSnapshotFromOverview, resolveSnapshotIntervalMinutes } from '~~/server/utils/snapshotStore'
-import { parseBoolean } from '~~/server/utils/tradeConfig'
+import { parseBoolean } from '~~/server/utils/parseBoolean'
+import { createKeyedCache } from '~~/server/utils/keyedCache'
 
 /** Older exchange hours (start of the hour vs. now) are not used, the provider answers instead. */
 export const GGG_PRICE_MAX_AGE_MS = 4 * GGG_HOUR_MS
@@ -26,7 +27,6 @@ const TREND_DAYS = 7
 /** Slightly below an hour, so the hourly run does not skip every other refresh. */
 const EXTRA_LINES_REFRESH_MS = 55 * 60_000
 const EXTRA_LINES_MIN_AGE_MS = 3 * GGG_HOUR_MS
-const MAX_CACHED_LEAGUES = 20
 
 interface LeaguePrices {
   latestHour: number
@@ -44,7 +44,7 @@ interface ExtraLines {
   lines: ExchangeLine[]
 }
 
-const priceCache = new Map<string, LeaguePrices>()
+const priceCache = createKeyedCache<LeaguePrices>({ max: 20 })
 /** Provider lines without an exchange item (e.g. new in a patch and missing in gggItems.json). */
 const extraLines = new Map<string, ExtraLines>()
 const pendingMetadata = new Set<string>()
@@ -87,9 +87,10 @@ async function readWindow(league: string, latestHour: number): Promise<number[][
 async function readLeaguePrices(league: string, now: number): Promise<LeaguePrices | null> {
   const latestHour = await readGggLeagueCursor(league)
   if (latestHour === null || now - latestHour > GGG_PRICE_MAX_AGE_MS) return null
-  const cached = priceCache.get(league)
-  if (cached?.latestHour === latestHour) return cached
+  return priceCache.read(league, () => calculateLeaguePrices(league, latestHour), { version: latestHour })
+}
 
+async function calculateLeaguePrices(league: string, latestHour: number): Promise<LeaguePrices | null> {
   const indexes = await readGggItemIndexes()
   const references = readReferences(indexes)
   if (!references) return null
@@ -105,11 +106,7 @@ async function readLeaguePrices(league: string, now: number): Promise<LeaguePric
     const past = await readWindow(league, latestHour - days * GGG_DAY_MS)
     earlier.push(past.length ? calculateRecentGggPrices(past, references) : new Map())
   }
-  const entry = { latestHour, prices, trades: calculateGggTradeRates(window, references, prices), references, earlier, indexes }
-  priceCache.delete(league)
-  priceCache.set(league, entry)
-  while (priceCache.size > MAX_CACHED_LEAGUES) priceCache.delete(priceCache.keys().next().value as string)
-  return entry
+  return { latestHour, prices, trades: calculateGggTradeRates(window, references, prices), references, earlier, indexes }
 }
 
 /** Daily trend against the Divine Orb, relative to the oldest known price of the week. */

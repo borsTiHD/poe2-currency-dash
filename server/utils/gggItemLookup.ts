@@ -4,9 +4,9 @@ import gggItemData from '~~/shared/data/gggItems.json'
 import { GGG_REFERENCE_ITEM_IDS, GGG_RETIRED_ITEM_IDS, normalizeGggItemName, type GggItemMap } from '~~/shared/utils/gggItems'
 import { TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import { readLeagueCatalog, type LeagueCatalogEntry } from '~~/server/utils/itemCatalog'
+import { createKeyedCache } from '~~/server/utils/keyedCache'
 
 const CATALOG_TTL_MS = 10 * 60_000
-const MAX_CATALOG_LEAGUES = 20
 
 const itemMap = gggItemData as GggItemMap
 const typicalByMetadataId = new Map<string, TypicalCurrencyId>(
@@ -51,17 +51,18 @@ export function gggMetadataIdForCatalogEntry(type: ExchangeType, entry: { id: st
   return gggMetadataIdForLine(type === 'Currency' ? entry : { id: '', name: entry.name })
 }
 
-interface CatalogCacheEntry {
-  at: number
+interface LeagueCatalog {
   byKey: Map<string, LeagueCatalogEntry>
   byName: Map<string, LeagueCatalogEntry>
 }
 
-const catalogCache = new Map<string, CatalogCacheEntry>()
+const catalogCache = createKeyedCache<LeagueCatalog>({ max: 20, ttlMs: CATALOG_TTL_MS })
 
-async function leagueCatalog(league: string, now: number): Promise<CatalogCacheEntry> {
-  const cached = catalogCache.get(league)
-  if (cached && now - cached.at < CATALOG_TTL_MS) return cached
+async function leagueCatalog(league: string, now: number): Promise<LeagueCatalog> {
+  return (await catalogCache.read(league, () => loadCatalog(league), { now }))!
+}
+
+async function loadCatalog(league: string): Promise<LeagueCatalog> {
   const entries = await readLeagueCatalog(league)
   const byKey = new Map<string, LeagueCatalogEntry>()
   const byName = new Map<string, LeagueCatalogEntry>()
@@ -70,11 +71,7 @@ async function leagueCatalog(league: string, now: number): Promise<CatalogCacheE
     const name = normalizeGggItemName(entry.name)
     if (name && !byName.has(name)) byName.set(name, entry)
   }
-  const fresh = { at: now, byKey, byName }
-  catalogCache.delete(league)
-  catalogCache.set(league, fresh)
-  while (catalogCache.size > MAX_CATALOG_LEAGUES) catalogCache.delete(catalogCache.keys().next().value as string)
-  return fresh
+  return { byKey, byName }
 }
 
 /** Every cataloged provider line of a league that has a GGG exchange item (uniques and tracked items excluded). */

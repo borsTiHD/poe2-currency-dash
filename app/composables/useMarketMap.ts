@@ -1,6 +1,6 @@
 import { priceSourceName, pricesAsOf } from '~/utils/priceSource'
 import type { ExchangeType } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, type ChangeRangeMode } from '~~/shared/types/constants'
+import { EXCHANGE_TYPES, CHANGE_RANGE_MODES, TRACKED_ITEMS_TYPE, isChangeRangeMode, isShortRangeMode, isExchangeType, type ChangeRangeMode } from '~~/shared/types/constants'
 import { TYPICAL_CURRENCY_IDS, TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { useCurrencyReference, useExchange, useGggVolumes, useLeagues, useMovers } from '~/composables/usePoeApi'
@@ -21,10 +21,6 @@ import {
 function queryString(value: unknown): string {
   const raw = Array.isArray(value) ? value[0] : value
   return typeof raw === 'string' ? raw : ''
-}
-
-function isExchangeType(value: unknown): value is ExchangeType {
-  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
 }
 
 export function useMarketMap() {

@@ -1,6 +1,7 @@
 import type { GggStabilityMetrics, GggStabilityReference } from '../types/poe'
 import { GGG_HOUR_MS, gggPairSides } from './gggItemSeries'
 import type { GggHourRow } from './gggItemSeries'
+import { median } from '~~/shared/utils/values'
 
 /**
  * Three days: in a check against recorded hours the ranking of this window said more about the next 48 hours
@@ -41,12 +42,6 @@ export interface GggStabilityResult {
 /** Start of the oldest hour the ranking for `latestHour` reads (epoch ms). */
 export function gggStabilitySince(latestHour: number): number {
   return latestHour - (GGG_STABILITY_WINDOW_HOURS - 1) * GGG_HOUR_MS
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
 /**

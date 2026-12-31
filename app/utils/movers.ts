@@ -3,10 +3,10 @@ import type { ExchangeType, GggVolumesResponse, MoversApiResponse } from '~~/sha
 import {
   buildSeriesWithTargetSparkline,
   invertCurrencySeries,
-  isFinitePositive,
   seriesForRange,
   type ResolvedLine
 } from '~/utils/rates'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export const MOVERS_LIMIT = 5
 export const MOVERS_LIQUIDITY_QUANTILE = 0.25

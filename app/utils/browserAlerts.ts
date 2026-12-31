@@ -1,6 +1,7 @@
 import type { ExchangeApiResponse, ExchangeType } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { isExchangeType } from '~~/shared/types/constants'
 import { resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export const MAX_BROWSER_ALERTS = 20
 /** Distinct league + category pairs; each one is an `/api/exchange` query in every open tab. */
@@ -44,16 +45,8 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value && value.length <= MAX_TEXT_LENGTH ? value : undefined
 }
 
-function isExchangeType(value: unknown): value is ExchangeType {
-  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
-}
-
 function isCondition(value: unknown): value is BrowserAlertCondition {
   return typeof value === 'string' && (BROWSER_ALERT_CONDITIONS as readonly string[]).includes(value)
-}
-
-function isPositive(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
 }
 
 export function browserAlertSourceKey(source: BrowserAlertSource): string {
@@ -80,7 +73,7 @@ function parseRule(item: unknown): BrowserAlertRule | null {
   const league = text(raw.league)
   const itemId = text(raw.itemId)
   const targetId = text(raw.targetId)
-  if (!id || !league || !itemId || !targetId || !isExchangeType(raw.type) || !isCondition(raw.condition) || !isPositive(raw.value)) return null
+  if (!id || !league || !itemId || !targetId || !isExchangeType(raw.type) || !isCondition(raw.condition) || !isFinitePositive(raw.value)) return null
   const rule: BrowserAlertRule = {
     id,
     league,
@@ -89,7 +82,7 @@ function parseRule(item: unknown): BrowserAlertRule | null {
     targetId,
     condition: raw.condition,
     value: raw.value,
-    createdAt: isPositive(raw.createdAt) ? raw.createdAt : 0,
+    createdAt: isFinitePositive(raw.createdAt) ? raw.createdAt : 0,
     active: raw.active === true
   }
   const name = text(raw.name)
@@ -98,7 +91,7 @@ function parseRule(item: unknown): BrowserAlertRule | null {
   if (name) rule.name = name
   if (image) rule.image = image
   if (targetName) rule.targetName = targetName
-  if (isPositive(raw.lastTriggeredAt)) rule.lastTriggeredAt = raw.lastTriggeredAt
+  if (isFinitePositive(raw.lastTriggeredAt)) rule.lastTriggeredAt = raw.lastTriggeredAt
   return rule
 }
 

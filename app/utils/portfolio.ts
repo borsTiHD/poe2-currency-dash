@@ -1,5 +1,5 @@
 import type { CurrencyPoint, ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES } from '~~/shared/types/constants'
+import { isExchangeType } from '~~/shared/types/constants'
 import { priceConversion, type PriceConversion } from '~~/shared/utils/priceOrigin'
 import { resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine } from '~/utils/rates'
 
@@ -23,10 +23,6 @@ export type PortfolioAddResult = 'added' | 'updated' | 'limitPositions' | 'limit
 
 export function portfolioKey(position: Pick<PortfolioPosition, 'type' | 'id'>): string {
   return `${position.type}:${position.id}`
-}
-
-function isExchangeType(value: unknown): value is ExchangeType {
-  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
 }
 
 export function normalizeAmount(value: unknown): number | null {

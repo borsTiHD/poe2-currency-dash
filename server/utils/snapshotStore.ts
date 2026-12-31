@@ -7,6 +7,7 @@ import { serverLog } from '~~/server/utils/serverLog'
 import { upsertItemCatalog, type CatalogLine } from '~~/server/utils/itemCatalog'
 import { bumpHistoryVersion } from '~~/server/utils/historyCache'
 import { nextWorkTurn } from '~~/server/utils/workTurns'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 type SnapshotRow = {
   league: string
@@ -393,10 +394,6 @@ function pickPositiveNumbers(values: Record<string, unknown>): Record<string, nu
     if (isFinitePositive(v)) out[id] = v
   }
   return out
-}
-
-function isFinitePositive(n: unknown): n is number {
-  return typeof n === 'number' && Number.isFinite(n) && n > 0
 }
 
 /** Untracked league/category pairs are deleted once their newest snapshot is older than this (guards against config typos and league switches). */

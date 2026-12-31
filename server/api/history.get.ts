@@ -1,24 +1,19 @@
-import type { ExchangeType, HistoryApiResponse } from '~~/shared/types/poe'
-import { EXCHANGE_TYPES, snapshotBucketMs } from '~~/shared/types/constants'
+import type { HistoryApiResponse } from '~~/shared/types/poe'
+import { snapshotBucketMs, isExchangeType } from '~~/shared/types/constants'
 import { extractSeriesPoints, extractVolumePoints, readSnapshotMeta, readSnapshotsInBlocks, resolveSnapshotIntervalMinutes, type SnapshotMeta } from '~~/server/utils/snapshotStore'
 import { aggregateAveragePoints, aggregateOhlcPoints, resolveAutoResolutionMinutes } from '~~/server/utils/historyAggregate'
 import { serverLog } from '~~/server/utils/serverLog'
 import { historyRateLimiter } from '~~/server/utils/rateLimit'
-import { resolveClientIp } from '~~/server/utils/trustProxy'
+import { assertRateLimit, MAX_PARAM_LENGTH } from '~~/server/utils/apiRequest'
 import { alignHistorySince, historyCacheKey, readCachedHistory, readHistoryVersion, storeCachedHistory } from '~~/server/utils/historyCache'
 import { incCounter } from '~~/server/utils/metrics'
 import { nextWorkTurn } from '~~/server/utils/workTurns'
 
 const MAX_HISTORY_IDS = 100
-const MAX_PARAM_LENGTH = 200
 /** Stored values (snapshots × ids) that count as one more request; 100 ids over 125 days are 12. */
 const VALUES_PER_REQUEST = 25_000
 /** Series prepared in one go before other requests get their turn. */
 const SERIES_PER_BLOCK = 10
-
-function isExchangeType(value: unknown): value is ExchangeType {
-  return typeof value === 'string' && (EXCHANGE_TYPES as string[]).includes(value)
-}
 
 /**
  * Returns locally collected snapshot history for a league+type.
@@ -29,12 +24,7 @@ function isExchangeType(value: unknown): value is ExchangeType {
  *        ids (comma-separated currency ids, required unless metaOnly, max 100)
  */
 export default defineEventHandler(async (event): Promise<HistoryApiResponse> => {
-  const client = resolveClientIp(event)
-  const limit = historyRateLimiter.hit(client)
-  if (!limit.ok) {
-    setResponseHeader(event, 'Retry-After', Math.max(1, Math.ceil(limit.retryAfterMs / 1000)))
-    throw createError({ statusCode: 429, statusMessage: 'Too many history requests. Please slow down.' })
-  }
+  const client = assertRateLimit(event, historyRateLimiter)
   const q = getQuery(event)
   const league = typeof q.league === 'string' ? q.league : ''
   const typeRaw = typeof q.type === 'string' ? q.type : 'Currency'

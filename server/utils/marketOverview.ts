@@ -11,21 +11,18 @@ import { readItemCatalog, upsertItemCatalog } from '~~/server/utils/itemCatalog'
 import { readCachedExchange } from '~~/server/utils/exchangeCache'
 import { readGggPriceOrigins } from '~~/server/utils/gggOverview'
 import { serverLog } from '~~/server/utils/serverLog'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 const MINUTE_MS = 60 * 1000
 
 /** A tracked category counts as stale once its latest snapshot is older than this many scheduler intervals. */
 export const MARKET_STALE_INTERVALS = 3
 
-function isPositive(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-}
-
 function typicalValues(rates: Record<string, number>): Record<string, number> {
   const out: Record<string, number> = {}
   for (const id of TYPICAL_CURRENCY_IDS) {
     const value = rates[id]
-    if (isPositive(value)) out[id] = value
+    if (isFinitePositive(value)) out[id] = value
   }
   return out
 }
@@ -69,7 +66,7 @@ async function buildCategoryItems(
   })
   const items: MarketApiItem[] = []
   for (const [id, value] of Object.entries(latest.rates)) {
-    if (!isPositive(value)) continue
+    if (!isFinitePositive(value)) continue
     const meta = catalog.get(id)
     if (type !== 'Currency' && TYPICAL_CURRENCY_ID_SET.has(id) && !meta) continue
     const startValue = first?.rates[id]
@@ -82,15 +79,15 @@ async function buildCategoryItems(
       ...(meta?.image ? { image: meta.image } : {}),
       ...(meta?.category ? { category: meta.category } : {}),
       ...(meta?.baseType ? { baseType: meta.baseType } : {}),
-      ...(isPositive(startValue) ? { startValue } : {}),
-      ...(isPositive(startValue) && unsettled.has(id) ? { unsettled: true as const } : {}),
+      ...(isFinitePositive(startValue) ? { startValue } : {}),
+      ...(isFinitePositive(startValue) && unsettled.has(id) ? { unsettled: true as const } : {}),
       ...origins.get(id)
     }
     if (type === TRACKED_ITEMS_TYPE) {
-      const listings = isPositive(rawVolume) ? rawVolume : meta?.listingCount
+      const listings = isFinitePositive(rawVolume) ? rawVolume : meta?.listingCount
       if (listings !== undefined) item.listingCount = listings
     } else {
-      if (isPositive(rawVolume)) item.volume = rawVolume
+      if (isFinitePositive(rawVolume)) item.volume = rawVolume
       if (meta?.listingCount !== undefined) item.listingCount = meta.listingCount
     }
     items.push(item)

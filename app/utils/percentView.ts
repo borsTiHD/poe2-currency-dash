@@ -1,5 +1,5 @@
 import type { CurrencyPoint, CurrencySeries } from '~~/shared/types/poe'
-import { isFinitePositive } from '~/utils/rates'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 function percentOf(value: number, base: number): number {
   return (value / base - 1) * 100

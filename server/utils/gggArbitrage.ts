@@ -7,10 +7,9 @@ import { readGggHourRows } from '~~/server/utils/gggExchangeDays'
 import { readGggLeagueCursor } from '~~/server/utils/gggExchangeStore'
 import { resolveGggPartnerLines } from '~~/server/utils/gggItemLookup'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
+import { createKeyedCache } from '~~/server/utils/keyedCache'
 
-const CACHE_MAX_ENTRIES = 60
-
-const cache = new Map<string, GggArbitrageResponse>()
+const cache = createKeyedCache<GggArbitrageResponse>({ max: 60 })
 
 async function readIndexes(): Promise<{ byMetadata: Map<string, number>, byIdx: Map<number, string> }> {
   const { db, tables: { gggExchangeItems } } = await useDb()
@@ -35,18 +34,20 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
   if (recorded && !recorded.includes(league)) return empty('notRecorded')
   const latestHour = await readGggLeagueCursor(league)
   if (latestHour === null) return empty('empty')
-  const key = `${league}\u0000${base}\u0000${windowHours}\u0000${latestHour}`
-  const cached = cache.get(key)
-  if (cached) return cached
+  const key = `${league}\u0000${base}\u0000${windowHours}`
+  return await cache.read(key, () => calculateArbitrage(league, base, windowHours, latestHour, now), { version: latestHour }) ?? empty('empty', latestHour)
+}
 
+/** Null without a comparable item. */
+async function calculateArbitrage(league: string, base: GggArbitrageCurrency, windowHours: GggArbitrageWindow, latestHour: number, now: number): Promise<GggArbitrageResponse | null> {
   const { byMetadata, byIdx } = await readIndexes()
   const exalted = byMetadata.get(GGG_REFERENCE_ITEM_IDS.exalted)
   const divine = byMetadata.get(GGG_REFERENCE_ITEM_IDS.divine)
   const chaos = byMetadata.get(GGG_REFERENCE_ITEM_IDS.chaos)
-  if (exalted === undefined || divine === undefined || chaos === undefined) return empty('empty', latestHour)
+  if (exalted === undefined || divine === undefined || chaos === undefined) return null
   const hourRows = await readGggHourRows(league, gggArbitrageSince(latestHour, windowHours))
   const result = buildGggArbitrage(hourRows, { exalted, divine, chaos }, base, windowHours, latestHour)
-  if (!result) return empty('empty', latestHour)
+  if (!result) return null
 
   const lines = await resolveGggPartnerLines(league, [...new Set(result.rows.map(entry => byIdx.get(entry.self)).filter((id): id is string => Boolean(id)))], now)
   const rows = result.rows.flatMap(({ self, ...entry }): GggArbitrageRow[] => {
@@ -62,10 +63,7 @@ export async function readGggArbitrage(league: string, base: GggArbitrageCurrenc
       ...entry
     }]
   })
-  const response: GggArbitrageResponse = { league, status: 'ok', ...result, rows }
-  cache.set(key, response)
-  while (cache.size > CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value as string)
-  return response
+  return { league, status: 'ok', ...result, rows }
 }
 
 export function resetGggArbitrageCacheForTests(): void {

@@ -1,5 +1,6 @@
 import type { GggArbitrageLeg } from '../types/poe'
 import type { GggHourRow } from './gggItemSeries'
+import { median } from '~~/shared/utils/values'
 
 /** Hours looked at for how regularly a way is traded and for its usual rate. */
 export const GGG_LEG_STATS_HOURS = 24
@@ -15,12 +16,6 @@ interface Collected {
 
 function amount(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = sorted.length >> 1
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
 function toLeg(entry: Collected): GggArbitrageLeg {

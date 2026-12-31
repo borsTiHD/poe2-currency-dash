@@ -13,6 +13,7 @@ import {
   TRADE_ESTIMATE_TRIM_FRACTION,
   type TradePriceMethod
 } from '~~/shared/types/constants'
+import { median } from '~~/shared/utils/values'
 
 const BASE_URL = 'https://www.pathofexile.com/api/trade2'
 const REALM = 'poe2'
@@ -348,16 +349,9 @@ export function isRecentListing(indexed: unknown, now: number, minAgeMs: number)
   return now - indexedAt < minAgeMs
 }
 
-export function medianOf(sorted: number[]): number {
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1]! + sorted[middle]!) / 2
-    : sorted[middle]!
-}
-
 export function interquartileMean(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
-  if (sorted.length < 4) return medianOf(sorted)
+  if (sorted.length < 4) return median(sorted)
   const trim = Math.floor(sorted.length * TRADE_ESTIMATE_TRIM_FRACTION)
   const kept = sorted.slice(trim, sorted.length - trim)
   return kept.reduce((sum, value) => sum + value, 0) / kept.length
@@ -366,7 +360,7 @@ export function interquartileMean(values: number[]): number {
 export function estimateTradePrice(values: number[], method: TradePriceMethod): number {
   const sorted = [...values].sort((a, b) => a - b)
   if (method === 'min') return sorted[0]!
-  if (method === 'median') return medianOf(sorted)
+  if (method === 'median') return median(sorted)
   return interquartileMean(sorted)
 }
 
@@ -423,7 +417,7 @@ export async function getTradePriceEstimate(
   return {
     estimatePrimary: estimateTradePrice(sorted, method),
     method,
-    medianPrimary: medianOf(sorted),
+    medianPrimary: median(sorted),
     minPrimary: sorted[0]!,
     sampleCount: listings.length,
     skippedRecentCount,

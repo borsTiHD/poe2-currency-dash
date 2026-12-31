@@ -1,9 +1,10 @@
 import type { ExchangeApiResponse, ExchangeType, MarketApiResponse, MarketCategoryInfo, MoversApiResponse } from '~~/shared/types/poe'
 import { priceConversion, resolveTradeCurrency, type PriceConversion } from '~~/shared/utils/priceOrigin'
-import { invertRateValue, isFinitePositive, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
+import { invertRateValue, resolveLines, resolveTypicalCurrencyLines, toTarget } from '~/utils/rates'
 import { gggLiquidityValue, illiquidFlags, lineRangeChange, liquidityValue, rankMoverEntries, snapshotChange, type GggLiquidityData, type MoverEntry, type MoversResult } from '~/utils/movers'
 import { findTarget } from '~/utils/watchlist'
 import { marketMapGroupLabel } from '~/utils/marketMap'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export const MARKET_ALL_TYPES = 'all'
 export const MARKET_PAGE_SIZES = [50, 100, 250] as const

@@ -1,6 +1,7 @@
 import { STASH_LAYOUT_IDS, type StashLayoutId } from '~/utils/stashLayouts'
 import { parsePositions, portfolioKey, type PortfolioPosition } from '~/utils/portfolio'
 import { samePrint } from '~/utils/stashScan'
+import { isRecord } from '~~/shared/utils/values'
 
 /** Item of the portfolio a stack stands for. */
 export type StashItem = Omit<PortfolioPosition, 'amount'>
@@ -28,10 +29,6 @@ const MAX_ICONS = 200
 
 export function emptyStashStore(): StashStore {
   return { leagues: {}, icons: [] }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
 /** Reads the stored tabs; anything invalid is dropped. */

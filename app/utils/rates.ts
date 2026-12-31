@@ -4,6 +4,7 @@ import { priceConversion, resolveTradeCurrency, type PriceOrigin } from '~~/shar
 import { TRACKED_ITEMS_TYPE, rangeModeToMs, type ChangeRangeMode } from '~~/shared/types/constants'
 import { compareByLabel } from '~/utils/sort'
 import type { RangeMode } from '~/composables/useDashboardSettings'
+import { isFinitePositive } from '~~/shared/utils/values'
 
 export interface ResolvedLine extends PriceOrigin {
   id: string
@@ -419,10 +420,6 @@ export function formatChange(value: number | undefined): string {
 export function formatSwing(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   return `±${value.toFixed(1)}%`
-}
-
-export function isFinitePositive(n: unknown): n is number {
-  return typeof n === 'number' && Number.isFinite(n) && n > 0
 }
 
 export function sparklineLabels(points: Array<number | null>, totalHours = 168): string[] {

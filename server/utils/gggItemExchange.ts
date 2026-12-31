@@ -18,13 +18,13 @@ import { gggItemStatsOf } from '~~/server/utils/gggItemStats'
 import { useDb } from '~~/server/utils/db'
 import { resolveRecordedLeagues } from '~~/server/utils/leagues'
 import { resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
+import { createKeyedCache } from '~~/server/utils/keyedCache'
 
 /** Ranges up to this length use the hourly rows; longer ranges the day rollups. */
 export const GGG_HOURLY_MAX_RANGE_MS = 7 * GGG_DAY_MS
 export const GGG_ITEM_MAX_PARTNERS = 8
-const CACHE_MAX_ENTRIES = 300
 
-const responseCache = new Map<string, GggItemExchangeResponse>()
+const responseCache = createKeyedCache<GggItemExchangeResponse>({ max: 300 })
 
 async function readMetadataIds(indexes: number[]): Promise<Map<number, string>> {
   if (!indexes.length) return new Map()
@@ -73,7 +73,9 @@ function recentRateOf(totals: GggPartnerTotals | undefined): number | null {
   return totals && totals.volSelf > 0 ? totals.volPartner / totals.volSelf : null
 }
 
-function emptyResponse(base: Pick<GggItemExchangeResponse, 'league' | 'type' | 'id' | 'range'>, status: GggItemExchangeResponse['status'], extra: Partial<GggItemExchangeResponse> = {}): GggItemExchangeResponse {
+type ItemRequest = Pick<GggItemExchangeResponse, 'league' | 'type' | 'id' | 'range'>
+
+function emptyResponse(base: ItemRequest, status: GggItemExchangeResponse['status'], extra: Partial<GggItemExchangeResponse> = {}): GggItemExchangeResponse {
   return { ...base, status, metadataId: null, resolution: 'hour', latestHour: null, volume: [], totalVolume: 0, partners: [], recent: null, ...extra }
 }
 
@@ -94,10 +96,17 @@ export async function readGggItemExchange(league: string, type: ExchangeType, id
   const idx = indexes.get(metadataId) ?? null
   if (latestHour === null || idx === null) return emptyResponse(base, 'empty', { metadataId, latestHour })
 
-  const key = `${league}\u0000${idx}\u0000${range}\u0000${latestHour}`
-  const cached = responseCache.get(key)
-  if (cached) return { ...cached, type, id }
+  const load = () => calculateItemExchange(base, { metadataId, idx, latestHour, indexes }, now)
+  const response = await responseCache.read(`${league}\u0000${idx}\u0000${range}`, load, { version: latestHour })
+  return response ? { ...response, type, id } : emptyResponse(base, 'empty', { metadataId, latestHour })
+}
 
+async function calculateItemExchange(
+  base: ItemRequest,
+  { metadataId, idx, latestHour, indexes }: { metadataId: string, idx: number, latestHour: number, indexes: Map<string, number> },
+  now: number
+): Promise<GggItemExchangeResponse> {
+  const { league, range } = base
   const rangeMs = rangeModeToMs(range) ?? resolveSnapshotRetentionDays() * SNAPSHOT_DAY_MS
   const since = latestHour + GGG_HOUR_MS - rangeMs
   const hourly = rangeMs <= GGG_HOURLY_MAX_RANGE_MS
@@ -132,7 +141,7 @@ export async function readGggItemExchange(league: string, type: ExchangeType, id
     })
   }
   const volume = [...acc.buckets].sort(([a], [b]) => a - b).map(([t, v]) => ({ t, v }))
-  const response: GggItemExchangeResponse = {
+  return {
     ...base,
     status: volume.length ? 'ok' : 'empty',
     metadataId,
@@ -143,9 +152,6 @@ export async function readGggItemExchange(league: string, type: ExchangeType, id
     partners,
     recent: { ...gggItemStatsOf(recentRows.map(row => row.pairs), gggReferenceIndexes(indexes), idx), coveredHours: recentRows.length }
   }
-  responseCache.set(key, response)
-  while (responseCache.size > CACHE_MAX_ENTRIES) responseCache.delete(responseCache.keys().next().value as string)
-  return response
 }
 
 export function resetGggItemExchangeCacheForTests(): void {
