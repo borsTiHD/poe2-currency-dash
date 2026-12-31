@@ -39,6 +39,52 @@ Project guide for AI agents working in this repository.
 - `docker-compose.example.yml` is the documented deployment example (`docker-compose.postgres.example.yml` the PostgreSQL variant) (every env var with default and `[recommended]`/`[optional]` label); keep it in sync with `.env.example` when adding env vars. Local `docker-compose.yml` is git-ignored.
 - Release jobs use `GITHUB_TOKEN` (`contents: write`, `packages: write`); version commits are not re-triggered by that token, so the same release workflow performs the image build after the bump.
 
+## Reuse First
+Applies to every change, also small ones: components, composables, utils, server code, scripts and tests.
+
+**Before writing something new**
+1. Search for it: the table below, then the names in `app/components/`, `app/composables/`, `app/utils/`, `shared/utils/` and `server/utils/`, then the code for the same condition, format, key or UI text (`rg`). The same thing may have another name.
+2. If something does nearly the same, extend it (prop, slot, option, type parameter) and keep the behavior of its present users. Do not copy it and change a few lines.
+3. If nothing fits, write it so the next place can use it, and put it where all its users can reach it.
+
+**Where it belongs**
+- Calculation, parsing, formatting, sorting, rules: pure function without Vue or Nitro in `app/utils/` (only the client), `shared/utils/` (client and server, or scripts) or `server/utils/` (only the server), with a unit test. `shared/` never imports from `app/` or `server/`.
+- State, queries, lifecycle, translated texts: composable in `app/composables/`, a thin layer over the pure functions. Page composables (`use...Page`) only connect shared composables; what a second page needs moves out of them.
+- Markup that appears twice: component. `layout/`, `filter/`, `table/` and the top level are for all pages; a folder of a feature (`arbitrage/`, `portfolio/`, `item-editor/`, ...) is for that feature.
+- Types and constants of the API or the domain: `shared/types/`. One rule, one place: a condition, limit, storage key or default never exists twice.
+
+**How to build it for reuse**
+- Components get their data by props, `v-model` and slots and report by events. They do not read the route, the settings or a page composable, except components that belong to exactly one page. Name props after what they mean, not after the page that uses them.
+- Composables take refs or getters as input and return refs; no hidden dependency on a certain page. Generic parts are typed with generics (see `useFittedTable`, `RangeSelect.vue`), not with `any` or casts.
+- Differences between users are a small option or a slot. When a part needs many switches or branches on who uses it, split it into smaller parts instead.
+- Share what means the same, not what only looks alike. Two similar lines may stay; from the third use on, or as soon as two places must always change together, make it shared. Some copies are intended and named here (cells of the tables, head of the arbitrage table, no central card styling): leave them.
+- Moving code into a shared part does not change behavior on the side. Replace all old copies in the same change and delete them, including unused exports and i18n keys.
+
+**What already exists** (details in the sections below)
+
+| Need | Use |
+|---|---|
+| Table with sorting, fitting columns, pages | `useFittedTable`, `app/components/table/`; widths and drop order in `app/utils/tableColumns.ts` |
+| Page head, tabs in the page | `LayoutPageHeader`, `LayoutPageTabs` |
+| Filter field; league, target, range | `app/components/filter/`; `useLeagueSelection`, `useTypicalTargetOptions`, `useCategoryOptions`, `useRangeOptions.ts` |
+| Hideable section or column | `app/utils/layoutSections.ts`, `useLayoutPreferences`, `LayoutHideButton`, `LayoutColumnMenu` |
+| Item search and picker | `useItemPicker`, `DashboardItemSelect`, `searchItems`, `highlightParts` |
+| Item picture, currency unit, converted price, small trend | `ItemIcon`, `DashboardCurrencyUnit`, `ConvertedMark`, `DashboardSparkline` |
+| Chart | `useChartTheme`, `app/utils/chartOptions.ts`, `chartBuckets`, `useChartTooltip` + `DashboardChartTooltip` |
+| Numbers, change, colors of a change | `formatRate`, `formatRateDisplay`, `formatCompact`, `formatChange`, `changeClass` (`app/utils/rates.ts`), `formatBytes` |
+| Date, time, countdown | `useLocalDateTime`, `formatShortDateTime`, `formatCountdown` |
+| Sort by text, copy text, link to a detail page | `compareText`/`compareByLabel`, `copyText`, `currencyDetailLink` |
+| Data of the API in the client | `app/composables/usePoeApi.ts` (same query keys, so requests are shared) |
+| State in the URL, in `localStorage` | `useQuerySync` + `queryString`, `usePersistedState` |
+| Checks and small math | `isRecord`, `isFinitePositive`, `median` (`shared/utils/values.ts`), type checks in `shared/types/constants.ts` |
+| Endpoint: limits, parameters, body, cache | `server/utils/apiRequest.ts`, `createRateLimiter`, `readJsonBody`, `createKeyedCache` |
+| Admin endpoint, change of a config file | `server/utils/adminRequest.ts`, `changeAdminConfigFile`, `useAdminChange`, `AdminConfirmModal` |
+| Upstream request, tunable limit, log | `fetchUpstreamJson`, `server/utils/limits.ts`, `serverLog` |
+| Scheduled task, work at shutdown | `createIntervalScheduler`, `server/utils/schedulerRun.ts`, `onShutdown` |
+| Server test | `tests/helpers/nitro.ts` |
+
+**Before finishing:** look through your own diff for blocks that exist elsewhere or appear twice in it. A new shared part gets a line in this table, a removed or renamed one is corrected here.
+
 ## Architecture / Data Flow
 - Client never calls poe.ninja directly; it only uses local `/api/*` endpoints.
 - Exchange data providers (server-side only; client never calls upstream):

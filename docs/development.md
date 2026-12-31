@@ -84,7 +84,7 @@ tests/                            # Vitest tests
 docs/                             # Documentation
 ```
 
-[`AGENTS.md`](../AGENTS.md) contains a detailed architecture and conventions reference (also used by AI coding agents).
+[`AGENTS.md`](../AGENTS.md) contains a detailed architecture and conventions reference (also used by AI coding agents). Read its section [Reuse First](../AGENTS.md#reuse-first) before you add a component, composable or helper: it lists the shared parts and where new ones belong.
 
 ## Database schema changes
 
