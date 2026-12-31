@@ -112,7 +112,7 @@ poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main const
 1. **Client never calls poe.ninja, poe2scout or the GGG exchange API**. All requests go to Nuxt server routes (`/api/*`).
 2. **Server response cache**:
    - leagues: 6h (`POE2_CACHE_LEAGUES_MINUTES`), SWR, per provider (`server/utils/leagues.ts`); an empty or failed answer keeps the previous list and is requested again after 10 minutes
-   - exchange (`defineCachedEventHandler`): `maxAge = 10min` (`POE2_CACHE_EXCHANGE_MINUTES`), SWR, key `exchange:${provider}:${league}:${type}`
+   - exchange (`defineCachedEventHandler`): `maxAge = 10min` (`POE2_CACHE_EXCHANGE_MINUTES`), SWR for at most one hour, key `exchange:${provider}:${league}:${type}`
 3. **Server-side upstream rate limiter** (`server/utils/upstreamFetch.ts`):
    - minimum spacing of 5s between upstream requests per host (process-local priority queue)
    - scheduler reservation: requests of the snapshot task always get the next free slot; user-triggered fetches (cache misses/revalidations) may use at most `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` requests per host in any 5-minute window (default 8, `0` = scheduler only) and wait at most `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` (default 30) for a slot, otherwise the API answers 503 (SWR-cached responses keep serving the stale value)

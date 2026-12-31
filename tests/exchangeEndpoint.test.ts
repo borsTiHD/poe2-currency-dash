@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExchangeApiResponse, ExchangeOverviewResponse } from '~~/shared/types/poe'
-import { createTestError, installNitroGlobals } from './helpers/nitro'
+import { createTestError, installNitroGlobals, testStorage } from './helpers/nitro'
 
 const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOverviewResponse>>()
 const assertKnownLeague = vi.fn<(league: string) => Promise<void>>()
@@ -34,6 +34,8 @@ installNitroGlobals(runtime, () => query)
 
 const handler = (await import('~~/server/api/exchange.get')).default as unknown as (event: unknown) => Promise<ExchangeApiResponse>
 
+const { EXCHANGE_MAX_STALE_MS, resetExchangeRefreshState } = await import('~~/server/utils/exchangeCache')
+
 const OVERVIEW: ExchangeOverviewResponse = {
   core: { items: [], rates: { exalted: 400 }, primary: 'divine' },
   lines: [{ id: 'exalted', primaryValue: 0.0025 }],
@@ -43,6 +45,8 @@ const OVERVIEW: ExchangeOverviewResponse = {
 
 beforeEach(() => {
   query = {}
+  testStorage.items.clear()
+  resetExchangeRefreshState()
   runtime.trade.enabled = true
   fetchExchange.mockReset().mockResolvedValue(OVERVIEW)
   assertKnownLeague.mockReset().mockResolvedValue(undefined)
@@ -119,5 +123,62 @@ describe('GET /api/exchange', () => {
 
     runtime.trade.enabled = false
     await expect(handler({})).rejects.toMatchObject({ statusCode: 403 })
+  })
+})
+
+describe('outdated cached responses', () => {
+  const KEY = '/cache:nitro/handlers:poe2-exchange:exchangepoeninjaRiseUniqueArmours.json'
+  const OLD = { league: 'Rise', type: 'UniqueArmours', lines: [{ id: 'old', primaryValue: 1 }] }
+
+  function store(ageMs: number) {
+    const entry = { mtime: Date.now() - ageMs, value: { code: 200, headers: {}, body: OLD } }
+    testStorage.items.set(KEY, entry)
+    return entry
+  }
+
+  beforeEach(() => {
+    query = { league: 'Rise', type: 'UniqueArmours' }
+  })
+
+  it('leaves entries below the maximum age to the cache', async () => {
+    const entry = store(EXCHANGE_MAX_STALE_MS - 60_000)
+    await handler({})
+    expect(testStorage.items.get(KEY)).toBe(entry)
+  })
+
+  it('drops older entries before answering, so the visitor waits for the new prices', async () => {
+    store(EXCHANGE_MAX_STALE_MS + 60_000)
+    fetchExchange.mockImplementationOnce(async () => {
+      expect(testStorage.items.has(KEY)).toBe(false)
+      return OVERVIEW
+    })
+    expect(await handler({})).toMatchObject({ source: 'live', lines: OVERVIEW.lines })
+  })
+
+  it('answers everyone with the old prices when the provider fails and keeps them in the cache', async () => {
+    const entry = store(EXCHANGE_MAX_STALE_MS * 48)
+    fetchExchange.mockRejectedValue(createTestError({ statusCode: 503, statusMessage: 'busy' }))
+    const first = handler({})
+    await Promise.resolve()
+    expect(await Promise.all([first, handler({})])).toEqual([OLD, OLD])
+    expect(testStorage.items.get(KEY)).toBe(entry)
+  })
+
+  it('does not make the next visitors wait again right after a failure', async () => {
+    const entry = store(EXCHANGE_MAX_STALE_MS * 2)
+    fetchExchange.mockRejectedValueOnce(new Error('timeout'))
+    await handler({})
+    fetchExchange.mockImplementationOnce(async () => {
+      expect(testStorage.items.get(KEY)).toBe(entry)
+      return OVERVIEW
+    })
+    await handler({})
+    expect(fetchExchange).toHaveBeenCalledTimes(2)
+  })
+
+  it('still rejects invalid requests', async () => {
+    store(EXCHANGE_MAX_STALE_MS * 2)
+    assertKnownLeague.mockRejectedValueOnce(createTestError({ statusCode: 400, statusMessage: 'Unknown league' }))
+    await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
   })
 })

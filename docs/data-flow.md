@@ -78,7 +78,7 @@ After `/api/exchange` and `/api/history` arrive, the dashboard derives display d
 }
 ```
 
-- Implemented as `defineCachedEventHandler`, cached 10 minutes (`POE2_CACHE_EXCHANGE_MINUTES`) with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old.
+- Implemented as `defineCachedEventHandler`, cached 10 minutes (`POE2_CACHE_EXCHANGE_MINUTES`) with SWR, key `exchange:${provider}:${league}:${type}`. The response's `fetchedAt` is the time the cached payload was produced, so it can be up to the cache age old. SWR ends after one hour (`EXCHANGE_MAX_STALE_MS` in `server/utils/exchangeCache.ts`): the first visitor after a longer break waits for the new prices and gets the old ones only when the provider fails; after a failure the old ones are shown without waiting for one minute.
 - **On a real upstream fetch** (cache miss or SWR revalidation) the server:
   1. Calls the configured provider through the shared per-host rate limiter (`server/utils/upstreamFetch.ts`: minimum 5s spacing per host, priority queue where snapshot task requests go first, user-triggered requests limited to `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` per 5 minutes and `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` queue time (else 503), host-wide 429 cooldown, 15s timeout, empty body → `null`).
   2. Normalizes the provider payload.

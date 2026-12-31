@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import { getExchangeProvider } from '~~/server/utils/providers'
 import { recordSnapshotFromOverview } from '~~/server/utils/snapshotStore'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE, isExchangeType } from '~~/shared/types/constants'
@@ -10,13 +11,22 @@ import { assertKnownLeague } from '~~/server/utils/leagues'
 import { isRecordedPair } from '~~/server/utils/recording'
 import { incCounter } from '~~/server/utils/metrics'
 import { loadGggOverview } from '~~/server/utils/gggOverview'
-import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeCache'
+import { EXCHANGE_CACHE_NAME, exchangeCacheKey, withoutOutdatedExchange } from '~~/server/utils/exchangeCache'
+
+function readPair(event: H3Event): { league: string, type: string } {
+  const query = getQuery(event)
+  return {
+    league: typeof query.league === 'string' ? query.league : '',
+    type: typeof query.type === 'string' ? query.type : 'Currency'
+  }
+}
 
 /**
  * Exchange overview for a league+type. Recorded exchange categories are calculated from the stored
  * GGG Currency Exchange hours (server/utils/gggOverview.ts, no upstream call); everything else is proxied
  * from the configured provider (POE2_EXCHANGE_PROVIDER, default poe.ninja; see server/utils/providers).
- * - Cached per (provider,league,type) for POE2_CACHE_EXCHANGE_MINUTES (default 10, SWR enabled).
+ * - Cached per (provider,league,type) for POE2_CACHE_EXCHANGE_MINUTES (default 10, SWR enabled up to
+ *   EXCHANGE_MAX_STALE_MS; older entries are refreshed before the answer).
  * - All upstream calls go through the per-host rate limiter in upstreamFetch.ts.
  * - Clients MUST use this route (never hit upstream APIs directly) so the cache
  *   and rate limit are effective across all users/tabs.
@@ -24,10 +34,8 @@ import { EXCHANGE_CACHE_NAME, exchangeCacheKey } from '~~/server/utils/exchangeC
  *   snapshot, so user-driven browsing contributes to shared history without
  *   extra upstream calls.
  */
-export default defineCachedEventHandler(async (event): Promise<ExchangeApiResponse> => {
-  const query = getQuery(event)
-  const league = typeof query.league === 'string' ? query.league : ''
-  const type = typeof query.type === 'string' ? query.type : 'Currency'
+const cachedExchange = defineCachedEventHandler(async (event): Promise<ExchangeApiResponse> => {
+  const { league, type } = readPair(event)
 
   if (!league) {
     throw createError({ statusCode: 400, statusMessage: 'Missing required query parameter: league' })
@@ -119,9 +127,12 @@ export default defineCachedEventHandler(async (event): Promise<ExchangeApiRespon
   swr: true,
   name: EXCHANGE_CACHE_NAME,
   getKey: (event) => {
-    const q = getQuery(event)
-    const league = typeof q.league === 'string' ? q.league : ''
-    const type = typeof q.type === 'string' ? q.type : 'Currency'
+    const { league, type } = readPair(event)
     return exchangeCacheKey(league, type)
   }
+})
+
+export default defineEventHandler((event) => {
+  const { league, type } = readPair(event)
+  return withoutOutdatedExchange(event, league, type, async () => cachedExchange(event))
 })
