@@ -7,6 +7,8 @@ export interface RateLimitResult {
 
 export interface RateLimiter {
   hit: (key: string, now?: number) => RateLimitResult
+  /** Counts an accepted request as several, for work that turns out to be expensive. */
+  charge: (key: string, amount: number) => void
   size: () => number
   reset: () => void
 }
@@ -50,10 +52,14 @@ export function createRateLimiter(options: { max: number | (() => number), windo
       state.count++
       return { ok: true, retryAfterMs: 0 }
     },
+    charge(key, amount) {
+      const state = windows.get(key)
+      if (state) state.count += amount
+    },
     size: () => windows.size,
     reset: () => windows.clear()
   }
 }
 
-/** Per-client limit for `/api/history` (synchronous SQLite reads block the event loop), POE2_HISTORY_RATE_LIMIT_PER_MINUTE. */
+/** Per-client limit for `/api/history` (synchronous SQLite reads block the event loop) and the other stored data, POE2_HISTORY_RATE_LIMIT_PER_MINUTE. */
 export const historyRateLimiter = createRateLimiter({ max: () => resolveHistoryRateLimit(), windowMs: 60_000 })

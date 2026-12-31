@@ -181,6 +181,8 @@ export default defineNuxtConfig({
     // The demo build is a static SPA: no API routes, server plugins or tasks (they would
     // otherwise start schedulers/upstream calls while prerendering).
     ...(demoBuild ? { preset: 'github_pages', ignore: ['api/**', 'routes/**', 'plugins/**', 'tasks/**', 'middleware/**'] } : {}),
+    // gzip and Brotli files next to the originals; GitHub Pages compresses on its own. Everything else: server/utils/compression.ts.
+    compressPublicAssets: !demoBuild,
     // Enable Nitro tasks. Snapshot cadence is scheduled at runtime in
     // server/plugins/snapshotScheduler.ts via POE2_SNAPSHOT_INTERVAL_MINUTES.
     // Keep cadence conservative: each run makes (leagues * types) upstream calls.

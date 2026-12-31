@@ -3,8 +3,9 @@ import { snapshotBucket } from '~~/shared/types/constants'
 
 export const HISTORY_CACHE_TTL_MS = 10 * 60_000
 export const HISTORY_CACHE_MAX_ENTRIES = 200
-export const HISTORY_CACHE_MAX_POINTS = 300_000
-export const HISTORY_CACHE_MAX_ENTRY_POINTS = 50_000
+export const HISTORY_CACHE_MAX_POINTS = 450_000
+/** Prices and volumes of about 25 items over 125 days of hourly snapshots. */
+export const HISTORY_CACHE_MAX_ENTRY_POINTS = 150_000
 
 interface CacheEntry {
   version: number

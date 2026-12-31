@@ -85,7 +85,7 @@ All limits are resolved in `server/utils/limits.ts`; the defaults are the values
 | `POE2_UPSTREAM_INTERACTIVE_MAX_WAIT_SECONDS` | `30` | How long a user-triggered provider request may wait for a slot before the API answers 503. |
 | `POE2_CACHE_EXCHANGE_MINUTES` | `10` | Freshness of cached `/api/exchange` responses per league+category. Higher = fewer provider requests, older live prices. |
 | `POE2_CACHE_LEAGUES_MINUTES` | `360` | Freshness of the cached league list. |
-| `POE2_HISTORY_RATE_LIMIT_PER_MINUTE` | `120` | `/api/history` requests per client IP and minute (429 + `Retry-After` above it). |
+| `POE2_HISTORY_RATE_LIMIT_PER_MINUTE` | `120` | Requests for stored data (history, market, movers, GGG exchange) per client IP and minute (429 + `Retry-After` above it). Large history requests count as several: one more per 25,000 stored values (snapshots × items), unless the answer is cached. |
 | `POE2_TRADE_REQUEST_SPACING_MS` | `750` | Minimum gap between two GGG Trade requests (in addition to GGG's `X-Rate-Limit-*` headers). |
 | `POE2_TRADE_REQUEST_TIMEOUT_MS` | `15000` | Timeout of a single GGG Trade request (min 1000). |
 | `POE2_TRADE_MAX_TRACKED_ITEMS` | `30` | Active tracked items allowed in the [admin area](trade.md#editing-in-the-admin-area). With default settings an item costs up to 4 GGG requests per league and run. A longer list written by hand keeps working. |
