@@ -2,7 +2,7 @@ import { useGearSearch } from '~/composables/useGearSearch'
 import { useGearTexts } from '~/composables/useGearTexts'
 import { gearItemName } from '~/utils/gearPaste'
 import { BENCH, isShownSlot, JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
-import { gearNotices, wishedEntries, wornEntries, type GearEntry, type GearSet, type PlacedEntry } from '~/utils/gearStore'
+import { gearNotices, isEditedItem, wishedEntries, wornEntries, type GearEntry, type GearSet, type PlacedEntry } from '~/utils/gearStore'
 import { readGearWish } from '~/utils/gearWish'
 import { itemClassOf, tradeCategoryOf } from '~/utils/itemClasses'
 import { parseItemText, type ItemTextRarity, type ParsedItemText } from '~/utils/itemText'
@@ -14,6 +14,8 @@ export interface WornItem {
   /** Missing for wishes and when the entry cannot be read here. */
   item?: ParsedItemText
   isWish: boolean
+  /** Its text was changed by hand. */
+  isEdited: boolean
   /** Empty when it is unknown. */
   itemClass: string
   name: string
@@ -51,6 +53,7 @@ export function useGearView(gearSet: () => GearSet, changeWeaponSet: (weaponSet:
       entry,
       item,
       isWish,
+      isEdited: isEditedItem(entry.source),
       itemClass: item?.itemClass ?? '',
       rarity,
       name: item ? gearItemName(item) : t('armoury.unreadable'),
@@ -66,6 +69,7 @@ export function useGearView(gearSet: () => GearSet, changeWeaponSet: (weaponSet:
       place,
       entry,
       isWish: true,
+      isEdited: false,
       itemClass: itemClassOf(wish?.category ?? '') ?? '',
       rarity,
       name: wish ? wishName(wish) : t('armoury.unreadable'),

@@ -183,7 +183,8 @@ const PERCENT_LABELS = new Set<EditorRowLabel>([...PERCENT_TOTALS, 'crit', 'bloc
 const DETAILS: ItemDetailId[] = ['ilvl', 'quality', 'sockets']
 
 /** Rows that can be added by their translated name, totals first. */
-export const LABEL_ROWS: ReadonlyArray<{ group: EditorRowGroup, label: EditorRowLabel }> = [
+export interface EditorLabel { group: EditorRowGroup, label: EditorRowLabel }
+export const LABEL_ROWS: readonly EditorLabel[] = [
   ...TOTAL_ORDER.map(label => ({ group: 'total' as const, label })),
   ...PROPERTIES.map(({ id }) => ({ group: 'property' as const, label: id })),
   ...DETAILS.map(label => ({ group: 'item' as const, label }))

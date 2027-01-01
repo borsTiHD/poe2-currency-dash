@@ -49,7 +49,7 @@ const description = computed(() => {
   const name = worn?.isWish ? t('armoury.wish.named', { name: worn.name }) : worn?.name
   const found = props.search === 'item' ? t('armoury.finder.hit') : props.search === 'wish' ? t('armoury.finder.wishHit') : ''
   const content = name ?? (heldBy ? t('armoury.heldBy', { name: heldBy.name }) : t('armoury.empty'))
-  return [`${props.label}: ${content}`, props.wish ? t('armoury.wish.beside', { name: props.wish.name }) : '', props.noticed ? t('armoury.noticed') : '', found].filter(Boolean).join('. ')
+  return [`${props.label}: ${content}`, props.worn?.isEdited ? t('armoury.edit.note') : '', props.wish ? t('armoury.wish.beside', { name: props.wish.name }) : '', props.noticed ? t('armoury.noticed') : '', found].filter(Boolean).join('. ')
 })
 </script>
 
@@ -107,10 +107,21 @@ const description = computed(() => {
         class="size-3 text-item-normal"
       />
     </span>
-    <UIcon
-      v-if="noticed"
-      name="i-lucide-triangle-alert"
-      class="absolute top-0.5 right-0.5 size-3.5 text-item-rare"
-    />
+    <span
+      v-if="noticed || worn?.isEdited"
+      class="absolute top-0 right-0 flex items-center gap-0.5 p-0.5"
+      :class="{ 'bg-black/70': worn?.isEdited }"
+    >
+      <UIcon
+        v-if="worn?.isEdited"
+        name="i-lucide-pencil"
+        class="size-3 text-item-normal"
+      />
+      <UIcon
+        v-if="noticed"
+        name="i-lucide-triangle-alert"
+        class="size-3.5 text-item-rare"
+      />
+    </span>
   </button>
 </template>

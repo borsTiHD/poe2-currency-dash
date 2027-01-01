@@ -571,7 +571,9 @@
       "prefixList": "Präfixe ({name})",
       "suffixList": "Suffixe ({name})",
       "fitting": "Passt zu {name}",
-      "others": "Andere Mods"
+      "others": "Andere Mods",
+      "prefixName": "Präfix",
+      "suffixName": "Suffix"
     },
     "themes": {
       "life": "Leben",
@@ -1564,7 +1566,11 @@
       "benched": "{name} liegt in der Ablage",
       "matched": "Rest ausgerechnet und gespeichert",
       "restCleared": "Rest und zusätzliches Maximum geleert",
-      "setAdopted": "{name} übernommen"
+      "setAdopted": "{name} übernommen",
+      "itemEdited": "Item geändert: {name}",
+      "itemReset": "Item zurückgesetzt: {name}",
+      "itemChanged": "Nicht gespeichert, weil sich das Item inzwischen geändert hat.",
+      "sameEdited": "Du hast es hier bearbeitet. Deine Änderungen bleiben, solange du nicht das Original übernimmst."
     },
     "unsaved": {
       "short": "Nicht gespeichert: Der Browser hat keinen Platz oder erlaubt es nicht.",
@@ -1969,6 +1975,58 @@
           "title": "Dieser Browser kann geteilte Sets nicht öffnen",
           "help": "Er ist zu alt, um den Link zu entpacken. Aktualisiere ihn oder lass dir das Set als Datei schicken."
         }
+      }
+    },
+    "edit": {
+      "open": "Item bearbeiten",
+      "title": "Item bearbeiten: {name}",
+      "help": "Ändert nur deinen Eintrag hier, z. B. um auszurechnen, was ein anderer Wert bringt. Das Original bleibt gespeichert.",
+      "values": "Werte des Items",
+      "value": "Wert: {name}",
+      "valueOf": "Wert {number} von {count}: {name}",
+      "adjusted": "{typed} gibt es mit dieser Qualität nicht, der nächstkleinere Wert ist {value}.",
+      "limited": "Statt {typed} eingetragen: {value}.",
+      "quality": "mit {quality} % Qualität",
+      "add": "Mod hinzufügen",
+      "added": "neu",
+      "restore": "Wieder aufnehmen: {name}",
+      "affixUnknown": "Präfix oder Suffix?",
+      "affixOf": "Präfix oder Suffix: {name}",
+      "save": "Item speichern",
+      "discard": "Änderungen verwerfen",
+      "dropped": "Änderungen am Item „{name}“ nicht gespeichert",
+      "pasteBlocked": "Nicht eingefügt. Schließe zuerst „Item bearbeiten“.",
+      "problems": {
+        "tooLong": "Der Text des Items wird damit zu lang. Entferne zuerst einen Mod.",
+        "incomplete": "Bei einem neuen Mod fehlt noch ein Wert. Trage ihn ein oder entferne den Mod."
+      },
+      "outdated": "Nicht neu ausgerechnet, obwohl ein Mod dazu geändert wurde: {names}.",
+      "outdatedHelp": "Kennst du den Wert, trage ihn in „Item bearbeiten“ unter „Werte des Items“ ein.",
+      "names": {
+        "physicalDamage": "Physischer Schaden (Physical damage)",
+        "elementalDamage": "Elementarschaden (Elemental damage)",
+        "fireDamage": "Feuerschaden (Fire damage)",
+        "coldDamage": "Kälteschaden (Cold damage)",
+        "lightningDamage": "Blitzschaden (Lightning damage)",
+        "chaosDamage": "Chaosschaden (Chaos damage)",
+        "requirements": "Anforderungen (Requirements)",
+        "recovery": "Wiederherstellung (Recovery)",
+        "duration": "Dauer (Duration)",
+        "charges": "Füllungen (Charges)"
+      },
+      "note": "Von Hand bearbeitet",
+      "changes": "Von Hand bearbeitet",
+      "foreign": "Dieses Item war schon bearbeitet, als du es bekommen hast. Wie es im Spiel aussieht, ist hier nicht bekannt.",
+      "isOther": "geändert",
+      "isNew": "hinzugefügt",
+      "isGone": "entfernt",
+      "reset": "Auf das Original zurücksetzen",
+      "takeCopied": "Original übernehmen",
+      "twoVersions": "Dieses Item liegt bearbeitet in der Ablage. Welche Fassung soll gelten?",
+      "versionLabel": "Fassung des Items",
+      "versions": {
+        "edited": "Bearbeitet",
+        "copied": "Aus dem Spiel"
       }
     }
   },

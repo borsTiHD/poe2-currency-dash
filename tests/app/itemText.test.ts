@@ -52,6 +52,9 @@ describe('parseItemText', () => {
     const head = ['Item Class: Belts', 'Rarity: Magic', 'Prime Heavy Belt of the Ox', '--------', 'Item Level: 82', '--------']
     expect(parse([...head, '{ Prefix Modifier "Prime" (Tier: 1) — Life }', '+100(90-110) to maximum Life', '{ Suffix Modifier "of the Ox" (Tier: 3) }', '+20(18-22) to Strength'].join('\n')).baseType).toBe('Heavy Belt')
     expect(parse([...head, '+100 to maximum Life'].join('\n')).baseType).toBeUndefined()
+    expect(parse([...head, 'Cannot be Frozen'].join('\n')).baseType).toBeUndefined()
+    const quiver = ['Item Class: Quivers', 'Rarity: Magic', 'Primed Quiver', '--------', 'Item Level: 80', '--------', 'Can only be equipped if you are wielding a Bow.']
+    expect(parse(quiver.join('\n')).baseType).toBe('Primed Quiver')
   })
 
   it('reads normal, unidentified and implicit lines', () => {

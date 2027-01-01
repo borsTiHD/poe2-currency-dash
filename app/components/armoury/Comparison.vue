@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ItemVersion } from '~/composables/useArmouryPage'
 import { useGearSearch } from '~/composables/useGearSearch'
 import { useGearTexts } from '~/composables/useGearTexts'
 import type { WornItem } from '~/composables/useGearView'
@@ -26,6 +27,8 @@ const props = defineProps<{
   otherHand?: WornItem
   /** The other hand stays all the same. */
   keepsHands?: boolean
+  /** The item was edited here and then copied again: which of both it is now. */
+  version?: ItemVersion
   /** It lies on the bench already. */
   benched: boolean
   /** Wish of the slot, which the new item may fulfil. */
@@ -47,6 +50,7 @@ const emit = defineEmits<{
   'update:place': [place: GearPlace]
   'update:jewel': [jewel?: string]
   'update:keepsHands': [keepsHands: boolean]
+  'update:version': [version: ItemVersion]
   'wear': [cost?: GearCost]
   'bench': [cost?: GearCost]
   'wish': []
@@ -72,6 +76,8 @@ function optionLabel(option: GearPlace): string {
 }
 
 const places = computed(() => props.options.map(value => ({ value, label: optionLabel(value) })))
+const VERSIONS: ItemVersion[] = ['edited', 'copied']
+const versions = computed(() => VERSIONS.map(value => ({ value, label: t(`armoury.edit.versions.${value}`) })))
 const ONE_MORE = 'more'
 const jewelOptions = computed(() => [
   ...(props.before.jewels.length < MAX_GEAR_JEWELS ? [{ value: ONE_MORE, label: t('armoury.compare.oneMoreJewel') }] : []),
@@ -138,6 +144,20 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
           :options="places"
           @update:model-value="$event && emit('update:place', $event)"
         />
+        <div
+          v-if="version"
+          class="space-y-2"
+        >
+          <p class="text-sm">
+            {{ t('armoury.edit.twoVersions') }}
+          </p>
+          <ArmouryChoice
+            :model-value="version"
+            :label="t('armoury.edit.versionLabel')"
+            :options="versions"
+            @update:model-value="$event && emit('update:version', $event)"
+          />
+        </div>
         <FilterField
           v-if="place === JEWELS && !wish && jewels.length"
           :label="t('armoury.compare.jewelLabel')"

@@ -31,9 +31,15 @@ const emit = defineEmits<{
   saveWish: [state: ItemEditorState]
   dropWish: [state: ItemEditorState]
   closeLeftOut: []
+  /** New text of the item, and the one that was changed. */
+  saveItem: [text: string, before: string]
+  dropItem: [text: string, before: string]
+  resetItem: []
 }>()
 /** The side panel to adjust the search. */
 const searching = defineModel<boolean>('searching', { required: true })
+/** The side panel to change the item itself. */
+const editing = defineModel<boolean>('editing', { required: true })
 
 const { t } = useI18n()
 const { placeName, costText } = useGearTexts()
@@ -87,6 +93,11 @@ const isBenched = computed(() => props.worn.place === BENCH)
               {{ target.replaces ? t('armoury.wish.wearInstead', { name: target.replaces }) : isBenched ? t('armoury.bench.wearAt', { place: placeName(target.place) }) : t('armoury.compare.wear') }}
             </UButton>
           </div>
+          <ArmouryItemChanges
+            v-if="worn.isEdited && source.kind === 'item'"
+            :source="source"
+            @reset="emit('resetItem')"
+          />
           <ArmouryItemActions
             :source="source"
             :search="search"
@@ -106,6 +117,14 @@ const isBenched = computed(() => props.worn.place === BENCH)
               @drop="emit('dropWish', $event)"
             />
           </ArmouryItemActions>
+          <ArmouryItemTextEditor
+            v-if="source.kind === 'item' && worn.item"
+            v-model:open="editing"
+            :source="source"
+            :name="worn.name"
+            @save="(text, before) => emit('saveItem', text, before)"
+            @drop="(text, before) => emit('dropItem', text, before)"
+          />
           <div class="space-y-1.5">
             <ArmouryCostField
               :model-value="worn.entry.cost"

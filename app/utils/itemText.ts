@@ -1,6 +1,9 @@
 export type ItemTextRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'other'
 export type ItemModKind = 'explicit' | 'implicit' | 'enchant' | 'rune' | 'crafted' | 'fractured' | 'desecrated' | 'skill' | 'relic'
 
+/** Kinds of mods that are prefixes or suffixes. */
+export const AFFIX_KINDS: ReadonlySet<ItemModKind> = new Set<ItemModKind>(['explicit', 'crafted', 'fractured', 'desecrated'])
+
 export interface ItemTextMod {
   kind: ItemModKind
   /** Whether the text named the mod (header or suffix); otherwise it may also be a description. */
@@ -83,30 +86,50 @@ export interface ParsedItemText {
 export type ItemTextProblem = 'empty' | 'language' | 'unknown'
 export type ItemTextResult = { ok: true, item: ParsedItemText } | { ok: false, problem: ItemTextProblem }
 
+/** Lines of a mod, as their place in the text split at `\n`. */
+export interface ItemModLines {
+  /** `{ Prefix Modifier ... }` */
+  header?: number
+  /** One per entry of `lines`. */
+  lines: number[]
+}
+
+/** Where the text says what, for changing it. */
+export interface ItemTextLines {
+  /** Last line of the name, which has the base type. */
+  title: number
+  /** The same order as `mods`. */
+  mods: ItemModLines[]
+  /** Lines like `Armour: 1748 (augmented)`. */
+  properties: number[]
+  /** Values of flasks and charms that are no mods. */
+  usage: number[]
+}
+
 export const MAX_ITEM_TEXT_LENGTH = 10_000
 
-const SEPARATOR = /^-{4,}$/
+export const SEPARATOR = /^-{4,}$/
 const MOD_HEADER = /^\{\s*(.*?)\s*\}$/
 /** `{ Implicit Modifier — Life — 20% Increased }` */
 const MOD_INCREASE = /\s[—–-]\s*(\d+(?:\.\d+)?)% Increased$/i
 /** Value with the range it was rolled from. */
-const ROLLED_VALUE = /(\d+(?:\.\d+)?)(\(-?\d+(?:\.\d+)?(?:\s*[-–]\s*-?\d+(?:\.\d+)?)?\))?/g
-const UNSCALABLE = /\s+[—–-]\s+Unscalable Value$/i
+export const ROLLED_VALUE = /(\d+(?:\.\d+)?)(\(-?\d+(?:\.\d+)?(?:\s*[-–]\s*-?\d+(?:\.\d+)?)?\))?/g
+export const UNSCALABLE = /\s+[—–-]\s+Unscalable Value$/i
 const MOD_SUFFIX = /\s*\((rune|augment|implicit|enchant|crafted|fractured|desecrated)\)$/i
-const REMINDER_LINE = /^\(.*\)$/
+export const REMINDER_LINE = /^\(.*\)$/
 /** Skill of the base type or a mod; skills without a level are ordinary mods of unique items. */
 const GRANTED_SKILL = /^Grants Skill: Level \d/i
-const FLASK_CLASS = /(?:Flasks|Charms)$/
+export const FLASK_CLASS = /(?:Flasks|Charms)$/
 /** Values of flasks and charms that are written like mods, changed durations with a decimal comma: `over 11,70 Seconds`. */
 const FLASK_PROPERTY = /^(?:Lasts [\d.,]+ Seconds?|Consumes \d+ of \d+ Charges on use|Currently has \d+ Charges?|Recovers [\d.,]+ (?:Life|Mana) over [\d.,]+ Seconds?)$/i
 const FLASK_STATE = /^Currently has /i
-const AUGMENTED = / \(augmented\)/g
+export const AUGMENTED = / \(augmented\)/g
 /** Price of a trade tab (`~price`) or of the item itself (`~b/o`); fractions are allowed: `1/3 divine`. */
 const NOTE_PRICE = /^~(?:b\/o|price)\s+(\d+(?:[.,]\d+)?)(?:\/(\d+(?:[.,]\d+)?))?\s+([a-z][a-z'-]{0,39})$/i
 /** One part of `Level 61, 86 (unmet) Int`. */
 const REQUIREMENT = /(Level\s+)?(\d+)((?:\s*\([^)]*\))*)\s*(Str|Dex|Int)?/gi
 const REQUIRED_ATTRIBUTES: Record<string, ItemRequirement> = { str: 'strength', dex: 'dexterity', int: 'intelligence' }
-const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
+export const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
 const FLAG_LINES = new Set(['split', 'fractured item', 'desecrated item'])
 const UNMODIFIABLE_FLAGS = new Set(['mirrored', 'sanctified', 'unmodifiable'])
 const RARITIES: ItemTextRarity[] = ['normal', 'magic', 'rare', 'unique']
@@ -142,18 +165,27 @@ function cleanModLine(line: string): string {
     .trim()
 }
 
-const decimalsIn = (text: string) => Math.max(0, ...Array.from(text.matchAll(/\.(\d+)/g), match => match[1]!.length))
+export const decimalsIn = (text: string) => Math.max(0, ...Array.from(text.matchAll(/\.(\d+)/g), match => match[1]!.length))
 
 /**
- * Values as the game shows them: rounded down to the decimals of the mod, of which a rolled value can have fewer than
+ * Value as the game shows it: rounded down to the decimals of the mod, of which a rolled value can have fewer than
  * its range (`7(7-7.9)`). Checked with listings of GGG Trade: 133 and 20 % are shown as 159, not 160.
  */
+export function strengthenValue(value: number, increase: number, decimals: number): number {
+  const step = 10 ** decimals
+  return Math.sign(value) * Math.floor(Math.round(Math.abs(value) * step) * (100 + increase) / 100) / step
+}
+
+/** Smallest value that quality strengthens to at least the given one. */
+export function weakestBefore(strengthened: number, increase: number, decimals: number): number {
+  const step = 10 ** decimals
+  // 1e-9: 8.88 * 100 is 888.0000000000001
+  return Math.sign(strengthened) * Math.ceil(Math.abs(strengthened) * step * 100 / (100 + increase) - 1e-9) / step
+}
+
 function strengthenLine(line: string, increase: number): string {
   if (UNSCALABLE.test(line)) return line
-  return line.replace(ROLLED_VALUE, (rolled: string, value: string, range = '') => {
-    const step = 10 ** decimalsIn(rolled)
-    return `${Math.floor(Math.round(Number(value) * step) * (100 + increase) / 100) / step}${range}`
-  })
+  return line.replace(ROLLED_VALUE, (rolled: string, value: string, range = '') => `${strengthenValue(Number(value), increase, decimalsIn(rolled))}${range}`)
 }
 
 function readPrice(note: string): ItemTextPrice | undefined {
@@ -206,10 +238,22 @@ function readProperty(line: string, item: ParsedItemText, damage: RawProperties)
   return true
 }
 
+interface TextLine {
+  text: string
+  /** Place in the whole text. */
+  at: number
+}
+
 /** Collects the mods of one section. Neighbouring lines of one kind share a block, the stat list decides where a mod ends. */
-function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: string, suffix?: string }) {
+function readMods(lines: TextLine[], item: ParsedItemText, affixes: { prefix?: string, suffix?: string }, places: ItemModLines[]) {
   let open: ItemTextMod | null = null
-  for (const line of lines) {
+  let place: ItemModLines = { lines: [] }
+  const add = (mod: ItemTextMod, header?: number): ItemModLines => {
+    item.mods.push(mod)
+    places.push({ ...(header === undefined ? {} : { header }), lines: [] })
+    return places.at(-1)!
+  }
+  for (const { text: line, at } of lines) {
     const header = line.match(MOD_HEADER)
     if (header) {
       const label = header[1]!
@@ -218,7 +262,7 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
       const increase = Number(label.match(MOD_INCREASE)?.[1] ?? 0)
       const affix = type.match(/\b(Prefix|Suffix) Modifier\b/i)?.[1]?.toLowerCase() as ItemTextMod['affix']
       open = { kind: modKind(type), marked: true, ...(tier ? { tier: Number(tier[1]) } : {}), ...(affix ? { affix } : {}), lines: [], ...(increase ? { increase, strengthened: [] } : {}) }
-      item.mods.push(open)
+      place = add(open, at)
       const name = label.match(/"([^"]+)"/)?.[1]
       if (affix && name) affixes[affix] = name
       continue
@@ -229,23 +273,32 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
     const text = cleanModLine(raw)
     if (!text) continue
     if (GRANTED_SKILL.test(text)) {
-      item.mods.push({ kind: 'skill', marked: true, lines: [text] })
+      // A header without a mod of its own belongs to the skill.
+      const header = open && !open.lines.length ? place.header : undefined
+      add({ kind: 'skill', marked: true, lines: [text] }, header).lines.push(at)
       continue
     }
     const kind: ItemModKind = suffix ? modKind(suffix[1]!) : open?.marked ? open.kind : 'explicit'
     const marked: boolean = Boolean(suffix) || Boolean(open?.marked)
     if (!open || open.kind !== kind || open.marked !== marked) {
       open = { kind, marked, lines: [] }
-      item.mods.push(open)
+      place = add(open)
     }
     open.lines.push(text)
+    place.lines.push(at)
     if (open.increase) open.strengthened!.push(cleanModLine(strengthenLine(raw, open.increase)))
   }
 }
 
+/** What belongs to the base type and not to a mod: sentences (mods have no full stop), when a charm is used, skills without a level. */
+const DESCRIPTION_LINE = /\.$|^Used when |^Grants Skill: /i
+
 /** Magic items show their affixes in one line with the base type: `Prime Heavy Belt of the Ox`. */
-function magicBaseType(name: string, affixes: { prefix?: string, suffix?: string }): string | undefined {
-  if (!affixes.prefix && !affixes.suffix) return undefined
+function magicBaseType(name: string, affixes: { prefix?: string, suffix?: string }, { mods, usage }: ParsedItemText, places: ItemModLines[]): string | undefined {
+  // Without headers nobody knows what of it is an affix, unless nothing but descriptions is left.
+  const isUnclear = mods.some(({ kind, marked, lines }, at) => AFFIX_KINDS.has(kind) && places[at]!.header === undefined
+    && (marked || lines.some(line => !DESCRIPTION_LINE.test(line) && !usage.includes(line))))
+  if (!affixes.prefix && !affixes.suffix && isUnclear) return undefined
   let base = name
   if (affixes.prefix && base.startsWith(`${affixes.prefix} `)) base = base.slice(affixes.prefix.length + 1)
   if (affixes.suffix && base.endsWith(` ${affixes.suffix}`)) base = base.slice(0, -affixes.suffix.length - 1)
@@ -262,23 +315,32 @@ export function withoutItemPrice(text: string): string {
 
 /** Reads the English item text the game copies with Ctrl+C. Older and shared texts can lack headers and roll ranges. */
 export function parseItemText(input: string): ItemTextResult {
-  const text = input.slice(0, MAX_ITEM_TEXT_LENGTH).replace(/\r/g, '').trim()
-  if (!text) return { ok: false, problem: 'empty' }
-  const sections: string[][] = [[]]
-  for (const raw of text.split('\n')) {
-    const line = raw.trim()
+  const result = locateItemText(input)
+  return result.ok ? { ok: true, item: result.item } : result
+}
+
+/** The same with the lines everything stands in. */
+export function locateItemText(input: string): { ok: true, item: ParsedItemText, places: ItemTextLines } | { ok: false, problem: ItemTextProblem } {
+  const text = input.slice(0, MAX_ITEM_TEXT_LENGTH)
+  if (!text.trim()) return { ok: false, problem: 'empty' }
+  const sections: TextLine[][] = [[]]
+  text.split('\n').forEach((raw, at) => {
+    const line = raw.replace(/\r/g, '').trim()
     if (SEPARATOR.test(line)) sections.push([])
-    else if (line) sections.at(-1)!.push(line)
-  }
-  const [head = [], ...rest] = sections
+    else if (line) sections.at(-1)!.push({ text: line, at })
+  })
+  const [first = [], ...rest] = sections
+  const head = first.map(line => line.text)
   const rarityIndex = head.findIndex(line => /^Rarity:/i.test(line))
   if (rarityIndex < 0) {
     const looksLikeItem = rest.length > 0 && head.filter(line => /^[^:]{2,40}[:：]\s*\S/.test(line)).length >= 2
     return { ok: false, problem: looksLikeItem ? 'language' : 'unknown' }
   }
   const rarityText = head[rarityIndex]!.replace(/^Rarity:\s*/i, '').toLowerCase()
-  const nameLines = head.slice(rarityIndex + 1).filter(line => !/^You cannot use this item/i.test(line))
+  const titleLines = first.slice(rarityIndex + 1).filter(line => !/^You cannot use this item/i.test(line.text))
+  const nameLines = titleLines.map(line => line.text)
   if (!nameLines.length) return { ok: false, problem: 'unknown' }
+  const places: ItemTextLines = { title: titleLines.at(-1)!.at, mods: [], properties: [], usage: [] }
 
   const item: ParsedItemText = {
     itemClass: head.find(line => /^Item Class:/i.test(line))?.replace(/^Item Class:\s*/i, '') ?? '',
@@ -295,25 +357,31 @@ export function parseItemText(input: string): ItemTextResult {
   const damage: RawProperties = { physical: 0, elemental: 0 }
   const affixes: { prefix?: string, suffix?: string } = {}
   const plain = (line: string) => line.replace(AUGMENTED, '')
-  const readUsage = (line: string): boolean => {
+  const readUsage = (line: string, at: number): boolean => {
     const text = plain(line)
-    if (!FLASK_STATE.test(text) && !REMINDER_LINE.test(text)) item.usage.push(text)
-    return FLASK_PROPERTY.test(text)
+    const isProperty = FLASK_PROPERTY.test(text)
+    if (!FLASK_STATE.test(text) && !REMINDER_LINE.test(text)) {
+      item.usage.push(text)
+      if (isProperty) places.usage.push(at)
+    }
+    return isProperty
   }
   for (const section of rest) {
     // What a charm does stands between its values (`Grants Immunity to Freeze`). It also stays with the
     // mods, where lines without a header that no search knows count as description.
-    const isUsage = isFlask && section.some(line => FLASK_PROPERTY.test(plain(line)))
-    const lines = section.filter((line) => {
+    const isUsage = isFlask && section.some(line => FLASK_PROPERTY.test(plain(line.text)))
+    const lines = section.filter(({ text: line, at }) => {
       const flag = line.toLowerCase()
       if (flag === 'corrupted' || flag === 'twice corrupted') item.corrupted = true
       else if (flag === 'unidentified') item.unidentified = true
       else if (UNMODIFIABLE_FLAGS.has(flag)) item.unmodifiable = true
-      else return !FLAG_LINES.has(flag) && !readProperty(line, item, damage) && !(isUsage && readUsage(line))
+      else if (readProperty(line, item, damage)) places.properties.push(at)
+      else return !FLAG_LINES.has(flag) && !(isUsage && readUsage(line, at))
       return false
     })
-    readMods(lines, item, affixes)
+    readMods(lines, item, affixes, places.mods)
   }
+  places.mods = places.mods.filter(({ lines }) => lines.length > 0)
   // Relics have a stat group of their own, without a difference between their mods.
   item.mods = item.mods.filter(mod => mod.lines.length > 0)
     .map(mod => item.itemClass === 'Relics' ? { ...mod, kind: 'relic' } : mod)
@@ -328,8 +396,8 @@ export function parseItemText(input: string): ItemTextResult {
     item.baseType = lastName
   } else {
     const isMagic = item.rarity === 'magic' && !item.unidentified
-    item.baseType = isMagic ? magicBaseType(lastName, affixes) : lastName
+    item.baseType = isMagic ? magicBaseType(lastName, affixes, item, places.mods) : lastName
     if (isMagic) item.magicName = lastName
   }
-  return { ok: true, item }
+  return { ok: true, item, places }
 }

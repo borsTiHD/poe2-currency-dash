@@ -18,6 +18,7 @@ import {
   createGearEntry,
   createGearSet,
   createGearWish,
+  allEntries,
   deleteSet,
   displacedEntries,
   editEntry,
@@ -25,6 +26,7 @@ import {
   fitsGearPlace,
   freeSetName,
   isBenchOverfull,
+  isItemBefore,
   MAX_GEAR_BENCH,
   MAX_GEAR_FILE_BYTES,
   MAX_GEAR_JEWELS,
@@ -36,13 +38,17 @@ import {
   rivalEntry,
   wearEntry,
   withCharacter,
+  withItemText,
+  withOriginalText,
   type ArmouryStore,
   type GearCost,
   type GearEntry,
   type GearExtras,
   type GearRole,
   type GearSet,
+  type GearSource,
   type GivenGearSet,
+  type ItemSource,
   type WearTarget
 } from '~/utils/gearStore'
 import { blankWish, gearWishSearch, withClassOfBase } from '~/utils/gearWish'
@@ -56,8 +62,13 @@ import { editorFromTradeQuery, isTradeLink, leftOutOf, readTradeLink, type Trade
 type OpenDecision = Extract<GearPaste, { kind: 'compare' | 'ask' }> & Pick<WearTarget, 'keepsHands'> & {
   /** Made when it is pasted, or the one from the bench with its note and cost. */
   entry: GearEntry
+  /** The item was edited here and then copied again in the game: the visitor says which one counts. */
+  versions?: Record<ItemVersion, GearSource>
   leftOut?: TradeLinkLeftOut | null
 }
+
+/** An item as it was edited here, or as it was just copied in the game. */
+export type ItemVersion = 'edited' | 'copied'
 
 /** Starts of a wish without a link: from the item in its place, or by hand. */
 export type WishStart = 'item' | 'blank'
@@ -211,9 +222,15 @@ export function useArmouryPage() {
   /** The one from the bench, or a new one. */
   function entryFor(gear: NewGear, role: GearRole): GearEntry {
     const known = role === 'worn' ? findBenched(gearSet.value, gearSourceOf(gear)) : undefined
-    // Copied again it can have another price.
-    if (known) return gear.kind === 'item' ? { ...known, source: { ...known.source, kind: 'item', text: gear.text } } : known
+    if (known) {
+      // Copied again it can have another price. What was edited here stays until the visitor decides.
+      return gear.kind === 'item' && !isItemBefore(known.source, gear.text) ? { ...known, source: { ...known.source, kind: 'item', text: gear.text } } : known
+    }
     return gear.kind === 'item' ? createGearEntry(gear.text) : createGearWish(gear.search)
+  }
+
+  function versionsOf({ source }: GearEntry, gear: NewGear): OpenDecision['versions'] {
+    return gear.kind === 'item' && isItemBefore(source, gear.text) ? { edited: source, copied: { kind: 'item', text: gear.text } } : undefined
   }
 
   /** Why a changed set has no room for everything; nothing is thrown away for it. */
@@ -261,7 +278,9 @@ export function useArmouryPage() {
   }
 
   /** The same item can really exist twice, so it is offered but never assumed: mostly it was just pasted again. */
-  function announceSame({ place, gear, role, free }: Extract<GearPaste, { kind: 'same' }>) {
+  function announceSame({ place, entryId, gear, role, free }: Extract<GearPaste, { kind: 'same' }>) {
+    const known = itemOf(entryId)
+    const copied = known && gear.kind === 'item' && isItemBefore(known, gear.text) ? gear.text : undefined
     const addAgain = () => {
       const now = planGear(gearSet.value, gear, null, role)
       if (free && now.kind === 'same' && now.free === free) {
@@ -269,13 +288,21 @@ export function useArmouryPage() {
         else wearNow(entryFor(gear, role), nameOf(gear), { place: free })
       } else warn(t('armoury.toast.sameChanged'))
     }
+    const takeCopied = () => {
+      const now = itemOf(entryId)
+      if (copied !== undefined && now && isItemBefore(now, copied)) setSource(entryId, nameOf(gear), { kind: 'item', text: copied })
+      else warn(t('armoury.toast.itemChanged'))
+    }
+    const actions = [
+      ...(copied === undefined ? [] : [{ label: t('armoury.edit.takeCopied'), icon: 'i-lucide-rotate-ccw', onClick: takeCopied }]),
+      ...(free ? [{ label: t('armoury.addAgain', { place: placeName(free) }), icon: 'i-lucide-plus', onClick: addAgain }] : [])
+    ]
     toast.add({
       title: t('armoury.toast.same', { name: nameOf(gear), place: placeName(place) }),
+      description: copied === undefined ? undefined : t('armoury.toast.sameEdited'),
       color: 'info',
       icon: 'i-lucide-info',
-      ...(free
-        ? { duration: UNDO_MS, actions: [{ label: t('armoury.addAgain', { place: placeName(free) }), icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', onClick: addAgain }] }
-        : {})
+      ...(actions.length ? { duration: UNDO_MS, actions: actions.map(action => ({ ...action, color: 'neutral' as const, variant: 'outline' as const })) } : {})
     })
   }
 
@@ -283,14 +310,24 @@ export function useArmouryPage() {
     if (plan.kind === 'empty') return null
     if (plan.kind === 'problem') return { text: problemText(plan.problem, plan.itemClass) }
     if (plan.kind === 'put') {
-      if (plan.role === 'wish') putWish(plan.place, plan.gear, { missing })
-      else wearNow(entryFor(plan.gear, plan.role), nameOf(plan.gear), { place: plan.place })
+      if (plan.role === 'wish') {
+        putWish(plan.place, plan.gear, { missing })
+        return null
+      }
+      const entry = entryFor(plan.gear, plan.role)
+      const versions = versionsOf(entry, plan.gear)
+      const benchedPlan = versions && planBenched(gearSet.value, entry, plan.place === JEWELS ? null : plan.place)
+      if (benchedPlan?.kind === 'compare') ask({ ...benchedPlan, gear: plan.gear, entry, versions })
+      else wearNow(entry, nameOf(plan.gear), { place: plan.place })
     } else if (plan.kind === 'same') {
       if (plan.gear.kind === 'item' && decision.value?.gear.kind === 'item') dismiss()
       open(selectionOf(plan.place, plan.entryId))
       flash(plan.entryId)
       announceSame(plan)
-    } else ask({ ...plan, entry: entryFor(plan.gear, plan.role), leftOut: missing })
+    } else {
+      const entry = entryFor(plan.gear, plan.role)
+      ask({ ...plan, entry, versions: versionsOf(entry, plan.gear), leftOut: missing })
+    }
     return null
   }
 
@@ -333,8 +370,8 @@ export function useArmouryPage() {
   }
 
   async function takePasted(text: string) {
-    if (openSearch.value) {
-      if (isTradeLink(text) || parseItemText(text).ok) warn(t('armoury.search.pasteBlocked'), 'armoury-paste-blocked')
+    if (openSearch.value || openItem.value) {
+      if (isTradeLink(text) || parseItemText(text).ok) warn(t(openItem.value ? 'armoury.edit.pasteBlocked' : 'armoury.search.pasteBlocked'), 'armoury-paste-blocked')
       return
     }
     const problem = await take(text)
@@ -365,6 +402,14 @@ export function useArmouryPage() {
   }
   function decideHands(keepsHands: boolean) {
     if (inQuestion.value) decideNext({ ...inQuestion.value, keepsHands })
+  }
+  const version = computed<ItemVersion | undefined>(() => {
+    const { versions, entry } = decision.value ?? {}
+    return versions && (entry?.source === versions.edited ? 'edited' : 'copied')
+  })
+  function decideVersion(next: ItemVersion) {
+    const current = decision.value
+    if (current?.versions) decideNext({ ...current, entry: { ...current.entry, source: current.versions[next] } })
   }
 
   /** A click on a slot while a wish asks where it belongs. */
@@ -464,19 +509,53 @@ export function useArmouryPage() {
   }
 
   /** Closing the panel by mistake must not cost the changes. */
-  const dropWish = (item: WornItem, state: ItemEditorState) => offerToSave(item.name, () => saveWish(item, state))
+  const dropWish = (item: WornItem, state: ItemEditorState) => offerToSave(t('armoury.search.dropped', { name: item.name }), t('armoury.search.save'), () => saveWish(item, state))
   function dropNewWish(place: GearPlace, state: ItemEditorState) {
     const { id } = gearSet.value
-    offerToSave(placeName(place), () => gearSet.value.id === id ? createWish(place, state) : warn(t('armoury.toast.sameChanged')))
+    offerToSave(t('armoury.search.dropped', { name: placeName(place) }), t('armoury.search.save'), () => gearSet.value.id === id ? createWish(place, state) : warn(t('armoury.toast.sameChanged')))
   }
-  function offerToSave(name: string, save: () => void) {
+  function offerToSave(title: string, label: string, save: () => void) {
     toast.add({
-      title: t('armoury.search.dropped', { name }),
+      title,
       color: 'warning',
       icon: 'i-lucide-triangle-alert',
       duration: UNDO_MS,
-      actions: [{ label: t('armoury.search.save'), icon: 'i-lucide-save', color: 'neutral', variant: 'outline', onClick: save }]
+      actions: [{ label, icon: 'i-lucide-save', color: 'neutral', variant: 'outline', onClick: save }]
     })
+  }
+
+  // Changing an item itself
+
+  const edited = ref<string | null>(null)
+  /** Entry whose item is edited in the side panel; it ends with the entry. */
+  const openItem = computed({
+    get: () => !decision.value && shown.value.some(({ worn: { entry } }) => entry.id === edited.value && entry.source.kind === 'item') ? edited.value : null,
+    set: (id: string | null) => {
+      edited.value = id
+    }
+  })
+
+  function itemOf(id: string): ItemSource | undefined {
+    const source = allEntries(gearSet.value).find(entry => entry.id === id)?.source
+    return source?.kind === 'item' ? source : undefined
+  }
+  function setSource(id: string, name: string, source: ItemSource) {
+    const done = change(current => replaceSet(current, editEntry(gearSet.value, id, { source })))
+    announce(t(source.original === undefined ? 'armoury.toast.itemReset' : 'armoury.toast.itemEdited', { name }), done)
+  }
+
+  /** `before` = the text that was changed; when it is another one by now, nothing is overwritten. */
+  function saveItem({ entry: { id }, name }: WornItem, text: string, before: string) {
+    const source = itemOf(id)
+    if (source?.text !== before) return warn(t('armoury.toast.itemChanged'))
+    setSource(id, name, withItemText(source, text))
+  }
+  const dropItem = (item: WornItem, text: string, before: string) =>
+    offerToSave(t('armoury.edit.dropped', { name: item.name }), t('armoury.edit.save'), () => saveItem(item, text, before))
+
+  function resetItem({ entry: { id }, name }: WornItem) {
+    const source = itemOf(id)
+    if (source?.original !== undefined) setSource(id, name, withOriginalText(source))
   }
 
   /** The wished item was bought, or something from the bench is worn again. */
@@ -606,9 +685,10 @@ export function useArmouryPage() {
     store, loaded, unsaved, gearSet, worn, wishes, benched, notices,
     selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
     decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
-    decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss,
+    decidePlace, decideJewel, decideHands, version, decideVersion, wearDecided, benchDecided, wishDecided, dismiss,
     compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
     openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
+    openItem, saveItem, dropItem, resetItem,
     isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
   }
 }

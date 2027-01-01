@@ -1,11 +1,11 @@
 import type { GearCharacter } from './gearCharacter'
 import { GEAR_SLOT_IDS } from './gearSlots'
-import { allEntries, MAX_GEAR_FILE_BYTES, parseJson, placedEntries, readGivenSets, wishedEntries, type GearEntry, type GearSet, type GivenGearEntry, type GivenGearSet } from './gearStore'
+import { allEntries, isEditedItem, MAX_GEAR_FILE_BYTES, parseJson, placedEntries, readGivenSets, wishedEntries, type GearEntry, type GearSet, type GivenGearEntry, type GivenGearSet } from './gearStore'
+import { SET_HASH } from './hashData'
 import { parseItemText, withoutItemPrice } from './itemText'
 import { canPackText, packText, unpackText } from './textPacking'
 
 /** Start of the part behind `#`, which the browser never sends to the server. Then the version, a dot and the packed set. */
-const HASH_PREFIX = '#set='
 /** Goes up when older pages would read a link wrongly. */
 export const SHARED_SET_VERSION = 1
 /** Browsers stop at 1 to 2 million characters for a whole address. */
@@ -25,7 +25,10 @@ export const DEFAULT_SHARE_OPTIONS: ShareOptions = { notes: false, costs: false,
 
 function sharedEntry({ source, note, cost }: GearEntry, { notes, costs }: ShareOptions): GivenGearEntry {
   return {
-    source: source.kind === 'item' ? { kind: 'item', text: costs ? source.text.replace(/\r/g, '') : withoutItemPrice(source.text) } : source,
+    source: source.kind === 'item'
+      // The item it was before stays here, but nobody should take a changed one for real.
+      ? { kind: 'item', text: costs ? source.text.replace(/\r/g, '') : withoutItemPrice(source.text), ...(isEditedItem(source) ? { edited: true } : {}) }
+      : source,
     ...(notes && note ? { note } : {}),
     ...(costs && cost ? { cost } : {})
   }
@@ -85,20 +88,20 @@ export function summarizeShare(set: GearSet, { bench }: Pick<ShareOptions, 'benc
 export type SharedSetProblem = 'unsupported' | 'tooLong' | 'newer' | 'broken'
 type Result<T> = { ok: true } & T | { ok: false, problem: SharedSetProblem }
 
-export const isSharedSetHash = (hash: string): boolean => hash.startsWith(HASH_PREFIX)
+export const isSharedSetHash = (hash: string): boolean => hash.startsWith(SET_HASH)
 
 /** The set as the part of a link behind `#`. */
 export async function sharedSetHash(set: GivenGearSet): Promise<Result<{ hash: string }>> {
   const packed = await packText(JSON.stringify(set))
   if (packed === null) return { ok: false, problem: 'unsupported' }
-  const hash = `${HASH_PREFIX}${SHARED_SET_VERSION}.${packed}`
+  const hash = `${SET_HASH}${SHARED_SET_VERSION}.${packed}`
   return hash.length > MAX_SHARED_SET_LENGTH ? { ok: false, problem: 'tooLong' } : { ok: true, hash }
 }
 
 /** Reads the set of a link. Links can come from anybody, so size and every field are checked. */
 export async function readSharedSet(hash: string): Promise<Result<{ set: GearSet, skipped: number }>> {
   if (hash.length > MAX_SHARED_SET_LENGTH) return { ok: false, problem: 'tooLong' }
-  const [, version, packed] = hash.slice(HASH_PREFIX.length).match(/^(\d{1,6})\.(.+)$/s) ?? []
+  const [, version, packed] = hash.slice(SET_HASH.length).match(/^(\d{1,6})\.(.+)$/s) ?? []
   if (!isSharedSetHash(hash) || !version || !packed || Number(version) < 1) return { ok: false, problem: 'broken' }
   if (Number(version) > SHARED_SET_VERSION) return { ok: false, problem: 'newer' }
   if (!canPackText()) return { ok: false, problem: 'unsupported' }

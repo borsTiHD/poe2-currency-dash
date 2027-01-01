@@ -6,6 +6,7 @@ import { createId } from './id'
 import { gearKindOf, itemClassOf, needsBothHands } from './itemClasses'
 import { isEditorHash } from './itemEditorLink'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextPrice } from './itemText'
+import { restoreOriginal } from './itemTextEdit'
 import { normalizeAmount } from './portfolio'
 
 export const MAX_GEAR_SETS = 20
@@ -22,10 +23,28 @@ const EXPORT_FORMAT = 'poe2-currency-dash.armoury'
 export type GearCost = ItemTextPrice
 
 export type GearSource
-  /** Text of the game, so better reading also helps items that are stored already; `original` only after a change. */
-  = { kind: 'item', text: string, original?: string }
+  /**
+   * Text of the game, so better reading also helps items that are stored already. `original` = the real item, only after
+   * a change made here. `edited` = somebody else changed it before it was given away, and nobody here knows how.
+   */
+  = { kind: 'item', text: string, original?: string, edited?: true }
   /** Search for an item that is still missing, in the form of `editorToHash`, see `readGearWish`. */
     | { kind: 'wish', search: string }
+
+export type ItemSource = Extract<GearSource, { kind: 'item' }>
+
+/** Whether the text is no longer the one of the game. */
+export const isEditedItem = (source: GearSource): boolean => source.kind === 'item' && Boolean(source.edited ?? source.original)
+
+/** The item with a changed text. The first change keeps the real one, and whoever gets back to it has the real one again. */
+export function withItemText({ text, original = text, edited }: ItemSource, next: string): ItemSource {
+  const restored = restoreOriginal(next, original)
+  const kept = restored.length > MAX_ITEM_TEXT_LENGTH ? next : restored
+  return { kind: 'item', text: kept, ...(kept === original ? {} : { original }), ...(edited ? { edited } : {}) }
+}
+
+/** The item as it was before it was changed here. */
+export const withOriginalText = (source: ItemSource): ItemSource => withItemText(source, source.original ?? source.text)
 
 export interface GearEntry {
   id: string
@@ -117,11 +136,21 @@ export function cleanCost(value: unknown): GearCost | undefined {
 
 const textWithin = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= max
 
+/** Going back to an item of another kind would put it where it does not belong. */
+function isOriginalFor(text: string, original: unknown): original is string {
+  if (!textWithin(original, MAX_ITEM_TEXT_LENGTH)) return false
+  const [now, before] = [parseItemText(text), parseItemText(original)]
+  return now.ok && before.ok && now.item.itemClass === before.item.itemClass
+}
+
 function parseSource(value: unknown): GearSource | null {
   if (!isRecord(value)) return null
   if (value.kind === 'wish') return textWithin(value.search, MAX_GEAR_SEARCH_LENGTH) && isEditorHash(value.search) ? { kind: 'wish', search: value.search } : null
   if (value.kind !== 'item' || !textWithin(value.text, MAX_ITEM_TEXT_LENGTH)) return null
-  return { kind: 'item', text: value.text, ...(textWithin(value.original, MAX_ITEM_TEXT_LENGTH) ? { original: value.original } : {}) }
+  const { text, original } = value
+  const hasOriginal = original !== undefined && original !== text
+  const isUsable = hasOriginal && isOriginalFor(text, original)
+  return { kind: 'item', text, ...(isUsable ? { original } : {}), ...(value.edited === true || (hasOriginal && !isUsable) ? { edited: true } : {}) }
 }
 
 /** Ids tell entries apart, so a missing or repeated one is replaced. */
@@ -258,17 +287,29 @@ function itemIdentity(text: string): string {
 
 const sourceIdentity = (source: GearSource) => source.kind === 'item' ? itemIdentity(source.text) : source.search
 
+/** The entry with this item or wish; an item that was edited here is also known by the text it had before. */
+function findSource<T>(list: T[], sourceOf: (entry: T) => GearSource, source: GearSource): T | undefined {
+  const identity = sourceIdentity(source)
+  return list.find(entry => sourceOf(entry).kind === source.kind && sourceIdentity(sourceOf(entry)) === identity)
+    ?? list.find(entry => source.kind === 'item' && isItemBefore(sourceOf(entry), source.text))
+}
+
+/** Whether this is the text an item had before it was edited here. */
+export function isItemBefore(source: GearSource, text: string): boolean {
+  if (source.kind !== 'item' || source.original === undefined) return false
+  const identity = itemIdentity(text)
+  return itemIdentity(source.original) === identity && itemIdentity(source.text) !== identity
+}
+
 /** Where the set already has this item or wish. An item that is wanted can be put on as well, e.g. once it is bought. */
 export function findSameEntry(set: GearSet, source: GearSource, role = roleOf(source)): PlacedEntry | undefined {
-  const identity = sourceIdentity(source)
   const jewels = role === 'wish' ? wornEntries(set).filter(({ place }) => place === JEWELS) : []
-  return [...(role === 'wish' ? wishedEntries(set) : wornEntries(set)), ...jewels].find(({ entry }) => entry.source.kind === source.kind && sourceIdentity(entry.source) === identity)
+  return findSource([...(role === 'wish' ? wishedEntries(set) : wornEntries(set)), ...jewels], ({ entry }) => entry.source, source)
 }
 
 /** The same item among those that are not worn. */
 export function findBenched(set: GearSet, source: GearSource): GearEntry | undefined {
-  const identity = sourceIdentity(source)
-  return source.kind === 'item' ? set.bench.find(entry => sourceIdentity(entry.source) === identity) : undefined
+  return source.kind === 'item' ? findSource(set.bench, entry => entry.source, source) : undefined
 }
 
 /** Where an item is put on. */
@@ -348,7 +389,7 @@ function withExtras(entry: GearEntry, extras: GearExtras): GearEntry {
   return { ...rest, ...(note ? { note } : {}), ...(cost ? { cost } : {}) }
 }
 
-/** Changes note and cost, and for a wish also what it asks for. */
+/** Changes note and cost, and the item or what a wish asks for. */
 export function editEntry(set: GearSet, id: string, { source, ...extras }: GearExtras & Partial<Pick<GearEntry, 'source'>>): GearSet {
   const edit = (entry: GearEntry) => entry.id === id ? withExtras(source ? { ...entry, source } : entry, extras) : entry
   return {
@@ -464,7 +505,7 @@ function revertSet(current: GearSet, before: GearSet, after: GearSet): GearSet {
 
   const own = new Map([...allEntries(before), ...allEntries(current)].map(entry => [entry.id, entry]))
   const [givenBefore, givenAfter] = [before, after].map(set => new Map(allEntries(set).map(entry => [entry.id, entry]))) as [Map<string, GearEntry>, Map<string, GearEntry>]
-  /** As it is now, without what the change did to its note, cost or search. */
+  /** As it is now, without what the change did to its note, cost, text or search. */
   const latest = ({ id }: GearEntry) => {
     const [entry, from, to] = [own.get(id)!, givenBefore.get(id), givenAfter.get(id)]
     return from && to && from !== to ? revertEntry(entry, from, to) : entry

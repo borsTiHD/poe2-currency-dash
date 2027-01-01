@@ -5,7 +5,7 @@ import { buildGearStats, classOf, type ReadGear } from './gearStats'
 import { blankWish } from './gearWish'
 import { itemClassOf } from './itemClasses'
 import { labelRow, withRowLimits, type ItemEditorState, type ItemTotalId } from './itemEditor'
-import type { ItemModKind, ParsedItemText } from './itemText'
+import { AFFIX_KINDS, type ParsedItemText } from './itemText'
 import { statLadders, tierOfValue, TOTAL_TIER_STATS } from './modTiers'
 import { ELEMENTAL_RESISTANCES, type Resistance } from './resistanceRules'
 import { buildResistances, type ResistanceRow } from './resistances'
@@ -20,7 +20,6 @@ const TOTALS = { fire: 'fireResistance', cold: 'coldResistance', lightning: 'lig
 const MAX_SUFFIXES: Partial<Record<ParsedItemText['rarity'], number>> = { magic: 1, rare: 3 }
 /** A tier counts as low from this many steps below the best one the item can have. */
 const LOW_TIER_STEPS = 3
-const AFFIX_KINDS = new Set<ItemModKind>(['explicit', 'crafted', 'fractured', 'desecrated'])
 /** Mods that change how many suffixes there can be. */
 const AFFIX_LIMIT = /(?:Prefix|Suffix) Modifiers? allowed/i
 
