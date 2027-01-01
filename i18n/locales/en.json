@@ -8,6 +8,8 @@
     "watchlistDescription": "Cross-category watchlist of Path of Exile 2 currencies and items.",
     "portfolioTitle": "Portfolio · PoE2 Currency Dashboard",
     "portfolioDescription": "Value of your Path of Exile 2 currency and item holdings with value history.",
+    "armouryTitle": "Armoury · PoE2 Currency Dashboard",
+    "armouryDescription": "All the gear of a Path of Exile 2 character from copied items, kept in your own browser only.",
     "miniTitle": "Mini view · PoE2 Currency Dashboard",
     "miniDescription": "Compact rate list for a second screen or an OBS browser source.",
     "marketMapTitle": "Market map · PoE2 Currency Dashboard",
@@ -37,6 +39,7 @@
     "mainNavigation": "Main navigation",
     "marketOverview": "Market overview",
     "priceCheck": "Price check",
+    "armoury": "Armoury",
     "serverCached": "Server cached",
     "language": "Language",
     "serverInfo": "Server info",
@@ -1401,6 +1404,134 @@
       "30d": "30 days",
       "90d": "90 days",
       "all": "All snapshots"
+    }
+  },
+  "armoury": {
+    "title": "Armoury",
+    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself.",
+    "gear": "Gear",
+    "jewels": "Jewels",
+    "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
+    "weaponSet": "Weapon set",
+    "weaponSetNumber": "Weapon set {set}",
+    "empty": "empty",
+    "noticed": "See the note below the slots",
+    "heldBy": "{name} needs both hands.",
+    "emptyPlace": "This slot is empty.",
+    "emptyPlaceHelp": "The next item that fits goes into this slot. Copy it in the game with Ctrl+C and paste it here with Ctrl+V.",
+    "remove": "Remove",
+    "undo": "Undo",
+    "undoImpossible": "This cannot be undone any more, because something else has changed there since.",
+    "unreadable": "Unreadable item",
+    "unreadableHelp": "This entry cannot be read here. You can keep or remove it.",
+    "storage": "Everything stays in this browser, the server does not get your items. Clearing the browser data also deletes your sets, so save them as a file from time to time (menu next to the set).",
+    "slots": {
+      "main": "Main hand",
+      "off": "Off hand",
+      "weapon": "{hand} {set}",
+      "helmet": "Helmet",
+      "body": "Body armour",
+      "gloves": "Gloves",
+      "boots": "Boots",
+      "belt": "Belt",
+      "amulet": "Amulet",
+      "ring1": "Ring 1",
+      "ring2": "Ring 2",
+      "lifeFlask": "Life flask",
+      "manaFlask": "Mana flask",
+      "charm1": "Charm 1",
+      "charm2": "Charm 2",
+      "charm3": "Charm 3",
+      "jewel": "Jewel"
+    },
+    "start": {
+      "title": "How to start",
+      "copy": "Point at an item in the game and press Ctrl+C. The game has to run in English for this.",
+      "paste": "Paste it here with Ctrl+V, anywhere on the page. Without a keyboard, use “Paste item”.",
+      "look": "Repeat this for every piece. Click a slot to see the item with your note and what it cost."
+    },
+    "paste": {
+      "button": "Paste item",
+      "title": "Paste item",
+      "help": "Paste the text the game copies with Ctrl+C. With a keyboard you do not need this field: Ctrl+V works anywhere on the page.",
+      "placeholder": "Item Class: Rings\nRarity: Rare\n…"
+    },
+    "problems": {
+      "tradeLink": "This is a link of GGG Trade. It contains a search and not a single item, so it cannot be added here yet. Copy the item in the game, or open the link in the price check.",
+      "notGear": "Items of the class “{itemClass}” are not part of a character's gear.",
+      "jewelsFull": "There is no room for more jewels in one set."
+    },
+    "compare": {
+      "title": "Compare",
+      "taken": "{place} is already taken. Decide what happens with the new item.",
+      "free": "{place} is free.",
+      "place": "Choose a slot",
+      "freeOption": "{place} (free)",
+      "worn": "Worn",
+      "new": "New",
+      "replace": "Replace",
+      "wear": "Put on"
+    },
+    "cost": {
+      "label": "Cost",
+      "placeholder": "e.g. 10",
+      "currency": "Currency of the cost",
+      "invalid": "Enter a number above 0.",
+      "take": "Use the price of the item text: {price}",
+      "takeOnWear": "Enter the price as cost: {price}"
+    },
+    "note": {
+      "label": "Note",
+      "placeholder": "e.g. where it is from or what is still missing"
+    },
+    "notices": {
+      "quiverWithoutBow": "Weapon set {set}: a quiver only works together with a bow in the main hand.",
+      "charmSlots": "{charms} charms entered, but according to its text the belt has only {max} charm slot. | {charms} charms entered, but according to its text the belt has only {max} charm slots.",
+      "jewelLimit": "{name} is entered {count} times, its text allows {limit}."
+    },
+    "sets": {
+      "label": "Set",
+      "numbered": "Set {number}",
+      "option": "{name} ({count})",
+      "actions": "Manage set",
+      "create": "New set",
+      "createNow": "Create",
+      "copy": "Copy set",
+      "copyOf": "{name} copy",
+      "rename": "Rename set",
+      "saveName": "Save",
+      "delete": "Delete set",
+      "deleteTitle": "Delete {name}?",
+      "deleteHelp": "It has no items. | It has {count} item with its note and cost. | It has {count} items with their notes and costs.",
+      "name": "Name of the set",
+      "nameHelp": "For example for a second character, or for “Levelling” and “Endgame”. The name can also stay empty.",
+      "namePlaceholder": "e.g. Endgame",
+      "exportSet": "Save set as a file",
+      "exportAll": "Save all sets as a file",
+      "import": "Load from a file",
+      "full": "At most {max} sets. Delete one to make room."
+    },
+    "import": {
+      "invalid": "This file is not a valid export of the armoury.",
+      "done": "Set loaded: {names} | {count} sets loaded: {names}",
+      "setsLeftOut": "{count} not loaded, because there is only room for {max} sets.",
+      "itemsLeftOut": "{count} entry could not be read or was in the wrong slot and is missing. | {count} entries could not be read or were in the wrong slot and are missing."
+    },
+    "toast": {
+      "added": "{name} put on ({place})",
+      "replaced": "{name} replaces {old} ({place})",
+      "same": "{name} is already there ({place})",
+      "removed": "{name} removed ({place})",
+      "note": "Note saved: {name}",
+      "cost": "Cost saved: {name}",
+      "setCreated": "{name} created",
+      "setRenamed": "Renamed to {name}",
+      "setDeleted": "{name} deleted"
+    },
+    "unsaved": {
+      "short": "Not saved: the browser has no room or does not allow it.",
+      "title": "Your last change is not saved",
+      "help": "The browser has no room left or does not allow saving, e.g. in a private window. The change is lost when the page is closed. Save your sets as a file."
     }
   },
   "mini": {

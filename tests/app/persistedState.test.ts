@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, type Ref } from 'vue'
+import { computed, readonly, ref, type Ref } from 'vue'
+import { createGearEntry, editEntry, putEntry, replaceSet, type ArmouryStore } from '~/utils/gearStore'
+import type { GearSlotId } from '~/utils/gearSlots'
 
 const stored = new Map<string, string>()
 const states = new Map<string, Ref<unknown>>()
@@ -14,6 +16,7 @@ beforeEach(() => {
   listeners.length = 0
   setItem.mockClear()
   vi.stubGlobal('computed', computed)
+  vi.stubGlobal('readonly', readonly)
   vi.stubGlobal('onMounted', (hook: () => void) => hook())
   vi.stubGlobal('useState', (key: string, init: () => unknown) => {
     if (!states.has(key)) states.set(key, ref(init()))
@@ -28,12 +31,14 @@ afterEach(() => vi.unstubAllGlobals())
 const { useWatchlist } = await import('~/composables/useWatchlist')
 const { usePortfolio } = await import('~/composables/usePortfolio')
 const { useBrowserAlerts } = await import('~/composables/useBrowserAlerts')
+const { useArmoury } = await import('~/composables/useArmoury')
 const { usePersistedState } = await import('~/composables/usePersistedState')
 beforeEach(() => vi.stubGlobal('usePersistedState', usePersistedState))
 
 const WATCHLIST = 'poe2-dashboard:watchlist:v1'
 const PORTFOLIO = 'poe2-dashboard:portfolio:v1'
 const ALERTS = 'poe2-dashboard:browser-alerts:v1'
+const ARMOURY = 'poe2-dashboard:armoury:v1'
 
 describe('stored lists', () => {
   it('reads and writes the watchlist in its known place and form', () => {
@@ -61,6 +66,35 @@ describe('stored lists', () => {
     expect(JSON.parse(stored.get(ALERTS)!).rules).toMatchObject([{ itemId: 'divine', value: 300, active: false }])
     states.clear()
     expect(useBrowserAlerts().rules.value).toMatchObject([{ itemId: 'divine', value: 300 }])
+  })
+
+  it('stores the armoury and undoes changes in any order', () => {
+    const { store, gearSet, unsaved, change } = useArmoury()
+    const put = (slot: GearSlotId, text: string) => change(current => replaceSet(current, putEntry(gearSet.value, slot, createGearEntry(text))))
+    const worn = () => Object.keys(gearSet.value.slots).sort()
+    const helmet = put('helmet', 'a')
+    const belt = put('belt', 'b')
+    const note = change(current => replaceSet(current, editEntry(gearSet.value, gearSet.value.slots.belt!.id, { note: 'x' })))
+    expect(worn()).toEqual(['belt', 'helmet'])
+    expect((JSON.parse(stored.get(ARMOURY)!) as ArmouryStore).sets[0]!.slots.belt).toMatchObject({ source: { text: 'b' }, note: 'x' })
+    expect(helmet.undo()).toBe(true)
+    expect(worn()).toEqual(['belt'])
+    expect(note.undo()).toBe(true)
+    expect(gearSet.value.slots.belt!.note).toBeUndefined()
+    const replaced = put('belt', 'c')
+    expect(belt.undo()).toBe(false)
+    expect(replaced.undo()).toBe(true)
+    expect(gearSet.value.slots.belt).toMatchObject({ source: { text: 'b' } })
+    expect(helmet.undo()).toBe(false)
+
+    setItem.mockImplementationOnce(() => {
+      throw new Error('quota')
+    })
+    put('ring1', 'd')
+    expect([unsaved.value, worn()]).toEqual([true, ['belt', 'ring1']])
+    put('ring2', 'e')
+    expect(unsaved.value).toBe(false)
+    expect(JSON.parse(stored.get(ARMOURY)!)).toEqual(store.value)
   })
 
   it('shares one state, reads the storage once and follows other tabs', () => {
