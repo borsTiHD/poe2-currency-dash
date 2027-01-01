@@ -25,7 +25,7 @@ If the slot is taken, both items are shown side by side and you choose **Replace
 
 If you paste an item that is already there, the page shows you where it is. In case you really own two of them, the message offers to enter it once more in the next free slot. Clicking a free slot before pasting does the same.
 
-Three charm slots are always shown. Once they are taken, another free one appears, up to six. How many a character really has depends on the belt and on other items, so the page does not check it.
+Three charm slots are always shown. Once they are taken, another free one appears, up to six. How many a character really has depends on several things: a quest in act 2 gives one for good, the belt and some other items add more. The page cannot know all of them, so it does not check the number.
 
 A link of GGG Trade contains a search and no item, so it cannot be entered. It can be opened in the price check.
 

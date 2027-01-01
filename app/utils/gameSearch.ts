@@ -182,6 +182,18 @@ function wordingOf(row: ItemEditorRow, limits: Limits): { text: string, limits: 
   return { text: listed.replace(/\bincreased\b/, 'reduced').replace(/\bmore\b/, 'less'), limits: negated }
 }
 
+/**
+ * Pattern for the sign between the words in front of a value and the value. GGG's list leaves out most of them:
+ * `lasts for an additional # second` is `lasts for an additional +1 second` in the game.
+ */
+function signPattern(row: ItemEditorRow, before: string, after: string): string {
+  // The copied text shows it.
+  if (row.kind && row.text) return row.text.toLowerCase().replace(/[^\S\n]+/g, ' ').includes(`${before}+`) ? '\\+' : ''
+  if (/[+-]$/.test(before)) return ''
+  if (/^%? ?to /.test(after)) return '\\+'
+  return /\ban additional $/.test(before) && !after.startsWith('%') ? '\\D*' : ''
+}
+
 function modTerm(row: ItemEditorRow, rowLimits: Limits, shorten: Shorten): Term {
   const { text, limits } = wordingOf(row, rowLimits)
   const lines = statLines(text)
@@ -194,7 +206,7 @@ function modTerm(row: ItemEditorRow, rowLimits: Limits, shorten: Shorten): Term 
     const before = parts[0]!
     const words = afterNumber(parts[1]!)
     // `^\D*` = the first number of the line, not one of the range behind the value: `+25(20-35)`.
-    const start = before ? escapePattern(before) : /^to /.test(words) ? '^\\+' : /^(?:increased|reduced|more|less) /.test(words) ? '^' : '^\\D*'
+    const start = before ? escapePattern(before) + signPattern(row, before, parts[1]!) : /^to /.test(words) ? '^\\+' : /^(?:increased|reduced|more|less) /.test(words) ? '^' : '^\\D*'
     const number = numberPattern(limits) + (limits.max === undefined ? '' : words ? '\\D' : NUMBER_END)
     const term = (rest: string) => start + number + (rest ? `.*${escapePattern(rest)}` : '')
     // The item text has every mod on a line of its own.
