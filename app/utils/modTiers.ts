@@ -41,8 +41,9 @@ export function rowLadders(row: ItemEditorRow, itemClass: string | undefined, ta
 }
 
 /**
- * Tier a value belongs to, 1 = best. `named` = tier in the item text (Ctrl+Alt+C), which only counts when it fits the
- * value (mods with several stats have tiers of their own). Ranges like "Adds # to #" can fit two tiers: then none.
+ * Tier a value belongs to, 1 = best. Tiers do not know the quality of jewellery, so the value has to be the one
+ * without it. `named` = tier in the item text, which only counts when it fits the value (mods with several stats have
+ * tiers of their own). Ranges like "Adds # to #" can fit two tiers: then none.
  */
 export function tierOfValue(value: number | undefined, ladders: ModLadder[], named?: number): number | undefined {
   if (value === undefined) return undefined
@@ -53,9 +54,9 @@ export function tierOfValue(value: number | undefined, ladders: ModLadder[], nam
 }
 
 /** Tier of the item's own mod; a sum of several mods has none. */
-export function ownTier({ value, sources, sourceKinds, tier }: ItemEditorRow, ladders: ModLadder[]): number | undefined {
+export function ownTier({ value, baseValue = value, sources, sourceKinds, tier }: ItemEditorRow, ladders: ModLadder[]): number | undefined {
   if (sources.length > 1 || sourceKinds?.some(kind => !AFFIX_KINDS.has(kind))) return undefined
-  return tierOfValue(value, ladders, tier)
+  return tierOfValue(baseValue, ladders, tier)
 }
 
 /** Tiers of a mod on the pasted item. */

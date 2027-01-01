@@ -388,7 +388,7 @@
   "itemEditor": {
     "pasteLabel": "Item aus dem Spiel oder Link von GGG Trade",
     "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…\n\noder https://www.pathofexile.com/trade2/search/poe2/…",
-    "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Mit Strg+Alt+C nennt der Text auch die Mods beim Namen; magische Items brauchen das, damit der Basistyp erkannt wird. Das Item steht danach im Link dieser Seite, damit du es teilen kannst; der Server bekommt es nicht.",
+    "pasteHelp": "Zeige im Spiel auf das Item, drücke Strg+C und füge es hier mit Strg+V ein. Das Item steht danach im Link dieser Seite, damit du es teilen kannst; der Server bekommt es nicht.",
     "problems": {
       "language": "Dieses Item wurde offenbar in einer anderen Sprache kopiert. Gelesen wird nur der englische Item-Text, stelle das Spiel dafür bitte auf Englisch um.",
       "unknown": "Das ist kein Item-Text aus dem Spiel. Zeige auf ein Item und drücke Strg+C.",
@@ -503,7 +503,7 @@
       "localName": "Lokal (Local)",
       "local": "Der Mod verändert nur das Item, auf dem er steht, z. B. die Rüstung genau dieser Körperrüstung. In der Mod-Suche steht dann oft „(Local)“ dahinter. Seine Wirkung steckt meist schon in den Werten oben, dann sind solche Mods bei einem eingefügten Item zuerst nicht ausgewählt.",
       "tierName": "Tier",
-      "tier": "Stufe eines Präfixes oder Suffixes, T1 ist die beste. Welche Tiers es gibt, hängt von der Itemklasse ab, deshalb erscheint die Auswahl erst, wenn sie bekannt ist. Ein gewählter Tier setzt den Mindestwert auf den Anfang seines Bereichs. GGG Trade sucht nur nach Werten: Ein Item kann den Wert auch mit mehreren schwächeren Mods erreichen.",
+      "tier": "Stufe eines Präfixes oder Suffixes, T1 ist die beste. Welche Tiers es gibt, hängt von der Itemklasse ab, deshalb erscheint die Auswahl erst, wenn sie bekannt ist. Ein gewählter Tier setzt den Mindestwert auf den Anfang seines Bereichs. Verstärkt Qualität einen Mod auf Schmuck, richtet sich der Tier nach dem Wert davor. GGG Trade sucht nur nach Werten: Ein Item kann den Wert auch mit mehreren schwächeren Mods erreichen.",
       "themesTitle": "Farben und Symbole",
       "themesIntro": "Zeigen, worum es bei einem Mod geht, damit du ihn schneller findest. Auf die Suche haben sie keinen Einfluss."
     },
@@ -639,7 +639,8 @@
       "deviations": {
         "omitted": "Nicht im Text enthalten, weil das Spiel danach nicht suchen kann:",
         "unchecked": "Nur gesucht, ob es vorhanden ist, ohne den Wert zu prüfen:",
-        "single": "Das Spiel rechnet nichts zusammen. Ein einzelner Mod muss den Wert erreichen:"
+        "single": "Das Spiel rechnet nichts zusammen. Ein einzelner Mod muss den Wert erreichen:",
+        "quality": "Durch Qualität verstärkt. Das Spiel durchsucht den Wert davor, deshalb ist das Minimum im Text niedriger:"
       },
       "needsAll": "„Mindestens … von …“ geht im Spiel nicht. Der Text verlangt alle ausgewählten Mods.",
       "rounded": "Mindestwerte sind abgerundet, damit der Text ins Suchfeld passt."

@@ -9,6 +9,7 @@ import { parseItemText } from '~/utils/itemText'
 import { emptyTrackedItem, suggestTrackedItemLabel, toTrackedItem, trackedItemToEditor, trackedItemToForm } from '~/utils/trackedItemForm'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { GEAR_ITEMS } from './gearTexts'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)
@@ -37,6 +38,11 @@ describe('tracked item form', () => {
     readTrackedItemProfile({
       id: 'gloves', category: 'armour.gloves', term: 'Knuckle', maxQuality: 20, minMatches: 1, equipment: { ar: { min: 100, max: 200.5 }, rune_sockets: { min: 2 } },
       stats: [{ ids: ['pseudo.pseudo_total_life'], text: '+# to maximum Life', min: 80 }, { ids: ['explicit.stat_1'], text: 'No longer listed #', max: -2.5 }]
+    })!,
+    // Saved before the same mods of an item were added up.
+    readTrackedItemProfile({
+      id: 'twice', category: 'armour.targe', minMatches: 2,
+      stats: [{ ids: ['explicit.stat_915769802'], text: '# to Stun Threshold', min: 10 }, { ids: ['explicit.stat_915769802'], text: '# to Stun Threshold', min: 225 }, { ids: ['pseudo.pseudo_total_life'], text: '+# to maximum Life', min: 80 }]
     })!
   ])('returns $id unchanged when nothing was edited', (profile) => {
     for (const list of [stats, null]) {
@@ -51,7 +57,7 @@ describe('tracked item form', () => {
     expect(validateTrackedItem(toTrackedItem(null, form)).errors).toEqual({ baseType: 'required' })
   })
 
-  it.each(Object.entries({ ...EXAMPLE_ITEMS, chest2: CHEST_TEXT }))('tracks exactly the search of the example %s', (_, text) => {
+  it.each(Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_ITEMS, chest2: CHEST_TEXT }))('tracks exactly the search of the example %s', (_, text) => {
     const state = paste(text)
     const all = { ...splitResistances(state), minMatches: 2, corrupted: 'yes' as const, rows: splitResistances(state).rows.map(row => ({ ...row, selected: true })) }
     for (const search of [state, all]) {

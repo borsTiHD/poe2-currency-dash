@@ -29,7 +29,7 @@ Item Level: 80
 +34(31-35)% to Fire Resistance
 `
 
-/** Items copied in the game with Ctrl+Alt+C: every kind of mod, a corruption, a charm and a unique jewel. */
+/** Items copied in the game: every kind of mod, a corruption, a charm and a unique jewel. */
 export const EXAMPLE_ITEMS = {
   chest: `Item Class: Body Armours
 Rarity: Rare

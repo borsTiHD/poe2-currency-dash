@@ -33,7 +33,7 @@ export type StatOrigins = Partial<Record<ItemModKind, string[]>>
 
 export interface MatchedMod {
   kind: ItemModKind
-  /** Mod text as on the item. */
+  /** Mod text with the values the game shows, so strengthened by quality. */
   text: string
   /** Text of the stat list, `#` = value. */
   statText: string
@@ -48,6 +48,9 @@ export interface MatchedMod {
   localOrigins: StatOrigins
   /** Mean of the values, like GGG compares ranges ("Adds # to #"); missing for mods without a value. */
   value?: number
+  /** Only when quality strengthens the mod: the value without it, to which the tiers refer, and by how many percent. */
+  baseValue?: number
+  increase?: number
   decimals: number
   /** Tier named in the item text, 1 = best. */
   tier?: number
@@ -108,8 +111,14 @@ export function listTradeStats(file: { stats: TradeStatTable, variants: TradeSta
   return Object.entries(file.stats).map(([text, stats]) => ({ text, origins: originsOf(stats), aliases: aliases.get(text) ?? [] }))
 }
 
-function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemClass: string): MatchedMod | null {
-  const numbers = text.match(STAT_NUMBER) ?? []
+/** Takes over the strengthened values; fixed numbers ("within 2m") stay. */
+function withStrengthened(text: string, strengthened: string, rolls: boolean[]): string {
+  const numbers = strengthened.match(STAT_NUMBER) ?? []
+  let at = -1
+  return text.replace(STAT_NUMBER, token => rolls[++at] ? numbers[at] ?? token : token)
+}
+
+function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemClass: string, strengthened = text): MatchedMod | null {
   const fitting = tradeStatsForClass(fittingTradeStats(text, index), itemClass)
   if (!fitting.length) return null
   // Numbers that are part of the text ("within 2m") are more specific than a value.
@@ -121,20 +130,27 @@ function matchText(text: string, kind: ItemModKind, index: TradeStatIndex, itemC
   const ids = idsFor(origins, kind)
   const localIds = idsFor(localOrigins, kind)
   if (!ids.length && !localIds.length) return null
-  const values = numbers.filter((_, i) => isStatValue(best[0]!.tokens[i]!))
+  const rolls = best[0]!.tokens.map(isStatValue)
   const { negate = false, value: implied } = best[0]!
-  const value = values.length ? values.reduce((sum, entry) => sum + Number(entry), 0) / values.length : implied
+  const valuesOf = (line: string) => (line.match(STAT_NUMBER) ?? []).filter((_, i) => rolls[i])
+  const valueOf = (line: string) => {
+    const values = valuesOf(line)
+    const value = values.length ? values.reduce((sum, entry) => sum + Number(entry), 0) / values.length : implied
+    return value !== undefined && negate ? -Math.abs(value) : value
+  }
+  const shown = withStrengthened(text, strengthened, rolls)
   return {
     kind,
-    text,
+    text: shown,
     statText: best[0]!.text,
-    rolls: best[0]!.tokens.map(isStatValue),
+    rolls,
     ids,
     localIds,
     origins,
     localOrigins,
-    value: value !== undefined && negate ? -Math.abs(value) : value,
-    decimals: Math.max(0, ...values.map(entry => entry.split('.')[1]?.length ?? 0)),
+    value: valueOf(shown),
+    ...(shown === text ? {} : { baseValue: valueOf(text) }),
+    decimals: Math.max(0, ...[...valuesOf(text), ...valuesOf(shown)].map(entry => entry.split('.')[1]?.length ?? 0)),
     inverted: negate || (implied ?? 0) < 0
   }
 }
@@ -150,11 +166,16 @@ export function matchItemMods({ mods, itemClass }: Pick<ParsedItemText, 'mods' |
       let found: MatchedMod | null = null
       let length = Math.min(MAX_MOD_LINES, mod.lines.length - at)
       for (; length > 0; length--) {
-        found = matchText(mod.lines.slice(at, at + length).join('\n'), mod.kind, index, itemClass)
+        const textOf = (lines: string[]) => lines.slice(at, at + length).join('\n')
+        found = matchText(textOf(mod.lines), mod.kind, index, itemClass, mod.strengthened && textOf(mod.strengthened))
         if (found) break
       }
       if (found) {
-        matched.push(mod.tier === undefined ? found : { ...found, tier: mod.tier })
+        matched.push({
+          ...found,
+          ...(mod.tier === undefined ? {} : { tier: mod.tier }),
+          ...(found.baseValue === undefined ? {} : { increase: mod.increase })
+        })
         at += length
         continue
       }

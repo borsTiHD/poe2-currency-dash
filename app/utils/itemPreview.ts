@@ -1,7 +1,7 @@
 import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { itemClassOf, itemSlotKind } from './itemClasses'
-import { isActiveRow, modTotals, PROPERTIES, rowLimit, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
+import { isActiveRow, modTotals, PROPERTIES, rowLimit, searchedStat, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
 import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
 import { modLadders, rowLadders, tierClassOf, tierOfValue } from './modTiers'
 import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
@@ -69,17 +69,26 @@ function round(value: number, decimals: number): number {
   return Math.round(value * step) / step
 }
 
+/** Smallest value of the mod that quality strengthens to at least the given one; tiers only know this one. */
+function withoutQuality({ value: own, baseValue, increase, decimals }: MatchedMod, value: number | undefined): number | undefined {
+  if (value === undefined || !increase) return value
+  if (value === own) return baseValue
+  const step = 10 ** decimals
+  // 1e-9: 8.88 * 100 is 888.0000000000001
+  return Math.sign(value) * Math.ceil(Math.abs(value) * step * 100 / (100 + increase) - 1e-9) / step
+}
+
 /** Weakest value the search accepts for a row. */
 function weakest(row: ItemEditorRow, looseness: number): number | undefined {
   return rowLimit(row, row.upperBound ? 'max' : 'min', looseness)
 }
 
 /** Writes other values into a mod; its fixed numbers and signs stay. */
-function withValues(mod: MatchedMod, change: (value: number) => number | undefined): string {
+function withValues(mod: MatchedMod, change: (value: number, at: number) => number | undefined): string {
   let at = 0
   return mod.text.replace(STAT_NUMBER, (token) => {
     if (!mod.rolls[at++]) return token
-    const value = change(Math.abs(Number(token)))
+    const value = change(Math.abs(Number(token)), at)
     return token.replace(/\d+(?:\.\d+)?/, value === undefined ? ANY_VALUE : String(value))
   })
 }
@@ -108,29 +117,48 @@ function pastedMods(state: ItemEditorState, item: ParsedItemText, mods: ModMatch
     for (const [id, share] of modTotals(mod, slot)) sums.set(id, (sums.get(id) ?? 0) + mod.value! * share)
   }
   const rest = new Map<ItemTotalId, number>()
+  /** Row of a mod that is searched on its own, or together with others of the same stat. */
+  const ownRow = (mod: MatchedMod, index: number): ItemEditorRow | undefined => {
+    const row = rows.get(`mod.${index}`)
+    if (row?.text === mod.text) return row
+    const ids = searchedStat(mod, slot).ids.join()
+    return state.rows.find(({ sources, origins, group }) => group === 'mod' && sources.includes(mod.text) && Object.values(origins ?? {}).some(entry => entry.join() === ids))
+  }
+  const repeatedRest = new Map<string, number>()
 
   const lines = mods.matched.map((mod, index): ItemPreviewLine => {
     const ladders = modLadders(mod, tierClass, tiers)
     // The tier of the item text belongs to the item's own value, a loosened one can be a tier below.
-    const tierOf = (value: number | undefined) => tierOfValue(value, ladders, value === mod.value ? mod.tier : undefined)
-    const own = rows.get(`mod.${index}`)
-    const isOwn = own?.text === mod.text
+    const tierOf = (value: number | undefined) => tierOfValue(withoutQuality(mod, value), ladders, value === mod.value ? mod.tier : undefined)
+    const own = ownRow(mod, index)
     const totals = modTotals(mod, slot)
     const line = {
       kind: mod.kind,
       text: mod.text,
       tier: tierOf(mod.value),
-      rows: isOwn ? [own.key] : totals.map(([id]) => `total.${id}`).filter(key => rows.has(key)),
+      rows: own ? [own.key] : totals.map(([id]) => `total.${id}`).filter(key => rows.has(key)),
       active: false
     }
-    if (isOwn) {
+    if (own) {
       used.add(own.key)
       if (!isActiveRow(own)) return line
       const limit = weakest(own, state.looseness)
       if (!own.hasValue) return { ...line, active: true }
-      if (limit === undefined || !mod.value) return { ...line, active: true, tier: undefined, text: withValues(mod, () => undefined) }
-      const factor = Math.abs(limit / mod.value)
-      return { ...line, active: true, tier: tierOf(limit), text: withValues(mod, value => round(value * factor, mod.decimals)) }
+      const isRepeated = own.sources.length > 1
+      const value = isRepeated ? own.value : mod.value
+      if (limit === undefined || !value) return { ...line, active: true, tier: undefined, text: withValues(mod, () => undefined) }
+      const factor = Math.abs(limit / value)
+      const shown: number[] = []
+      const text = withValues(mod, (value, at) => {
+        const key = `${own.key}.${at}`
+        const exact = value * factor + (isRepeated ? repeatedRest.get(key) ?? 0 : 0)
+        const rounded = Math.max(0, round(exact, mod.decimals))
+        repeatedRest.set(key, exact - rounded)
+        shown.push(rounded)
+        return rounded
+      })
+      const ownLimit = factor === 1 ? mod.value : Math.sign(mod.value ?? 1) * shown.reduce((sum, entry) => sum + entry, 0) / shown.length
+      return { ...line, active: true, tier: tierOf(isRepeated ? ownLimit : limit), text }
     }
 
     // A mod can count for several totals (fire and chaos resistance); it has to be good enough for all of them.

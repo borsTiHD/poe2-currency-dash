@@ -5,9 +5,14 @@ export interface ItemTextMod {
   kind: ItemModKind
   /** Whether the text named the mod (header or suffix); otherwise it may also be a description. */
   marked: boolean
-  /** Tier named in the advanced text, 1 = best. */
+  /** Tier named in the header, 1 = best. */
   tier?: number
+  /** Values as in the text. */
   lines: string[]
+  /** Strengthened by quality (jewellery), in percent. The text names it in the header and the values without it. */
+  increase?: number
+  /** Only with `increase`: the same lines with the values the game shows and counts. */
+  strengthened?: string[]
 }
 
 export interface ItemTextProperties {
@@ -49,13 +54,18 @@ export const MAX_ITEM_TEXT_LENGTH = 10_000
 
 const SEPARATOR = /^-{4,}$/
 const MOD_HEADER = /^\{\s*(.*?)\s*\}$/
+/** `{ Implicit Modifier — Life — 20% Increased }` */
+const MOD_INCREASE = /\s[—–-]\s*(\d+(?:\.\d+)?)% Increased$/i
+/** Value with the range it was rolled from. */
+const ROLLED_VALUE = /(\d+(?:\.\d+)?)(\(-?\d+(?:\.\d+)?(?:\s*[-–]\s*-?\d+(?:\.\d+)?)?\))?/g
+const UNSCALABLE = /\s+[—–-]\s+Unscalable Value$/i
 const MOD_SUFFIX = /\s*\((rune|augment|implicit|enchant|crafted|fractured|desecrated)\)$/i
 const REMINDER_LINE = /^\(.*\)$/
 /** Skill of the base type or a mod; skills without a level are ordinary mods of unique items. */
 const GRANTED_SKILL = /^Grants Skill: Level \d/i
 const FLASK_CLASS = /(?:Flasks|Charms)$/
-/** Values of flasks and charms that are written like mods. */
-const FLASK_PROPERTY = /^(?:Lasts [\d.]+ Seconds?|Consumes \d+ of \d+ Charges on use|Currently has \d+ Charges?|Recovers [\d.,]+ (?:Life|Mana) over [\d.]+ Seconds?)$/i
+/** Values of flasks and charms that are written like mods, changed durations with a decimal comma: `over 11,70 Seconds`. */
+const FLASK_PROPERTY = /^(?:Lasts [\d.,]+ Seconds?|Consumes \d+ of \d+ Charges on use|Currently has \d+ Charges?|Recovers [\d.,]+ (?:Life|Mana) over [\d.,]+ Seconds?)$/i
 const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
 const FLAG_LINES = new Set(['mirrored', 'split', 'sanctified', 'unmodifiable', 'fractured item', 'desecrated item'])
 const RARITIES: ItemTextRarity[] = ['normal', 'magic', 'rare', 'unique']
@@ -72,8 +82,8 @@ function averageDamage(value: string): number {
 }
 
 function modKind(label: string): ItemModKind {
-  // GGG Trade lists the mods a corruption adds as enchantments.
-  if (/enchant|corruption/i.test(label)) return 'enchant'
+  // GGG Trade lists anointments (`Enhancement`) and the mods a corruption adds as enchantments.
+  if (/enchant|enhancement|corruption/i.test(label)) return 'enchant'
   if (/implicit/i.test(label)) return 'implicit'
   if (/\b(?:rune|augment)\b/i.test(label)) return 'rune'
   if (/desecrated/i.test(label)) return 'desecrated'
@@ -82,13 +92,27 @@ function modKind(label: string): ItemModKind {
   return 'explicit'
 }
 
-/** Rolled value without the additions of the advanced description: `+250(225-250)` -> `+250`, `Affinity(...)` -> `Affinity`. */
+/** Rolled value without the additions of the detailed text: `+250(225-250)` -> `+250`, `Affinity(...)` -> `Affinity`. */
 function cleanModLine(line: string): string {
   return line
-    .replace(/(\d)\(-?\d+(?:\.\d+)?(?:\s*[-–]\s*-?\d+(?:\.\d+)?)?\)/g, '$1')
-    .replace(/\s+[—–-]\s+Unscalable Value$/i, '')
+    .replace(ROLLED_VALUE, '$1')
+    .replace(UNSCALABLE, '')
     .replace(/\(\.\.\.\)/g, '')
     .trim()
+}
+
+const decimalsIn = (text: string) => Math.max(0, ...Array.from(text.matchAll(/\.(\d+)/g), match => match[1]!.length))
+
+/**
+ * Values as the game shows them: rounded down to the decimals of the mod, of which a rolled value can have fewer than
+ * its range (`7(7-7.9)`). Checked with listings of GGG Trade: 133 and 20 % are shown as 159, not 160.
+ */
+function strengthenLine(line: string, increase: number): string {
+  if (UNSCALABLE.test(line)) return line
+  return line.replace(ROLLED_VALUE, (rolled: string, value: string, range = '') => {
+    const step = 10 ** decimalsIn(rolled)
+    return `${Math.floor(Math.round(Number(value) * step) * (100 + increase) / 100) / step}${range}`
+  })
 }
 
 interface RawProperties {
@@ -131,7 +155,8 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
       const label = header[1]!
       const type = label.replace(/"[^"]*"/, '').split(/\s[—–]\s/)[0]!
       const tier = label.match(/\(Tier: (\d+)\)/i)
-      open = { kind: modKind(type), marked: true, ...(tier ? { tier: Number(tier[1]) } : {}), lines: [] }
+      const increase = Number(label.match(MOD_INCREASE)?.[1] ?? 0)
+      open = { kind: modKind(type), marked: true, ...(tier ? { tier: Number(tier[1]) } : {}), lines: [], ...(increase ? { increase, strengthened: [] } : {}) }
       item.mods.push(open)
       const affix = label.match(/\b(Prefix|Suffix) Modifier\s+"([^"]+)"/i)
       if (affix) affixes[affix[1]!.toLowerCase() as 'prefix' | 'suffix'] = affix[2]
@@ -139,7 +164,8 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
     }
     if (REMINDER_LINE.test(line)) continue
     const suffix = line.match(MOD_SUFFIX)
-    const text = cleanModLine(suffix ? line.slice(0, suffix.index) : line)
+    const raw = suffix ? line.slice(0, suffix.index) : line
+    const text = cleanModLine(raw)
     if (!text) continue
     if (GRANTED_SKILL.test(text)) {
       item.mods.push({ kind: 'skill', marked: true, lines: [text] })
@@ -152,6 +178,7 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
       item.mods.push(open)
     }
     open.lines.push(text)
+    if (open.increase) open.strengthened!.push(cleanModLine(strengthenLine(raw, open.increase)))
   }
 }
 
@@ -164,7 +191,7 @@ function magicBaseType(name: string, affixes: { prefix?: string, suffix?: string
   return base.trim() || undefined
 }
 
-/** Reads the English item text the game copies with Ctrl+C or, with roll ranges, Ctrl+Alt+C. */
+/** Reads the English item text the game copies with Ctrl+C. Older and shared texts can lack headers and roll ranges. */
 export function parseItemText(input: string): ItemTextResult {
   const text = input.slice(0, MAX_ITEM_TEXT_LENGTH).replace(/\r/g, '').trim()
   if (!text) return { ok: false, problem: 'empty' }
