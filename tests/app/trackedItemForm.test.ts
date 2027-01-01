@@ -68,7 +68,7 @@ describe('tracked item form', () => {
 
   it('stores the wording of the game, not the values of the pasted item', () => {
     const state = paste(CHEST_TEXT)
-    const profile = saved({ ...state, rows: state.rows.map(row => row.text?.includes('increased Armour') ? { ...row, selected: true } : row) })
+    const profile = saved({ ...state, looseness: 80, rows: state.rows.map(row => row.text?.includes('increased Armour') ? { ...row, selected: true } : row) })
     expect(profile.stats?.map(stat => stat.text)).toEqual(expect.arrayContaining(['+# to maximum Life', '#% increased Armour (Local)']))
     const preview = buildItemPreview(trackedItemToEditor(profile, null))
     expect(preview.mods.flat().map(line => line.text)).toEqual(expect.arrayContaining(['+200 to maximum Life', '61% increased Armour']))

@@ -14,10 +14,11 @@ const index = buildTradeStatIndex(statFile)
 const list = { index, stats: listTradeStats(statFile) }
 const { stats } = list
 
+/** Pasted item with the slider at 80 %, so the link has to carry its position. */
 function model(text: string): ItemEditorState {
   const result = parseItemText(text)
   if (!result.ok) throw new Error(result.problem)
-  return editorFromItem(result.item, matchItemMods(result.item, index), text.trim())
+  return { ...editorFromItem(result.item, matchItemMods(result.item, index), text.trim()), looseness: 80 }
 }
 
 /** What somebody sees who opens the link of a search. */

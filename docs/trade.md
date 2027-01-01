@@ -131,7 +131,7 @@ All ways lead to the same editor:
 - **Kind:** a modifier of the list can be limited to one kind, e.g. only fractured. "Any explicit modifier" also finds desecrated, fractured and crafted ones.
 - **Item name:** with the rarity unique the exact English name (GGG's `name` filter, which knows nothing else), otherwise free text (`term`), which also finds rare items and parts of a name. The random name of a pasted rare item is not searched unless wanted, because it would hide nearly all comparable items.
 - **Minimum and maximum** can be set for every entry.
-- **Adjust values:** the slider (50-110 %) shifts all limits, including the ones entered by hand; item level, quality and sockets stay. A pasted item starts at 80 %, a search by hand at 100 %.
+- **Adjust values:** the slider (50-110 %) shifts all limits, including the ones entered by hand; item level, quality and sockets stay. It starts at 100 %, for a pasted item that means as good as yours or better; lower values find more, similar items.
 - **Required modifiers:** all selected ones or only some of them.
 
 The info icon at the top of the editor explains the groups and the kinds of modifiers (explicit, implicit, desecrated, ...). The one next to a modifier or total only explains what applies to it, e.g. desecrated and local.

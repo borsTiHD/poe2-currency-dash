@@ -76,6 +76,15 @@ describe('item editor', () => {
     })
   })
 
+  it('starts with the values of the pasted item', () => {
+    const search = model(CHEST_TEXT)
+    expect(search.looseness).toBe(100)
+    expect(buildEditorQuery(search)).toMatchObject({
+      filters: { equipment_filters: { filters: { ar: { min: 1748 } } } },
+      stats: [{ filters: [{ value: { min: 250 } }, { value: { min: 73 } }] }]
+    })
+  })
+
   it('asks for some of the mods and for the base type when wanted', () => {
     const search = model(CHEST_TEXT)
     const selected = ['total.life', 'total.elementalResistance', 'total.strength', 'item.sockets', 'item.ilvl']

@@ -12,11 +12,12 @@ import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 const index = buildTradeStatIndex(statFile)
 const stats = listTradeStats(statFile)
 
+/** Pasted item with the slider at 80 %, so the shown values differ from the ones of the item. */
 function paste(text: string) {
   const result = parseItemText(text)
   if (!result.ok) throw new Error(result.problem)
   const pasted = { item: result.item, mods: matchItemMods(result.item, index) }
-  return { pasted, state: editorFromItem(result.item, pasted.mods) }
+  return { pasted, state: { ...editorFromItem(result.item, pasted.mods), looseness: 80 } }
 }
 
 /** Lines of the card; `-` = not part of the search. */

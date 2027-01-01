@@ -3,7 +3,7 @@ import { itemClassOf, itemSlotKind, tradeCategoryOf, type ItemSlotKind } from '.
 import type { ItemModKind, ItemTextProperties, ItemTextRarity, ParsedItemText } from './itemText'
 import type { MatchedMod, ModMatchResult, StatOrigins, TradeStat } from './tradeStatMatch'
 
-export const LOOSENESS_DEFAULT = 80
+export const LOOSENESS_DEFAULT = 100
 export const LOOSENESS_MIN = 50
 export const LOOSENESS_MAX = 110
 export const LOOSENESS_STEP = 5
@@ -350,8 +350,7 @@ export function emptyEditor(): ItemEditorState {
     rarity: 'any',
     corrupted: 'any',
     minMatches: 0,
-    // Limits typed by hand are meant as they are.
-    looseness: 100,
+    looseness: LOOSENESS_DEFAULT,
     rows: [],
     unmatched: []
   }
@@ -445,7 +444,6 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
     baseType: byBaseType ? item.baseType ?? '' : '',
     category,
     rarity: item.rarity === 'other' ? 'any' : item.rarity === 'normal' || unique ? item.rarity : 'nonunique',
-    looseness: LOOSENESS_DEFAULT,
     rows,
     unmatched: mods.unmatched.map(mod => mod.text),
     item: itemSummary(item, source)
