@@ -251,6 +251,16 @@ describe('item preview', () => {
     expect(lines(itemAsPreview(paste(GEAR_ITEMS.magicTarge).pasted)).mods).toEqual([['Grants Skill: Parry', '95% increased Armour and Evasion']])
   })
 
+  it('shows the whole name of magic items and the values of flasks, but only without a search', () => {
+    const { pasted, state } = paste(GEAR_ITEMS.magicLifeFlask)
+    const preview = itemAsPreview(pasted)
+    expect(preview).toMatchObject({ magicName: 'Bubbling Ultimate Life Flask of the Practitioner', baseType: 'Ultimate Life Flask' })
+    expect(lines(preview).values).toEqual(['Quality: +20%', 'Recovers 1104 Life over 3 Seconds', 'Consumes 8 of 75 Charges on use'])
+    expect(lines(itemAsPreview(paste(GEAR_ITEMS.corruptedJewel).pasted)).values).toEqual(['Limited to: 1'])
+    expect(buildItemPreview(state, pasted).magicName).toBeUndefined()
+    expect(lines(buildItemPreview(state, pasted)).values).toEqual(['- Quality: +20%'])
+  })
+
   it('lists the sections of the card without empty ones', () => {
     const { pasted } = paste(CHEST_TEXT)
     const preview = itemAsPreview(pasted)

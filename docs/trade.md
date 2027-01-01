@@ -158,6 +158,7 @@ If this server knows a price for the searched item (a recorded unique or currenc
   - The total elemental resistance and modifiers with two values (`Adds # to # Fire Damage`) are only searched for being there, without their value.
   - Other totals and modifiers an item has twice have to be reached by a single modifier, because the game does not add anything up.
   - For modifiers strengthened by [quality](#price-check) the text has a lower minimum, because the game searches the value without it.
+  - GGG's list leaves out most plus signs in the middle of a line (`lasts for an additional # second` is `+1 second` in the game). For a pasted item the sign comes from its text. For modifiers chosen by hand or from a link it is only known for `# to ...` and `an additional #`, so the text of another one may not find anything.
   - "At least 2 of 3 modifiers" becomes all of them. "At least one" works.
 - The kind of a modifier (e.g. only fractured) is ignored, and a modifier is also found as part of a longer one, e.g. increased armour in "increased Armour and Evasion".
 

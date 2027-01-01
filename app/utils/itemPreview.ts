@@ -32,6 +32,8 @@ export interface ItemPreview {
   rarity: Exclude<ItemTextRarity, 'other'>
   name?: string
   baseType?: string
+  /** Magic items have their name and base type in one line. */
+  magicName?: string
   /** Like in the game: one item, so `Body Armour`. */
   itemClass: string
   properties: ItemPreviewLine[]
@@ -253,10 +255,12 @@ export function itemAsPreview(pasted: PastedItem, tiers: ModTierTable | null = n
   const skillsFirst = (lines: ItemPreviewLine[]) => [...lines].sort((a, b) => Number(b.kind === 'skill') - Number(a.kind === 'skill'))
   const { matched, unmatched, ignored } = pasted.mods
   const skills = ignored.filter(line => SKILL_LINE.test(line)).map(text => ({ kind: 'skill' as const, text }))
+  const { magicName, usage, limit } = pasted.item
   const preview = buildItemPreview(emptyEditor(), { ...pasted, mods: { matched, unmatched: [...skills, ...unmatched], ignored } }, tiers)
   return {
     ...preview,
-    properties: active(preview.properties),
+    magicName,
+    properties: active([...preview.properties, ...usage.map(text => ({ text, active: true })), ...(limit ? [{ label: 'Limited to', text: String(limit), active: true }] : [])]),
     requirements: active(preview.requirements),
     mods: preview.mods.map(lines => active(skillsFirst(lines))),
     corrupted: preview.corrupted && { ...preview.corrupted, active: true }

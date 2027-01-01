@@ -62,3 +62,51 @@ export function itemSlotKind(itemClass: string): ItemSlotKind {
   if (category?.startsWith('armour.') && category !== 'armour.quiver') return 'armour'
   return 'other'
 }
+
+/** Where an item is worn; classes without a kind are not gear. */
+export type GearKind = 'oneHand' | 'twoHand' | 'offHand' | 'helmet' | 'body' | 'gloves' | 'boots' | 'belt' | 'amulet' | 'ring' | 'jewel' | 'lifeFlask' | 'manaFlask' | 'charm'
+
+/** GGG Trade category -> where it is worn. Hands of the weapons from the tags of the RePoE base items. */
+const GEAR_KINDS: Record<string, GearKind> = {
+  'weapon.claw': 'oneHand',
+  'weapon.dagger': 'oneHand',
+  'weapon.onesword': 'oneHand',
+  'weapon.oneaxe': 'oneHand',
+  'weapon.onemace': 'oneHand',
+  'weapon.spear': 'oneHand',
+  'weapon.flail': 'oneHand',
+  'weapon.wand': 'oneHand',
+  'weapon.sceptre': 'oneHand',
+  'weapon.twosword': 'twoHand',
+  'weapon.twoaxe': 'twoHand',
+  'weapon.twomace': 'twoHand',
+  'weapon.warstaff': 'twoHand',
+  'weapon.talisman': 'twoHand',
+  'weapon.bow': 'twoHand',
+  'weapon.crossbow': 'twoHand',
+  'weapon.staff': 'twoHand',
+  'weapon.rod': 'twoHand',
+  'weapon.trap': 'twoHand',
+  'armour.helmet': 'helmet',
+  'armour.chest': 'body',
+  'armour.gloves': 'gloves',
+  'armour.boots': 'boots',
+  'armour.quiver': 'offHand',
+  'armour.shield': 'offHand',
+  'armour.towershield': 'offHand',
+  'armour.targe': 'offHand',
+  'armour.crestshield': 'offHand',
+  'armour.focus': 'offHand',
+  'armour.buckler': 'offHand',
+  'accessory.amulet': 'amulet',
+  'accessory.belt': 'belt',
+  'accessory.ring': 'ring',
+  'jewel': 'jewel',
+  'flask.life': 'lifeFlask',
+  'flask.mana': 'manaFlask',
+  'flask.charm': 'charm'
+}
+
+export function gearKindOf(itemClass: string): GearKind | undefined {
+  return GEAR_KINDS[tradeCategoryOf(itemClass) ?? '']
+}

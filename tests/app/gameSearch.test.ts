@@ -5,7 +5,7 @@ import { buildGameSearch, GAME_SEARCH_MAX_LENGTH, numberPattern } from '~/utils/
 import { addRow, editorFromItem, emptyEditor, isStatRow, labelRow, statRow, withRowLimits, type ItemEditorState } from '~/utils/itemEditor'
 import { parseItemText } from '~/utils/itemText'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
-import { GEAR_ITEMS } from './gearTexts'
+import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
 const ALL_ITEMS = { ...EXAMPLE_ITEMS, ...GEAR_ITEMS }
@@ -71,7 +71,7 @@ describe('search in the game', () => {
   })
 
   it('finds every example item with all of its mods, and only that one', () => {
-    for (const [name, text] of Object.entries(ALL_ITEMS)) {
+    for (const [name, text] of Object.entries({ ...ALL_ITEMS, ...TWIN_SWORDS })) {
       const state = pasted(text)
       const all = { ...state, rows: state.rows.map(row => ({ ...row, selected: true })) }
       // One mod alone does not reach these sums.
@@ -84,6 +84,7 @@ describe('search in the game', () => {
           expect(highlights(found, text), `${name} ${looseness}: ${found}`).toBe(true)
         }
       }
+      // The two swords are the same unique, so they find each other.
       const others = Object.values(ALL_ITEMS).filter(other => other !== text)
       expect(others.filter(other => highlights(buildGameSearch(wanted, stats).text, other)), name).toEqual([])
     }
@@ -101,6 +102,38 @@ describe('search in the game', () => {
     expect(['+29(26-30)% to Cold Resistance', '+30(26-30)% to Cold Resistance', '+44% to Cold Resistance', '+44% to Fire Resistance'].map(line => highlights(text, line))).toEqual([false, true, true, false])
     const life = search([mod('Gain # Life per enemy killed', 30)])
     expect(['Gain 31(29-40) Life per enemy killed', 'Gain 29(29-40) Life per enemy killed'].map(line => highlights(life.text, line))).toEqual([true, false])
+  })
+
+  it('finds a value with a sign that the list of GGG leaves out', () => {
+    const parried = (text: string) => {
+      const state = pasted(text)
+      return buildGameSearch({ ...state, looseness: 100, rows: state.rows.filter(row => row.text?.startsWith('Parried')).map(row => ({ ...row, selected: true })) }, stats).text
+    }
+    const [one, two] = ['Parried lasts for an additional +1(1-2) second', 'Parried lasts for an additional +2(1-2) seconds']
+    expect(TWIN_SWORDS.first).toContain(`\n${one}\n`)
+    expect(TWIN_SWORDS.second).toContain(`\n${two}\n`)
+    const onSword = (line: string) => `Sanctuary Sword\nGreentusk\nRarity: Unique\n${line}`
+    expect([one, two].map(line => highlights(parried(TWIN_SWORDS.first), onSword(line)))).toEqual([true, true])
+    expect([one, two].map(line => highlights(parried(TWIN_SWORDS.second), onSword(line)))).toEqual([false, true])
+    // Chosen by hand there is only the list to go by.
+    expect([one, two].map(line => highlights(search([mod('Parried lasts for an additional # second', 2)]).text, line))).toEqual([false, true])
+    expect(['Minions have +13% to all Elemental Resistances', 'Minions have +9(8-12)% to all Elemental Resistances'].map(line => highlights(search([mod('Minions have #% to all Elemental Resistances', 10)]).text, line))).toEqual([true, false])
+    expect(search([mod('Gain # Life per enemy killed', 30)]).text).toBe('"gain ([3-9]\\d|\\d\\d\\d).*life per enemy killed"')
+  })
+
+  it('finds every mod of the list on a pasted item, with and without a sign', () => {
+    for (const stat of stats) {
+      const wording = stat.text.replace(/ \((?:Local|Global)\)$/, '')
+      if (wording.split('#').length !== 2 || wording.includes('+#')) continue
+      for (const value of ['15', '+15']) {
+        const line = wording.replace('#', value)
+        const row: ItemEditorState['rows'][number] = { ...statRow(stat, []), kind: 'explicit', text: line, statText: stat.text, value: 15 }
+        // At the start of a line the sign follows from the words, as the list has no others.
+        if (wording.startsWith('#') && value.startsWith('+') !== /^#%? to /.test(wording)) continue
+        const { text } = search([withRowLimits(row, 12, undefined, 100)])
+        if (!highlights(text, line)) throw new Error(`${line}: ${text}`)
+      }
+    }
   })
 
   it('uses the wording of the game for reduced values', () => {
@@ -181,7 +214,7 @@ describe('search in the game', () => {
       const row = withRowLimits(statRow(stat, []), 12, undefined, 100)
       const { text } = search([row])
       if (!isStatRow(row) || !text) throw new Error(stat.text)
-      const line = stat.text.replace(/ \((?:Local|Global)\)$/, '').replace(/^#(?=%? to )/, '+#').replace(/#/g, '15')
+      const line = stat.text.replace(/ \((?:Local|Global)\)$/, '').replace(/(?<!\+)#(?=%? to )/, '+#').replace(/#/g, '15')
       if (!highlights(text, line)) throw new Error(`${stat.text}: ${text}`)
     }
   })

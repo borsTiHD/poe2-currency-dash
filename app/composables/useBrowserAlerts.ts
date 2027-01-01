@@ -10,6 +10,7 @@ import {
   type BrowserAlertInput,
   type BrowserAlertRule
 } from '~/utils/browserAlerts'
+import { createId } from '~/utils/id'
 
 const BROWSER_ALERTS_STORAGE_KEY = 'poe2-dashboard:browser-alerts:v1'
 
@@ -17,12 +18,6 @@ export type NotificationPermissionState = NotificationPermission | 'unsupported'
 
 function readPermission(): NotificationPermissionState {
   return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
-}
-
-function newId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
 /** Per-browser price alerts (localStorage, synced across tabs); evaluated by `BrowserAlertsWatcher`. */
@@ -38,7 +33,7 @@ export function useBrowserAlerts() {
   })
 
   function add(input: BrowserAlertInput, currentRate: number | null): BrowserAlertAddResult {
-    const { rules: next, result } = addBrowserAlert(rules.value, input, { id: newId(), now: Date.now(), currentRate })
+    const { rules: next, result } = addBrowserAlert(rules.value, input, { id: createId(), now: Date.now(), currentRate })
     if (result === 'added') set(next)
     return result
   }

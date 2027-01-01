@@ -8,6 +8,8 @@
     "watchlistDescription": "Kategorieübergreifende Watchlist für Path-of-Exile-2-Währungen und Items.",
     "portfolioTitle": "Portfolio · PoE2 Währungs-Dashboard",
     "portfolioDescription": "Wert deiner Path-of-Exile-2-Währungen und Items mit Wertverlauf.",
+    "armouryTitle": "Rüstungskammer · PoE2 Währungs-Dashboard",
+    "armouryDescription": "Die ganze Ausrüstung eines Path-of-Exile-2-Charakters aus kopierten Items, nur im eigenen Browser.",
     "miniTitle": "Mini-Ansicht · PoE2 Währungs-Dashboard",
     "miniDescription": "Kompakte Kursliste für einen zweiten Bildschirm oder eine OBS-Browserquelle.",
     "marketMapTitle": "Market Map · PoE2 Währungs-Dashboard",
@@ -37,6 +39,7 @@
     "mainNavigation": "Hauptnavigation",
     "marketOverview": "Marktübersicht",
     "priceCheck": "Preis-Check",
+    "armoury": "Rüstungskammer",
     "serverCached": "Server gecacht",
     "language": "Sprache",
     "serverInfo": "Server-Info",
@@ -1401,6 +1404,138 @@
       "30d": "30 Tage",
       "90d": "90 Tage",
       "all": "Alle Snapshots"
+    }
+  },
+  "armoury": {
+    "title": "Rüstungskammer",
+    "subtitle": "Die ganze Ausrüstung deines Charakters auf einer Seite. Kopiere ein Item im Spiel mit Strg+C und füge es hier irgendwo mit Strg+V ein, es landet von selbst im richtigen Slot.",
+    "gear": "Ausrüstung",
+    "jewels": "Juwelen",
+    "jewelsEmpty": "Noch keine Juwelen. Füge sie einfach ein, so viele du hast.",
+    "weaponSet": "Waffenset",
+    "weaponSetNumber": "Waffenset {set}",
+    "empty": "leer",
+    "noticed": "Siehe Hinweis unter den Slots",
+    "heldBy": "{name} braucht beide Hände.",
+    "emptyPlace": "Dieser Slot ist leer.",
+    "emptyPlaceHelp": "Das nächste Item, das hierher passt, kommt in diesen Slot. Kopiere es im Spiel mit Strg+C und füge es hier mit Strg+V ein.",
+    "remove": "Entfernen",
+    "undo": "Rückgängig",
+    "undoImpossible": "Das lässt sich nicht mehr rückgängig machen, weil sich dort inzwischen etwas anderes geändert hat.",
+    "addAgain": "Noch einmal eintragen ({place})",
+    "unreadable": "Nicht lesbares Item",
+    "unreadableHelp": "Dieser Eintrag lässt sich hier nicht lesen. Du kannst ihn behalten oder entfernen.",
+    "storage": "Alles bleibt in diesem Browser, der Server bekommt deine Items nicht. Löschst du die Browserdaten, sind auch deine Sets weg. Speichere sie deshalb ab und zu als Datei (Menü neben dem Set).",
+    "slots": {
+      "main": "Haupthand",
+      "off": "Nebenhand",
+      "weapon": "{hand} {set}",
+      "helmet": "Helm",
+      "body": "Körperrüstung",
+      "gloves": "Handschuhe",
+      "boots": "Stiefel",
+      "belt": "Gürtel",
+      "amulet": "Amulett",
+      "ring1": "Ring 1",
+      "ring2": "Ring 2",
+      "lifeFlask": "Lebensfläschchen",
+      "manaFlask": "Manafläschchen",
+      "charm1": "Charm 1",
+      "charm2": "Charm 2",
+      "charm3": "Charm 3",
+      "charm4": "Charm 4",
+      "charm5": "Charm 5",
+      "charm6": "Charm 6",
+      "jewel": "Juwel"
+    },
+    "start": {
+      "title": "So geht es los",
+      "copy": "Zeige im Spiel auf ein Item und drücke Strg+C. Das Spiel muss dafür auf Englisch laufen.",
+      "paste": "Füge es hier mit Strg+V ein, egal wo auf der Seite. Ohne Tastatur geht es über „Item einfügen“.",
+      "look": "Wiederhole das für jedes Teil. Ein Klick auf einen Slot zeigt das Item mit deiner Notiz und den Kosten."
+    },
+    "paste": {
+      "button": "Item einfügen",
+      "title": "Item einfügen",
+      "help": "Füge den Text ein, den das Spiel mit Strg+C kopiert. Mit Tastatur brauchst du dieses Feld nicht: Strg+V geht überall auf der Seite.",
+      "placeholder": "Item Class: Rings\nRarity: Rare\n…"
+    },
+    "problems": {
+      "tradeLink": "Das ist ein Link von GGG Trade. Darin steckt eine Suche und kein einzelnes Item, deshalb lässt er sich hier noch nicht eintragen. Kopiere das Item im Spiel, oder öffne den Link im Preis-Check.",
+      "notGear": "Items der Art „{itemClass}“ gehören nicht zur Ausrüstung eines Charakters.",
+      "jewelsFull": "In einem Set ist kein Platz für weitere Juwelen."
+    },
+    "compare": {
+      "title": "Vergleichen",
+      "taken": "{place} ist schon belegt. Entscheide, was mit dem neuen Item passiert.",
+      "free": "{place} ist frei.",
+      "place": "Slot auswählen",
+      "freeOption": "{place} (frei)",
+      "worn": "Getragen",
+      "new": "Neu",
+      "replace": "Ersetzen",
+      "wear": "Anziehen"
+    },
+    "cost": {
+      "label": "Kosten",
+      "placeholder": "z. B. 10",
+      "currency": "Währung der Kosten",
+      "invalid": "Gib eine Zahl über 0 ein.",
+      "take": "Preis aus dem Item-Text übernehmen: {price}",
+      "takeOnWear": "Preis als Kosten eintragen: {price}"
+    },
+    "note": {
+      "label": "Notiz",
+      "placeholder": "z. B. woher es ist oder was noch fehlt"
+    },
+    "notices": {
+      "quiverWithoutBow": "Waffenset {set}: Ein Köcher wirkt nur zusammen mit einem Bogen in der Haupthand.",
+      "jewelLimit": "{name} ist {count}-mal eingetragen, erlaubt ist laut Text {limit}."
+    },
+    "sets": {
+      "label": "Set",
+      "numbered": "Set {number}",
+      "option": "{name} ({count})",
+      "actions": "Set verwalten",
+      "create": "Neues Set",
+      "createNow": "Anlegen",
+      "copy": "Set kopieren",
+      "copyOf": "{name} Kopie",
+      "rename": "Set umbenennen",
+      "saveName": "Speichern",
+      "delete": "Set löschen",
+      "deleteTitle": "{name} löschen?",
+      "deleteHelp": "Darin sind keine Items. | Darin ist {count} Item mit Notiz und Kosten. | Darin sind {count} Items mit Notizen und Kosten.",
+      "name": "Name des Sets",
+      "nameHelp": "Zum Beispiel für einen zweiten Charakter oder für „Leveln“ und „Endgame“. Der Name kann auch leer bleiben.",
+      "namePlaceholder": "z. B. Endgame",
+      "exportSet": "Set als Datei speichern",
+      "exportAll": "Alle Sets als Datei speichern",
+      "import": "Aus Datei laden",
+      "full": "Höchstens {max} Sets. Lösche eines, um Platz zu schaffen."
+    },
+    "import": {
+      "invalid": "Die Datei ist kein gültiger Export der Rüstungskammer.",
+      "done": "Set geladen: {names} | {count} Sets geladen: {names}",
+      "setsLeftOut": "{count} nicht geladen, weil höchstens {max} Sets Platz haben.",
+      "itemsLeftOut": "{count} Eintrag war nicht lesbar oder lag im falschen Slot und fehlt. | {count} Einträge waren nicht lesbar oder lagen im falschen Slot und fehlen."
+    },
+    "toast": {
+      "added": "{name} angezogen ({place})",
+      "replaced": "{name} ersetzt {old} ({place})",
+      "same": "{name} ist schon eingetragen ({place})",
+      "sameChanged": "Nicht eingetragen, weil sich dort inzwischen etwas geändert hat.",
+      "removed": "{name} entfernt ({place})",
+      "note": "Notiz gespeichert: {name}",
+      "cost": "Kosten gespeichert: {name}",
+      "setCreated": "{name} angelegt",
+      "setRenamed": "Umbenannt in {name}",
+      "setDeleted": "{name} gelöscht"
+    },
+    "unsaved": {
+      "short": "Nicht gespeichert: Der Browser hat keinen Platz oder erlaubt es nicht.",
+      "title": "Deine letzte Änderung ist nicht gespeichert",
+      "help": "Der Browser hat keinen Platz mehr oder erlaubt das Speichern nicht, z. B. in einem privaten Fenster. Beim Schließen der Seite geht sie verloren. Speichere deine Sets als Datei."
     }
   },
   "mini": {

@@ -29,8 +29,8 @@ const marked = defineModel<string[]>('marked', { default: () => [] })
 const { t } = useI18n()
 
 const titles = computed(() => {
-  const { name, baseType, itemClass } = props.item
-  const lines = [name, baseType].filter(Boolean)
+  const { name, baseType, magicName, itemClass } = props.item
+  const lines = (magicName ? [magicName] : [name, baseType]).filter(Boolean)
   return lines.length ? lines : [itemClass || props.untitled || '']
 })
 const showsClass = computed(() => Boolean(props.item.itemClass) && !titles.value.includes(props.item.itemClass))
@@ -91,8 +91,9 @@ const KIND_COLORS: Partial<Record<ItemModKind, string>> = {
 
 function valueColor(line: ItemPreviewLine): string {
   if (line === props.item.corrupted) return 'text-item-corrupted'
-  if (line.label) return 'text-white'
-  return (line.kind && KIND_COLORS[line.kind]) ?? 'text-item-mod'
+  // Values of the item itself; only mods have a kind.
+  if (line.label || !line.kind) return 'text-white'
+  return KIND_COLORS[line.kind] ?? 'text-item-mod'
 }
 </script>
 

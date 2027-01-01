@@ -127,6 +127,39 @@ describe('parseItemText', () => {
     ])
   })
 
+  it('keeps the whole name of magic items', () => {
+    const names = Object.entries(GEAR_ITEMS).map(([name, text]) => [name, parse(text).magicName]).filter(([, name]) => name)
+    expect(Object.fromEntries(names)).toEqual({
+      magicAmulet: 'Resolute Stellar Amulet of the Walrus',
+      magicQuiver: 'Tempered Primed Quiver of Valour',
+      manaFocus: 'Aqua Oracular Focus of Elation',
+      castFocus: 'Druidic Focus of Talent',
+      magicLifeFlask: 'Bubbling Ultimate Life Flask of the Practitioner',
+      magicManaFlask: 'Hearty Ultimate Mana Flask',
+      magicTarge: 'Legend\'s Mammoth Targe'
+    })
+  })
+
+  it('reads what flasks and charms do, without the charges they have left', () => {
+    expect(parse(GEAR_ITEMS.magicLifeFlask).usage).toEqual(['Recovers 1104 Life over 3 Seconds', 'Consumes 8 of 75 Charges on use'])
+    expect(parse(GEAR_ITEMS.uniqueManaFlask).usage).toEqual(['Recovers 881 Mana over 11,70 Seconds', 'Consumes 10 of 30 Charges on use'])
+    expect(parse(EXAMPLE_ITEMS.charm).usage).toEqual(['Lasts 3 Seconds', 'Consumes 40 of 40 Charges on use', 'Grants Immunity to Freeze'])
+    expect(parse(GEAR_ITEMS.qualityRing).usage).toEqual([])
+  })
+
+  it('reads the price and the limit', () => {
+    expect(parse(GEAR_ITEMS.rareBelt).price).toEqual({ amount: 10, currency: 'exalted' })
+    expect(parse(GEAR_ITEMS.crestShield).price).toEqual({ amount: 1, currency: 'aug' })
+    expect(parse(GEAR_ITEMS.qualityRing).price).toBeUndefined()
+    const priceOf = (note: string) => parse(`${GEAR_ITEMS.qualityRing}\n--------\nNote: ${note}`).price
+    expect(priceOf('~price 1.5 divine')).toEqual({ amount: 1.5, currency: 'divine' })
+    expect(priceOf('~b/o 1/4 divine')).toEqual({ amount: 0.25, currency: 'divine' })
+    expect(priceOf('~b/o 3 Greater-Exalted-Orb')).toEqual({ amount: 3, currency: 'greater-exalted-orb' })
+    for (const note of ['for my witch', '~b/o 0 chaos', '~b/o 1/0 chaos', '~b/o chaos', '~skip']) expect(priceOf(note), note).toBeUndefined()
+    expect(parse(GEAR_ITEMS.corruptedJewel).limit).toBe(1)
+    expect(parse(GEAR_ITEMS.rareJewel).limit).toBeUndefined()
+  })
+
   it('names the reason for texts it cannot use', () => {
     expect(parseItemText('  ')).toEqual({ ok: false, problem: 'empty' })
     expect(parseItemText('hello world')).toEqual({ ok: false, problem: 'unknown' })

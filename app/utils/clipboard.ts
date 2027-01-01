@@ -35,11 +35,11 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(?:INPUT|TEXTAREA)$/.test(target.tagName))
 }
 
-/** Text pasted on the page, but not into a field. */
-export function pastedText({ target, clipboardData }: Pick<ClipboardEvent, 'target' | 'clipboardData'>): string | null {
-  if (isTextField(target)) return null
+/** Text pasted on the page, but not into a field unless `alsoFromField` says it was not meant for it. */
+export function pastedText({ target, clipboardData }: Pick<ClipboardEvent, 'target' | 'clipboardData'>, alsoFromField?: (text: string) => boolean): string | null {
   const text = clipboardData?.getData('text/plain')
-  return text?.trim() ? text : null
+  if (!text?.trim()) return null
+  return isTextField(target) && !alsoFromField?.(text) ? null : text
 }
 
 /** First picture of the clipboard; fields only take text, so it does not matter where it was pasted. */

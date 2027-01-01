@@ -25,6 +25,7 @@ Self-hosted dashboard for **Path of Exile 2** currency exchange rates. It calcul
 - **Own snapshot history** beyond the 7 days of poe.ninja and poe2scout (24h up to "all collected"), stored in SQLite or PostgreSQL; gaps while the server was off are filled from the GGG Currency Exchange data
 - **Tracked items** with price estimates from the official GGG Trade site
 - **Price check** (`/price-check`): paste an item copied in the game or put together a search from any modifiers and values, adjust it and open it on GGG Trade, with your own connection and limits, or copy it as a search text for vendors and your stash in the game
+- **Armoury** (`/armoury`): the whole gear of a character on one page, pasted item by item from the game, with weapon sets, notes, costs, several sets and backup files; stored in the browser only
 - **Trend recommendation**, movers overview, sortable table, editable market cards and a currency detail page
 - **Value stable** ranking on the dashboard: items from all categories that kept their value best over the last three days, from the trades on the GGG Currency Exchange
 - **Market table** (`/market`): the whole market in one sortable, paginated table, one category live or all server-tracked categories at once from own snapshots
@@ -74,6 +75,7 @@ See [Development](docs/development.md) for tests, project structure and releases
 | [Data sources](docs/data-providers.md) | GGG exchange data, poe.ninja and poe2scout, how prices are made, caching and rate limits |
 | [Database & history](docs/database.md) | Snapshot history, migrations, export/import |
 | [GGG Trade integration](docs/trade.md) | Tracked items and price check |
+| [Armoury](docs/armoury.md) | Gear of a character from copied items |
 | [Stash screenshots](docs/stash-screenshots.md) | Filling the portfolio from a screenshot and how it is recognized |
 | [API & interfaces](docs/api.md) | App endpoints and upstream APIs |
 | [Data flow](docs/data-flow.md) | What happens on each user action |

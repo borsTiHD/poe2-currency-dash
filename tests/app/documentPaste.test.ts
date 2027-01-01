@@ -44,6 +44,14 @@ describe('useDocumentPaste', () => {
     expect(text.mock.calls).toEqual([['Item Class: Rings']])
   })
 
+  it('takes text from a field when it was not meant for it', () => {
+    const text = vi.fn()
+    useDocumentPaste({ text, alsoFromField: content => content.startsWith('Item Class:') })
+    expect(paste(FIELD, { text: 'a note' })).toBe(false)
+    expect(paste(FIELD, { text: 'Item Class: Rings' })).toBe(true)
+    expect(text.mock.calls).toEqual([['Item Class: Rings']])
+  })
+
   it('takes pictures everywhere and leaves text alone', () => {
     const image = vi.fn()
     useDocumentPaste({ image })
