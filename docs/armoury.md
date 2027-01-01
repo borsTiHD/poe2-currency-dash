@@ -275,7 +275,7 @@ In the side panel you can:
 - change the values of modifiers, either by typing them or by choosing a tier, which enters the lowest value of that tier,
 - remove modifiers and bring them back as long as the panel is open,
 - add modifiers. Those of the item class come first, with prefix or suffix and their tiers,
-- change the values in the head of the item, e.g. armour, evasion, energy shield or damage.
+- change the values in the head of the item, e.g. armour, evasion, energy shield or damage. They take whole numbers, except where the game has decimals, e.g. attacks per second or critical hit chance.
 
 **Save item** stores the changes, with **Undo**. If you close the panel without saving, a message still offers it for a moment. While it is open, nothing you paste goes into the armoury.
 

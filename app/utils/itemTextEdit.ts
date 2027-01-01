@@ -63,6 +63,11 @@ export type OwnValueId = typeof OWN_VALUES[number]['id'] | typeof USAGE_VALUES[n
 /** What the mods of an item change on the item itself. */
 export type OwnEffect = OwnValueId | 'requirements'
 
+/** All others are whole numbers in the game. */
+const WITH_DECIMALS: ReadonlySet<OwnValueId> = new Set<OwnValueId>(['crit', 'aps', 'reload_time', 'duration'])
+/** `at` = place of the number: flasks recover a whole amount, but over a time like `11,70`. */
+const ownDecimals = (id: OwnValueId, at: number) => WITH_DECIMALS.has(id) || (id === 'recovery' && at > 0) ? MIN_DECIMALS : 0
+
 const OWN_VALUE_ORDER: OwnEffect[] = [...OWN_VALUES, ...USAGE_VALUES].map(({ id }) => id)
 const orderOf = (id: OwnEffect) => OWN_VALUE_ORDER.indexOf(id)
 
@@ -177,7 +182,7 @@ function readOwnValues(raw: string[], places: ItemTextLines): EditableValue[] {
     const text = raw[line]!.trim().replace(AUGMENTED, '')
     const id = ownValueOf(text)
     if (!id) return []
-    const numbers = (raw[line]!.match(OWN_NUMBER) ?? []).map((token, at) => ({ key: numberKey(line, at), value: readOwnNumber(token), decimals: MIN_DECIMALS, isSigned: false }))
+    const numbers = (raw[line]!.match(OWN_NUMBER) ?? []).map((token, at) => ({ key: numberKey(line, at), value: readOwnNumber(token), decimals: ownDecimals(id, at), isSigned: false }))
     return [{ id, ...(USAGE_VALUES.some(value => value.id === id) ? { text } : {}), numbers }]
   })
 }
@@ -243,8 +248,8 @@ function valueBefore(shown: number, { increase, decimals }: EditableNumber): num
 /** What is entered when somebody types this value. */
 export function possibleValue(number: EditableNumber, typed: number): number {
   const limited = Math.min(MAX_ITEM_VALUE, Math.max(number.isSigned ? -MAX_ITEM_VALUE : 0, Number.isFinite(typed) ? typed : number.value))
-  const shown = roundTo(limited, number.decimals) || 0
   // The present one is always possible.
+  const shown = limited === number.value ? limited : roundTo(limited, number.decimals) || 0
   return number.increase && shown !== number.value ? strengthenValue(valueBefore(shown, number), number.increase, number.decimals) || 0 : shown
 }
 
@@ -338,7 +343,7 @@ export const emptyEdit = (): ItemEdit => ({ values: {}, removed: [], added: [] }
 /** Values that can be entered for one the item does not have yet. */
 export function missingValue(id: string): EditableValue | undefined {
   const value = OWN_VALUES.find(entry => entry.id === id)
-  return value && { id: value.id, numbers: Array.from({ length: value.pattern.split('#').length - 1 }, (_, at) => ({ key: numberKey(value.id, at), value: 0, decimals: MIN_DECIMALS, isSigned: false })) }
+  return value && { id: value.id, numbers: Array.from({ length: value.pattern.split('#').length - 1 }, (_, at) => ({ key: numberKey(value.id, at), value: 0, decimals: ownDecimals(value.id, at), isSigned: false })) }
 }
 
 /** Text of a part with the values of the edit. */
@@ -533,7 +538,8 @@ export function editItemText({ text, item, places, values, mods }: EditableItem,
 const contentOf = (raw: string[]) => raw.map(line => line.trim()).filter(line => line && !SEPARATOR.test(line)).sort().join('\n')
 
 /**
- * Gives mods that are like on the original item their own lines back, with the tier and the ranges a change took away.
+ * Gives mods and values that are like on the original item their own lines back, with the tier and the ranges a change
+ * took away and the decimals of the game (`3` instead of `3.0`).
  * Whatever ends up with the same content is the original again, also in another order.
  */
 export function restoreOriginal(text: string, original: string): string {
@@ -557,6 +563,12 @@ export function restoreOriginal(text: string, original: string): string {
     const [{ own }] = known.splice(at, 1) as [typeof known[number]]
     block.own.forEach(line => replaced.set(line, []))
     replaced.set(block.own[0]!, own.map(line => old[line]!))
+  }
+  const ownLines = ({ places }: typeof now, lines: string[]) => [...places.properties, ...places.usage].filter(line => ownValueOf(lines[line]!.trim().replace(AUGMENTED, '')))
+  const valuesOf = (line: string) => line.trim().replace(OWN_NUMBER, token => String(readOwnNumber(token)))
+  for (const line of ownLines(now, raw)) {
+    const same = ownLines(before, old).find(other => valuesOf(old[other]!) === valuesOf(raw[line]!))
+    if (same !== undefined) replaced.set(line, [old[same]!])
   }
   const title = now.places.title
   const restored = raw.flatMap((line, at) => replaced.get(at) ?? [line])

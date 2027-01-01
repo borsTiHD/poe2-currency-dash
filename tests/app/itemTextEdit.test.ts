@@ -175,6 +175,33 @@ describe('changing values', () => {
     expect(parsed(text).properties).toMatchObject({ armour: 1453, energyShield: 90 })
   })
 
+  it('takes only whole numbers where the game has no others, also for values the item did not have', () => {
+    const decimalsOf = (values: EditableItem['values']) => Object.fromEntries(values.map(({ id, numbers }) => [id, numbers.map(({ decimals }) => decimals)]))
+    expect(decimalsOf(read(EXAMPLE_ITEMS.sword).values)).toEqual({ physicalDamage: [0, 0], fireDamage: [0, 0], crit: [2], aps: [2] })
+    expect(decimalsOf(read(GEAR_ITEMS.uniqueManaFlask).values)).toEqual({ recovery: [0, 2], charges: [0, 0] })
+    expect(decimalsOf(['block', 'ar', 'ev', 'es', 'ward', 'spirit', 'chaosDamage', 'crit', 'aps', 'reload_time'].map(id => missingValue(id)!)))
+      .toEqual({ block: [0], ar: [0], ev: [0], es: [0], ward: [0], spirit: [0], chaosDamage: [0, 0], crit: [2], aps: [2], reload_time: [2] })
+    // A text from elsewhere keeps what it has.
+    const number = read(EXAMPLE_ITEMS.chest.replace('Armour: 1453', 'Armour: 1453.5')).values[0]!.numbers[0]!
+    expect([possibleValue(number, 1453.5), possibleValue(number, 1315.6)]).toEqual([1453.5, 1316])
+  })
+
+  it('is still read and the original again after every value was changed and changed back', () => {
+    for (const [name, original] of ALL_ITEMS) {
+      const before = read(original)
+      for (const [line, { id, numbers }] of before.values.entries()) {
+        for (const [at, number] of numbers.entries()) {
+          const text = write(before, { values: { [number.key]: possibleValue(number, number.value * 0.75 + 0.8) } })
+          const after = read(text)
+          expect(after.values.map(value => value.id), `${name} ${id}`).toEqual(before.values.map(value => value.id))
+          expect(after.mods.length, `${name} ${id}`).toBe(before.mods.length)
+          const changed = after.values[line]!.numbers[at]!
+          expect(restoreOriginal(write(after, { values: { [changed.key]: possibleValue(changed, number.value) } }), original), `${name} ${id}`).toBe(original)
+        }
+      }
+    }
+  })
+
   it('limits what can be entered', () => {
     const number = read(EXAMPLE_ITEMS.chest).values[0]!.numbers[0]!
     expect(possibleValue(number, -5)).toBe(0)
@@ -244,6 +271,15 @@ describe('removing mods', () => {
     expect(parsed(text).baseType).toBe('Stellar Amulet')
     expect(parsed(remove(GEAR_ITEMS.magicAmulet, 'to Cold Resistance', 'maximum Energy Shield')).baseType).toBe('Stellar Amulet')
     expect(parsed(change(GEAR_ITEMS.magicAmulet, 'to Cold Resistance', 45)).baseType).toBe('Stellar Amulet')
+  })
+
+  it('leaves every magic item its base type, with its description, the use of a charm and a mod without a known affix', () => {
+    for (const [name, text] of ALL_ITEMS.filter(([, text]) => text.includes('Rarity: Magic'))) {
+      const item = read(text)
+      const empty = write(item, { removed: item.mods.map(({ key }) => key) })
+      expect(parsed(empty).baseType, name).toBe(parsed(text).baseType)
+      expect(parsed(write(read(empty), { added: [added('Cannot be Frozen', undefined, [])] })).baseType, name).toBe(parsed(text).baseType)
+    }
   })
 })
 
@@ -328,6 +364,14 @@ describe('against the original', () => {
     const magic = change(GEAR_ITEMS.magicAmulet, 'to Cold Resistance', 45)
     expect(magic).not.toContain('Walrus')
     expect(restoreOriginal(change(magic, 'to Cold Resistance', 28), GEAR_ITEMS.magicAmulet)).toBe(GEAR_ITEMS.magicAmulet)
+  })
+
+  it('gives a value the decimals of the game back while another is still changed', () => {
+    const own = (item: EditableItem, id: string, at = 0) => item.values.find(value => value.id === id)!.numbers[at]!.key
+    const flask = read(GEAR_ITEMS.normalLifeFlask)
+    const changed = read(write(flask, { values: { [own(flask, 'recovery', 1)]: 2.5, [own(flask, 'charges')]: 11 } }))
+    const text = restoreOriginal(write(changed, { values: { [own(changed, 'recovery', 1)]: 3 } }), GEAR_ITEMS.normalLifeFlask)
+    expect(diff(GEAR_ITEMS.normalLifeFlask, text)).toEqual({ gone: ['Consumes 10 of 75 Charges on use'], come: ['Consumes 11 of 75 Charges on use'] })
   })
 
   it('gives one mod its header back while another is still changed', () => {

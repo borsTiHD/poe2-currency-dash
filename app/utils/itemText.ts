@@ -290,10 +290,14 @@ function readMods(lines: TextLine[], item: ParsedItemText, affixes: { prefix?: s
   }
 }
 
+/** What belongs to the base type and not to a mod: sentences (mods have no full stop), when a charm is used, skills without a level. */
+const DESCRIPTION_LINE = /\.$|^Used when |^Grants Skill: /i
+
 /** Magic items show their affixes in one line with the base type: `Prime Heavy Belt of the Ox`. */
-function magicBaseType(name: string, affixes: { prefix?: string, suffix?: string }, mods: ItemTextMod[]): string | undefined {
-  // Without headers nobody knows what of it is an affix. Lines without a number can be a description.
-  const isUnclear = mods.some(({ kind, marked, affix, lines }) => AFFIX_KINDS.has(kind) && !affix && (marked || lines.some(line => /\d/.test(line))))
+function magicBaseType(name: string, affixes: { prefix?: string, suffix?: string }, { mods, usage }: ParsedItemText, places: ItemModLines[]): string | undefined {
+  // Without headers nobody knows what of it is an affix, unless nothing but descriptions is left.
+  const isUnclear = mods.some(({ kind, marked, lines }, at) => AFFIX_KINDS.has(kind) && places[at]!.header === undefined
+    && (marked || lines.some(line => !DESCRIPTION_LINE.test(line) && !usage.includes(line))))
   if (!affixes.prefix && !affixes.suffix && isUnclear) return undefined
   let base = name
   if (affixes.prefix && base.startsWith(`${affixes.prefix} `)) base = base.slice(affixes.prefix.length + 1)
@@ -392,7 +396,7 @@ export function locateItemText(input: string): { ok: true, item: ParsedItemText,
     item.baseType = lastName
   } else {
     const isMagic = item.rarity === 'magic' && !item.unidentified
-    item.baseType = isMagic ? magicBaseType(lastName, affixes, item.mods) : lastName
+    item.baseType = isMagic ? magicBaseType(lastName, affixes, item, places.mods) : lastName
     if (isMagic) item.magicName = lastName
   }
   return { ok: true, item, places }
