@@ -532,7 +532,7 @@
       "es": "Energieschild (Energy shield)",
       "ward": "Runenschutz (Runic ward)",
       "block": "Blockchance",
-      "spirit": "Geist (Spirit)",
+      "spirit": "Wille (Spirit)",
       "pdps": "Physischer Schaden pro Sekunde (Physical damage per second)",
       "edps": "Elementarschaden pro Sekunde (Elemental damage per second)",
       "crit": "Kritische Trefferchance (Critical hit chance)",
@@ -588,7 +588,7 @@
       "critical": "Kritische Treffer",
       "speed": "Geschwindigkeit",
       "attribute": "Attribute",
-      "skill": "Skills, Diener und Spirit",
+      "skill": "Skills, Diener und Wille",
       "other": "Sonstiges"
     },
     "linkHelp": "Auch der Link einer Suche auf GGG Trade geht, z. B. aus einem Build-Guide. Ihre Bedingungen stehen dann hier im Editor.",
