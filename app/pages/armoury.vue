@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useArmouryPage, type GearSelection } from '~/composables/useArmouryPage'
+import { useArmourySums } from '~/composables/useArmourySums'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useGearTexts } from '~/composables/useGearTexts'
 import { WEAPON_SET_NAMES, weaponSlot, weaponSlotOf, type GearPlace } from '~/utils/gearSlots'
+import type { ReadGear } from '~/utils/gearStats'
 import { placedEntries } from '~/utils/gearStore'
 import { gearKindOf } from '~/utils/itemClasses'
 import type { ItemEditorState } from '~/utils/itemEditor'
@@ -19,6 +21,10 @@ const {
   openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
 } = useArmouryPage()
+
+const {
+  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, handsConflict, weaponSets, query, words, found, results
+} = useArmourySums(() => gearSet.value)
 
 /** Shared with the price check, which the trade links come from. */
 const { league, settingsLoaded, typicalTargetId } = useDashboardSettings()
@@ -67,6 +73,13 @@ function showWish() {
   const panel = details.value?.querySelector<HTMLElement>('[data-wish]')
   panel?.focus({ preventScroll: true })
   scrollToElement(panel, 'start')
+}
+/** Opens an item or wish from the sums, which can be far away from it. */
+async function openSource({ id, place, isWish }: ReadGear) {
+  pick(place === 'jewels' ? { jewel: id } : { place })
+  await nextTick()
+  if (isWish && place !== 'jewels') showWish()
+  else scrollToElement(details.value, 'start')
 }
 /** The button it came from is gone then, so the new wish gets the focus. */
 async function addWish(place: GearPlace, state: ItemEditorState) {
@@ -129,12 +142,17 @@ useSeoMeta({
         :actions="[{ label: t('armoury.sets.exportAll'), icon: 'i-lucide-download', color: 'neutral', variant: 'outline', onClick: exportAll }]"
       />
 
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
-        <LayoutPanel
-          :title="t('armoury.gear')"
-          class="lg:sticky lg:top-20"
-        >
+      <!-- On small screens the open item stays next to the slots and the sums come last. -->
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+        <LayoutPanel :title="t('armoury.gear')">
           <div class="space-y-5 p-3 sm:p-5">
+            <ArmouryFinder
+              v-if="loaded && !isEmpty"
+              v-model:query="query"
+              :results="results"
+              :loading="!sums && !sumsFailed"
+              @open="openSource"
+            />
             <ArmouryInventory
               :worn="worn"
               :wishes="wishes"
@@ -142,6 +160,7 @@ useSeoMeta({
               :selection="marked"
               :flashed="flashed"
               :noticed="noticedSlots"
+              :found="found"
               @pick="show({ place: $event })"
               @update:weapon-set="setWeaponSet"
             />
@@ -150,6 +169,7 @@ useSeoMeta({
               :selection="marked"
               :flashed="flashed"
               :noticed="noticedJewels"
+              :found="found"
               @pick="show({ jewel: $event })"
             />
             <ul
@@ -176,7 +196,7 @@ useSeoMeta({
 
         <div
           ref="details"
-          class="min-w-0 scroll-mt-20 space-y-6"
+          class="min-w-0 scroll-mt-20 space-y-6 lg:row-span-2"
         >
           <p
             v-if="readingLinks"
@@ -220,6 +240,7 @@ useSeoMeta({
                 :tabindex="entry.isWish ? -1 : undefined"
                 class="scroll-mt-28 focus-visible:outline-none"
                 :replaces="selected?.name"
+                :words="words"
                 @update:searching="openSearch = $event ? entry.entry.id : null"
                 @edit="edit(entry, $event)"
                 @wear="wear(entry)"
@@ -300,6 +321,43 @@ useSeoMeta({
               @drop="dropNewWish(wishPlace, $event)"
             />
           </template>
+        </div>
+
+        <div
+          v-if="loaded && !isEmpty"
+          class="min-w-0 space-y-6"
+        >
+          <template v-if="sums">
+            <ArmourySums
+              v-model:with-wishes="withWishes"
+              :sums="sums"
+              :weapon-set="gearSet.weaponSet"
+              :sets="weaponSets"
+              :has-wishes="hasWishes"
+              :hands-conflict="handsConflict"
+              @open="openSource"
+            />
+            <ArmouryNeeds
+              :counted="counted"
+              :sums="sums"
+              :weapon-set="gearSet.weaponSet"
+              :sets="weaponSets"
+              @open="openSource"
+            />
+          </template>
+          <UAlert
+            v-else-if="sumsFailed"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="t('armoury.sums.title')"
+            :description="t('itemEditor.statsFailed')"
+            :actions="[{ label: t('itemEditor.retry'), color: 'neutral', variant: 'outline', onClick: () => void loadSums() }]"
+          />
+          <LayoutPanelLoading
+            v-else
+            :label="t('armoury.sums.loading')"
+          />
         </div>
       </div>
     </UContainer>

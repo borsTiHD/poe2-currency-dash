@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useCopiedItem } from '~/composables/useCopiedItem'
 import { useGearSearch } from '~/composables/useGearSearch'
+import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useModTiers } from '~/composables/useModTiers'
+import { markFound } from '~/utils/gearSearch'
 import { tradeCategoryOf } from '~/utils/itemClasses'
 import { itemAsPreview } from '~/utils/itemPreview'
 import type { GearSource } from '~/utils/gearStore'
@@ -11,6 +13,8 @@ const props = defineProps<{
   source: GearSource
   /** An item somebody else has; the search of a wish is one anyway. */
   wish?: boolean
+  /** Words the visitor searches for, their lines are marked. */
+  words?: string[] | null
 }>()
 
 const { t } = useI18n()
@@ -24,7 +28,11 @@ onMounted(() => {
 const { search, loaded, failed, load } = useGearSearch(() => props.source)
 const copied = useCopiedItem(() => props.source.kind === 'item' ? props.source.text : undefined)
 const isWish = computed(() => props.wish || props.source.kind === 'wish')
-const item = computed(() => copied.value && itemAsPreview(copied.value, tiers.value))
+const { labelName } = useGearStatTexts()
+const item = computed(() => {
+  const preview = copied.value && itemAsPreview(copied.value, tiers.value)
+  return preview && props.words ? markFound(preview, props.words, labelName) : preview
+})
 </script>
 
 <template>
@@ -38,6 +46,7 @@ const item = computed(() => copied.value && itemAsPreview(copied.value, tiers.va
     <ArmouryWishCard
       v-else-if="search"
       :state="search"
+      :words="words"
     />
   </ArmouryWishFrame>
   <ItemCard
