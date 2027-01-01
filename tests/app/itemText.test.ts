@@ -93,7 +93,7 @@ describe('parseItemText', () => {
     const strengthened = parse(GEAR_ITEMS.qualityRing).mods.filter(mod => mod.increase)
     expect(strengthened).toEqual([
       { kind: 'implicit', marked: true, lines: ['+7% to all Elemental Resistances'], increase: 20, strengthened: ['+8% to all Elemental Resistances'] },
-      { kind: 'explicit', marked: true, tier: 1, lines: ['+16% to all Elemental Resistances'], increase: 20, strengthened: ['+19% to all Elemental Resistances'] }
+      { kind: 'explicit', marked: true, tier: 1, affix: 'suffix', lines: ['+16% to all Elemental Resistances'], increase: 20, strengthened: ['+19% to all Elemental Resistances'] }
     ])
     expect(parse(EXAMPLE_ITEMS.ring).mods.flatMap(mod => mod.strengthened ?? [])).toEqual(['+120 to maximum Life', 'Gain 37 Life per enemy killed'])
   })

@@ -1,4 +1,5 @@
 import { isRecord } from '~~/shared/utils/values'
+import { cleanCharacter, revertCharacter, type GearCharacter } from './gearCharacter'
 import { BENCH, GEAR_SLOT_IDS, JEWELS, MAX_GEAR_WISHES, fitsPlace, isWeaponSet, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
 import { MAX_GEAR_SEARCH_LENGTH, readGearWish } from './gearWish'
 import { createId } from './id'
@@ -53,6 +54,8 @@ export interface GearSet {
   jewels: GearEntry[]
   /** Items the character has and does not wear at the moment, the latest first. Never searches. */
   bench: GearEntry[]
+  /** Progress and bonuses of the character; missing while nothing differs from the defaults. */
+  character?: GearCharacter
 }
 
 /** Always has at least one set. */
@@ -167,6 +170,7 @@ function parseGearSet(value: unknown, usedSets: Set<string>): GearSet | null {
     const entries = parseEntries([read(value.wishes, slot)].flat(), MAX_GEAR_WISHES, used)
     return [...entries, ...(moved[slot] ? [moved[slot]] : [])].slice(0, MAX_GEAR_WISHES)
   })
+  const character = cleanCharacter(value.character)
   return {
     id: takeId(value.id, usedSets),
     name: cleanName(value.name),
@@ -174,7 +178,8 @@ function parseGearSet(value: unknown, usedSets: Set<string>): GearSet | null {
     slots,
     wishes,
     jewels: parseEntries(value.jewels, MAX_GEAR_JEWELS, used),
-    bench: parseEntries(value.bench, MAX_GEAR_BENCH, used).filter(({ source }) => source.kind === 'item')
+    bench: parseEntries(value.bench, MAX_GEAR_BENCH, used).filter(({ source }) => source.kind === 'item'),
+    ...(character ? { character } : {})
   }
 }
 
@@ -355,6 +360,11 @@ export function editEntry(set: GearSet, id: string, { source, ...extras }: GearE
   }
 }
 
+/** Settings of the character; `undefined` goes back to the defaults. */
+export function withCharacter({ character: _, ...set }: GearSet, character?: GearCharacter): GearSet {
+  return character ? { ...set, character } : set
+}
+
 // Changing the list of sets
 
 export function replaceSet(store: ArmouryStore, next: GearSet): ArmouryStore {
@@ -376,7 +386,8 @@ export function copyGearSet(set: GearSet, name: string): GearSet {
     slots: mapSlots(set.slots, copy),
     wishes: mapWishes(set.wishes, entries => entries.map(copy)),
     jewels: set.jewels.map(copy),
-    bench: set.bench.map(copy)
+    bench: set.bench.map(copy),
+    ...(set.character ? { character: set.character } : {})
   }
 }
 
@@ -459,7 +470,7 @@ function revertSet(current: GearSet, before: GearSet, after: GearSet): GearSet {
     return from && to && from !== to ? revertEntry(entry, from, to) : entry
   }
   const revertEntries = (entries: GearEntry[], from: GearEntry[], to: GearEntry[]) => revertList(entries, from, to, entry => entry).map(latest)
-  const next: GearSet = {
+  const next: GearSet = withCharacter({
     ...current,
     name: before.name === after.name ? current.name : before.name,
     slots: Object.fromEntries(GEAR_SLOT_IDS.flatMap((slot) => {
@@ -469,21 +480,22 @@ function revertSet(current: GearSet, before: GearSet, after: GearSet): GearSet {
     wishes: mapWishes(current.wishes, (entries, slot) => revertEntries(entries, before.wishes[slot] ?? [], after.wishes[slot] ?? [])),
     jewels: revertEntries(current.jewels, before.jewels, after.jewels),
     bench: revertEntries(current.bench, before.bench, after.bench)
-  }
+  }, revertCharacter(current.character, before.character, after.character))
   const isPossible = [...moved].every(id => now.get(id) === changed.get(id))
     && GEAR_SLOT_IDS.every(slot => isFree(slot) && (next.wishes[slot]?.length ?? 0) <= MAX_GEAR_WISHES)
     && next.jewels.length <= MAX_GEAR_JEWELS && !isBenchOverfull(next)
   return isPossible ? next : current
 }
 
-const entryIds = (set: GearSet) => allEntries(set).map(({ id }) => id).join()
+/** What a new set has got since. */
+const contentOf = (set: GearSet) => JSON.stringify([allEntries(set).map(({ id }) => id), set.character])
 
 /**
  * Undoes the change from `before` to `after`, also when others came after it. Items that were put in the same place
  * since stay; then there can be nothing left to undo.
  */
 export function revertChange(current: ArmouryStore, before: ArmouryStore, after: ArmouryStore): ArmouryStore {
-  const sets = revertList(current.sets, before.sets, after.sets, revertSet, (now, added) => entryIds(now) !== entryIds(added))
+  const sets = revertList(current.sets, before.sets, after.sets, revertSet, (now, added) => contentOf(now) !== contentOf(added))
   if (!sets.length) return emptyArmoury()
   const wanted = before.activeSet === after.activeSet ? current.activeSet : before.activeSet
   return { ...current, sets, activeSet: sets.find(set => set.id === wanted)?.id ?? sets[0]!.id }

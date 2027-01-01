@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
+import { bonusAttribute, type GearCharacter } from '~/utils/gearCharacter'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
 import { gearNeeds, gearStatOf, unmetNeeds, unreadNeeds, type GearNeed, type GearStats, type ReadGear } from '~/utils/gearStats'
 import type { ItemRequirement } from '~/utils/itemText'
 
 /** What the items need next to what they give. It never says whether that is enough: the page knows neither class nor passive tree. */
 const props = defineProps<{
+  /** Its tattoos can give attributes, too. */
+  character?: GearCharacter
   counted: ReadGear[]
   sums: GearStats
   weaponSet: WeaponSet
@@ -23,7 +26,9 @@ const numberText = (value: number) => value.toLocaleString(locale.value)
 function givenText(requirement: ItemRequirement, sums: GearStats): string | undefined {
   if (requirement === 'level') return undefined
   const stat = gearStatOf(sums, requirement)
-  return stat?.values ? t('armoury.needs.given', { value: valueText(stat, stat) }) : t('armoury.needs.givenNothing')
+  const gear = stat?.values ? t('armoury.needs.given', { value: valueText(stat, stat) }) : t('armoury.needs.givenNothing')
+  const tattoo = bonusAttribute(props.character, requirement)
+  return tattoo ? t('armoury.needs.withTattoo', { gear, value: numberText(tattoo) }) : gear
 }
 
 /** A skill can change the weapon set at any time, so what the other ones need more is worth knowing. */

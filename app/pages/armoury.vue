@@ -18,13 +18,13 @@ const {
   store, loaded, unsaved, gearSet, worn, wishes, notices,
   benched, selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
   decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
-  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wear, takeOff, remove, edit,
+  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
   openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
 } = useArmouryPage()
 
 const {
-  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, handsConflict, weaponSets, query, words, found, results
+  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, wornSums, handsConflict, weaponSets, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 
 /** Shared with the price check, which the trade links come from. */
@@ -365,7 +365,23 @@ useSeoMeta({
           v-if="loaded && !isEmpty"
           class="min-w-0 space-y-6"
         >
-          <template v-if="sums">
+          <template v-if="sums && wornSums">
+            <ArmouryResistances
+              :key="gearSet.id"
+              v-model:with-wishes="withWishes"
+              :character="gearSet.character"
+              :counted="counted"
+              :sums="sums"
+              :worn-sums="wornSums"
+              :weapon-set="gearSet.weaponSet"
+              :sets="weaponSets"
+              :has-wishes="hasWishes"
+              :hands-conflict="handsConflict"
+              :league="league"
+              @change="setCharacter"
+              @match="matchCharacter(wornSums, $event)"
+              @clear="clearRest"
+            />
             <ArmourySums
               v-model:with-wishes="withWishes"
               :sums="sums"
@@ -376,6 +392,7 @@ useSeoMeta({
               @open="openSource"
             />
             <ArmouryNeeds
+              :character="gearSet.character"
               :counted="counted"
               :sums="sums"
               :weapon-set="gearSet.weaponSet"

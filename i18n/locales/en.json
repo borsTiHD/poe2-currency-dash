@@ -1561,7 +1561,9 @@
       "wishedItemChanged": "The wish {name} is a search now",
       "leftOut": "Not everything in the link was taken over. What is missing is listed at the wish.",
       "toBench": "{names} is on the bench now. | {names} are on the bench now.",
-      "benched": "{name} is on the bench"
+      "benched": "{name} is on the bench",
+      "matched": "Rest worked out and saved",
+      "restCleared": "Rest and additional maximum cleared"
     },
     "unsaved": {
       "short": "Not saved: the browser has no room or does not allow it.",
@@ -1704,7 +1706,8 @@
       "otherSet": "Weapon set {set} needs more {what}: {value} ({names}).",
       "unmet": "{what} {value} was not met when it was copied.",
       "unread": "{name}: requirement not readable: {text}",
-      "searches": "Wishes that are a search do not name requirements."
+      "searches": "Wishes that are a search do not name requirements.",
+      "withTattoo": "{gear}, tattoo {value}"
     },
     "finder": {
       "label": "Search the gear",
@@ -1774,7 +1777,127 @@
         "need": "Needs more than your items so far: {what} {value}."
       }
     },
-    "details": "Open item"
+    "details": "Open item",
+    "resistances": {
+      "title": "Resistances",
+      "subtitle": "What is left of your resistances in the game: gear, bonuses and passive tree, minus the penalty of your area.",
+      "caption": "How the resistances come about, in percent",
+      "names": {
+        "fire": "Fire",
+        "cold": "Cold",
+        "lightning": "Lightning",
+        "chaos": "Chaos",
+        "all": "all resistances"
+      },
+      "columns": {
+        "gear": "Gear",
+        "bonus": "Bonus",
+        "rest": "Rest",
+        "penalty": "Penalty",
+        "total": "Total",
+        "maximum": "Max"
+      },
+      "missing": "{value} missing",
+      "over": "{value} over",
+      "reached": "at maximum",
+      "openDistance": "distance open",
+      "seeNote": "see note",
+      "restUnknown": "not entered",
+      "withoutTree": "Without the passive tree.",
+      "withoutTreeFor": "Without the passive tree for: {names}.",
+      "withoutTreeHelp": "The game therefore shows other values. Copy the numbers of your character window, then the page includes the rest.",
+      "withTree": "With the rest entered for passive tree and everything else. When that changes in the game, match again.",
+      "inSet": "In weapon set {set}: {text}",
+      "otherSet": "More is missing with weapon set {set}: {values}.",
+      "free": "{resistance}: no penalty, because {name} protects from it.",
+      "drop": "{name} falls from {from} to {to}, {missing} below the maximum.",
+      "dropPartial": "Calculated without the passive tree.",
+      "notes": {
+        "fixed": "{name}: “{text}” sets the value ({names}), whatever else there is. The calculation above does not hold for it.",
+        "condition": "{name}: “{text}” depends on something.",
+        "radius": "{name}: “{text}” works on passives in the radius of the jewel.",
+        "flask": "{name}: “{text}” only works while it is used.",
+        "open": "{name}: the wish names no minimum ({names}).",
+        "other": "{name}: “{text}”, what it is worth is not certain."
+      },
+      "outlook": "What is missing later",
+      "outlookShort": "{stage}: {values} missing",
+      "outlookDone": "{stage}: fire, cold and lightning at the maximum",
+      "outlookHelp": "Calculated with the gear and bonuses of today. Bonuses you get until then come on top.",
+      "rules": "How it is calculated (rules for {version})",
+      "ruleTexts": {
+        "formula": "Total = gear + bonus + rest − penalty. The number in brackets is the value without the maximum, like in the character window.",
+        "penalty": "Areas take something away from fire, cold and lightning: nothing in act 1, 60 in the endgame. Chaos is spared. The game names this penalty nowhere, so it has a column of its own here.",
+        "maximum": "The maximum is 75. Gear and passive tree can raise it, up to 90.",
+        "left": "Modifiers with a condition, flasks and charms do not count. What is left out is named below the table.",
+        "checked": "GGG does not list the steps in the patch notes. They come from Path of Building and several guides that agree (checked on January 1, 2027)."
+      }
+    },
+    "character": {
+      "title": "Character",
+      "stage": "{name} ({penalty})",
+      "stages": {
+        "act1": "Act 1",
+        "act2": "Act 2",
+        "act3": "Act 3",
+        "act4": "Act 4",
+        "act5": "Act 5",
+        "act6": "End of act 5 and act 6",
+        "endgame": "Endgame"
+      },
+      "bonusCount": "no bonuses | {count} bonus | {count} bonuses",
+      "restState": {
+        "none": "without passive tree",
+        "some": "rest partly entered",
+        "all": "rest entered"
+      },
+      "progress": "Progress",
+      "progressHelp": "The penalty depends on the area you are in, so the game shows higher values in the town of an earlier act. In the endgame it is the same in the hideout and in a map.",
+      "bonuses": "Permanent bonuses",
+      "bonusesHelp": "Bonuses of the acts behind you are suggested until you change them. The passive tree in the game shows which ones you really have.",
+      "trialsHelp": "{stage} · {name}: each of the three trials gives either a resistance or an attribute.",
+      "trial": "Trial for {resistance}",
+      "trialOpen": "not yet",
+      "rest": "Passive tree and everything else",
+      "restHelp": "Everything that is neither on your items nor among the bonuses above. The easiest way is to let the page find out.",
+      "moreMaximum": "More max",
+      "restFor": "Rest for {name} in percent",
+      "maximumFor": "Additional maximum for {name} in percent",
+      "clearRest": "Clear rest and additional maximum",
+      "restInDoubt": "The rest is still from before this change. If you already had the bonus when you matched, it is counted wrong now. Match again in that case.",
+      "matchAgain": "Match again",
+      "restFits": "Rest still fits"
+    },
+    "match": {
+      "title": "Match with the game",
+      "check": "Check that everything is the same as in the game: {stage}, weapon set {set}, the bonuses above and the gear here.",
+      "open": "Open the character window in the game. No flask and no charm may be active.",
+      "type": "It shows e.g. 75% (94%). The number in brackets matters. The one in front only tells the maximum when it is lower.",
+      "shown": "in front",
+      "total": "in brackets",
+      "shownFor": "{name}: number in front of the brackets",
+      "totalFor": "{name}: number in brackets",
+      "fixed": "An item sets this value.",
+      "wrong": "The number in front is never higher than the one in brackets and never higher than {max}.",
+      "missesTotal": "The number in brackets is still missing.",
+      "keeps": "Only the rest that gear and bonuses do not explain is stored. So the result stays right after a swap.",
+      "apply": "Work out the rest"
+    },
+    "topUps": {
+      "title": "Top up missing resistances",
+      "free": "{name}: one suffix is free, possible are {values}. | {name}: {count} suffixes are free, possible are {values}.",
+      "upTo": "{name} up to {value}",
+      "low": "{name}: {resistance} is only T{tier} with {value}. Up to T{bestTier}, {upTo} are possible.",
+      "none": "No suffix on your items is free for certain, and no missing resistance has a low tier.",
+      "unclear": "Not certain for: {names}. The copied text does not tell prefixes from suffixes there, or a modifier changes their number.",
+      "help": "Only magic and rare items that are not corrupted, mirrored or sanctified. The values hold for the item level, without quality and sockets.",
+      "replace": "Find a replacement",
+      "choose": "Choose a slot",
+      "needs": "To bring fire, cold and lightning to the maximum, the new item needs at least {values}.",
+      "much": "A single modifier does not give that much. The search may find nothing, then spread it over several slots.",
+      "searchHelp": "The search only asks for these resistances. Chaos and all other values of the present item are not part of it.",
+      "notNeeded": "Without the present item, fire, cold and lightning are at the maximum, too."
+    }
   },
   "mini": {
     "open": "Mini view",

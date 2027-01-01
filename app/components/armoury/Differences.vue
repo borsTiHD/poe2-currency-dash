@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useGearTexts } from '~/composables/useGearTexts'
+import { useResistanceTexts } from '~/composables/useResistanceTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { deltaSign, gearStatChanges, readSwap, swapSums, swapWarnings, unknownInSwap, type GearStatChange, type GearSwapScope, type SwapWarning } from '~/utils/gearCompare'
 import { JEWELS, WEAPON_SET_NAMES, weaponSlotOf, type GearPlace, type WeaponSet } from '~/utils/gearSlots'
@@ -20,6 +21,7 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 const { noticeText } = useGearTexts()
 const { labelName, needName, sourceName, statCell, deltaText, gapText } = useGearStatTexts()
+const { dropText } = useResistanceTexts()
 const { data: list, failed, load } = useTradeStats()
 onMounted(load)
 
@@ -77,12 +79,13 @@ const alsoGone = computed(() => scope.value === 'item' ? (swap.value?.gone ?? []
 const number = (value: number) => value.toLocaleString(locale.value, { maximumFractionDigits: 1 })
 function warningText(warning: SwapWarning): string {
   if (warning.kind === 'notice') return noticeText(warning.notice)
+  if (warning.kind === 'resistance') return dropText(warning)
   const { requirement, value, sources } = warning.need
   const what = needName(requirement)
   if (warning.kind === 'attribute') return t('armoury.swap.warnings.attribute', { lost: number(warning.lost), what: labelName(warning.attribute), name: sourceName(sources[0]!), value: number(value) })
   return warning.kind === 'unmet' ? t('armoury.needs.unmet', { what, value: number(value) }) : t('armoury.swap.warnings.need', { what, value: number(value) })
 }
-const warnings = computed(() => swap.value && props.role === 'worn' ? swapWarnings(swap.value).map(warningText) : [])
+const warnings = computed(() => swap.value && props.role === 'worn' ? swapWarnings(swap.value, props.after.character).map(warningText) : [])
 </script>
 
 <template>

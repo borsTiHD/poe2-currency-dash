@@ -151,6 +151,8 @@ describe('what to look at before a swap', () => {
   it('names higher requirements, and those that were not met when it was copied', () => {
     const set = gear(['off1', GEAR_ITEMS.crestShield])
     expect(warnings(set, wearNew(set, GEAR_ITEMS.castFocus, { place: 'off1' }))).toMatchObject([
+      // 28 + 10 - 60 against 10 - 60, see `resistances.test.ts`.
+      { kind: 'resistance', resistance: 'fire', from: -22, to: -50 },
       { kind: 'unmet', need: { requirement: 'intelligence', value: 91 } },
       { kind: 'need', need: { requirement: 'level', value: 65 } }
     ])

@@ -25,6 +25,8 @@ export function useArmourySums(gearSet: () => GearSet) {
 
   const counted = computed(() => countedGear(sources.value ?? [], gearSet().weaponSet, withWishes.value))
   const sums = computed(() => sources.value && buildGearStats(counted.value))
+  /** Only what is worn, as the character window of the game counts it. */
+  const wornSums = computed(() => withWishes.value && sources.value ? buildGearStats(countedGear(sources.value, gearSet().weaponSet)) : sums.value)
   const handsConflict = computed(() => hasHandsConflict(counted.value, gearSet().weaponSet))
   /** Sums of every weapon set with something in it. */
   const weaponSets = computed(() => usedWeaponSets(sources.value ?? [], withWishes.value).map((set) => {
@@ -51,5 +53,5 @@ export function useArmourySums(gearSet: () => GearSet) {
     }
   })
 
-  return { isEmpty, failed, load, hasWishes, withWishes, counted, sums, handsConflict, weaponSets, query, words, found, results }
+  return { isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornSums, handsConflict, weaponSets, query, words, found, results }
 }

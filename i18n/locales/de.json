@@ -1561,7 +1561,9 @@
       "wishedItemChanged": "Der Wunsch {name} ist jetzt eine Suche",
       "leftOut": "Nicht alles aus dem Link wurde übernommen. Was fehlt, steht beim Wunsch.",
       "toBench": "{names} liegt jetzt in der Ablage. | {names} liegen jetzt in der Ablage.",
-      "benched": "{name} liegt in der Ablage"
+      "benched": "{name} liegt in der Ablage",
+      "matched": "Rest ausgerechnet und gespeichert",
+      "restCleared": "Rest und zusätzliches Maximum geleert"
     },
     "unsaved": {
       "short": "Nicht gespeichert: Der Browser hat keinen Platz oder erlaubt es nicht.",
@@ -1704,7 +1706,8 @@
       "otherSet": "Waffenset {set} verlangt mehr {what}: {value} ({names}).",
       "unmet": "{what} {value} war beim Kopieren nicht erfüllt.",
       "unread": "{name}: Anforderung nicht lesbar: {text}",
-      "searches": "Wünsche, die eine Suche sind, nennen keine Anforderungen."
+      "searches": "Wünsche, die eine Suche sind, nennen keine Anforderungen.",
+      "withTattoo": "{gear}, Tattoo {value}"
     },
     "finder": {
       "label": "Ausrüstung durchsuchen",
@@ -1774,7 +1777,127 @@
         "need": "Verlangt mehr als deine Items bisher: {what} {value}."
       }
     },
-    "details": "Geöffnetes Item"
+    "details": "Geöffnetes Item",
+    "resistances": {
+      "title": "Resistenzen",
+      "subtitle": "Was von deinen Resistenzen im Spiel ankommt: Ausrüstung, Boni und Passivbaum, minus den Abzug deines Gebiets.",
+      "caption": "Zusammensetzung der Resistenzen in Prozent",
+      "names": {
+        "fire": "Feuer",
+        "cold": "Kälte",
+        "lightning": "Blitz",
+        "chaos": "Chaos",
+        "all": "alle Resistenzen"
+      },
+      "columns": {
+        "gear": "Ausrüstung",
+        "bonus": "Boni",
+        "rest": "Rest",
+        "penalty": "Abzug",
+        "total": "Gesamt",
+        "maximum": "Max."
+      },
+      "missing": "{value} fehlen",
+      "over": "{value} darüber",
+      "reached": "am Maximum",
+      "openDistance": "Abstand offen",
+      "seeNote": "siehe Hinweis",
+      "restUnknown": "nicht eingetragen",
+      "withoutTree": "Ohne Passivbaum.",
+      "withoutTreeFor": "Ohne Passivbaum bei: {names}.",
+      "withoutTreeHelp": "Das Spiel zeigt deshalb andere Werte. Übertrage die Zahlen aus deinem Charakterfenster, dann rechnet die Seite den Rest mit ein.",
+      "withTree": "Mit dem Rest, der für Passivbaum und Sonstiges eingetragen ist. Ändert sich dort etwas im Spiel, gleiche neu ab.",
+      "inSet": "In Waffenset {set}: {text}",
+      "otherSet": "Mit Waffenset {set} fehlt mehr: {values}.",
+      "free": "{resistance}: kein Abzug, weil {name} davor schützt.",
+      "drop": "{name} fällt von {from} auf {to}, {missing} unter dem Maximum.",
+      "dropPartial": "Ohne Passivbaum gerechnet.",
+      "notes": {
+        "fixed": "{name}: „{text}“ legt den Wert fest ({names}), egal was sonst dazukommt. Die Rechnung oben gilt dafür nicht.",
+        "condition": "{name}: „{text}“ hängt von etwas ab.",
+        "radius": "{name}: „{text}“ wirkt auf Fertigkeiten im Umkreis des Juwels.",
+        "flask": "{name}: „{text}“ wirkt nur beim Benutzen.",
+        "open": "{name}: Der Wunsch nennt keinen Mindestwert ({names}).",
+        "other": "{name}: „{text}“, wie viel das ausmacht, steht nicht fest."
+      },
+      "outlook": "Was später fehlt",
+      "outlookShort": "{stage}: {values} fehlen",
+      "outlookDone": "{stage}: Feuer, Kälte und Blitz am Maximum",
+      "outlookHelp": "Gerechnet mit Ausrüstung und Boni von heute. Boni, die du bis dahin bekommst, kommen dazu.",
+      "rules": "So wird gerechnet (Regeln für {version})",
+      "ruleTexts": {
+        "formula": "Gesamt = Ausrüstung + Boni + Rest − Abzug. In Klammern steht der Wert ohne Obergrenze, wie im Charakterfenster.",
+        "penalty": "Gebiete ziehen Feuer, Kälte und Blitz etwas ab: nichts in Akt 1, 60 im Endgame. Chaos bleibt verschont. Das Spiel nennt diesen Abzug nirgends, deshalb steht er hier als eigene Spalte.",
+        "maximum": "Das Maximum ist 75, Ausrüstung und Passivbaum können es erhöhen, höchstens auf 90.",
+        "left": "Modifikatoren mit Bedingung, Fläschchen und Charms zählen nicht. Was fehlt, steht unter der Tabelle.",
+        "checked": "GGG nennt die Stufen nicht in den Patch Notes. Sie stammen aus Path of Building und mehreren Guides, die übereinstimmen (geprüft am 1. Januar 2027)."
+      }
+    },
+    "character": {
+      "title": "Charakter",
+      "stage": "{name} ({penalty})",
+      "stages": {
+        "act1": "Akt 1",
+        "act2": "Akt 2",
+        "act3": "Akt 3",
+        "act4": "Akt 4",
+        "act5": "Akt 5",
+        "act6": "Ende von Akt 5 und Akt 6",
+        "endgame": "Endgame"
+      },
+      "bonusCount": "keine Boni | {count} Bonus | {count} Boni",
+      "restState": {
+        "none": "ohne Passivbaum",
+        "some": "Rest teilweise eingetragen",
+        "all": "Rest eingetragen"
+      },
+      "progress": "Fortschritt",
+      "progressHelp": "Der Abzug hängt am Gebiet, in dem du stehst. In der Stadt eines früheren Akts zeigt das Spiel deshalb höhere Werte. Im Endgame ist es im Versteck genauso viel wie in einer Map.",
+      "bonuses": "Dauerhafte Boni",
+      "bonusesHelp": "Boni der Akte, die hinter dir liegen, sind vorgeschlagen, bis du sie selbst änderst. Welche du wirklich hast, zeigt im Spiel der Skilltree.",
+      "trialsHelp": "{stage} · {name}: Jede der drei Prüfungen gibt entweder Resistenz oder ein Attribut.",
+      "trial": "Prüfung für {resistance}",
+      "trialOpen": "noch nicht",
+      "rest": "Passivbaum und Sonstiges",
+      "restHelp": "Alles, was weder auf Items noch oben bei den Boni steht. Am einfachsten findet es die Seite selbst heraus.",
+      "moreMaximum": "Mehr Max.",
+      "restFor": "Rest für {name} in Prozent",
+      "maximumFor": "Zusätzliches Maximum für {name} in Prozent",
+      "clearRest": "Rest und zusätzliches Maximum leeren",
+      "restInDoubt": "Der Rest stammt noch von vor dieser Änderung. Hattest du den Bonus beim Abgleich schon, zählt er jetzt falsch. Dann gleiche neu ab.",
+      "matchAgain": "Neu abgleichen",
+      "restFits": "Rest stimmt noch"
+    },
+    "match": {
+      "title": "Mit dem Spiel abgleichen",
+      "check": "Prüfe, ob alles zum Spiel passt: {stage}, Waffenset {set}, die Boni oben und die Ausrüstung hier.",
+      "open": "Öffne im Spiel das Charakterfenster. Kein Fläschchen und kein Charm darf gerade wirken.",
+      "type": "Dort steht z. B. 75% (94%). Wichtig ist die Zahl in Klammern. Die Zahl davor verrät nur das Maximum, wenn sie niedriger ist.",
+      "shown": "davor",
+      "total": "in Klammern",
+      "shownFor": "{name}: Zahl vor der Klammer",
+      "totalFor": "{name}: Zahl in Klammern",
+      "fixed": "Ein Item legt diesen Wert fest.",
+      "wrong": "Die Zahl davor ist nie höher als die in Klammern und nie höher als {max}.",
+      "missesTotal": "Es fehlt noch die Zahl in Klammern.",
+      "keeps": "Gespeichert wird nur der Rest, den Ausrüstung und Boni nicht erklären. So stimmt das Ergebnis auch nach einem Tausch.",
+      "apply": "Rest ausrechnen"
+    },
+    "topUps": {
+      "title": "Fehlende Resistenzen aufstocken",
+      "free": "{name}: Ein Suffix ist frei, möglich sind {values}. | {name}: {count} Suffixe sind frei, möglich sind {values}.",
+      "upTo": "{name} bis {value}",
+      "low": "{name}: {resistance} ist mit {value} nur T{tier}. Bis T{bestTier} sind {upTo} möglich.",
+      "none": "Auf deinen Items ist kein Suffix sicher frei, und keine fehlende Resistenz hat eine niedrige Stufe.",
+      "unclear": "Nicht sicher zu erkennen bei: {names}. Der kopierte Text sagt dort nicht, was Präfix und was Suffix ist, oder ein Modifier ändert ihre Anzahl.",
+      "help": "Nur magische und seltene Items, die nicht verderbt, gespiegelt oder geheiligt sind. Die Werte gelten für die Itemstufe, ohne Qualität und ohne Fassungen.",
+      "replace": "Ersatz suchen",
+      "choose": "Slot wählen",
+      "needs": "Damit Feuer, Kälte und Blitz ans Maximum kommen, braucht das neue Item mindestens {values}.",
+      "much": "So viel gibt ein einzelner Modifier nicht. Vielleicht findet die Suche nichts, dann verteile es auf mehrere Slots.",
+      "searchHelp": "Gesucht wird nur nach diesen Resistenzen. Chaos und alle anderen Werte des jetzigen Items sind nicht dabei.",
+      "notNeeded": "Ohne das jetzige Item sind Feuer, Kälte und Blitz auch am Maximum."
+    }
   },
   "mini": {
     "open": "Mini-Ansicht",
