@@ -9,7 +9,7 @@
 | [Database & snapshot history](database.md) | How history is collected and stored, cross-rate math, migrations, export/import |
 | [Database size & performance](database-size.md) | Expected size per configuration, when SQLite gets slow, rating on the Server info page, self-assessment, maintenance |
 | [GGG Trade integration](trade.md) | Tracked items config, price estimate, price check |
-| [Armoury](armoury.md) | Gear of a character from copied items: where items go, comparing before you swap or buy, bench, costs, wishes and how your item compares, sums of all values, resistances with penalty and bonuses, requirements, searches, sets, sharing a set by link, files |
+| [Armoury](armoury.md) | Gear of a character from copied items: where items go, comparing before you swap or buy, bench, costs, wishes and how your item compares, editing an item and resetting it, sums of all values, resistances with penalty and bonuses, requirements, searches, sets, sharing a set by link, files |
 | [Stash screenshots](stash-screenshots.md) | Filling the portfolio from screenshots of the special stash tabs, how the recognition works, limits |
 | [Price alerts](alerts.md) | Alert rules, Discord/ntfy/webhook channels, trigger semantics |
 | [API & interfaces](api.md) | App endpoints, upstream APIs, internal interfaces |

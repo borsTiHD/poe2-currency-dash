@@ -23,7 +23,7 @@ A slot you click first takes precedence, as long as the item fits there. That is
 
 If the slot is taken, the page [compares both items](#comparing-before-you-swap) and you decide. Nothing changes before that.
 
-If you paste an item that is already there, the page shows you where it is. In case you really own two of them, the message offers to enter it once more in the next free slot. Clicking a free slot before pasting does the same.
+If you paste an item that is already there, the page shows you where it is. In case you really own two of them, the message offers to enter it once more in the next free slot. Clicking a free slot before pasting does the same. If you [edited](#editing-an-item) the item here, your changes stay until you decide otherwise.
 
 Three charm slots are always shown. Once they are taken, another free one appears, up to six. How many a character really has depends on several things: a quest in act 2 gives one for good, the belt and some other items add more. The page cannot know all of them, so it does not check the number.
 
@@ -87,6 +87,8 @@ Click an item there to see it, then:
 - Notes, costs, searches and **Remove** work like for worn items.
 
 Copying an item again that lies on the bench never adds it twice. If its text has another price by then, the comparison offers it. Items on the bench do not count in the sums, and the search in the gear does not look there. They are part of copies and files of the set.
+
+If you [edited](#editing-an-item) the item on the bench and copy the real one again, the comparison asks which version counts: **Edited** or **From the game**.
 
 ## Wishes
 
@@ -258,11 +260,34 @@ Every item and wish has these actions:
 - **Search on GGG Trade** opens the prepared search on the official site, in the league chosen at the top. Nothing is sent before you click, and never through this server. The search of an item is the same as in the [price check](trade.md#price-check).
 - **Copy search for the game** copies a text for the search field of vendors and stash, see [Search in the game](trade.md#search-in-the-game).
 - **Copy item text** (items only, also wished ones) gives you the text from the game again.
-- **Adjust search** opens the editor of the price check in a side panel. For an item the changes only last while the panel is open, the item itself never changes. For a wish you can keep them with **Save wish**; the class has to fit the slot. A wished item becomes a search that way, the panel tells you before. If you close the panel without saving, a message still offers it for a moment. From there the search can also be opened in the price check.
+- **Adjust search** opens the editor of the price check in a side panel. For an item the changes only last while the panel is open, the item itself never changes; to change that, use [Edit item](#editing-an-item). For a wish you can keep them with **Save wish**; the class has to fit the slot. A wished item becomes a search that way, the panel tells you before. If you close the panel without saving, a message still offers it for a moment. From there the search can also be opened in the price check.
 
 While the side panel is open, nothing you paste goes into the armoury; the page tells you.
 
 Prices this server knows, e.g. of a unique, are shown below the item.
+
+## Editing an item
+
+**Edit item** next to an open item changes your entry, e.g. to see what a better roll or another modifier would do for your sums and resistances. It works for worn items, jewels, the bench and wished items. A search has no values of its own, it keeps **Adjust search**. The item in the game stays as it is, of course.
+
+In the side panel you can:
+
+- change the values of modifiers, either by typing them or by choosing a tier, which enters the lowest value of that tier,
+- remove modifiers and bring them back as long as the panel is open,
+- add modifiers. Those of the item class come first, with prefix or suffix and their tiers,
+- change the values in the head of the item, e.g. armour, evasion, energy shield or damage.
+
+**Save item** stores the changes, with **Undo**. If you close the panel without saving, a message still offers it for a moment. While it is open, nothing you paste goes into the armoury.
+
+**The page does not recalculate the item.** The game computes armour or damage from the base type, the quality and the modifiers, the page only reads the result. If you change `77% increased Armour`, the armour above it stays the same until you enter it. The page names the values this concerns, and the hint goes away once you have entered them.
+
+**Quality on jewellery:** enter the value the game shows, so the one with the quality. Not every number is possible that way; then the next lower one is entered and the page tells you.
+
+**What the page writes:** an item text like the one from the game, in which only the changed lines differ. If a value no longer fits the tier or the range of its modifier, the name, tier and range are left out instead of claiming something wrong. The page does not check whether such an item can exist.
+
+An edited item has a pencil and the words "Edited by hand" on its card, in its slot (as a tooltip), on the bench and in the comparison. Next to the card you see what differs from the original. **Reset to the original** brings back the text from the game; the note and the costs stay. If you change everything back by hand, the mark disappears by itself.
+
+If you copy the real item again, your changes are never lost silently: for a worn item, a jewel or a wish the message offers **Take the original**, for an item on the bench the comparison asks which version counts.
 
 ## Notes, costs and undo
 
@@ -286,7 +311,7 @@ Before you copy it, the page lists what is inside:
 |---|---|
 | Name of the set, worn items of all weapon sets, jewels, wishes, open weapon set, settings of the [character](#character) | Notes, costs, bench |
 
-Without **Costs and prices** the price of a listing (`Note: ~price ...`) is removed from the item texts, too. The switches start off every time. A set with nothing but a bench cannot be shared.
+Without **Costs and prices** the price of a listing (`Note: ~price ...`) is removed from the item texts, too. Items you [edited](#editing-an-item) are marked as edited, but the original is not part of the link. The switches start off every time. A set with nothing but a bench cannot be shared.
 
 **How long is the link?** The page shows it. For a full set of 16 items in three weapon sets, 3 jewels, 3 wishes and a character it measured about 6,500 characters, with notes, costs and two items on the bench about 6,900. A single item is about 700. Messages on Discord hold 2,000 characters, so a full set does not fit there. **Save as a file** gives you the same content as a JSON file to attach; it is opened with **Load from a file** in the menu. The file option there (**Save set as a file**) is your own backup and always contains everything.
 
@@ -312,4 +337,4 @@ They only point something out and never block anything:
 
 The sets are stored in this browser only (`localStorage`, key `poe2-dashboard:armoury:v1`). They are gone when you delete the browser data, and the page warns you when the browser could not save. Save them as a file now and then. To show a set to somebody else, use [a link](#sharing-a-set).
 
-The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many. That includes wishes whose search is broken or too long, and everything on the bench that is not an item for a character.
+The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many. That includes wishes whose search is broken or too long, and everything on the bench that is not an item for a character. Your own files also contain the originals of [edited items](#editing-an-item), so you can still reset them after loading.
