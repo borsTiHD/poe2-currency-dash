@@ -1,6 +1,6 @@
 import type { GearCharacter } from './gearCharacter'
 import { GEAR_SLOT_IDS } from './gearSlots'
-import { allEntries, MAX_GEAR_FILE_BYTES, parseJson, placedEntries, readGivenSets, wishedEntries, type GearEntry, type GearSet, type GivenGearEntry, type GivenGearSet } from './gearStore'
+import { allEntries, isEditedItem, MAX_GEAR_FILE_BYTES, parseJson, placedEntries, readGivenSets, wishedEntries, type GearEntry, type GearSet, type GivenGearEntry, type GivenGearSet } from './gearStore'
 import { parseItemText, withoutItemPrice } from './itemText'
 import { canPackText, packText, unpackText } from './textPacking'
 
@@ -25,7 +25,10 @@ export const DEFAULT_SHARE_OPTIONS: ShareOptions = { notes: false, costs: false,
 
 function sharedEntry({ source, note, cost }: GearEntry, { notes, costs }: ShareOptions): GivenGearEntry {
   return {
-    source: source.kind === 'item' ? { kind: 'item', text: costs ? source.text.replace(/\r/g, '') : withoutItemPrice(source.text) } : source,
+    source: source.kind === 'item'
+      // The item it was before stays here, but nobody should take a changed one for real.
+      ? { kind: 'item', text: costs ? source.text.replace(/\r/g, '') : withoutItemPrice(source.text), ...(isEditedItem(source) ? { edited: true } : {}) }
+      : source,
     ...(notes && note ? { note } : {}),
     ...(costs && cost ? { cost } : {})
   }
