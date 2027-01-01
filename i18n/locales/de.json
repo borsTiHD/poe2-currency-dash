@@ -616,7 +616,8 @@
       "limits": {
         "min": "mindestens",
         "max": "höchstens"
-      }
+      },
+      "found": "Treffer der Suche"
     },
     "tradeLink": {
       "title": "Suche auf GGG Trade",
@@ -1632,6 +1633,70 @@
         "rarity": "Seltenheit",
         "corrupted": "Verderbt"
       }
+    },
+    "sums": {
+      "title": "Werte der Ausrüstung",
+      "subtitle": "Nur was auf den Items steht. Passivbaum, Quests und Skills fehlen, und Erhöhungen wie „5% increased maximum Life“ sind nicht eingerechnet. Das Charakterfenster zeigt deshalb andere Zahlen.",
+      "loading": "Die Liste der Modifikatoren wird geladen …",
+      "empty": "Auf diesen Items steht nichts, was sich zusammenzählen lässt.",
+      "countsWorn": "Zählt: Waffenset {set} und alles, was du sonst trägst.",
+      "countsWishes": "Zählt: Waffenset {set} mit deinen Wünschen. In jedem Slot mit Wunsch zählt der Wunsch statt des Items.",
+      "withWishes": "mit Wünschen",
+      "compareSets": "Waffensets vergleichen",
+      "hideSets": "Vergleich schließen",
+      "setsHelp": "Nur Werte, die sich zwischen deinen Waffensets unterscheiden, jeweils mit der ganzen Ausrüstung.",
+      "setsLimits": "„≥“ heißt mindestens.",
+      "setsEqual": "Deine Waffensets unterscheiden sich in keinem Wert.",
+      "value": "Wert",
+      "activeSet": "aktiv",
+      "mods": "Weitere Modifikatoren",
+      "modsHelp": "Gleiche Modifikatoren mehrerer Items sind zusammengezählt. Der Text ist wie im Spiel englisch.",
+      "flasks": "Fläschchen und Charms",
+      "flasksHelp": "Wirken nur, während du sie benutzt, und zählen deshalb oben nicht mit.",
+      "ownValue": "Wert des Items",
+      "fromSearch": "Aus der Suche des Wunsches",
+      "openValue": "Wert offen",
+      "yes": "ja",
+      "scopes": {
+        "condition": "hängt von etwas ab, nirgends eingerechnet",
+        "multiplier": "Multiplikator, nirgends eingerechnet",
+        "radius": "wirkt im Umkreis des Juwels",
+        "item": "gehört nur zu diesem Item"
+      },
+      "gaps": {
+        "title": "Nicht oder nur zum Teil eingerechnet",
+        "lines": "{name}: nicht erkannt: {lines}",
+        "unreadable": "{name}: lässt sich nicht lesen.",
+        "unidentified": "{name}: noch nicht identifiziert, seine Modifikatoren fehlen.",
+        "someOf": "{name}: verlangt nur {count} seiner Werte. Welche, bleibt offen, deshalb zählen sie nicht.",
+        "elementalResistance": "{name}: verlangt Elementarresistenz nur als Summe. Sie zählt bei „Elementarresistenz gesamt“, aber nicht bei Feuer, Kälte und Blitz.",
+        "allAttributes": "{name}: verlangt „Alle Attribute“ als Summe. Sie steht einzeln da und zählt nicht bei Stärke, Geschick und Intelligenz.",
+        "hands": "Eine Zweihandwaffe und die Nebenhand zählen hier beide. Im Spiel geht das meist nicht zusammen."
+      }
+    },
+    "needs": {
+      "title": "Anforderungen",
+      "subtitle": "Ob es reicht, weiß die Seite nicht: Klasse und Passivbaum geben auch Attribute.",
+      "level": "Level",
+      "given": "Ausrüstung gibt {value}",
+      "givenNothing": "Ausrüstung gibt nichts",
+      "none": "Diese Items nennen keine Anforderungen.",
+      "otherSet": "Waffenset {set} verlangt mehr {what}: {value} ({names}).",
+      "unmet": "{what} {value} war beim Kopieren nicht erfüllt.",
+      "unread": "{name}: Anforderung nicht lesbar: {text}",
+      "searches": "Wünsche, die eine Suche sind, nennen keine Anforderungen."
+    },
+    "finder": {
+      "label": "Ausrüstung durchsuchen",
+      "placeholder": "In der Ausrüstung suchen, z. B. Feuerres",
+      "clear": "Suche leeren",
+      "nothing": "Nichts gefunden. Gesucht wird in Werten, Modifikatoren und Namen. Modifikatoren sind englisch, Gesamtwerte wie „Feuerresistenz“ gehen auch auf Deutsch.",
+      "count": "Keines der gezählten Items passt. | {count} Item passt. | {count} Items passen.",
+      "noSum": "Dafür gibt es keine eigene Summe.",
+      "more": "{count} weiteren Wert zeigen | {count} weitere Werte zeigen",
+      "elsewhere": "Passt auch, zählt gerade aber nicht mit:",
+      "hit": "Treffer der Suche",
+      "wishHit": "Der Wunsch passt zur Suche"
     }
   },
   "mini": {

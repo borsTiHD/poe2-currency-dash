@@ -9,6 +9,8 @@ defineProps<{
   flashed: string | null
   /** Ids of entries with something worth a look. */
   noticed: string[]
+  /** Ids of the entries that fit the search, `null` while nobody searches. */
+  found: Set<string> | null
 }>()
 
 defineEmits<{ pick: [entryId: string] }>()
@@ -34,6 +36,7 @@ const { placeName } = useGearTexts()
         :selected="Boolean(selection && 'jewel' in selection && selection.jewel === jewel.entry.id)"
         :flashed="jewel.entry.id === flashed"
         :noticed="noticed.includes(jewel.entry.id)"
+        :search="found ? found.has(jewel.entry.id) ? 'item' : 'none' : undefined"
         class="size-12"
         @pick="$emit('pick', jewel.entry.id)"
       />

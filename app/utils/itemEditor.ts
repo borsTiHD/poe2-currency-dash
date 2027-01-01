@@ -370,16 +370,21 @@ export function searchedStat(mod: MatchedMod, slot: ItemSlotKind): { local: bool
 }
 
 /** Without what adding decimals leaves behind (0.1 + 0.2). */
-const sumOf = (values: number[]) => Math.round(values.reduce((sum, value) => sum + value, 0) * 1e6) / 1e6
+export const sumOf = (values: number[]) => Math.round(values.reduce((sum, value) => sum + value, 0) * 1e6) / 1e6
 
-/** Text of several mods with the same stat: `+10 to Stun Threshold` and `+225 to Stun Threshold` are `+235 to Stun Threshold`. */
-function joinedText(rows: ItemEditorRow[], value: number): string {
-  const texts = rows.map(row => row.text!)
-  const listed = rows[0]!.statText!.replace(STAT_SCOPE_SUFFIX, '')
+/**
+ * Text of several mods with the same stat: `+10 to Stun Threshold` and `+225 to Stun Threshold` are
+ * `+235 to Stun Threshold`. `values` = the sums, one per number of `statText`.
+ */
+export function joinedText(texts: string[], statText: string, values: number[]): string {
+  const listed = statText.replace(STAT_SCOPE_SUFFIX, '')
   const rolls = (listed.match(STAT_NUMBER) ?? []).map(isStatValue)
   const numbers = texts.map(text => text.match(STAT_NUMBER) ?? [])
   // Increased and reduced in one: only the wording of the list fits both.
-  if (new Set(texts.map(text => text.replace(STAT_NUMBER, '#'))).size > 1 || numbers[0]!.length !== rolls.length) return listed.replace('#', String(value))
+  if (new Set(texts.map(text => text.replace(STAT_NUMBER, '#'))).size > 1 || numbers[0]!.length !== rolls.length) {
+    const rest = [...values]
+    return listed.replace(/#/g, sign => String(rest.shift() ?? sign))
+  }
   let at = -1
   return texts[0]!.replace(STAT_NUMBER, (token) => {
     if (!rolls[++at]) return token
@@ -406,7 +411,7 @@ function joinRepeatedStats(rows: ItemEditorRow[]): ItemEditorRow[] {
     const upperBound = value < 0 && group.some(row => row.upperBound)
     return withValue({
       ...first,
-      text: joinedText(group, value),
+      text: joinedText(group.map(row => row.text!), first.statText!, [value]),
       kind: group.every(row => row.kind === first.kind) ? first.kind : 'explicit',
       sources: group.map(row => row.text!),
       tier: undefined,

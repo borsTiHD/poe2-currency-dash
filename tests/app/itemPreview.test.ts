@@ -96,7 +96,7 @@ describe('item preview', () => {
     expect(tiersOf(state, { ...pasted, item: { ...pasted.item, rarity: 'unique' } })['+200 to maximum Life']).toBeUndefined()
     // By hand the item class decides, without one there are no tiers.
     const byHand = addRow({ ...emptyEditor(), category: 'armour.gloves' }, withRowLimit(labelRow('total', 'life'), 'min', 140, 100))
-    expect(buildItemPreview(byHand, undefined, table).mods).toEqual([[{ kind: 'explicit', text: '+140 to maximum Life', tier: 1, rows: ['total.life'], active: true }]])
+    expect(buildItemPreview(byHand, undefined, table).mods).toEqual([[{ kind: 'explicit', value: 'life', text: '+140 to maximum Life', tier: 1, rows: ['total.life'], active: true }]])
     expect(buildItemPreview({ ...byHand, category: '' }, undefined, table).mods[0]![0]!.tier).toBeUndefined()
   })
 
@@ -133,13 +133,13 @@ describe('item preview', () => {
   it('counts the sockets and tells which mods come from them', () => {
     const { pasted, state } = paste(CHEST_TEXT)
     const sockets = (next: ItemEditorState, item?: typeof pasted) => buildItemPreview(next, item).properties.find(line => line.label === 'Sockets')
-    expect(sockets(state, pasted)).toEqual({ label: 'Sockets', text: '3', sockets: 3, rows: ['item.sockets'], active: false })
+    expect(sockets(state, pasted)).toEqual({ label: 'Sockets', value: 'sockets', text: '3', sockets: 3, rows: ['item.sockets'], active: false })
     expect(buildItemPreview(state, pasted).mods.flat().filter(line => line.kind === 'rune').map(line => line.text))
       .toEqual(['36% increased Armour, Evasion and Energy Shield', '5% increased maximum Life'])
     // Without a limit nobody knows how many there are.
     const searched = (min?: number) => addRow(emptyEditor(), { ...withRowLimit(labelRow('item', 'sockets'), 'min', min, 100), selected: true })
-    expect(sockets(searched(2))).toEqual({ label: 'Sockets', text: '2', sockets: 2, rows: ['item.sockets'], active: true })
-    expect(sockets(searched())).toEqual({ label: 'Sockets', text: '#', rows: ['item.sockets'], active: true })
+    expect(sockets(searched(2))).toEqual({ label: 'Sockets', value: 'sockets', text: '2', sockets: 2, rows: ['item.sockets'], active: true })
+    expect(sockets(searched())).toEqual({ label: 'Sockets', value: 'sockets', text: '#', rows: ['item.sockets'], active: true })
     expect(sockets(emptyEditor())).toBeUndefined()
   })
 

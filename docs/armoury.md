@@ -66,6 +66,49 @@ Some things cannot be judged from the item text. They are **not comparable** and
 - Modifiers the page does not recognize, and unidentified items
 - Single attributes next to "to all Attributes", because it is not known how GGG adds them up
 
+## Values of the gear
+
+Below the slots the page adds up what you wear: gear, jewels and the weapon set that is open. Every value opens to show which item gives how much; a click on the item goes to its slot.
+
+**These are only the values on your items.** Passive tree, quests and skills are missing, and increases like "5% increased maximum Life" or "41% increased Armour from Equipped Body Armour" are listed, but not applied. The character window of the game therefore shows other numbers.
+
+How the page counts:
+
+- Runes and other socketed things count. "To all Elemental Resistances" and "to all Attributes" count for every single resistance and attribute.
+- Armour, evasion, energy shield and the values of weapons are those the game shows on the item. The modifiers that are part of them are not counted again.
+- "Adds 4 to 8 damage" adds up both numbers on their own.
+- Quality on jewellery counts with the strengthened value.
+- Values of weapons (damage per second, critical hit chance, attacks per second) are never added, two weapons stand next to each other.
+- **Other modifiers** holds everything without a total of its own. The same modifier on several items is added up. Modifiers with a condition ("while ...", "if ..."), multipliers ("more", "less"), skills and modifiers that only work on their item or in a radius are only listed.
+- **Flasks and charms** have a group of their own, because they only work while you use them.
+
+Lines the page does not recognize, unidentified items and items it cannot read are named above the values.
+
+### With wishes
+
+The switch **with wishes** shows what your gear would give with them: in every slot with a wish, the wish counts instead of the item. Wished jewels are added to your jewels, because they do not replace a certain one.
+
+- A wished item counts with its exact values.
+- A search counts with its minimums, and every sum with such a part says "at least". An upper limit alone adds nothing.
+- A search for a total elemental resistance only counts there. How it is spread over fire, cold and lightning is open, and the page says so. The same goes for "to all Attributes".
+- A search that only asks for some of its conditions ("2 of 4") adds nothing, because it is open which ones.
+
+### Comparing weapon sets
+
+**Compare weapon sets** puts the sets you use next to each other, each with the rest of your gear, and only shows the values that differ. The button appears with at least two sets.
+
+## Requirements
+
+Below the values the page shows the highest level and attributes your items need, which item it is, and what your gear gives of that attribute. It never says whether that is enough: class and passive tree give attributes, too, and the page knows neither.
+
+Other weapon sets that need more are named, because a skill can change to them at any time. If the game marked a requirement as not met when you copied the item, the page says that, too. Searches have no requirements.
+
+## Searching in the gear
+
+The field above the slots finds values, modifiers, names and item types, e.g. `fire res`, `life` or `ring`. All words have to fit one line. `fire res` also finds "to all Elemental Resistances". With the German page, the German names of the values work as well (`feuerres`); the modifiers themselves are always English, and English words have to match from their start.
+
+What fits keeps its color and gets a magnifier, everything else steps back. The lines that fit are marked on the card, too. Below the field you see how many items fit and what they give together. Matches in other weapon sets and in wishes that do not count right now are named there. Esc clears the search.
+
 ## Searching on GGG Trade
 
 Every item and wish has these actions:

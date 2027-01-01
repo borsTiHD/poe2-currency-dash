@@ -18,6 +18,8 @@ const props = defineProps<{
   /** Name of the item that goes when a wished item is put on. */
   replaces?: string
   wishProblem: (state: ItemEditorState) => string | null
+  /** Words the visitor searches for in the gear. */
+  words?: string[] | null
 }>()
 const emit = defineEmits<{
   edit: [extras: GearExtras]
@@ -64,6 +66,7 @@ async function copyItem() {
         <ArmouryGearCard
           :source="source"
           :wish="worn.isWish"
+          :words="words"
           class="min-w-0 self-start"
         />
         <div class="min-w-0 space-y-5">

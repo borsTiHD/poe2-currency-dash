@@ -37,6 +37,7 @@ const showsClass = computed(() => Boolean(props.item.itemClass) && !titles.value
 const sections = computed(() => previewSections(props.item))
 const hasLine = (check: (line: ItemPreviewLine) => boolean) => sections.value.some(section => section.some(check))
 const hasSocketed = computed(() => hasLine(line => line.kind === 'rune'))
+const FOUND_ICON = 'i-lucide-search'
 const explanations = computed(() => [
   props.notes,
   hasLine(line => Boolean(line.tier)) ? t('item.card.noteTiers') : '',
@@ -104,6 +105,13 @@ function valueColor(line: ItemPreviewLine): string {
       class="shrink-0 border-b bg-linear-to-r from-transparent to-transparent px-4 py-2 text-lg leading-snug break-words"
       :class="TITLE_COLORS[item.rarity]"
     >
+      <UIcon
+        v-if="item.titleFound"
+        :name="FOUND_ICON"
+        class="size-4"
+        role="img"
+        :aria-label="t('item.card.found')"
+      />
       <span
         v-for="line in titles"
         :key="line"
@@ -142,12 +150,18 @@ function valueColor(line: ItemPreviewLine): string {
           v-for="(line, j) in section"
           :key="j"
           class="-mx-2 rounded-sm px-2 break-words whitespace-pre-line transition-colors"
-          :class="{ 'opacity-55': !line.active, 'bg-item-frame/50': isMarked(line, `${i}.${j}`) }"
+          :class="{ 'opacity-55': !line.active, 'bg-item-frame/50': isMarked(line, `${i}.${j}`), 'bg-item-normal/20 outline outline-item-normal/50': line.found }"
           :data-marked="isMarked(line, `${i}.${j}`) || undefined"
           @mouseenter="point(line, `${i}.${j}`)"
           @mouseleave="leave"
         >
-          <span
+          <UIcon
+            v-if="line.found"
+            :name="FOUND_ICON"
+            class="mr-1.5 size-3 align-[-0.05em] text-item-normal"
+            role="img"
+            :aria-label="t('item.card.found')"
+          /><span
             v-if="line.label"
             class="text-item-label"
           >{{ line.label }}: </span><span

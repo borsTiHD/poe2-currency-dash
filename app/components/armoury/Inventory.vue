@@ -15,6 +15,8 @@ const props = defineProps<{
   flashed: string | null
   /** Places with something worth a look. */
   noticed: GearSlotId[]
+  /** Ids of the entries that fit the search, `null` while nobody searches. */
+  found: Set<string> | null
 }>()
 
 const emit = defineEmits<{ 'pick': [place: GearSlotId], 'update:weaponSet': [set: WeaponSet] }>()
@@ -75,6 +77,12 @@ function tabsPlace(hand: WeaponHand) {
   return placed({ column, width, row: 1, height: 1 })
 }
 
+function searchOf({ worn, wish }: ShownSlot): 'item' | 'wish' | 'none' | undefined {
+  if (!props.found) return undefined
+  if (worn && props.found.has(worn.entry.id)) return 'item'
+  return wish && props.found.has(wish.entry.id) ? 'wish' : 'none'
+}
+
 const isSelected = (id: GearSlotId) => Boolean(props.selection && 'place' in props.selection && props.selection.place === id)
 const hasWeapons = (set: WeaponSet) => byPlace.value.has(weaponSlot('main', set)) || byPlace.value.has(weaponSlot('off', set))
 /** The tabs are above both hands like in the game; for keyboard and screen readers once is enough. */
@@ -131,6 +139,7 @@ const GRID = 'grid grid-cols-16 gap-1 [--gear-edge:0] @md:grid-cols-20 @md:[--ge
           :selected="isSelected(id)"
           :flashed="flashed !== null && [slot.worn, slot.wish].some(shown => shown?.entry.id === flashed)"
           :noticed="noticed.includes(id)"
+          :search="searchOf({ id, area, ...slot })"
           @pick="emit('pick', id)"
         />
         <ArmourySlot
@@ -140,7 +149,9 @@ const GRID = 'grid grid-cols-16 gap-1 [--gear-edge:0] @md:grid-cols-20 @md:[--ge
           :style="placed(area)"
           :label="placeName(id)"
           :noticed="noticed.includes(id)"
-          class="hidden opacity-80 @md:flex"
+          :search="searchOf({ id, area, ...slot })"
+          class="hidden @md:flex"
+          :class="found ? '' : 'opacity-80'"
           @pick="emit('pick', id)"
         />
       </div>

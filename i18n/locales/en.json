@@ -616,7 +616,8 @@
       "limits": {
         "min": "at least",
         "max": "at most"
-      }
+      },
+      "found": "Found by the search"
     },
     "tradeLink": {
       "title": "Search on GGG Trade",
@@ -1632,6 +1633,70 @@
         "rarity": "Rarity",
         "corrupted": "Corrupted"
       }
+    },
+    "sums": {
+      "title": "Values of the gear",
+      "subtitle": "Only what the items say. Passive tree, quests and skills are missing, and increases like “5% increased maximum Life” are not applied. That is why the character window shows other numbers.",
+      "loading": "Loading the list of modifiers …",
+      "empty": "These items have nothing that can be added up.",
+      "countsWorn": "Counts weapon set {set} and everything else you wear.",
+      "countsWishes": "Counts weapon set {set} with your wishes. In every slot with a wish, the wish counts instead of the item.",
+      "withWishes": "with wishes",
+      "compareSets": "Compare weapon sets",
+      "hideSets": "Close comparison",
+      "setsHelp": "Only values in which your weapon sets differ, each with the whole gear.",
+      "setsLimits": "“≥” means at least.",
+      "setsEqual": "Your weapon sets do not differ in any value.",
+      "value": "Value",
+      "activeSet": "active",
+      "mods": "Other modifiers",
+      "modsHelp": "The same modifier on several items is added up.",
+      "flasks": "Flasks and charms",
+      "flasksHelp": "They only work while you use them, so they are not part of the values above.",
+      "ownValue": "Value of the item",
+      "fromSearch": "From the search of the wish",
+      "openValue": "value open",
+      "yes": "yes",
+      "scopes": {
+        "condition": "depends on something, not part of any total",
+        "multiplier": "multiplier, not part of any total",
+        "radius": "works within the radius of the jewel",
+        "item": "belongs to this item only"
+      },
+      "gaps": {
+        "title": "Not counted, or only in part",
+        "lines": "{name}: not recognized: {lines}",
+        "unreadable": "{name}: cannot be read.",
+        "unidentified": "{name}: not identified yet, its modifiers are missing.",
+        "someOf": "{name}: only asks for {count} of its values. Which ones is open, so they do not count.",
+        "elementalResistance": "{name}: only asks for the sum of the elemental resistances. It counts for “Total elemental resistance”, but not for fire, cold and lightning.",
+        "allAttributes": "{name}: asks for “All attributes” as a sum. It is listed on its own and does not count for strength, dexterity and intelligence.",
+        "hands": "A two-handed weapon and the off hand both count here. In the game they usually exclude each other."
+      }
+    },
+    "needs": {
+      "title": "Requirements",
+      "subtitle": "The page cannot tell whether it is enough: class and passive tree give attributes, too.",
+      "level": "Level",
+      "given": "Gear gives {value}",
+      "givenNothing": "Gear gives none",
+      "none": "These items name no requirements.",
+      "otherSet": "Weapon set {set} needs more {what}: {value} ({names}).",
+      "unmet": "{what} {value} was not met when it was copied.",
+      "unread": "{name}: requirement not readable: {text}",
+      "searches": "Wishes that are a search do not name requirements."
+    },
+    "finder": {
+      "label": "Search the gear",
+      "placeholder": "Search the gear, e.g. fire res",
+      "clear": "Clear search",
+      "nothing": "Nothing found. The search looks at values, modifiers and names.",
+      "count": "None of the counted items fits. | {count} item fits. | {count} items fit.",
+      "noSum": "There is no sum of its own for it.",
+      "more": "Show {count} more value | Show {count} more values",
+      "elsewhere": "Fits as well, but does not count at the moment:",
+      "hit": "Found by the search",
+      "wishHit": "The wish fits the search"
     }
   },
   "mini": {
