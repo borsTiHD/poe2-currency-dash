@@ -571,7 +571,9 @@
       "prefixList": "Präfixe ({name})",
       "suffixList": "Suffixe ({name})",
       "fitting": "Passt zu {name}",
-      "others": "Andere Mods"
+      "others": "Andere Mods",
+      "prefixName": "Präfix",
+      "suffixName": "Suffix"
     },
     "themes": {
       "life": "Leben",

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
 import { useItemImport } from '~/composables/useItemImport'
 import { useModTiers } from '~/composables/useModTiers'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { ITEM_CLASS_OPTIONS } from '~/utils/itemClasses'
 import {
+  addRow,
   EDITOR_RARITIES,
   editorFromItem,
   editorTitle,
@@ -11,6 +13,8 @@ import {
   emptyEditor,
   isActiveRow,
   isStatRow,
+  LABEL_ROWS,
+  labelRow,
   LOOSENESS_MAX,
   LOOSENESS_MIN,
   LOOSENESS_STEP,
@@ -18,6 +22,7 @@ import {
   removeRow,
   rowAction,
   splitResistances,
+  statRow,
   type EditorRowGroup,
   type ItemEditorRow,
   type ItemEditorState
@@ -72,6 +77,17 @@ useDocumentPaste({ text: take, enabled: () => props.pasteAnywhere })
 function reset() {
   resetImport()
   state.value = null
+}
+
+/** Everything that can still be added, and whether there is room for another mod. */
+const shownRows = computed(() => state.value?.rows.filter(row => !row.hidden) ?? [])
+const unusedLabels = computed(() => {
+  const used = new Set(shownRows.value.map(row => row.key))
+  return LABEL_ROWS.filter(({ group, label }) => !used.has(`${group}.${label}`))
+})
+const isFull = computed(() => shownRows.value.filter(isStatRow).length >= MAX_TRADE_STATS)
+function add(rowFor: (rows: ItemEditorRow[]) => ItemEditorRow) {
+  if (state.value) state.value = addRow(state.value, rowFor(state.value.rows))
 }
 
 function patch(changes: Partial<ItemEditorState>) {
@@ -391,10 +407,13 @@ const subtitle = computed(() => {
 
       <div class="space-y-3 p-4 sm:p-5">
         <ItemEditorModPicker
-          :model-value="state"
+          :labels="unusedLabels"
+          :blocked="isFull ? t('itemEditor.limitReached', { count: MAX_TRADE_STATS }) : undefined"
+          :title="t('itemEditor.add')"
           :item-class="tierClass"
           :tiers="tiers"
-          @update:model-value="state = $event"
+          @pick-label="({ group, label }) => add(() => labelRow(group, label))"
+          @pick-stat="stat => add(rows => statRow(stat, rows))"
         />
         <p
           v-if="state.unmatched.length"

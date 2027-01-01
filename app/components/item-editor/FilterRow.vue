@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { ModLadder, ModTier } from '~~/shared/utils/modTiers'
+import type { ModLadder } from '~~/shared/utils/modTiers'
 import { rowLimit, rowTerms, withRowLimit, withRowOrigin, type ItemEditorRow, type RowSide } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
 import { rowTheme } from '~/utils/modThemes'
-import { isTierLimit, ownTier, tierRange, withTierLimit } from '~/utils/modTiers'
+import { isTierLimit, ownTier, withTierLimit } from '~/utils/modTiers'
 
 const props = defineProps<{
   looseness: number
@@ -42,24 +42,6 @@ const ownValue = computed(() => {
 })
 
 const own = computed(() => ownTier(row.value, props.ladders ?? []))
-interface TierOption { label: string, type?: 'label', value?: string, description?: string, number?: number, tier?: ModTier }
-const tierOptions = computed<TierOption[][]>(() => (props.ladders ?? []).map(({ affix, tiers }, ladder) => [
-  { type: 'label', label: t(`itemEditor.tiers.${affix}`) },
-  ...tiers.map((tier, at) => ({
-    value: `${ladder}.${at}`,
-    label: t('itemEditor.tiers.option', { tier: at + 1, range: tierRange(tier, locale.value) }),
-    description: [t('itemEditor.tiers.level', { level: tier[0] }), at + 1 === own.value ? t('itemEditor.tiers.own') : ''].filter(Boolean).join(' · '),
-    number: at + 1,
-    tier
-  }))
-]))
-/** The tier the limit starts at, if it is one. */
-const chosenTier = computed(() => tierOptions.value.flat().find(({ tier }) => tier && isTierLimit(row.value, tier, props.looseness)))
-
-function chooseTier(value: string | undefined) {
-  const tier = tierOptions.value.flat().find(option => option.value === value)?.tier
-  if (tier) row.value = withTierLimit(row.value, tier, props.looseness)
-}
 
 function setLimit(side: RowSide, value: number | null | undefined) {
   row.value = withRowLimit(row.value, side, value ?? undefined, props.looseness)
@@ -123,21 +105,16 @@ function setLimit(side: RowSide, value: number | null | undefined) {
         class="ml-11 max-w-[calc(100%-2.75rem)] text-muted"
         @update:model-value="row = withRowOrigin(row, $event as ItemModKind)"
       />
-      <USelect
-        v-if="tierOptions.length"
-        :model-value="chosenTier?.value"
-        :items="tierOptions"
-        value-key="value"
-        label-key="label"
-        size="xs"
-        variant="ghost"
-        :aria-label="t('itemEditor.tiers.for', { name })"
-        :ui="{ content: 'min-w-56' }"
+      <ItemEditorTierSelect
+        v-if="ladders?.length"
+        :ladders="ladders"
+        :is-chosen="tier => isTierLimit(row, tier, looseness)"
+        :own="own"
+        :name="name"
+        minimum
         class="ml-11 max-w-[calc(100%-2.75rem)] text-muted"
-        @update:model-value="chooseTier($event)"
-      >
-        {{ chosenTier ? t('itemEditor.tiers.chosen', { tier: chosenTier.number }) : t('itemEditor.tiers.choose') }}
-      </USelect>
+        @choose="row = withTierLimit(row, $event, looseness)"
+      />
       <UButton
         v-if="action"
         color="primary"

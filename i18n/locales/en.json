@@ -571,7 +571,9 @@
       "prefixList": "Prefixes ({name})",
       "suffixList": "Suffixes ({name})",
       "fitting": "Fits {name}",
-      "others": "Other modifiers"
+      "others": "Other modifiers",
+      "prefixName": "Prefix",
+      "suffixName": "Suffix"
     },
     "themes": {
       "life": "Life",
