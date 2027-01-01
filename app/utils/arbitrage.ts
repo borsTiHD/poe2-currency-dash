@@ -30,7 +30,7 @@ export interface ArbitrageSettings {
   streakMin: number
   /** Amount of the base currency used for the example cycles. */
   amount: number
-  /** Maximum estimated gold fee of one example cycle (0 = off; rows without a known fee never pass an active limit). */
+  /** Maximum gold fee of one example cycle (0 = off; rows without a known fee never pass an active limit). */
   maxGold: number
   /** Per row the smallest start amount whose loop works in whole units without losing much (see `autoLoopPlan`). */
   autoAmount: boolean
@@ -306,7 +306,7 @@ export function searchArbitrageRows<T extends GggArbitrageRow>(rows: T[], query:
 export const GOLD_PROFIT_UNIT = 10000
 
 export interface ArbitrageGold {
-  /** Estimated gold fee of one example cycle, null when an item of the loop has no known fee. */
+  /** Gold fee of one example cycle, null when an item of the loop has no known fee. */
   gold: number | null
   /** Paper profit of the example cycle in the base currency per `GOLD_PROFIT_UNIT` gold, null without gold. */
   profitPerGold: number | null

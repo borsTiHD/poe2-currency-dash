@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildGoldFeeTable, goldFeePerUnit, normalizeGoldFeeName, parseGoldFeePage, sumGoldFees, tradeGoldFee } from '~~/shared/utils/goldFees'
-import { knownGoldFeePerUnit, goldFeeTableInfo } from '~~/shared/utils/goldFeeTable'
+import { knownGoldFeePerUnit, knownTradeGoldFee, goldFeeTableInfo } from '~~/shared/utils/goldFeeTable'
 import { normalizeGggItemName } from '~~/shared/utils/gggItems'
 
 const PAGE = [
@@ -26,14 +26,25 @@ describe('gold fee table', () => {
     expect(normalizeGoldFeeName('Hinekora\'s Lock')).toBe(normalizeGggItemName('Hinekora\'s Lock'))
   })
 
-  it('estimates the fee of trades in both readings', () => {
+  it('charges per unit of the received item, like the game', () => {
     const fees = { divineorb: 800, exaltedorb: 120 }
     expect(goldFeePerUnit('Divine Orb', fees)).toBe(800)
     expect(goldFeePerUnit('Unknown', fees)).toBeNull()
-    const fee = tradeGoldFee({ give: { name: 'Exalted Orb', amount: 300 }, get: { name: 'Divine Orb', amount: 1 } }, fees)
-    expect(fee).toEqual({ byReceived: 800, byGiven: 36000 })
-    expect(sumGoldFees([fee, { byReceived: 100, byGiven: null }])).toEqual({ byReceived: 900, byGiven: null })
-    expect(sumGoldFees([])).toEqual({ byReceived: null, byGiven: null })
+    expect(tradeGoldFee({ give: { name: 'Exalted Orb', amount: 300 }, get: { name: 'Unknown', amount: 1 } }, fees)).toBeNull()
+    expect(sumGoldFees([800, 100])).toBe(900)
+    expect(sumGoldFees([800, null])).toBeNull()
+    expect(sumGoldFees([])).toBeNull()
+  })
+
+  it.each([
+    ['Chaos Orb', 1, 'Exalted Orb', 19, 160],
+    ['Exalted Orb', 19, 'Chaos Orb', 1, 2280],
+    ['Chaos Orb', 1, 'Exalted Orb', 25, 160],
+    ['Chaos Orb', 10, 'Exalted Orb', 190, 1600],
+    ['Orb of Augmentation', 10, 'Exalted Orb', 2, 200],
+    ['Exalted Orb', 10, 'Chaos Orb', 90, 1200]
+  ])('matches the fee read in the game: %s x%d for %s x%d', (want, wanted, have, given, gold) => {
+    expect(knownTradeGoldFee({ give: { name: have, amount: given }, get: { name: want, amount: wanted } })).toBe(gold)
   })
 
   it('ships a committed table with the main currencies', () => {

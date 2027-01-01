@@ -66,28 +66,13 @@ export interface GoldTrade {
   get: GoldTradeSide
 }
 
-export interface GoldTradeFee {
-  /** Fee if it is charged per unit of the received item (the item bought). */
-  byReceived: number | null
-  /** Fee if it is charged per unit of the given item. */
-  byGiven: number | null
+/** Gold fee of one exchange trade: amount of the received item ("I Want") times its fee per unit; the given item does not matter (checked in the game). */
+export function tradeGoldFee(trade: GoldTrade, fees: Record<string, number>): number | null {
+  const perUnit = goldFeePerUnit(trade.get.name, fees)
+  return perUnit === null ? null : perUnit * trade.get.amount
 }
 
-/**
- * Estimated gold fee of one exchange trade. The in-game rule (fee per unit of the offered or of the
- * wanted item) is not documented, so both readings are returned.
- */
-export function tradeGoldFee(trade: GoldTrade, fees: Record<string, number>): GoldTradeFee {
-  const received = goldFeePerUnit(trade.get.name, fees)
-  const given = goldFeePerUnit(trade.give.name, fees)
-  return {
-    byReceived: received === null ? null : received * trade.get.amount,
-    byGiven: given === null ? null : given * trade.give.amount
-  }
-}
-
-/** Sum of several trades; null as soon as one trade has no known fee in that reading. */
-export function sumGoldFees(fees: GoldTradeFee[]): GoldTradeFee {
-  const sum = (key: keyof GoldTradeFee) => fees.reduce<number | null>((total, fee) => total === null || fee[key] === null ? null : total + fee[key]!, 0)
-  return { byReceived: fees.length ? sum('byReceived') : null, byGiven: fees.length ? sum('byGiven') : null }
+/** Sum of several trades; null without trades or as soon as one trade has no known fee. */
+export function sumGoldFees(fees: Array<number | null>): number | null {
+  return fees.length ? fees.reduce<number | null>((total, fee) => total === null || fee === null ? null : total + fee, 0) : null
 }

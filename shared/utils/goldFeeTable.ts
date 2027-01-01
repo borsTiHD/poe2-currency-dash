@@ -1,5 +1,5 @@
 import goldFeeData from '../data/gggGoldFees.json'
-import type { GoldFeeTable, GoldTrade, GoldTradeFee } from './goldFees'
+import type { GoldFeeTable, GoldTrade } from './goldFees'
 import { goldFeePerUnit, tradeGoldFee } from './goldFees'
 
 const table = goldFeeData as GoldFeeTable
@@ -13,6 +13,6 @@ export function knownGoldFeePerUnit(name: string | null | undefined): number | n
   return goldFeePerUnit(name, table.fees)
 }
 
-export function knownTradeGoldFee(trade: GoldTrade): GoldTradeFee {
+export function knownTradeGoldFee(trade: GoldTrade): number | null {
   return tradeGoldFee(trade, table.fees)
 }

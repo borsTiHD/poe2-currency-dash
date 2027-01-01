@@ -1610,7 +1610,7 @@
       "streakMin": "Notable from (pp)",
       "streakMinHint": "From this distance to the usual value a time window turns green or red instead of grey.",
       "maxGold": "Max. gold per cycle",
-      "maxGoldHint": "Estimated gold fee for the example amount; 0 = off. Items without a known fee drop out.",
+      "maxGoldHint": "Gold fee for the example amount; 0 = off. Items without a known fee drop out.",
       "minUnits": "Min. units per way",
       "minUnitsHint": "Units both ways must have traded in the time window, else the loop counts as implausible. 0 = off.",
       "minHours": "Min. trading hours",
@@ -1655,7 +1655,7 @@
       "history": "History",
       "historyHint": "One box per time window, newest on the right. Green = pays more than usual, red = pays less (each by more than {limit} pp), grey = as usual, dashed = no trades. The number counts the windows in a row up to now.",
       "gold": "Gold",
-      "goldHint": "Estimated gold fee of the cycle for the example amount (fee per unit of each bought item, from poe2db) and below it the paper profit in {base} per {unit} gold."
+      "goldHint": "Gold fee of the cycle for the example amount and below it the paper profit in {base} per {unit} gold."
     },
     "loadError": "The arbitrage check could not be loaded.",
     "noRows": "No items match the filters.",
@@ -1750,12 +1750,11 @@
     }
   },
   "goldFee": {
-    "label": "Gold fee about {gold}",
-    "title": "Estimated gold fee",
+    "label": "Gold fee {gold}",
+    "title": "Gold fee",
     "trade": "{give} → {get}",
     "total": "Total",
-    "rule": "Fee per unit of the bought item according to poe2db. Whether the game charges by the given item instead is not confirmed; that would be about {alternative} gold.",
-    "source": "Fee table:"
+    "source": "Source:"
   },
   "auth": {
     "title": "Login",
@@ -2162,7 +2161,7 @@
     "limits": {
       "title": "What the prices do not tell",
       "offer": "Whether anyone is buying or selling at this price right now.",
-      "gold": "What the trade costs in gold. The fee is shown next to it as an estimate but is not part of the price.",
+      "gold": "What the trade costs in gold. The fee is charged per unit of the bought item. It is shown next to the price but is not part of it.",
       "size": "Whether the price also holds for large amounts. Trading a lot at once usually gets you a worse rate.",
       "advice": "Always check the rate in the game before a larger trade."
     }

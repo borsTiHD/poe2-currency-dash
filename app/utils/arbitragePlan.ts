@@ -202,7 +202,7 @@ export function tradesForGold(itemName: string, trades: ArbitrageTrade[]): GoldT
 
 /** Gold fee of all trades, null without trades or when a fee is unknown. */
 export function tradesGold(itemName: string, trades: ArbitrageTrade[]): number | null {
-  return trades.length ? sumGoldFees(tradesForGold(itemName, trades).map(knownTradeGoldFee)).byReceived : null
+  return sumGoldFees(tradesForGold(itemName, trades).map(knownTradeGoldFee))
 }
 
 /** What a visitor changed for a single loop. */
