@@ -167,25 +167,35 @@ function toBrightness({ width, height, data }: PixelImage): Uint8Array {
   return out
 }
 
-/** Share of the four sides of a slot (0-1) where a brighter frame surrounds the dark inside; the weakest side counts. */
+/** Outward direction of the four sides of a slot; the sides at the top and the left come from its corner. */
+const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const
+
+/**
+ * Share of the four sides of a slot (0-1) where a brighter frame surrounds the dark inside; the weakest side counts.
+ * Runs for every slot at every place that is tried, so it stops as soon as a side cannot lower the result any more.
+ */
 function frameScore(image: PixelImage, brightness: Uint8Array, box: StashBox, step: number): number {
   const at = (x: number, y: number) => {
-    const [column, row] = [Math.round(x), Math.round(y)]
+    const column = Math.round(x)
+    const row = Math.round(y)
     return column < 0 || row < 0 || column >= image.width || row >= image.height ? 0 : brightness[row * image.width + column]!
   }
   const width = box.width ?? box.size
-  const [left, top, right, bottom] = [box.x, box.y, box.x + width - 1, box.y + box.size - 1]
-  const sides = [0, 0, 0, 0]
-  for (const share of FRAME_SAMPLES) {
-    const [x, y] = [left + share * width, top + share * box.size]
-    const samples: Array<[number, number, number, number]> = [[x, top, 0, -1], [x, bottom, 0, 1], [left, y, -1, 0], [right, y, 1, 0]]
-    samples.forEach(([px, py, dx, dy], side) => {
-      const frame = (at(px + dx * 2.5 * step, py + dy * 2.5 * step) + at(px + dx * 4 * step, py + dy * 4 * step)) / 2
-      const inside = (at(px - dx * 1.5 * step, py - dy * 1.5 * step) + at(px - dx * 3 * step, py - dy * 3 * step)) / 2
-      if (frame > inside + MIN_FRAME_CONTRAST) sides[side]!++
-    })
+  let weakest = FRAME_SAMPLES.length
+  for (const [dx, dy] of SIDES) {
+    let framed = 0
+    for (let index = 0; index < FRAME_SAMPLES.length && framed < weakest; index++) {
+      const share = FRAME_SAMPLES[index]!
+      const x = dx > 0 ? box.x + width - 1 : dx < 0 ? box.x : box.x + share * width
+      const y = dy > 0 ? box.y + box.size - 1 : dy < 0 ? box.y : box.y + share * box.size
+      const frame = (at(x + dx * 2.5 * step, y + dy * 2.5 * step) + at(x + dx * 4 * step, y + dy * 4 * step)) / 2
+      const inside = (at(x - dx * 1.5 * step, y - dy * 1.5 * step) + at(x - dx * 3 * step, y - dy * 3 * step)) / 2
+      if (frame > inside + MIN_FRAME_CONTRAST) framed++
+    }
+    weakest = framed
+    if (!weakest) return 0
   }
-  return Math.min(...sides) / FRAME_SAMPLES.length
+  return weakest / FRAME_SAMPLES.length
 }
 
 function slotBox(slot: StashSlot, at: Placement): StashBox {
@@ -202,13 +212,19 @@ function layoutScore(image: PixelImage, brightness: Uint8Array, layout: StashLay
   return layout.slots.reduce((sum, slot) => sum + frameScore(image, brightness, slotBox(slot, at), at.scale), 0) / layout.slots.length
 }
 
-/** The slots next to every slot, as a quick check before all slots are compared. */
+const neighborsOfLayout = new WeakMap<StashLayout, Map<StashSlot, StashSlot[]>>()
+
+/** The slots next to every slot, as a quick check before all slots are compared. Found out once per layout. */
 function neighborSlots(layout: StashLayout): Map<StashSlot, StashSlot[]> {
+  const known = neighborsOfLayout.get(layout)
+  if (known) return known
   const distance = (a: StashSlot, b: StashSlot) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
-  return new Map(layout.slots.map(slot => [
+  const neighbors = new Map(layout.slots.map(slot => [
     slot,
     layout.slots.filter(other => other !== slot).sort((a, b) => distance(a, slot) - distance(b, slot)).slice(0, NEIGHBORS)
   ]))
+  neighborsOfLayout.set(layout, neighbors)
+  return neighbors
 }
 
 /** Placement with `slot` centered on the cell. */

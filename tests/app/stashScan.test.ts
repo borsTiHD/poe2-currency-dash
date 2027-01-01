@@ -16,11 +16,17 @@ const ITEM = [30, 31, 56]
 function drawTab(counts: Map<StashSlot, number>, options: { layout?: StashLayout, x?: number, y?: number, width?: number, height?: number } = {}): PixelImage {
   const { layout = CURRENCY_LAYOUT, x: left = 48, y: top = 60, width = 900, height = 900 } = options
   const data = new Uint8ClampedArray(width * height * 4)
-  const set = (x: number, y: number, color: number[]) => {
+  const set = (x: number, y: number, [red, green, blue]: number[]) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return
-    data.set([color[0]!, color[1]!, color[2]!, 255], (y * width + x) * 4)
+    const index = (y * width + x) * 4
+    data[index] = red!
+    data[index + 1] = green!
+    data[index + 2] = blue!
+    data[index + 3] = 255
   }
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) set(x, y, BACKGROUND)
+  set(0, 0, BACKGROUND)
+  const pixels = new Uint32Array(data.buffer)
+  pixels.fill(pixels[0]!)
   for (const slot of layout.slots) {
     const count = counts.get(slot)
     const cellHeight = slot.size ?? STASH_CELL_SIZE
