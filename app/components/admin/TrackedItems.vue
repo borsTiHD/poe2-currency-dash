@@ -303,7 +303,7 @@ function badges(item: TrackedItemProfile): string[] {
       </template>
     </UModal>
 
-    <AdminConfirmModal
+    <LayoutConfirmModal
       v-model:open="deleteOpen"
       :title="t('admin.items.deleteTitle', { name: deleteTarget ? trackedItemLabel(deleteTarget) : '' })"
       :description="t('admin.items.deleteDescription')"

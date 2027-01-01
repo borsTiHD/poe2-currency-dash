@@ -84,4 +84,16 @@ describe('stored lists', () => {
     toggle({ type: 'Currency', id: 'divine' })
     expect(entries.value).toHaveLength(1)
   })
+
+  it('tells whether the browser stored the value', () => {
+    const text = { parse: (raw: string | null) => raw ?? '', serialize: (value: string) => value }
+    const { state, set } = usePersistedState('test', text)
+    expect(set('kept')).toBe(true)
+    expect(stored.get('test')).toBe('kept')
+    setItem.mockImplementationOnce(() => {
+      throw new Error('quota')
+    })
+    expect(set('too long')).toBe(false)
+    expect([state.value, stored.get('test')]).toEqual(['too long', 'kept'])
+  })
 })

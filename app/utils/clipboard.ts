@@ -29,3 +29,20 @@ export async function copyText(text: string): Promise<boolean> {
   }
   return copyWithSelection(text)
 }
+
+/** Fields that take pasted text themselves. */
+function isTextField(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(?:INPUT|TEXTAREA)$/.test(target.tagName))
+}
+
+/** Text pasted on the page, but not into a field. */
+export function pastedText({ target, clipboardData }: Pick<ClipboardEvent, 'target' | 'clipboardData'>): string | null {
+  if (isTextField(target)) return null
+  const text = clipboardData?.getData('text/plain')
+  return text?.trim() ? text : null
+}
+
+/** First picture of the clipboard; fields only take text, so it does not matter where it was pasted. */
+export function pastedImage({ clipboardData }: Pick<ClipboardEvent, 'clipboardData'>): File | null {
+  return Array.from(clipboardData?.files ?? []).find(file => file.type.startsWith('image/')) ?? null
+}

@@ -25,7 +25,7 @@ if (import.meta.client) {
   <LayoutPanel accent>
     <div class="space-y-3 p-4">
       <h2 class="font-condensed text-base font-semibold tracking-[0.08em] break-words text-highlighted">
-        {{ search?.title || t('priceCheck.link.title') }}
+        {{ search?.title || t('item.tradeLink.title') }}
       </h2>
       <UButton
         v-if="search && link"
@@ -37,13 +37,13 @@ if (import.meta.client) {
         icon="i-lucide-external-link"
         class="w-full justify-center"
       >
-        {{ t('priceCheck.link.open') }}
+        {{ t('item.tradeLink.open') }}
       </UButton>
       <p
         v-else
         class="text-sm text-muted"
       >
-        {{ search && !league ? t('priceCheck.selectLeague') : t('priceCheck.link.empty') }}
+        {{ search && !league ? t('item.tradeLink.selectLeague') : t('item.tradeLink.empty') }}
       </p>
       <slot />
     </div>
@@ -52,7 +52,7 @@ if (import.meta.client) {
         name="i-lucide-info"
         class="mt-0.5 size-3.5 shrink-0"
       />
-      {{ t('priceCheck.link.disclaimer') }}
+      {{ t('item.tradeLink.disclaimer') }}
     </p>
   </LayoutPanel>
 </template>

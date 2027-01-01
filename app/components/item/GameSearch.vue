@@ -16,9 +16,9 @@ const notes = computed(() => {
   if (!search.value) return []
   const { deviations, needsAll, rounded } = search.value
   return [
-    ...deviations.map(({ kind, rows }) => ({ id: kind, text: t(`priceCheck.game.deviations.${kind}`), names: rows.map(nameOf) })),
-    ...(needsAll ? [{ id: 'needsAll', text: t('priceCheck.game.needsAll'), names: [] }] : []),
-    ...(rounded ? [{ id: 'rounded', text: t('priceCheck.game.rounded'), names: [] }] : [])
+    ...deviations.map(({ kind, rows }) => ({ id: kind, text: t(`item.gameSearch.deviations.${kind}`), names: rows.map(nameOf) })),
+    ...(needsAll ? [{ id: 'needsAll', text: t('item.gameSearch.needsAll'), names: [] }] : []),
+    ...(rounded ? [{ id: 'rounded', text: t('item.gameSearch.rounded'), names: [] }] : [])
   ]
 })
 
@@ -26,8 +26,8 @@ async function copy() {
   if (!search.value) return
   const copied = await copyText(search.value.text)
   toast.add(copied
-    ? { title: t('priceCheck.game.copied'), description: t('priceCheck.game.copiedHelp'), color: 'success', icon: 'i-lucide-check' }
-    : { title: t('priceCheck.game.copyFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
+    ? { title: t('item.gameSearch.copied'), description: t('item.gameSearch.copiedHelp'), color: 'success', icon: 'i-lucide-check' }
+    : { title: t('item.gameSearch.copyFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
 }
 </script>
 
@@ -42,7 +42,7 @@ async function copy() {
         :disabled="search.tooLong"
         @click="copy"
       >
-        {{ t('priceCheck.game.copy') }}
+        {{ t('item.gameSearch.copy') }}
       </UButton>
       <!-- Opened by a click, hover cards do not open on touch screens. -->
       <UPopover :content="{ side: 'bottom', align: 'end', collisionPadding: 12 }">
@@ -51,20 +51,20 @@ async function copy() {
           :variant="notes.length ? 'subtle' : 'outline'"
           :icon="notes.length ? 'i-lucide-triangle-alert' : 'i-lucide-info'"
           class="shrink-0"
-          :aria-label="notes.length ? t('priceCheck.game.openNotes') : t('priceCheck.game.open')"
+          :aria-label="notes.length ? t('item.gameSearch.openNotes') : t('item.gameSearch.open')"
         />
         <template #content>
           <div class="max-h-(--reka-popover-content-available-height) w-96 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto p-4 text-xs leading-5 text-muted">
             <h3 class="text-sm font-medium text-highlighted">
-              {{ t('priceCheck.game.title') }}
+              {{ t('item.gameSearch.title') }}
             </h3>
-            <p>{{ t('priceCheck.game.help') }}</p>
+            <p>{{ t('item.gameSearch.help') }}</p>
             <p class="border border-default bg-default p-2 font-mono text-[11px] break-all text-default select-all">
               {{ search.text }}
             </p>
             <template v-if="notes.length">
               <h4 class="font-medium text-highlighted">
-                {{ t('priceCheck.game.notes') }}
+                {{ t('item.gameSearch.notes') }}
               </h4>
               <ul class="space-y-2">
                 <li
@@ -79,7 +79,7 @@ async function copy() {
                 </li>
               </ul>
             </template>
-            <p>{{ t('priceCheck.game.market') }}</p>
+            <p>{{ t('item.gameSearch.market') }}</p>
           </div>
         </template>
       </UPopover>
@@ -88,7 +88,7 @@ async function copy() {
       class="mt-1.5 text-xs"
       :class="search.tooLong ? 'text-warning' : 'text-dimmed'"
     >
-      {{ t(search.tooLong ? 'priceCheck.game.tooLong' : 'priceCheck.game.length', { length: search.text.length, max: GAME_SEARCH_MAX_LENGTH }) }}
+      {{ t(search.tooLong ? 'item.gameSearch.tooLong' : 'item.gameSearch.length', { length: search.text.length, max: GAME_SEARCH_MAX_LENGTH }) }}
     </p>
   </div>
 </template>

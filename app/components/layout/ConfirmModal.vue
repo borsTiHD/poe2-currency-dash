@@ -25,7 +25,7 @@ const { t } = useI18n()
         :disabled="loading"
         @click="open = false"
       >
-        {{ t('admin.cancel') }}
+        {{ t('common.cancel') }}
       </UButton>
       <UButton
         color="error"

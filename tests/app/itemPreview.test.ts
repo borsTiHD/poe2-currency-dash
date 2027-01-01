@@ -3,7 +3,7 @@ import tierFile from '~~/shared/data/modTiers.json'
 import statFile from '~~/shared/data/tradeStats.json'
 import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { addRow, editorFromItem, emptyEditor, labelRow, splitResistances, statRow, withRowLimit, type ItemEditorState } from '~/utils/itemEditor'
-import { buildItemPreview, hasUnsearched, searchedPreview, type ItemPreview } from '~/utils/itemPreview'
+import { buildItemPreview, hasUnsearched, itemAsPreview, previewSections, searchedPreview, type ItemPreview } from '~/utils/itemPreview'
 import { parseItemText } from '~/utils/itemText'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
@@ -213,5 +213,49 @@ describe('item preview', () => {
       const single = (line: string) => !/ to \d/.test(line)
       expect(exact.filter(single).sort(), name).toEqual(own.filter(single).sort())
     }
+  })
+
+  it('shows an item itself, without a search', () => {
+    const table = tierFile as unknown as ModTierTable
+    const { pasted } = paste(CHEST_TEXT)
+    const preview = itemAsPreview(pasted, table)
+    expect(preview).toMatchObject({ rarity: 'rare', name: 'Gloom Hide', baseType: 'Soldier Cuirass', itemClass: 'Body Armour', corrupted: undefined })
+    expect(lines(preview)).toEqual({
+      values: ['Quality: +20%', 'Armour: 1748', 'Sockets: 3'],
+      requirements: ['Requires: Level 65, 121 Str', 'Item Level: 80'],
+      mods: [
+        ['36% increased Armour, Evasion and Energy Shield', '5% increased maximum Life'],
+        ['+250 to maximum Life', '+188 to Armour', '77% increased Armour', '+39% to Cold Resistance', '+32 to Strength', '+34% to Fire Resistance']
+      ]
+    })
+    expect(preview.mods[1]!.map(line => line.tier)).toEqual([1, 5, 4, 2, 1, 3])
+    expect(itemAsPreview({ ...pasted, item: { ...pasted.item, corrupted: true } }).corrupted).toEqual({ text: 'Corrupted', active: true })
+  })
+
+  it('shows an item with the values of the game and the tiers of the values without quality', () => {
+    const table = tierFile as unknown as ModTierTable
+    const ring = itemAsPreview(paste(GEAR_ITEMS.qualityRing).pasted, table).mods.flat().map(line => [line.text, line.tier])
+    expect(ring).toContainEqual(['+8% to all Elemental Resistances', undefined])
+    expect(ring).toContainEqual(['+19% to all Elemental Resistances', 1])
+    expect(ring).toContainEqual(['+123 to maximum Life', 1])
+  })
+
+  it('shows every mod of an item undimmed, also skills the search does not know', () => {
+    for (const [name, text] of Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_ITEMS })) {
+      const { pasted } = paste(text)
+      const preview = itemAsPreview(pasted)
+      const skills = text.split('\n').filter(line => line.startsWith('Grants Skill: ') && !/Level \d/.test(line))
+      expect(hasUnsearched(preview), name).toBe(false)
+      expect(preview.mods.flat().map(line => line.text).sort(), name).toEqual([...pasted.mods.matched.map(mod => mod.text), ...pasted.mods.unmatched.map(mod => mod.text), ...skills].sort())
+    }
+    expect(lines(itemAsPreview(paste(GEAR_ITEMS.magicTarge).pasted)).mods).toEqual([['Grants Skill: Parry', '95% increased Armour and Evasion']])
+  })
+
+  it('lists the sections of the card without empty ones', () => {
+    const { pasted } = paste(CHEST_TEXT)
+    const preview = itemAsPreview(pasted)
+    expect(previewSections(preview)).toEqual([preview.properties, preview.requirements, ...preview.mods])
+    expect(previewSections({ ...preview, requirements: [], corrupted: { text: 'Corrupted', active: true } }).at(-1)).toEqual([{ text: 'Corrupted', active: true }])
+    expect(previewSections(buildItemPreview(emptyEditor()))).toEqual([])
   })
 })

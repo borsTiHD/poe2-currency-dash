@@ -63,22 +63,11 @@ function start(file: Blob) {
 }
 
 function onFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
+  const file = takeFile(event)
   if (file) start(file)
 }
 
-/** A picture pasted anywhere on the page; text keeps going into the focused field. */
-function onPaste(event: ClipboardEvent) {
-  const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith('image/'))
-  if (!file || !props.league) return
-  event.preventDefault()
-  start(file)
-}
-
-onMounted(() => window.addEventListener('paste', onPaste))
-onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
+useDocumentPaste({ image: start, enabled: () => Boolean(props.league) })
 
 watch(open, (value) => {
   if (!value) reset()

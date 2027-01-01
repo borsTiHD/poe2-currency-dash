@@ -6,6 +6,7 @@ import { resolveLines, resolveTypicalCurrencyLines, toTarget, type ResolvedLine 
 export const MAX_PORTFOLIO_POSITIONS = 500
 export const MAX_PORTFOLIO_CATEGORIES = 15
 export const MAX_PORTFOLIO_AMOUNT = 1e9
+export const MAX_PORTFOLIO_FILE_BYTES = 512 * 1024
 /** A position's last known history value is carried forward this long before a bucket counts as incomplete. */
 export const PORTFOLIO_FILL_FORWARD_MS = 3 * 60 * 60 * 1000
 

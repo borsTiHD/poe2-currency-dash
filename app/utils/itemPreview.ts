@@ -1,7 +1,7 @@
 import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { itemClassOf, itemSlotKind } from './itemClasses'
-import { isActiveRow, modTotals, PROPERTIES, rowLimit, searchedStat, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
+import { emptyEditor, isActiveRow, modTotals, PROPERTIES, rowLimit, searchedStat, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
 import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
 import { modLadders, rowLadders, tierClassOf, tierOfValue } from './modTiers'
 import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
@@ -243,8 +243,33 @@ export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, ti
   }
 }
 
-export function hasUnsearched({ properties, requirements, mods, corrupted }: ItemPreview): boolean {
-  return [properties, requirements, ...mods, corrupted ? [corrupted] : []].some(section => section.some(line => !line.active))
+/** Skills without a level look like a description to the stat list. */
+const SKILL_LINE = /^Grants Skill: /i
+
+/** The item itself, without a search: every line counts, with the values the game shows and the tiers they have. */
+export function itemAsPreview(pasted: PastedItem, tiers: ModTierTable | null = null): ItemPreview {
+  const active = (lines: ItemPreviewLine[]) => lines.map(line => ({ ...line, active: true }))
+  // Like in the item text, skills come before the other mods.
+  const skillsFirst = (lines: ItemPreviewLine[]) => [...lines].sort((a, b) => Number(b.kind === 'skill') - Number(a.kind === 'skill'))
+  const { matched, unmatched, ignored } = pasted.mods
+  const skills = ignored.filter(line => SKILL_LINE.test(line)).map(text => ({ kind: 'skill' as const, text }))
+  const preview = buildItemPreview(emptyEditor(), { ...pasted, mods: { matched, unmatched: [...skills, ...unmatched], ignored } }, tiers)
+  return {
+    ...preview,
+    properties: active(preview.properties),
+    requirements: active(preview.requirements),
+    mods: preview.mods.map(lines => active(skillsFirst(lines))),
+    corrupted: preview.corrupted && { ...preview.corrupted, active: true }
+  }
+}
+
+/** All lines of the card in their sections, from top to bottom. */
+export function previewSections({ properties, requirements, mods, corrupted }: ItemPreview): ItemPreviewLine[][] {
+  return [properties, requirements, ...mods, corrupted ? [corrupted] : []].filter(section => section.length > 0)
+}
+
+export function hasUnsearched(preview: ItemPreview): boolean {
+  return previewSections(preview).some(section => section.some(line => !line.active))
 }
 
 /** Only what the search asks for: also without name, base type and class, unless they are part of it. */

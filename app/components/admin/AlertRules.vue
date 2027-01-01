@@ -399,7 +399,7 @@ function badges(rule: AdminAlertRule): string[] {
       </template>
     </UModal>
 
-    <AdminConfirmModal
+    <LayoutConfirmModal
       v-model:open="deleteOpen"
       :title="t('admin.items.deleteTitle', { name: deleteTarget ? ruleName(deleteTarget) : '' })"
       :description="t('admin.alerts.deleteDescription')"
