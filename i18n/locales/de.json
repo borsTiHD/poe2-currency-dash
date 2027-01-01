@@ -1882,6 +1882,21 @@
       "missesTotal": "Es fehlt noch die Zahl in Klammern.",
       "keeps": "Gespeichert wird nur der Rest, den Ausrüstung und Boni nicht erklären. So stimmt das Ergebnis auch nach einem Tausch.",
       "apply": "Rest ausrechnen"
+    },
+    "topUps": {
+      "title": "Fehlende Resistenzen aufstocken",
+      "free": "{name}: Ein Suffix ist frei, möglich sind {values}. | {name}: {count} Suffixe sind frei, möglich sind {values}.",
+      "upTo": "{name} bis {value}",
+      "low": "{name}: {resistance} ist mit {value} nur T{tier}. Bis T{bestTier} sind {upTo} möglich.",
+      "none": "Auf deinen Items ist kein Suffix sicher frei, und keine fehlende Resistenz hat eine niedrige Stufe.",
+      "unclear": "Nicht sicher zu erkennen bei: {names}. Der kopierte Text sagt dort nicht, was Präfix und was Suffix ist, oder ein Modifier ändert ihre Anzahl.",
+      "help": "Nur magische und seltene Items, die nicht verderbt, gespiegelt oder geheiligt sind. Die Werte gelten für die Itemstufe, ohne Qualität und ohne Fassungen.",
+      "replace": "Ersatz suchen",
+      "choose": "Slot wählen",
+      "needs": "Damit Feuer, Kälte und Blitz ans Maximum kommen, braucht das neue Item mindestens {values}.",
+      "much": "So viel gibt ein einzelner Modifier nicht. Vielleicht findet die Suche nichts, dann verteile es auf mehrere Slots.",
+      "searchHelp": "Gesucht wird nur nach diesen Resistenzen. Chaos und alle anderen Werte des jetzigen Items sind nicht dabei.",
+      "notNeeded": "Ohne das jetzige Item sind Feuer, Kälte und Blitz auch am Maximum."
     }
   },
   "mini": {

@@ -3,13 +3,15 @@ import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
 import { knownRest, type GearCharacter } from '~/utils/gearCharacter'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
-import type { GearStats } from '~/utils/gearStats'
-import { RESISTANCE_RULES, RESISTANCES } from '~/utils/resistanceRules'
+import type { GearStats, ReadGear } from '~/utils/gearStats'
+import { ELEMENTAL_RESISTANCES, RESISTANCE_RULES, RESISTANCES } from '~/utils/resistanceRules'
 import { buildResistances, resistanceOutlook, rowOf, type ResistanceReadings } from '~/utils/resistances'
 
 /** Resistances of the character: the gear, and what the visitor tells about everything else. */
 const props = defineProps<{
   character?: GearCharacter
+  /** Everything that is part of the sums. */
+  counted: ReadGear[]
   sums: GearStats
   /** Without wishes, which nobody sees in the character window of the game. */
   wornSums: GearStats
@@ -19,6 +21,7 @@ const props = defineProps<{
   hasWishes: boolean
   /** A two-handed weapon and something in the other hand are both counted. */
   handsConflict: boolean
+  league: string
 }>()
 const emit = defineEmits<{
   change: [character: GearCharacter | undefined]
@@ -38,6 +41,10 @@ const unknown = computed(() => {
   const known = knownRest(props.character)
   return RESISTANCES.filter(resistance => !known.includes(resistance))
 })
+const missesElement = computed(() => ELEMENTAL_RESISTANCES.some((resistance) => {
+  const { missing, isFixed } = rowOf(report.value, resistance)
+  return missing > 0 && !isFixed
+}))
 const shortText = (rows: Array<{ resistance: typeof RESISTANCES[number], missing: number }>) => rows.map(({ resistance, missing }) => `${resistanceName(resistance)} ${missing.toLocaleString(locale.value)}`).join(', ')
 const outlook = computed(() => resistanceOutlook(props.sums, props.character).map(({ stage, short }) => t(short.length ? 'armoury.resistances.outlookShort' : 'armoury.resistances.outlookDone', { stage: stageText(stage), values: shortText(short) })))
 
@@ -147,6 +154,20 @@ function startMatching() {
           {{ t('armoury.resistances.outlookHelp') }}
         </p>
       </section>
+
+      <LayoutDisclosure
+        v-if="missesElement"
+        :title="t('armoury.topUps.title')"
+      >
+        <ArmouryTopUps
+          :counted="counted"
+          :rows="report.rows"
+          :character="character"
+          :weapon-set="weaponSet"
+          :league="league"
+          :is-partial="unknown.length > 0"
+        />
+      </LayoutDisclosure>
 
       <LayoutDisclosure :title="t('armoury.resistances.rules', { version: RESISTANCE_RULES.version })">
         <ul class="list-disc space-y-1.5 pl-5 text-xs leading-5 marker:text-primary">

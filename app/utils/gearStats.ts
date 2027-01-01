@@ -75,7 +75,7 @@ export function usedWeaponSets(sources: ReadGear[], withWishes = false): WeaponS
   return WEAPON_SETS.filter(set => countedGear(sources, set, withWishes).some(({ place }) => weaponSetOf(place) === set))
 }
 
-const classOf = ({ pasted, search }: ReadGear) => pasted?.item.itemClass ?? itemClassOf(search?.category ?? '') ?? ''
+export const classOf = ({ pasted, search }: ReadGear) => pasted?.item.itemClass ?? itemClassOf(search?.category ?? '') ?? ''
 
 /** A wished two-handed weapon next to something else in the other hand, or the other way round: both are counted. */
 export function hasHandsConflict(counted: ReadGear[], weaponSet: WeaponSet): boolean {

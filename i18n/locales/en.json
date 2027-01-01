@@ -1882,6 +1882,21 @@
       "missesTotal": "The number in brackets is still missing.",
       "keeps": "Only the rest that gear and bonuses do not explain is stored. So the result stays right after a swap.",
       "apply": "Work out the rest"
+    },
+    "topUps": {
+      "title": "Top up missing resistances",
+      "free": "{name}: one suffix is free, possible are {values}. | {name}: {count} suffixes are free, possible are {values}.",
+      "upTo": "{name} up to {value}",
+      "low": "{name}: {resistance} is only T{tier} with {value}. Up to T{bestTier}, {upTo} are possible.",
+      "none": "No suffix on your items is free for certain, and no missing resistance has a low tier.",
+      "unclear": "Not certain for: {names}. The copied text does not tell prefixes from suffixes there, or a modifier changes their number.",
+      "help": "Only magic and rare items that are not corrupted, mirrored or sanctified. The values hold for the item level, without quality and sockets.",
+      "replace": "Find a replacement",
+      "choose": "Choose a slot",
+      "needs": "To bring fire, cold and lightning to the maximum, the new item needs at least {values}.",
+      "much": "A single modifier does not give that much. The search may find nothing, then spread it over several slots.",
+      "searchHelp": "The search only asks for these resistances. Chaos and all other values of the present item are not part of it.",
+      "notNeeded": "Without the present item, fire, cold and lightning are at the maximum, too."
     }
   },
   "mini": {

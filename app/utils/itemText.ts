@@ -7,6 +7,8 @@ export interface ItemTextMod {
   marked: boolean
   /** Tier named in the header, 1 = best. */
   tier?: number
+  /** Named in the header, too; texts without headers do not tell it. */
+  affix?: 'prefix' | 'suffix'
   /** Values as in the text. */
   lines: string[]
   /** Strengthened by quality (jewellery), in percent. The text names it in the header and the values without it. */
@@ -66,6 +68,8 @@ export interface ParsedItemText {
   requirements: ItemTextRequirement[]
   sockets: number
   corrupted: boolean
+  /** Mirrored or sanctified: nothing changes its mods any more. */
+  unmodifiable?: boolean
   unidentified: boolean
   properties: ItemTextProperties
   /** Effect, duration and charges of flasks and charms, without the charges they have at the moment. */
@@ -103,7 +107,8 @@ const NOTE_PRICE = /^~(?:b\/o|price)\s+(\d+(?:[.,]\d+)?)(?:\/(\d+(?:[.,]\d+)?))?
 const REQUIREMENT = /(Level\s+)?(\d+)((?:\s*\([^)]*\))*)\s*(Str|Dex|Int)?/gi
 const REQUIRED_ATTRIBUTES: Record<string, ItemRequirement> = { str: 'strength', dex: 'dexterity', int: 'intelligence' }
 const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
-const FLAG_LINES = new Set(['mirrored', 'split', 'sanctified', 'unmodifiable', 'fractured item', 'desecrated item'])
+const FLAG_LINES = new Set(['split', 'fractured item', 'desecrated item'])
+const UNMODIFIABLE_FLAGS = new Set(['mirrored', 'sanctified', 'unmodifiable'])
 const RARITIES: ItemTextRarity[] = ['normal', 'magic', 'rare', 'unique']
 
 function firstNumber(value: string): number | undefined {
@@ -211,10 +216,11 @@ function readMods(lines: string[], item: ParsedItemText, affixes: { prefix?: str
       const type = label.replace(/"[^"]*"/, '').split(/\s[—–]\s/)[0]!
       const tier = label.match(/\(Tier: (\d+)\)/i)
       const increase = Number(label.match(MOD_INCREASE)?.[1] ?? 0)
-      open = { kind: modKind(type), marked: true, ...(tier ? { tier: Number(tier[1]) } : {}), lines: [], ...(increase ? { increase, strengthened: [] } : {}) }
+      const affix = type.match(/\b(Prefix|Suffix) Modifier\b/i)?.[1]?.toLowerCase() as ItemTextMod['affix']
+      open = { kind: modKind(type), marked: true, ...(tier ? { tier: Number(tier[1]) } : {}), ...(affix ? { affix } : {}), lines: [], ...(increase ? { increase, strengthened: [] } : {}) }
       item.mods.push(open)
-      const affix = label.match(/\b(Prefix|Suffix) Modifier\s+"([^"]+)"/i)
-      if (affix) affixes[affix[1]!.toLowerCase() as 'prefix' | 'suffix'] = affix[2]
+      const name = label.match(/"([^"]+)"/)?.[1]
+      if (affix && name) affixes[affix] = name
       continue
     }
     if (REMINDER_LINE.test(line)) continue
@@ -294,6 +300,7 @@ export function parseItemText(input: string): ItemTextResult {
       const flag = line.toLowerCase()
       if (flag === 'corrupted' || flag === 'twice corrupted') item.corrupted = true
       else if (flag === 'unidentified') item.unidentified = true
+      else if (UNMODIFIABLE_FLAGS.has(flag)) item.unmodifiable = true
       else return !FLAG_LINES.has(flag) && !readProperty(line, item, damage) && !(isUsage && readUsage(line))
       return false
     })
