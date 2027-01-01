@@ -18,6 +18,14 @@ export interface TradeLinkImport {
   unselectedGroups: boolean
 }
 
+/** Everything of a link that did not make it into the editor. */
+export type TradeLinkLeftOut = Omit<TradeLinkImport, 'state'>
+
+/** `null` when the editor has all of it. */
+export function leftOutOf({ skipped, unselectedGroups }: TradeLinkLeftOut): TradeLinkLeftOut | null {
+  return skipped.length || unselectedGroups ? { skipped, unselectedGroups } : null
+}
+
 const TRADE_HOST = /(?:^|\.)pathofexile2?\.com$/
 /** Far more than a search with every filter needs; links can come from anybody. */
 const MAX_QUERY_LENGTH = 100_000

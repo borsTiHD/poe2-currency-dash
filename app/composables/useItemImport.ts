@@ -2,7 +2,7 @@ import { useTradeStats } from '~/composables/useTradeStats'
 import type { ItemEditorState } from '~/utils/itemEditor'
 import type { PastedItem } from '~/utils/itemPreview'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem } from '~/utils/itemText'
-import { editorFromTradeQuery, isTradeLink, readTradeLink, type TradeLinkImport, type TradeLinkProblem } from '~/utils/tradeLinkImport'
+import { editorFromTradeQuery, isTradeLink, leftOutOf, readTradeLink, type TradeLinkLeftOut, type TradeLinkProblem } from '~/utils/tradeLinkImport'
 import { matchItemMods } from '~/utils/tradeStatMatch'
 
 export type ItemImportProblem = Exclude<ItemTextProblem, 'empty'> | TradeLinkProblem
@@ -25,7 +25,7 @@ export function useItemImport() {
   const text = ref('')
   const problem = ref<ItemImportProblem | null>(null)
   /** What the last GGG Trade link asks for and the editor cannot. */
-  const leftOut = ref<Omit<TradeLinkImport, 'state'> | null>(null)
+  const leftOut = ref<TradeLinkLeftOut | null>(null)
   const loading = ref<string | null>(null)
   const reading = computed(() => loading.value !== null && loading.value === text.value)
   let latest = 0
@@ -53,9 +53,9 @@ export function useItemImport() {
     if (!link.ok) return fail(link.problem)
     const list = await statsFor(source, run)
     if (!list) return { ok: false }
-    const { state, ...rest } = editorFromTradeQuery(link.query, list.stats)
-    leftOut.value = rest.skipped.length || rest.unselectedGroups ? rest : null
-    return { ok: true, found: { kind: 'search', source, state } }
+    const search = editorFromTradeQuery(link.query, list.stats)
+    leftOut.value = leftOutOf(search)
+    return { ok: true, found: { kind: 'search', source, state: search.state } }
   }
 
   /** A text that is neither an item nor a link does not stop one that is still loading. */
