@@ -32,11 +32,11 @@ import {
   MAX_GEAR_JEWELS,
   MAX_GEAR_SETS,
   parseArmouryImport,
-  putEntry,
   removeEntry,
   replaceSet,
   rivalEntry,
   wearEntry,
+  wishEntry,
   withCharacter,
   withItemText,
   withOriginalText,
@@ -185,7 +185,7 @@ export function useArmouryPage() {
   const decided = computed(() => {
     const current = inQuestion.value
     if (!current) return null
-    return current.role === 'wish' ? putEntry(gearSet.value, current.place, current.entry, 'wish') : wearEntry(gearSet.value, current.entry, current)
+    return current.role === 'wish' ? wishEntry(gearSet.value, current.place, current.entry) : wearEntry(gearSet.value, current.entry, current)
   })
   /** Item of the other hand that cannot stay next to a two-handed weapon, unless the visitor says it can. */
   const otherHand = computed(() => {
@@ -239,13 +239,25 @@ export function useArmouryPage() {
     return next.jewels.length > MAX_GEAR_JEWELS ? problemText('jewelsFull') : null
   }
 
-  function putWish(place: GearPlace, gear: NewGear, { entry = entryFor(gear, 'wish'), missing }: { entry?: GearEntry, missing?: TradeLinkLeftOut | null } = {}) {
+  /** Notes a wish, wherever it comes from. `false` when there is no room for a wished item that has to go. */
+  function putWish(place: GearPlace, gear: NewGear, { entry = entryFor(gear, 'wish'), missing }: { entry?: GearEntry, missing?: TradeLinkLeftOut | null } = {}): boolean {
     const replaced = place === JEWELS ? undefined : rivalOf(place, 'wish')
+    const next = wishEntry(gearSet.value, place, entry)
+    const problem = roomProblem(next)
+    if (problem) {
+      warn(problem, 'armoury-no-room')
+      return false
+    }
     if (missing) leftOuts.value = { ...leftOuts.value, [entry.id]: missing }
-    const done = change(current => replaceSet(current, putEntry(gearSet.value, place, entry, 'wish')))
+    const done = change(current => replaceSet(current, next))
     open(selectionOf(place, entry.id))
     const names = { name: nameOf(gear), place: placeName(place), old: replaced?.name ?? '' }
-    announce(t(replaced ? 'armoury.toast.replaced' : 'armoury.toast.wished', names), done, missing ? { description: t('armoury.toast.leftOut'), caution: true } : {})
+    const notes = [
+      replaced?.entry.source.kind === 'item' ? t('armoury.toast.toBench', { names: replaced.name }, 1) : '',
+      missing ? t('armoury.toast.leftOut') : ''
+    ].filter(Boolean).join(' ')
+    announce(t(replaced ? 'armoury.toast.replaced' : 'armoury.toast.wished', names), done, { description: notes || undefined, caution: Boolean(missing) })
+    return true
   }
 
   /** Puts an item on, wherever it comes from; what has to go lies on the bench then. `false` when there is no room for that. */
@@ -389,8 +401,7 @@ export function useArmouryPage() {
     const current = decision.value
     if (!current) return
     if (place === JEWELS || (current.kind === 'ask' && !takenSlots.value.includes(place))) {
-      dismiss()
-      putWish(place, current.gear, { entry: current.entry, missing: current.leftOut })
+      if (putWish(place, current.gear, { entry: current.entry, missing: current.leftOut })) dismiss()
     } else decideNext({ ...current, kind: 'compare', place, keepsHands: false })
   }
   const decideNext = (next: OpenDecision) => {
@@ -424,8 +435,7 @@ export function useArmouryPage() {
     const current = inQuestion.value
     if (!current) return
     if (current.role === 'wish') {
-      dismiss()
-      putWish(current.place, current.gear, { entry: current.entry, missing: current.leftOut })
+      if (putWish(current.place, current.gear, { entry: current.entry, missing: current.leftOut })) dismiss()
     } else if (wearNow(withCost(current.entry, cost), nameOf(current.gear), current)) dismiss()
   }
 
@@ -451,15 +461,20 @@ export function useArmouryPage() {
     return { ...target, replaces: displacedEntries(gearSet.value, entry.source, target).map(nameOfWorn).join(', ') }
   }
 
-  /** An item that was pasted to be worn becomes the wish of the slot instead; another wish there is asked about first. */
+  /** The item in question becomes the wish of the slot instead; another wish there is asked about first. */
   function wishDecided() {
     const current = inQuestion.value
-    if (!current || current.role === 'wish' || current.place === JEWELS || isFromBench.value) return
+    if (!current || current.role === 'wish' || current.place === JEWELS) return
     if (rivalEntry(gearSet.value, current.place, 'wish')) decideNext({ ...current, role: 'wish' })
-    else {
-      dismiss()
-      putWish(current.place, current.gear, { entry: current.entry })
-    }
+    else if (putWish(current.place, current.gear, { entry: current.entry })) dismiss()
+  }
+  /** The same for something from the bench, without comparing it with what is worn. */
+  function wishBenched({ entry }: WornItem) {
+    const plan = planBenched(gearSet.value, entry)
+    if (plan.kind === 'problem') return warn(problemText(plan.problem, plan.itemClass))
+    if (plan.place === JEWELS) return
+    if (rivalEntry(gearSet.value, plan.place, 'wish')) ask({ ...plan, entry, role: 'wish' })
+    else putWish(plan.place, plan.gear, { entry })
   }
 
   // Search for an entry
@@ -686,7 +701,7 @@ export function useArmouryPage() {
     selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
     decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
     decidePlace, decideJewel, decideHands, version, decideVersion, wearDecided, benchDecided, wishDecided, dismiss,
-    compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
+    compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
     openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
     openItem, saveItem, dropItem, resetItem,
     isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile

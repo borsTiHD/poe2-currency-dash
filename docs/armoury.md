@@ -84,6 +84,7 @@ Click an item there to see it, then:
 
 - **Compare with what I wear** opens the comparison again.
 - **Put on** swaps at once. The button names the item that goes.
+- **Note as a wish** makes it the [wish](#wishes) of its slot, also from the comparison. It leaves the bench for that and keeps its note and cost; **Put on the bench** at the wish brings it back. Not for jewels.
 - Notes, costs, searches and **Remove** work like for worn items.
 
 Copying an item again that lies on the bench never adds it twice. If its text has another price by then, the comparison offers it. Items on the bench do not count in the sums, and the search in the gear does not look there. They are part of copies and files of the set.
@@ -109,7 +110,7 @@ Without choosing **Copied item** first, a pasted item is always meant to be worn
 For links:
 
 - The item class of the search decides the slot. If the link only names a base type or a unique, its class is used. Without either, the slot you clicked before counts, otherwise the page asks for it. It also asks when a wish fits several slots and something is worn in one of them, e.g. which of two rings it is for.
-- If the slot already has a wish, both are shown and you choose which one stays.
+- If the slot already has a wish, both are shown and you choose which one stays. A certain item that goes lies on the [bench](#bench) then, a search is dropped.
 - What the link asks for and the editor does not know (e.g. a price limit) is named next to the wish until you close the page. It is not part of the wish.
 - Only long links that contain the whole search work. Short links only name a number of a search stored at GGG, and the page never asks GGG for it.
 

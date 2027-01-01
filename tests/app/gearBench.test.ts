@@ -22,6 +22,7 @@ import {
   revertChange,
   serializeArmoury,
   wearEntry,
+  wishEntry,
   type ArmouryStore,
   type GearEntry,
   type GearSet
@@ -136,7 +137,7 @@ describe('undo of a swap', () => {
     for (let step = 0; step < 3000; step++) {
       const before = set
       const entries = allEntries(set)
-      const action = random(4)
+      const action = random(5)
       if (action === 0 && entries.length < 30) {
         const kind = random(texts.length)
         const entry = createGearEntry(texts[kind]!)
@@ -150,6 +151,11 @@ describe('undo of a swap', () => {
       } else if (action === 2 && Object.keys(set.slots).length) {
         const slots = Object.keys(set.slots) as GearSlotId[]
         set = benchEntry(set, set.slots[slots[random(slots.length)]!]!)
+      } else if (action === 4 && entries.length) {
+        // From the bench, a slot or another wish.
+        const entry = entries[random(entries.length)]!
+        const [place, other] = placesOf[added.get(entry.id)!]!
+        if (place !== JEWELS) set = wishEntry(set, other && random(2) ? other : place!, entry)
       } else if (action === 3 && changes.length) {
         const [from, to] = changes[Math.max(0, changes.length - 1 - random(6))]!
         set = undo(set, from, to)

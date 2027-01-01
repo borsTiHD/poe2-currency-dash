@@ -1752,6 +1752,7 @@
       "leave": "Leave on the bench",
       "compare": "Compare with what I wear",
       "wearAt": "Put on ({place})",
+      "wishAt": "Note as a wish ({place})",
       "full": "The bench is full (at most {max} items). Remove something there first."
     },
     "swap": {

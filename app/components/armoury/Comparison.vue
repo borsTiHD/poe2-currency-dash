@@ -64,8 +64,8 @@ const title = computed(() => t(props.place ? 'armoury.compare.title' : 'armoury.
 const subtitle = computed(() => {
   if (!props.place) return t(props.gear.kind === 'wish' && !props.gear.state.category ? 'armoury.ask.help' : 'armoury.ask.several')
   if (props.place === JEWELS) return t('armoury.compare.jewel')
-  const key = props.worn ? props.benched ? 'benched' : 'taken' : 'free'
-  return t(`armoury.compare.${props.wish ? `${key}Wish` : key}`, { place: placeName(props.place) })
+  const key = props.worn ? 'taken' : 'free'
+  return t(`armoury.compare.${props.wish ? `${key}Wish` : props.worn && props.benched ? 'benched' : key}`, { place: placeName(props.place) })
 })
 function optionLabel(option: GearPlace): string {
   const isTaken = option !== JEWELS && props.taken.includes(option)
@@ -216,7 +216,7 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
               {{ t('armoury.bench.put') }}
             </UButton>
             <UButton
-              v-if="place && place !== JEWELS && !wish && !benched"
+              v-if="place && place !== JEWELS && !wish"
               color="neutral"
               variant="outline"
               icon="i-lucide-bookmark-plus"

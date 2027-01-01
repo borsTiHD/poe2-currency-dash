@@ -1752,6 +1752,7 @@
       "leave": "In der Ablage lassen",
       "compare": "Mit Getragenem vergleichen",
       "wearAt": "Anziehen ({place})",
+      "wishAt": "Als Wunsch merken ({place})",
       "full": "Die Ablage ist voll (höchstens {max} Items). Entferne dort zuerst etwas."
     },
     "swap": {

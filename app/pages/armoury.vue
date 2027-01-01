@@ -18,7 +18,7 @@ const {
   store, loaded, unsaved, gearSet, worn, wishes, notices,
   benched, selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
   decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
-  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
+  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
   version, decideVersion, openItem, saveItem, dropItem, resetItem,
   openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
@@ -265,6 +265,7 @@ useSeoMeta({
                 @wear="wear(entry)"
                 @bench="takeOff(entry)"
                 @compare="compareBenched(entry)"
+                @wish="wishBenched(entry)"
                 @remove="remove(entry)"
                 @save-wish="saveWish(entry, $event)"
                 @drop-wish="dropWish(entry, $event)"
