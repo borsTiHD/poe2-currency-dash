@@ -591,7 +591,7 @@
       "skill": "Skills, minions and spirit",
       "other": "Other"
     },
-    "linkHelp": "The link of a search on GGG Trade works too, e.g. from a build guide. Its conditions are then listed here in the editor.",
+    "linkHelp": "The long link of a search on GGG Trade works too, but no link to another site. Its conditions are then listed here in the editor.",
     "tradeLink": {
       "title": "Not everything of the link was taken over",
       "unselectedGroups": "Mods of groups like \"2 of 3\" next to other conditions are listed, but not selected.",
@@ -1597,7 +1597,7 @@
       "beside": "It also has a wish: {name}",
       "start": "What should go here one day? Your item stays as it is.",
       "startJewel": "Looking for a new jewel? The wish becomes an entry of its own among the jewels.",
-      "startLink": "Or paste the long link of a search on GGG Trade, also from a build guide.",
+      "startLink": "Or paste the long link of a search on GGG Trade. The page cannot read links to other sites, e.g. to a build guide.",
       "from": {
         "item": "From this item",
         "blank": "By hand",

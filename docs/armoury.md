@@ -102,7 +102,7 @@ Click a slot and choose **Add a wish**. There are four ways:
 - **From this item** opens the editor of the price check with the values of your item. Change them and save. The item itself stays as it is.
 - **By hand** opens the empty editor with the item class of the slot, also for an empty slot. Weapon slots fit several classes; there the class of the worn weapon is used, or you choose one.
 - **Copied item** makes the next item you paste the wish, as it is. An item of another class becomes the wish of its own slot. Not for jewels.
-- **Paste the link** of a search on GGG Trade, e.g. from a build guide.
+- **Paste the link** of a search on GGG Trade. Links to other sites, e.g. to a build guide, cannot be read.
 
 Without choosing **Copied item** first, a pasted item is always meant to be worn. If the slot is taken, **Note as a wish** is one of the answers. Once you have bought a wished item, **Put on** turns it into the worn one and takes its note and cost along. The old item goes to the [bench](#bench).
 
