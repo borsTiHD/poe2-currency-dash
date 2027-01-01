@@ -65,6 +65,7 @@ Above the differences the page warns about a few things it knows for certain. It
 
 - Your gear gives less of an attribute that one of your items needs. Whether it is still enough, the page cannot tell.
 - The new item needs a higher level or more of an attribute than your items so far, or the game marked a requirement as not met when you copied it.
+- A resistance falls and is below its maximum afterwards, see [Warning before a swap](#warning-before-a-swap).
 - The swap leads to one of the [notices](#notices), e.g. a quiver without a bow.
 
 If the slot has a wish, the comparison also shows whether the new item fulfils it, [condition by condition](#comparing-your-item-with-the-wish).
@@ -157,9 +158,90 @@ The switch **with wishes** shows what your gear would give with them: in every s
 
 **Compare weapon sets** puts the sets you use next to each other, each with the rest of your gear, and only shows the values that differ. The button appears with at least two sets.
 
+## Resistances
+
+The page works out what the character window of the game shows: fire, cold, lightning and chaos with everything you wear, your bonuses and the penalty of your area. Each part has its own column:
+
+**Total = gear + bonus + rest − penalty**
+
+- **Gear:** the sums of your items for the open weapon set, see [Values of the gear](#values-of-the-gear).
+- **Bonus:** permanent bonuses of the campaign and the endgame.
+- **Rest:** passive tree and everything else the page cannot know, see [Matching with the game](#matching-with-the-game). Without it the page says **without the passive tree**, and the game shows other values.
+- **Penalty:** what the area takes away. The game does not name it anywhere.
+- **Total:** what counts, with the value without the maximum in brackets, like in the game, and how much is missing or over.
+- **Max:** 75, raised by modifiers like "+1% to Maximum Fire Resistance" and by what you enter, never above 90.
+
+### Character
+
+The section **Character** is closed at first and sums up its settings in one line. They belong to the set, so they are part of its copies and files.
+
+**Progress** sets the penalty. Act 1 to 6 and the endgame can be chosen, the endgame is the default:
+
+| Progress | Area level from | Penalty on fire, cold and lightning |
+|---|---|---|
+| Act 1 | 1 | 0 |
+| Act 2 | 16 | -10 |
+| Act 3 | 33 | -20 |
+| Act 4 | 45 | -30 |
+| Act 5 | 54 | -40 |
+| End of act 5 and act 6 | 60 | -50 |
+| Endgame | 65 | -60 |
+
+Chaos has no penalty. The penalty depends on the area you are in: in the town of an earlier act the game shows higher values. In the endgame it is the same in the hideout and in a map.
+
+**Permanent bonuses:**
+
+| Bonus | Gives |
+|---|---|
+| Act 1, Beira of the Rotten Pack | +10% cold |
+| Act 2, Sisters of Garukhan | +10% lightning |
+| Act 3, Blackjaw | +10% fire |
+| Act 4, Halls of the Dead, three trials | each +5% fire, cold or lightning, or +5 Strength, Intelligence or Dexterity |
+| Endgame, Vorana's Boon | +5% fire, cold and lightning |
+
+The bonuses of act 1 to 3 are suggested by your progress until you switch one yourself. The trials and Vorana's Boon start off. The passive tree in the game shows which bonuses you really have. Attributes from the trials are named at the [requirements](#requirements).
+
+These rules are for version 1.0, checked on January 1, 2027. GGG does not list the steps of the penalty in the patch notes; they come from Path of Building and several guides that agree.
+
+### Matching with the game
+
+1. Check that progress, weapon set, bonuses and the gear on the page are the same as in the game.
+2. Open the character window in the game while no flask and no charm is active.
+3. Choose **Match with the game** and type in the numbers. The game shows e.g. `76% (88%)`: the one in brackets matters. The one in front only tells your maximum when it is lower.
+
+The page subtracts gear and bonuses, adds the penalty back and stores only the rest. So the result stays right when you swap an item or your progress changes. Match again when your passive tree changes. If you change a bonus afterwards, the page asks whether the rest still fits. You can also type in the rest by hand, or only some of the resistances.
+
+### What does not count
+
+Everything that is not certain is named below the table instead of being added or left out silently:
+
+- Modifiers with a condition, e.g. "+10% to Fire Resistance while on Low Life"
+- Flasks, charms and modifiers that work in the radius of a jewel
+- Modifiers that set a value, e.g. "Chaos Resistance is zero". The row then only points to the note.
+- Lines the page does not recognize, unidentified items, and wishes that name no minimum
+
+With [wishes](#with-wishes) the values are minimums ("≥"), and what is missing is a maximum ("≤").
+
+The page also names resistances that are lower with another weapon set you use, and what will be missing in the next part of the campaign and in the endgame with the gear and bonuses of today.
+
+### Warning before a swap
+
+The [comparison](#comparing-before-you-swap) warns when a swap lowers a resistance and leaves it below the maximum, e.g. "Fire falls from 75 to 57%, 18 below the maximum". It looks at the whole character, also when you only compare the two items, and at your other weapon sets. Without the rest it says that the passive tree is missing. It does not warn when something in the comparison cannot be read or a modifier sets the value.
+
+### Topping up
+
+When fire, cold or lightning is below the maximum, **Top up missing resistances** shows:
+
+- **Free suffixes:** magic and rare items with room for a resistance that is missing and not on them yet.
+- **Low tiers:** a missing resistance at least three tiers below the best one the item level allows.
+
+Corrupted, mirrored and sanctified items are left out, and so are fractured modifiers. Whether a modifier is a prefix or a suffix is only known from the text copied in the game. Items without that information are named as not certain.
+
+**Find a replacement** opens a search on GGG Trade for one slot. It asks for what fire, cold and lightning need to reach the maximum without the present item. Chaos and all other values of the item are not part of the search.
+
 ## Requirements
 
-Below the values the page shows the highest level and attributes your items need, which item it is, and what your gear gives of that attribute. It never says whether that is enough: class and passive tree give attributes, too, and the page knows neither.
+Below the values the page shows the highest level and attributes your items need, which item it is, and what your gear gives of that attribute, with the tattoos you chose at [Character](#character) next to it. It never says whether that is enough: class and passive tree give attributes, too, and the page knows neither.
 
 Other weapon sets that need more are named, because a skill can change to them at any time. If the game marked a requirement as not met when you copied the item, the page says that, too. Searches have no requirements.
 
