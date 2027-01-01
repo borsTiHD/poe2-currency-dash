@@ -67,7 +67,7 @@ const loops = computed(() => {
         return { currency, amount: shown, exact: exact === shown ? null : exact, rate: index > 0 ? rateText(loop.rates[index - 1]!) : null }
       }),
       trades,
-      hasGold: sumGoldFees(trades.map(knownTradeGoldFee)).byReceived !== null,
+      hasGold: sumGoldFees(trades.map(knownTradeGoldFee)) !== null,
       gain: plan ? plan.gain : a * b * c - 1,
       exactGain: a * b * c - 1,
       canDecrease: nextLoopPlan(loop.rates, detail.start, -1) !== null,

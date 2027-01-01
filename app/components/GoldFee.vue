@@ -8,7 +8,7 @@ import { GOLD_FEE_SOURCE_NAME, GOLD_FEE_SOURCE_PAGE_URL } from '~~/shared/types/
 const props = withDefaults(defineProps<{
   /** Trades in order; one trade = give one item, get another. */
   trades: GoldTrade[]
-  /** Show the estimated total next to the icon. */
+  /** Show the total next to the icon. */
   showTotal?: boolean
 }>(), { showTotal: false })
 
@@ -16,7 +16,6 @@ const { t, locale } = useI18n()
 
 const rows = computed(() => props.trades.map(trade => ({ trade, fee: knownTradeGoldFee(trade) })))
 const total = computed(() => sumGoldFees(rows.value.map(row => row.fee)))
-const known = computed(() => total.value.byReceived !== null || total.value.byGiven !== null)
 
 function gold(value: number | null): string {
   return value === null ? '?' : formatArbitrageAmount(Math.round(value), locale.value)
@@ -29,21 +28,21 @@ function amount(value: number): string {
 
 <template>
   <UPopover
-    v-if="known"
+    v-if="total !== null"
     mode="hover"
     :open-delay="150"
   >
     <button
       type="button"
       class="relative z-10 inline-flex shrink-0 items-center gap-0.5 rounded-sm text-[11px] text-warning tabular-nums hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
-      :aria-label="t('goldFee.label', { gold: gold(total.byReceived) })"
+      :aria-label="t('goldFee.label', { gold: gold(total) })"
       @click.stop.prevent
     >
       <UIcon
         name="i-lucide-coins"
         class="size-3.5"
       />
-      <span v-if="showTotal">{{ gold(total.byReceived) }}</span>
+      <span v-if="showTotal">{{ gold(total) }}</span>
     </button>
     <template #content>
       <div class="max-w-xs space-y-2 p-3 text-xs leading-5">
@@ -57,7 +56,7 @@ function amount(value: number): string {
             class="flex justify-between gap-4"
           >
             <span class="text-muted">{{ t('goldFee.trade', { give: `${amount(row.trade.give.amount)} ${row.trade.give.name}`, get: `${amount(row.trade.get.amount)} ${row.trade.get.name}` }) }}</span>
-            <span class="shrink-0 font-medium text-warning tabular-nums">{{ gold(row.fee.byReceived) }}</span>
+            <span class="shrink-0 font-medium text-warning tabular-nums">{{ gold(row.fee) }}</span>
           </li>
         </ul>
         <p
@@ -65,10 +64,7 @@ function amount(value: number): string {
           class="flex justify-between gap-4 border-t border-default pt-1 font-semibold text-highlighted"
         >
           <span>{{ t('goldFee.total') }}</span>
-          <span class="tabular-nums">{{ gold(total.byReceived) }}</span>
-        </p>
-        <p class="text-dimmed">
-          {{ t('goldFee.rule', { alternative: gold(total.byGiven) }) }}
+          <span class="tabular-nums">{{ gold(total) }}</span>
         </p>
         <p class="text-dimmed">
           {{ t('goldFee.source') }}
