@@ -95,14 +95,13 @@ const KIND_COLORS: Partial<Record<ItemModKind, string>> = {
 function valueColor(line: ItemPreviewLine): string {
   if (line === props.item.corrupted) return 'text-item-corrupted'
   // Values of the item itself; only mods have a kind.
-  if (line.label || !line.kind) return 'text-white'
+  if (line.label || !line.kind) return 'text-item-value'
   return KIND_COLORS[line.kind] ?? 'text-item-mod'
 }
 </script>
 
 <template>
-  <!-- Always dark, like in the game. -->
-  <div class="flex flex-col border border-item-frame/70 bg-black text-center font-serif text-[15px] lining-nums leading-[1.45]">
+  <div class="flex flex-col border border-item-frame/70 bg-item-surface text-center font-serif text-[15px] lining-nums leading-[1.45]">
     <p
       class="shrink-0 border-b bg-linear-to-r from-transparent to-transparent px-4 py-2 text-lg leading-snug break-words"
       :class="TITLE_COLORS[item.rarity]"
@@ -153,7 +152,7 @@ function valueColor(line: ItemPreviewLine): string {
           v-for="(line, j) in section"
           :key="j"
           class="-mx-2 rounded-sm px-2 break-words whitespace-pre-line transition-colors"
-          :class="{ 'opacity-55': !line.active, 'bg-item-frame/50': isMarked(line, `${i}.${j}`), 'bg-item-normal/20 outline outline-item-normal/50': line.found }"
+          :class="{ 'opacity-75 dark:opacity-55': !line.active, 'bg-item-frame/50': isMarked(line, `${i}.${j}`), 'bg-item-normal/20 outline outline-item-normal/50': line.found }"
           :data-marked="isMarked(line, `${i}.${j}`) || undefined"
           @mouseenter="point(line, `${i}.${j}`)"
           @mouseleave="leave"

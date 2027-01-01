@@ -346,8 +346,7 @@ describe('deciding about an item for a taken slot', () => {
     page.compareBenched(lying!)
     expect(page.isFromBench.value).toBe(true)
     expect(page.marked.value).toEqual({ place: 'belt' })
-    // Neither a wish nor a second one of it.
-    page.wishDecided()
+    // Not a second one of it.
     page.benchDecided()
     expect(namesIn(page)).toEqual({ worn: ['Invasion Bond'], bench: ['Heavy Belt'] })
     page.dismiss()
@@ -358,6 +357,54 @@ describe('deciding about an item for a taken slot', () => {
     expect(page.selected.value!.entry.id).toBe(lying!.entry.id)
     undoLast()
     expect(namesIn(page)).toEqual({ worn: ['Invasion Bond'], bench: ['Heavy Belt'] })
+  })
+
+  it('moves an item between bench and wish, as often as the visitor likes', async () => {
+    const page = useArmouryPage()
+    for (const text of [GEAR_ITEMS.rareBelt, GEAR_ITEMS.normalBelt]) await page.take(text)
+    page.benchDecided({ amount: 10, currency: 'exalted' })
+    const { id } = page.benched.value[0]!.entry
+    const wishOf = () => page.wishes.value.map(({ name, entry }) => [name, entry.id, entry.cost?.amount])
+    // From the comparison with what is worn.
+    page.compareBenched(page.benched.value[0]!)
+    page.wishDecided()
+    expect(page.decision.value).toBeNull()
+    expect([namesIn(page), wishOf()]).toEqual([{ worn: ['Invasion Bond'], bench: [] }, [['Heavy Belt', id, 10]]])
+    page.takeOff(page.wished.value!)
+    expect([namesIn(page).bench, wishOf()]).toEqual([['Heavy Belt'], []])
+    // And without comparing.
+    page.wishBenched(page.benched.value[0]!)
+    expect([namesIn(page).bench, wishOf()]).toEqual([[], [['Heavy Belt', id, 10]]])
+    undoLast()
+    expect([namesIn(page).bench, wishOf()]).toEqual([['Heavy Belt'], []])
+  })
+
+  it('lays a wished item on the bench that gives way to another one, if there is room', async () => {
+    const page = useArmouryPage()
+    for (const text of [GEAR_ITEMS.rareBelt, GEAR_ITEMS.normalBelt]) await page.take(text)
+    page.wishDecided()
+    await page.take(GEAR_ITEMS.uniqueBelt)
+    page.benchDecided()
+    page.wishBenched(page.benched.value[0]!)
+    expect(page.decision.value).toMatchObject({ kind: 'compare', role: 'wish' })
+    const shown = page.decided.value!
+    page.wearDecided()
+    expect(page.gearSet.value).toEqual(shown)
+    expect([page.wished.value!.name, namesIn(page)]).toEqual(['Ryslatha\'s Coil', { worn: ['Invasion Bond'], bench: ['Heavy Belt'] }])
+    expect(messages.at(-1)!.description).toBe('armoury.toast.toBench Heavy Belt')
+    undoLast()
+    expect([page.wished.value!.name, namesIn(page).bench]).toEqual(['Heavy Belt', ['Ryslatha\'s Coil']])
+    for (let i = 0; i < 59; i++) {
+      await page.take(GEAR_ITEMS.normalBelt.replace(/Item Level: \d+/, `Item Level: ${i + 1}`))
+      page.benchDecided()
+    }
+    await page.take(GEAR_ITEMS.normalBelt.replace(/Item Level: \d+/, 'Item Level: 77'))
+    page.wishDecided()
+    const before = page.gearSet.value
+    page.wearDecided()
+    expect(messages.at(-1)!.title).toBe('armoury.bench.full 60')
+    expect(page.gearSet.value).toEqual(before)
+    expect(page.decision.value).not.toBeNull()
   })
 
   it('takes items off and puts them on again without comparing', async () => {

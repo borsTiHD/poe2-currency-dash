@@ -8,6 +8,8 @@ defineProps<{
   label: string
   icon: string
   entries: WornItem[]
+  /** How many there can be, when that is worth knowing. */
+  max?: number
   /** Said while there are none. */
   empty: string
   selected?: string
@@ -19,13 +21,22 @@ defineProps<{
 }>()
 
 defineEmits<{ pick: [entryId: string] }>()
+const { t } = useI18n()
 </script>
 
 <template>
   <section class="space-y-2">
-    <h3 class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-      {{ title }}
-    </h3>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+      <h3 class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
+        {{ title }}
+      </h3>
+      <p
+        v-if="max"
+        class="text-xs text-muted tabular-nums"
+      >
+        {{ t('armoury.room', { count: entries.length, max }) }}
+      </p>
+    </div>
     <div
       v-if="entries.length"
       class="flex flex-wrap gap-1"

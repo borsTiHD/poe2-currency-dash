@@ -532,7 +532,7 @@
       "es": "Energieschild (Energy shield)",
       "ward": "Runenschutz (Runic ward)",
       "block": "Blockchance",
-      "spirit": "Geist (Spirit)",
+      "spirit": "Wille (Spirit)",
       "pdps": "Physischer Schaden pro Sekunde (Physical damage per second)",
       "edps": "Elementarschaden pro Sekunde (Elemental damage per second)",
       "crit": "Kritische Trefferchance (Critical hit chance)",
@@ -588,10 +588,10 @@
       "critical": "Kritische Treffer",
       "speed": "Geschwindigkeit",
       "attribute": "Attribute",
-      "skill": "Skills, Diener und Spirit",
+      "skill": "Skills, Diener und Wille",
       "other": "Sonstiges"
     },
-    "linkHelp": "Auch der Link einer Suche auf GGG Trade geht, z. B. aus einem Build-Guide. Ihre Bedingungen stehen dann hier im Editor.",
+    "linkHelp": "Auch der lange Link einer Suche auf GGG Trade geht, aber kein Link zu einer anderen Seite. Ihre Bedingungen stehen dann hier im Editor.",
     "tradeLink": {
       "title": "Nicht alles aus dem Link wurde übernommen",
       "unselectedGroups": "Mods aus Gruppen wie „2 von 3“ neben anderen Bedingungen sind aufgeführt, aber nicht ausgewählt.",
@@ -1419,6 +1419,7 @@
     "gear": "Ausrüstung",
     "jewels": "Juwelen",
     "jewelsEmpty": "Noch keine Juwelen. Füge sie einfach ein, so viele du hast.",
+    "room": "{count} von {max} Items",
     "weaponSet": "Waffenset",
     "weaponSetNumber": "Waffenset {set}",
     "empty": "leer",
@@ -1597,7 +1598,7 @@
       "beside": "Dazu ein Wunsch: {name}",
       "start": "Was soll hier einmal hin? Dein Item bleibt dabei, wie es ist.",
       "startJewel": "Suchst du ein neues Juwel? Der Wunsch wird ein eigener Eintrag bei den Juwelen.",
-      "startLink": "Oder füge den langen Link einer Suche auf GGG Trade ein, auch aus einem Build-Guide.",
+      "startLink": "Oder füge den langen Link einer Suche auf GGG Trade ein. Links anderer Seiten, z. B. zu einem Build-Guide, kann die Seite nicht lesen.",
       "from": {
         "item": "Aus diesem Item",
         "blank": "Von Hand",
@@ -1752,6 +1753,7 @@
       "leave": "In der Ablage lassen",
       "compare": "Mit Getragenem vergleichen",
       "wearAt": "Anziehen ({place})",
+      "wishAt": "Als Wunsch merken ({place})",
       "full": "Die Ablage ist voll (höchstens {max} Items). Entferne dort zuerst etwas."
     },
     "swap": {

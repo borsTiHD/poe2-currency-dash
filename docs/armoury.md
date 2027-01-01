@@ -78,12 +78,13 @@ Different currencies are converted into the currency you compare with on the das
 
 ## Bench
 
-The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**Put on the bench** next to an open item) or kept from an offer. Up to 60 per set. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
+The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**Put on the bench** next to an open item) or kept from an offer. Up to 60 per set; the number next to the headline shows how many there are. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
 
 Click an item there to see it, then:
 
 - **Compare with what I wear** opens the comparison again.
 - **Put on** swaps at once. The button names the item that goes.
+- **Note as a wish** makes it the [wish](#wishes) of its slot, also from the comparison. It leaves the bench for that and keeps its note and cost; **Put on the bench** at the wish brings it back. Not for jewels.
 - Notes, costs, searches and **Remove** work like for worn items.
 
 Copying an item again that lies on the bench never adds it twice. If its text has another price by then, the comparison offers it. Items on the bench do not count in the sums, and the search in the gear does not look there. They are part of copies and files of the set.
@@ -102,14 +103,14 @@ Click a slot and choose **Add a wish**. There are four ways:
 - **From this item** opens the editor of the price check with the values of your item. Change them and save. The item itself stays as it is.
 - **By hand** opens the empty editor with the item class of the slot, also for an empty slot. Weapon slots fit several classes; there the class of the worn weapon is used, or you choose one.
 - **Copied item** makes the next item you paste the wish, as it is. An item of another class becomes the wish of its own slot. Not for jewels.
-- **Paste the link** of a search on GGG Trade, e.g. from a build guide.
+- **Paste the link** of a search on GGG Trade. Links to other sites, e.g. to a build guide, cannot be read.
 
 Without choosing **Copied item** first, a pasted item is always meant to be worn. If the slot is taken, **Note as a wish** is one of the answers. Once you have bought a wished item, **Put on** turns it into the worn one and takes its note and cost along. The old item goes to the [bench](#bench).
 
 For links:
 
 - The item class of the search decides the slot. If the link only names a base type or a unique, its class is used. Without either, the slot you clicked before counts, otherwise the page asks for it. It also asks when a wish fits several slots and something is worn in one of them, e.g. which of two rings it is for.
-- If the slot already has a wish, both are shown and you choose which one stays.
+- If the slot already has a wish, both are shown and you choose which one stays. A certain item that goes lies on the [bench](#bench) then, a search is dropped.
 - What the link asks for and the editor does not know (e.g. a price limit) is named next to the wish until you close the page. It is not part of the wish.
 - Only long links that contain the whole search work. Short links only name a number of a search stored at GGG, and the page never asks GGG for it.
 

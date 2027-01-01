@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGearTexts } from '~/composables/useGearTexts'
 import type { WornItem } from '~/composables/useGearView'
-import { BENCH, type GearPlace } from '~/utils/gearSlots'
+import { BENCH, JEWELS, type GearPlace } from '~/utils/gearSlots'
 import { cleanCost, type GearExtras } from '~/utils/gearStore'
 import type { ItemEditorState } from '~/utils/itemEditor'
 import type { TradeLinkLeftOut } from '~/utils/tradeLinkImport'
@@ -23,8 +23,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   edit: [extras: GearExtras]
   wear: []
-  /** Takes a worn item off. */
+  /** Takes an item off, or no longer wishes for it. */
   bench: []
+  /** Makes an item from the bench the wish of its slot. */
+  wish: []
   /** Next to what is worn in its place. */
   compare: []
   remove: []
@@ -92,6 +94,16 @@ const isBenched = computed(() => props.worn.place === BENCH)
             >
               {{ target.replaces ? t('armoury.wish.wearInstead', { name: target.replaces }) : isBenched ? t('armoury.bench.wearAt', { place: placeName(target.place) }) : t('armoury.compare.wear') }}
             </UButton>
+            <UButton
+              v-if="isBenched && target.place !== JEWELS"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-bookmark-plus"
+              class="w-full justify-center"
+              @click="emit('wish')"
+            >
+              {{ t('armoury.bench.wishAt', { place: placeName(target.place) }) }}
+            </UButton>
           </div>
           <ArmouryItemChanges
             v-if="worn.isEdited && source.kind === 'item'"
@@ -147,7 +159,7 @@ const isBenched = computed(() => props.worn.place === BENCH)
           />
           <div class="flex flex-wrap gap-2">
             <UButton
-              v-if="!worn.isWish && !isBenched"
+              v-if="source.kind === 'item' && !isBenched"
               color="neutral"
               variant="outline"
               size="sm"

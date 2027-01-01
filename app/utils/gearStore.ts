@@ -362,7 +362,18 @@ export function wearEntry(set: GearSet, entry: GearEntry, target: WearTarget): G
   return { ...rest, bench, slots: { ...Object.fromEntries(Object.entries(rest.slots).filter(([, worn]) => !gone.has(worn.id))), [target.place]: entry } }
 }
 
-/** Lays an item on the bench, a new one or one that was worn. */
+/**
+ * Notes something as the wish of a place, also an item from the bench, with its note and cost. A wished item that has to
+ * go lies on the bench then, a search is dropped.
+ */
+export function wishEntry(set: GearSet, place: GearPlace, entry: GearEntry): GearSet {
+  const rest = removeEntry(set, entry.id)
+  const old = place === JEWELS ? undefined : rivalEntry(rest, place, 'wish')
+  const next = putEntry(rest, place, entry, 'wish')
+  return old?.source.kind === 'item' ? { ...next, bench: [old, ...next.bench] } : next
+}
+
+/** Lays an item on the bench, a new one or one that was worn or wished. */
 export function benchEntry(set: GearSet, entry: GearEntry): GearSet {
   const rest = removeEntry(set, entry.id)
   return { ...rest, bench: [entry, ...rest.bench] }
