@@ -9,7 +9,7 @@ import {
   deleteSet,
   editEntry,
   emptyArmoury,
-  findSameItem,
+  findSameEntry,
   freeSetName,
   gearNotices,
   MAX_GEAR_JEWELS,
@@ -33,6 +33,7 @@ import { EXAMPLE_ITEMS } from './itemTexts'
 
 const entry = createGearEntry
 const wear = (items: Array<[GearPlace, string]>, set = createGearSet()): GearSet => items.reduce((next, [place, text]) => putEntry(next, place, entry(text)), set)
+const findSameItem = (set: GearSet, text: string) => findSameEntry(set, { kind: 'item', text })
 const storeOf = (...sets: GearSet[]): ArmouryStore => ({ version: 1, activeSet: sets[0]!.id, sets })
 const place = (store: ArmouryStore, at: GearPlace, text: string) => replaceSet(store, putEntry(activeGearSet(store), at, entry(text)))
 const textOf = (set: GearSet, slot: keyof GearSet['slots']) => {
@@ -59,7 +60,7 @@ describe('stored armoury', () => {
       weaponSet: 3,
       bench: [{ id: 'b', source: { kind: 'item', text: GEAR_ITEMS.rareBelt, original: GEAR_ITEMS.normalBelt }, addedAt: 5 }]
     }
-    set.slots.gloves = { id: 'w', source: { kind: 'wish', search: '#search&c=armour.gloves' }, addedAt: 6 }
+    set.slots.gloves = { id: 'w', source: { kind: 'wish', search: '#search&class=armour.gloves' }, addedAt: 6 }
     const store = { ...storeOf(createGearSet('Levelling'), set), activeSet: set.id }
     expect(parseArmoury(serializeArmoury(store))).toEqual(store)
   })

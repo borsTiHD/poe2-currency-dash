@@ -49,7 +49,7 @@ function shownSlot(id: GearSlotId, area: GearSlotArea, badge?: string): ShownSlo
   const weapon = weaponSlotOf(id)
   const worn = byPlace.value.get(id)
   const main = weapon?.hand === 'off' && !worn ? byPlace.value.get(weaponSlot('main', weapon.set)) : undefined
-  const heldBy = main?.item && gearKindOf(main.item.itemClass) === 'twoHand' ? main : undefined
+  const heldBy = main && gearKindOf(main.itemClass) === 'twoHand' ? main : undefined
   return { id, area, icon: ICONS[weapon?.hand ?? id.replace(/\d$/, '')]!, worn, heldBy, badge }
 }
 

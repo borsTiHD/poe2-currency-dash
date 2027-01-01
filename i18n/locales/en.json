@@ -612,7 +612,11 @@
       "noteInactive": "Dimmed lines are not part of the search.",
       "notSearched": "not part of the search",
       "fromSocket": "from a socket",
-      "noteSocketed": "from a socket, such as a rune or soul core"
+      "noteSocketed": "from a socket, such as a rune or soul core",
+      "limits": {
+        "min": "at least",
+        "max": "at most"
+      }
     },
     "tradeLink": {
       "title": "Search on GGG Trade",
@@ -1408,7 +1412,7 @@
   },
   "armoury": {
     "title": "Armoury",
-    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself.",
+    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself. With the link of a search on GGG Trade you note what is still missing.",
     "gear": "Gear",
     "jewels": "Jewels",
     "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
@@ -1452,29 +1456,33 @@
       "title": "How to start",
       "copy": "Point at an item in the game and press Ctrl+C. The game has to run in English for this.",
       "paste": "Paste it here with Ctrl+V, anywhere on the page. Without a keyboard, use “Paste item”.",
-      "look": "Repeat this for every piece. Click a slot to see the item with your note and what it cost."
+      "look": "Repeat this for every piece. Click a slot to see the item with your note and what it cost.",
+      "wish": "Something is still missing? Paste the long link of a search on GGG Trade, e.g. from a build guide. It becomes a wish and keeps the place until you have the item."
     },
     "paste": {
       "button": "Paste item",
-      "title": "Paste item",
-      "help": "Paste the text the game copies with Ctrl+C. With a keyboard you do not need this field: Ctrl+V works anywhere on the page.",
+      "title": "Paste item or trade link",
+      "help": "Paste the text the game copies with Ctrl+C, or the long link of a search on GGG Trade. With a keyboard you do not need this field: Ctrl+V works anywhere on the page.",
       "placeholder": "Item Class: Rings\nRarity: Rare\n…"
     },
     "problems": {
-      "tradeLink": "This is a link of GGG Trade. It contains a search and not a single item, so it cannot be added here yet. Copy the item in the game, or open the link in the price check.",
       "notGear": "Items of the class “{itemClass}” are not part of a character's gear.",
-      "jewelsFull": "There is no room for more jewels in one set."
+      "jewelsFull": "There is no room for more jewels in one set.",
+      "emptySearch": "The search in this link has no condition that can be entered here."
     },
     "compare": {
       "title": "Compare",
-      "taken": "{place} is already taken. Decide what happens with the new item.",
+      "taken": "{place} is already taken. Decide what is entered there.",
       "free": "{place} is free.",
       "place": "Choose a slot",
       "freeOption": "{place} (free)",
       "worn": "Worn",
       "new": "New",
       "replace": "Replace",
-      "wear": "Put on"
+      "wear": "Put on",
+      "wished": "Wish so far",
+      "newWish": "New wish",
+      "enter": "Enter"
     },
     "cost": {
       "label": "Cost",
@@ -1530,12 +1538,44 @@
       "cost": "Cost saved: {name}",
       "setCreated": "{name} created",
       "setRenamed": "Renamed to {name}",
-      "setDeleted": "{name} deleted"
+      "setDeleted": "{name} deleted",
+      "wished": "Wish entered: {name} ({place})",
+      "wishSaved": "Wish saved: {name}",
+      "leftOut": "Not everything in the link was taken over. What is missing is listed at the wish."
     },
     "unsaved": {
       "short": "Not saved: the browser has no room or does not allow it.",
       "title": "Your last change is not saved",
       "help": "The browser has no room left or does not allow saving, e.g. in a private window. The change is lost when the page is closed. Save your sets as a file."
+    },
+    "copy": "Copy item text",
+    "copied": "Item text copied",
+    "readingLink": "Reading link …",
+    "ask": {
+      "title": "Where does this wish belong?",
+      "help": "The search does not name an item class. Choose a place here or click a slot.",
+      "waiting": "{count} more wish is waiting. | {count} more wishes are waiting."
+    },
+    "wish": {
+      "label": "Wish",
+      "named": "{name} (wish)",
+      "anyItem": "Any item",
+      "note": "Not an item but a search: what you look for needs at least these values.",
+      "notCorrupted": "It must not be corrupted."
+    },
+    "search": {
+      "open": "Adjust search",
+      "title": "Adjust search: {name}",
+      "itemHelp": "Only applies while this panel is open. Your item stays as it is.",
+      "wishHelp": "“Save wish” makes this the search of the wish. Otherwise the wish stays as it was.",
+      "save": "Save wish",
+      "reset": "Reset",
+      "priceCheck": "Open in the price check",
+      "disclaimer": "Opens the official trade site. This server sends nothing to GGG. Not affiliated with Grinding Gear Games.",
+      "pasteBlocked": "Not pasted. Close “Adjust search” first.",
+      "needsCondition": "Select at least one condition to save the wish.",
+      "wrongPlace": "“{itemClass}” does not fit into this slot ({place}). Open the search on GGG Trade and paste its link here as a new wish.",
+      "dropped": "Changes of the wish “{name}” are not saved"
     }
   },
   "mini": {

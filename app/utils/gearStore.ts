@@ -1,6 +1,9 @@
 import { isRecord } from '~~/shared/utils/values'
 import { GEAR_SLOT_IDS, JEWELS, fitsPlace, isWeaponSet, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
+import { MAX_GEAR_SEARCH_LENGTH, readGearWish } from './gearWish'
 import { createId } from './id'
+import { itemClassOf } from './itemClasses'
+import { isEditorHash } from './itemEditorLink'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextPrice } from './itemText'
 import { normalizeAmount } from './portfolio'
 
@@ -9,8 +12,6 @@ export const MAX_GEAR_JEWELS = 40
 export const MAX_GEAR_BENCH = 60
 export const MAX_GEAR_NAME_LENGTH = 60
 export const MAX_GEAR_NOTE_LENGTH = 1000
-/** Hash of a search, which can hold the packed text of an item. */
-export const MAX_GEAR_SEARCH_LENGTH = 20_000
 export const MAX_GEAR_FILE_BYTES = 4 * 1024 * 1024
 const MAX_ID_LENGTH = 80
 const CURRENCY_PATTERN = /^[a-z][a-z'-]{0,39}$/
@@ -22,7 +23,7 @@ export type GearCost = ItemTextPrice
 export type GearSource
   /** Text of the game, so better reading also helps items that are stored already; `original` only after a change. */
   = { kind: 'item', text: string, original?: string }
-  /** Search for an item that is still missing, in the form of `editorToHash`. */
+  /** Search for an item that is still missing, in the form of `editorToHash`, see `readGearWish`. */
     | { kind: 'wish', search: string }
 
 export interface GearEntry {
@@ -67,6 +68,27 @@ export function createGearEntry(text: string, extras: Pick<GearEntry, 'cost'> = 
   return { id: createId(), source: { kind: 'item', text: text.slice(0, MAX_ITEM_TEXT_LENGTH).trim() }, ...extras, addedAt: Date.now() }
 }
 
+export function createGearWish(search: string, extras: Pick<GearEntry, 'cost'> = {}): GearEntry {
+  return { id: createId(), source: { kind: 'wish', search }, ...extras, addedAt: Date.now() }
+}
+
+/** Item class of an entry: empty for a wish that could be anything, undefined when it cannot be read. */
+export function gearClassOf(source: GearSource): string | undefined {
+  if (source.kind === 'wish') {
+    const wish = readGearWish(source.search)
+    return wish ? itemClassOf(wish.category) ?? '' : undefined
+  }
+  const result = parseItemText(source.text)
+  return result.ok ? result.item.itemClass : undefined
+}
+
+/** Whether something of this class can lie there. */
+export function fitsGearPlace(source: GearSource, place: GearPlace): boolean {
+  const itemClass = gearClassOf(source)
+  if (itemClass === undefined) return false
+  return itemClass === '' ? source.kind === 'wish' : fitsPlace(itemClass, place)
+}
+
 function cleanName(value: unknown): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, MAX_GEAR_NAME_LENGTH).trim() : ''
 }
@@ -85,7 +107,7 @@ const textWithin = (value: unknown, max: number): value is string => typeof valu
 
 function parseSource(value: unknown): GearSource | null {
   if (!isRecord(value)) return null
-  if (value.kind === 'wish') return textWithin(value.search, MAX_GEAR_SEARCH_LENGTH) ? { kind: 'wish', search: value.search } : null
+  if (value.kind === 'wish') return textWithin(value.search, MAX_GEAR_SEARCH_LENGTH) && isEditorHash(value.search) ? { kind: 'wish', search: value.search } : null
   if (value.kind !== 'item' || !textWithin(value.text, MAX_ITEM_TEXT_LENGTH)) return null
   return { kind: 'item', text: value.text, ...(textWithin(value.original, MAX_ITEM_TEXT_LENGTH) ? { original: value.original } : {}) }
 }
@@ -179,10 +201,12 @@ function itemIdentity(text: string): string {
     .join('\n')
 }
 
-/** Where the set already has this item. */
-export function findSameItem(set: GearSet, text: string): { place: GearPlace, entry: GearEntry } | undefined {
-  const identity = itemIdentity(text)
-  return wornEntries(set).find(({ entry }) => entry.source.kind === 'item' && itemIdentity(entry.source.text) === identity)
+const sourceIdentity = (source: GearSource) => source.kind === 'item' ? itemIdentity(source.text) : source.search
+
+/** Where the set already has this item or wish. */
+export function findSameEntry(set: GearSet, source: GearSource): { place: GearPlace, entry: GearEntry } | undefined {
+  const identity = sourceIdentity(source)
+  return wornEntries(set).find(({ entry }) => entry.source.kind === source.kind && sourceIdentity(entry.source) === identity)
 }
 
 // Changing a set; every function returns a new one and leaves untouched parts as they are, see `revertChange`.
@@ -209,8 +233,9 @@ function withExtras(entry: GearEntry, extras: GearExtras): GearEntry {
   return { ...rest, ...(note ? { note } : {}), ...(cost ? { cost } : {}) }
 }
 
-export function editEntry(set: GearSet, id: string, extras: GearExtras): GearSet {
-  const edit = (entry: GearEntry) => entry.id === id ? withExtras(entry, extras) : entry
+/** Changes note and cost, and for a wish also what it asks for. */
+export function editEntry(set: GearSet, id: string, { source, ...extras }: GearExtras & Partial<Pick<GearEntry, 'source'>>): GearSet {
+  const edit = (entry: GearEntry) => entry.id === id ? withExtras(source ? { ...entry, source } : entry, extras) : entry
   return {
     ...set,
     slots: Object.fromEntries(Object.entries(set.slots).map(([slot, entry]) => [slot, edit(entry)])),
@@ -286,7 +311,8 @@ function revertList<T extends { id: string }>(
 }
 
 function revertEntry(current: GearEntry, before: GearEntry, after: GearEntry): GearEntry {
-  return withExtras(current, {
+  const source = before.source === after.source ? current.source : before.source
+  return withExtras({ ...current, source }, {
     note: before.note === after.note ? current.note : before.note,
     cost: before.cost === after.cost ? current.cost : before.cost
   })
@@ -327,13 +353,6 @@ export function buildArmouryExport(sets: GearSet[]): string {
   return JSON.stringify({ format: EXPORT_FORMAT, version: 1, sets }, null, 2)
 }
 
-/** Whether an entry of a file can be worn there; wishes are checked when they are opened. */
-function isWearable(entry: GearEntry, place: GearPlace): boolean {
-  if (entry.source.kind === 'wish') return true
-  const result = parseItemText(entry.source.text)
-  return result.ok && fitsPlace(result.item.itemClass, place)
-}
-
 const countEntries = (value: unknown): number => {
   if (!isRecord(value)) return 0
   const lengthOf = (list: unknown) => Array.isArray(list) ? list.length : 0
@@ -346,8 +365,9 @@ export function parseArmouryImport(text: string): { sets: GearSet[], skipped: nu
   if (file?.format !== EXPORT_FORMAT || !Array.isArray(file.sets)) return null
   const sets = parseGearSets(file.sets).map(set => copyGearSet({
     ...set,
-    slots: Object.fromEntries(Object.entries(set.slots).filter(([slot, entry]) => isWearable(entry, slot as GearSlotId))),
-    jewels: set.jewels.filter(entry => isWearable(entry, JEWELS))
+    slots: Object.fromEntries(Object.entries(set.slots).filter(([slot, entry]) => fitsGearPlace(entry.source, slot as GearSlotId))),
+    jewels: set.jewels.filter(entry => fitsGearPlace(entry.source, JEWELS)),
+    bench: set.bench.filter(({ source }) => source.kind === 'item' || gearClassOf(source) !== undefined)
   }, set.name))
   if (!sets.length) return null
   const sum = (list: unknown[]) => list.reduce<number>((total, set) => total + countEntries(set), 0)
@@ -368,10 +388,12 @@ export function gearNotices(set: GearSet): GearNotice[] {
   const notices: GearNotice[] = []
   for (const slot of GEAR_SLOT_IDS) {
     const weapon = weaponSlotOf(slot)
-    if (weapon?.hand !== 'off' || read(set.slots[slot])?.itemClass !== 'Quivers') continue
+    const entry = set.slots[slot]
+    if (weapon?.hand !== 'off' || !entry || gearClassOf(entry.source) !== 'Quivers') continue
     const main = set.slots[`main${weapon.set}`]
-    // A wish can still become a bow.
-    if (main?.source.kind !== 'wish' && read(main)?.itemClass !== 'Bows') notices.push({ kind: 'quiverWithoutBow', slot, set: weapon.set })
+    const mainClass = main && gearClassOf(main.source)
+    // A wish for anything can still become a bow.
+    if (mainClass !== 'Bows' && !(main?.source.kind === 'wish' && !mainClass)) notices.push({ kind: 'quiverWithoutBow', slot, set: weapon.set })
   }
 
   const limited = new Map<string, { limit: number, entryIds: string[] }>()

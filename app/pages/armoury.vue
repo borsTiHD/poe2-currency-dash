@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useArmouryPage, type GearSelection } from '~/composables/useArmouryPage'
+import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useGearTexts } from '~/composables/useGearTexts'
 import { WEAPON_SET_NAMES, weaponSlot, weaponSlotOf, type GearSlotId } from '~/utils/gearSlots'
 import { wornEntries } from '~/utils/gearStore'
 import { gearKindOf } from '~/utils/itemClasses'
 import { parseItemText } from '~/utils/itemText'
+import { priceCheckSearch } from '~/utils/priceCheck'
 import { scrollToElement } from '~/utils/scroll'
 
 const { t } = useI18n()
@@ -12,19 +14,24 @@ const { placeName, setName } = useGearTexts()
 const {
   store, loaded, unsaved, gearSet, worn, notices,
   selection, selected, marked, flashed, pick, setWeaponSet,
-  comparison, compared, take, takePasted, compareWith, wearCompared, remove, edit,
+  decisions, decision, compared, take, takePasted, readingLinks, decidePlace, wearDecided, dismiss, remove, edit,
+  search, searching, wishProblem, saveWish, offerToSaveWish, leftOut, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
 } = useArmouryPage()
+
+/** Shared with the price check, which the trade links come from. */
+const { league, settingsLoaded, typicalTargetId } = useDashboardSettings()
+const { leaguesQuery, leagueOptions } = useLeagueSelection(league, settingsLoaded)
 
 // An item is never meant for the note or the amount the cursor is still in.
 useDocumentPaste({ text: takePasted, alsoFromField: text => parseItemText(text).ok, enabled: loaded })
 
 const pasteOpen = ref(false)
-function takeTyped(text: string): string | null {
+async function takeTyped(text: string) {
   return loaded.value ? take(text) : null
 }
 // Also when the item was caught by the listener of the page.
-watch([() => store.value, comparison, flashed], () => {
+watch([() => store.value, decision, flashed], () => {
   pasteOpen.value = false
 })
 
@@ -45,7 +52,7 @@ const heldBy = computed(() => {
   const weapon = emptyPlace.value && weaponSlotOf(emptyPlace.value)
   if (!weapon || weapon.hand !== 'off') return undefined
   const main = worn.value.find(({ place }) => place === weaponSlot('main', weapon.set))
-  return main?.item && gearKindOf(main.item.itemClass) === 'twoHand' ? main.name : undefined
+  return main && gearKindOf(main.itemClass) === 'twoHand' ? main.name : undefined
 })
 /** On small screens the item opens far below the gear, where nobody would see it. */
 const details = useTemplateRef('details')
@@ -55,7 +62,7 @@ async function show(next: GearSelection) {
   if (selected.value && details.value && details.value.getBoundingClientRect().top > window.innerHeight * 0.75) scrollToElement(details.value, 'start')
 }
 
-const STEPS = ['copy', 'paste', 'look'] as const
+const STEPS = ['copy', 'paste', 'look', 'wish'] as const
 
 useSeoMeta({
   title: () => t('meta.armouryTitle'),
@@ -71,8 +78,14 @@ useSeoMeta({
       content-class="flex flex-col gap-5 py-6 lg:flex-row lg:items-end lg:justify-between"
     >
       <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto">
+        <FilterLeague
+          v-model="league"
+          class="w-full sm:w-52"
+          :options="leagueOptions"
+          :loading="leaguesQuery.isLoading.value"
+        />
         <ArmourySetControls
-          class="w-full sm:w-80"
+          class="w-full sm:w-64"
           :sets="sets"
           :active="gearSet.id"
           :full="isFull"
@@ -151,29 +164,51 @@ useSeoMeta({
           ref="details"
           class="min-w-0 scroll-mt-20 space-y-6"
         >
+          <p
+            v-if="readingLinks"
+            role="status"
+            class="text-sm text-muted"
+          >
+            {{ t('armoury.readingLink') }}
+          </p>
           <LayoutPanelLoading
             v-if="!loaded"
             :label="t('common.loading')"
           />
           <ArmouryComparison
-            v-else-if="comparison"
-            :text="comparison.text"
-            :price="comparison.item.price"
-            :place="comparison.slot"
-            :options="comparison.options"
+            v-else-if="decision"
+            :gear="decision.gear"
+            :place="decision.kind === 'compare' ? decision.slot : undefined"
+            :options="decision.options"
             :worn="compared"
             :taken="takenSlots"
-            @update:place="compareWith"
-            @wear="wearCompared"
-            @cancel="comparison = null"
+            :left-out="decision.leftOut"
+            :waiting="decisions.length - 1"
+            @update:place="decidePlace"
+            @wear="wearDecided"
+            @cancel="dismiss"
           />
-          <ArmouryItemPanel
-            v-else-if="selected"
-            :key="selected.entry.id"
-            :worn="selected"
-            @edit="edit(selected, $event)"
-            @remove="remove(selected)"
-          />
+          <template v-else-if="selected">
+            <ArmouryItemPanel
+              :key="selected.entry.id"
+              v-model:searching="searching"
+              :worn="selected"
+              :search="search"
+              :league="league"
+              :left-out="leftOut"
+              :wish-problem="wishProblem"
+              @edit="edit(selected, $event)"
+              @remove="remove(selected)"
+              @save-wish="saveWish(selected, $event)"
+              @drop-wish="offerToSaveWish(selected, $event)"
+              @close-left-out="closeLeftOut"
+            />
+            <ItemKnownPrices
+              :league="league"
+              :search="priceCheckSearch(search)"
+              :target-id="typicalTargetId"
+            />
+          </template>
           <LayoutPanel
             v-else
             :title="emptyPlace ? placeName(emptyPlace) : t('armoury.start.title')"

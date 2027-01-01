@@ -1,33 +1,44 @@
 <script setup lang="ts">
 import { useCopiedItem } from '~/composables/useCopiedItem'
+import { useGearSearch } from '~/composables/useGearSearch'
 import { useModTiers } from '~/composables/useModTiers'
-import { useTradeStats } from '~/composables/useTradeStats'
 import { tradeCategoryOf } from '~/utils/itemClasses'
 import { itemAsPreview } from '~/utils/itemPreview'
+import type { GearSource } from '~/utils/gearStore'
 
-/** Card of an item from its text. */
-const props = defineProps<{ text: string }>()
+/** Card of an entry: the item itself, or what a wish asks for. */
+const props = defineProps<{ source: GearSource }>()
 
 const { t } = useI18n()
-const { failed, load } = useTradeStats()
 const { data: tiers, load: loadTiers } = useModTiers()
 const { load: loadArt, artOf } = useItemArt()
 onMounted(() => {
-  void load()
   void loadTiers()
   void loadArt()
 })
 
-const copied = useCopiedItem(() => props.text)
-const preview = computed(() => copied.value && itemAsPreview(copied.value, tiers.value))
+const { search, loaded, failed, load } = useGearSearch(() => props.source)
+const copied = useCopiedItem(() => props.source.kind === 'item' ? props.source.text : undefined)
+const item = computed(() => copied.value && itemAsPreview(copied.value, tiers.value))
 </script>
 
 <template>
   <ItemCard
-    v-if="copied && preview"
-    :item="preview"
-    :art="artOf(preview)"
+    v-if="copied && item"
+    :item="item"
+    :art="artOf(item)"
     :category="tradeCategoryOf(copied.item.itemClass) ?? ''"
+  />
+  <ArmouryWishCard
+    v-else-if="source.kind === 'wish' && search"
+    :state="search"
+  />
+  <UAlert
+    v-else-if="loaded"
+    color="warning"
+    variant="subtle"
+    icon="i-lucide-triangle-alert"
+    :description="t('armoury.unreadableHelp')"
   />
   <UAlert
     v-else-if="failed"

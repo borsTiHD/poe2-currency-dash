@@ -76,6 +76,11 @@ export function isShownSlot(slot: GearSlotId, isTaken: (slot: GearSlotId) => boo
   return !isCharm || (shownCharmSlots(isTaken) as GearSlotId[]).includes(slot)
 }
 
+/** Every place of the active weapon set, for something that could go anywhere. */
+export function shownPlaces(weaponSet: WeaponSet, isTaken: (slot: GearSlotId) => boolean): GearPlace[] {
+  return [weaponSlot('main', weaponSet), weaponSlot('off', weaponSet), ...FIXED_SLOTS, ...shownCharmSlots(isTaken), JEWELS]
+}
+
 export type GearTarget
   /** Free, the item can go there at once. */
   = { kind: 'free', place: GearPlace }
