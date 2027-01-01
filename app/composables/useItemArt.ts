@@ -1,4 +1,5 @@
 import { findItemArt, itemArtSourceUrl, type ItemArtTable } from '~~/shared/utils/itemArt'
+import { itemClassOfArt } from '~/utils/itemClasses'
 import type { ItemPreview } from '~/utils/itemPreview'
 
 /** Only ever filled in the browser, so nothing is shared between requests. */
@@ -28,5 +29,11 @@ export function useItemArt() {
     return path ? urlOf(path) : undefined
   }
 
-  return { load, artOf }
+  /** Item class of a base type, known after `load`. */
+  function classOfBase(baseType: string): string | undefined {
+    const path = table.value ? findItemArt(table.value, { baseType, unique: false }) : undefined
+    return path && itemClassOfArt(path)
+  }
+
+  return { load, artOf, classOfBase }
 }
