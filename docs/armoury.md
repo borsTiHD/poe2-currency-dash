@@ -27,7 +27,29 @@ If you paste an item that is already there, the page shows you where it is. In c
 
 Three charm slots are always shown. Once they are taken, another free one appears, up to six. How many a character really has depends on several things: a quest in act 2 gives one for good, the belt and some other items add more. The page cannot know all of them, so it does not check the number.
 
-A link of GGG Trade contains a search and no item, so it cannot be entered. It can be opened in the price check.
+## Wishes
+
+Paste the link of a search on GGG Trade to note what is still missing. A link is a search and no item, so it becomes a **wish**: a slot and a card with a double frame, a bookmark and the word "Wish". Its values are the least the item must have ("at least"), an upper limit is named as well.
+
+- The item class of the search decides the slot. If the link only names a base type or a unique, its class is used. Without either, the slot you clicked before counts, otherwise the page asks for it.
+- If the slot is taken, you choose like with items. An item you paste into the slot of a wish can replace it.
+- What the link asks for and the editor does not know (e.g. a price limit) is named next to the wish until you close the page. It is not part of the wish.
+- Only long links that contain the whole search work. Short links only name a number of a search stored at GGG, and the page never asks GGG for it.
+
+Notes, costs, undo, copies of a set and files work like with items.
+
+## Searching on GGG Trade
+
+Every item and wish has these actions:
+
+- **Search on GGG Trade** opens the prepared search on the official site, in the league chosen at the top. Nothing is sent before you click, and never through this server. The search of an item is the same as in the [price check](trade.md#price-check).
+- **Copy search for the game** copies a text for the search field of vendors and stash, see [Search in the game](trade.md#search-in-the-game).
+- **Copy item text** (items only) gives you the text from the game again.
+- **Adjust search** opens the editor of the price check in a side panel. For an item the changes only last while the panel is open, the item itself never changes. For a wish you can keep them with **Save wish**; the class has to fit the slot. If you close the panel without saving, a message still offers it for a moment. From there the search can also be opened in the price check.
+
+While the side panel is open, nothing you paste goes into the armoury; the page tells you.
+
+Prices this server knows, e.g. of a unique, are shown below the item.
 
 ## Notes, costs and undo
 
@@ -50,4 +72,4 @@ They only point something out and never block anything:
 
 The sets are stored in this browser only (`localStorage`, key `poe2-dashboard:armoury:v1`). They are gone when you delete the browser data, and the page warns you when the browser could not save. Save them as a file now and then.
 
-The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many.
+The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many. That includes wishes whose search is broken or too long.
