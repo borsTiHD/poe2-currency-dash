@@ -58,7 +58,7 @@ TEST_ALERTS_CONFIG=.data/alerts.json pnpm test:alerts
 
 ```text
 app/
-  pages/                          # Dashboard, currency detail, market, price check, data info, server info
+  pages/                          # Dashboard, currency detail, market, price check, armoury, data info, server info
   components/dashboard/           # Controls, charts, stats, table
   components/item-editor/         # Search editor: paste an item, find modifiers, limits
   components/item/                # One item, for several pages: card, GGG Trade link, search in the game, known prices
