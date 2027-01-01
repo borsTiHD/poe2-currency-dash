@@ -2,7 +2,7 @@
 import { useGearTexts } from '~/composables/useGearTexts'
 import type { GearSelection, WornItem } from '~/composables/useArmouryPage'
 import { gearKindOf } from '~/utils/itemClasses'
-import { GEAR_LAYOUT, otherWeaponSlots, WEAPON_SET_NAMES, WEAPON_SETS, weaponSlot, weaponSlotOf, WORN_SLOTS, type GearSlotArea, type GearSlotId, type WeaponHand, type WeaponSet } from '~/utils/gearSlots'
+import { charmLayout, FIXED_SLOTS, GEAR_LAYOUT, otherWeaponSlots, WEAPON_SET_NAMES, WEAPON_SETS, weaponSlot, weaponSlotOf, type GearSlotArea, type GearSlotId, type WeaponHand, type WeaponSet } from '~/utils/gearSlots'
 
 /** Gear of a character, laid out like in the game. */
 const props = defineProps<{
@@ -55,7 +55,8 @@ function shownSlot(id: GearSlotId, area: GearSlotArea, badge?: string): ShownSlo
 
 const slots = computed(() => [
   ...(['main', 'off'] as const).map(hand => shownSlot(weaponSlot(hand, props.weaponSet), GEAR_LAYOUT[hand])),
-  ...WORN_SLOTS.map(id => shownSlot(id, GEAR_LAYOUT[id]))
+  ...FIXED_SLOTS.map(id => shownSlot(id, GEAR_LAYOUT[id])),
+  ...charmLayout(slot => byPlace.value.has(slot)).map(({ slot, area }) => shownSlot(slot, area))
 ])
 const otherWeapons = computed(() => otherWeaponSlots(props.weaponSet).map(({ slot, set, area }) => shownSlot(slot, area, WEAPON_SET_NAMES[set])))
 

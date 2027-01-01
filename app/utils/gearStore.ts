@@ -358,10 +358,7 @@ export function parseArmouryImport(text: string): { sets: GearSet[], skipped: nu
 
 export type GearNotice
   = { kind: 'quiverWithoutBow', slot: GearSlotId, set: WeaponSet }
-    | { kind: 'charmSlots', slot: 'belt', count: number, max: number }
     | { kind: 'jewelLimit', entryIds: string[], name: string, count: number, limit: number }
-
-const CHARM_SLOTS = /^Has (\d+) Charm Slots?$/i
 
 export function gearNotices(set: GearSet): GearNotice[] {
   const read = (entry?: GearEntry) => {
@@ -376,11 +373,6 @@ export function gearNotices(set: GearSet): GearNotice[] {
     // A wish can still become a bow.
     if (main?.source.kind !== 'wish' && read(main)?.itemClass !== 'Bows') notices.push({ kind: 'quiverWithoutBow', slot, set: weapon.set })
   }
-
-  const charms = (['charm1', 'charm2', 'charm3'] as const).filter(slot => set.slots[slot]).length
-  const named = read(set.slots.belt)?.mods.flatMap(mod => mod.lines).flatMap(line => line.match(CHARM_SLOTS)?.[1] ?? [])
-  const max = named?.length ? named.reduce((sum, count) => sum + Number(count), 0) : undefined
-  if (max !== undefined && charms > max) notices.push({ kind: 'charmSlots', slot: 'belt', count: charms, max })
 
   const limited = new Map<string, { limit: number, entryIds: string[] }>()
   for (const entry of set.jewels) {

@@ -64,6 +64,15 @@ describe('stored armoury', () => {
     expect(parseArmoury(serializeArmoury(store))).toEqual(store)
   })
 
+  it('keeps up to six charms', () => {
+    const charms = ['charm1', 'charm2', 'charm3', 'charm4', 'charm5', 'charm6'] as const
+    const set = wear(charms.map(slot => [slot, EXAMPLE_ITEMS.charm]))
+    expect(parseArmoury(serializeArmoury(storeOf(set)))).toEqual(storeOf(set))
+    expect(Object.keys(parseArmouryImport(buildArmouryExport([set]))!.sets[0]!.slots)).toEqual(charms)
+    const added = putEntry(FULL, 'charm6', entry(EXAMPLE_ITEMS.charm))
+    expect(revertChange(storeOf(added), storeOf(FULL), storeOf(added))).toEqual(storeOf(FULL))
+  })
+
   it('survives broken and foreign data', () => {
     for (const raw of ['', 'x', 'null', '[]', '{}', '{"sets":5}', '{"sets":[]}', '{"sets":[null,3,"a"]}']) expect(parseArmoury(raw), raw).toEqual(emptyArmoury())
     const ok = { id: 'a', source: { kind: 'item', text: 'text' }, addedAt: 1 }
@@ -229,11 +238,8 @@ describe('notices', () => {
     expect(gearNotices(wear([['off1', GEAR_ITEMS.rareQuiver], ['main1', GEAR_ITEMS.talisman]]))).toHaveLength(1)
   })
 
-  it('compares the charms with the belt', () => {
-    const charms: Array<[GearPlace, string]> = [['charm1', EXAMPLE_ITEMS.charm], ['charm3', EXAMPLE_ITEMS.charm]]
-    expect(gearNotices(wear([...charms, ['belt', GEAR_ITEMS.rareBelt]]))).toEqual([{ kind: 'charmSlots', slot: 'belt', count: 2, max: 1 }])
-    expect(gearNotices(wear([...charms, ['belt', GEAR_ITEMS.uniqueBelt]]))).toEqual([])
-    expect(gearNotices(wear(charms))).toEqual([])
+  it('says nothing about the number of charms, because the belt is not the only source of their slots', () => {
+    expect(gearNotices(wear([['charm1', EXAMPLE_ITEMS.charm], ['charm3', EXAMPLE_ITEMS.charm], ['belt', GEAR_ITEMS.rareBelt]]))).toEqual([])
   })
 
   it('finds limited jewels that are there twice, whatever their values are', () => {

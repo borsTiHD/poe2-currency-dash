@@ -35,7 +35,6 @@ const noticedSlots = computed(() => notices.value.flatMap(notice => 'slot' in no
 const noticedJewels = computed(() => notices.value.flatMap(notice => notice.kind === 'jewelLimit' ? notice.entryIds : []))
 const noticeTexts = computed(() => notices.value.map((notice) => {
   if (notice.kind === 'quiverWithoutBow') return t('armoury.notices.quiverWithoutBow', { set: WEAPON_SET_NAMES[notice.set] })
-  if (notice.kind === 'charmSlots') return t('armoury.notices.charmSlots', { charms: notice.count, max: notice.max }, notice.max)
   return t('armoury.notices.jewelLimit', { name: notice.name, count: notice.count, limit: notice.limit })
 }))
 

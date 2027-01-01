@@ -1422,6 +1422,7 @@
     "remove": "Entfernen",
     "undo": "Rückgängig",
     "undoImpossible": "Das lässt sich nicht mehr rückgängig machen, weil sich dort inzwischen etwas anderes geändert hat.",
+    "addAgain": "Noch einmal eintragen ({place})",
     "unreadable": "Nicht lesbares Item",
     "unreadableHelp": "Dieser Eintrag lässt sich hier nicht lesen. Du kannst ihn behalten oder entfernen.",
     "storage": "Alles bleibt in diesem Browser, der Server bekommt deine Items nicht. Löschst du die Browserdaten, sind auch deine Sets weg. Speichere sie deshalb ab und zu als Datei (Menü neben dem Set).",
@@ -1442,6 +1443,9 @@
       "charm1": "Charm 1",
       "charm2": "Charm 2",
       "charm3": "Charm 3",
+      "charm4": "Charm 4",
+      "charm5": "Charm 5",
+      "charm6": "Charm 6",
       "jewel": "Juwel"
     },
     "start": {
@@ -1486,7 +1490,6 @@
     },
     "notices": {
       "quiverWithoutBow": "Waffenset {set}: Ein Köcher wirkt nur zusammen mit einem Bogen in der Haupthand.",
-      "charmSlots": "{charms} Charms eingetragen, der Gürtel hat laut Text aber nur {max} Charm-Slot. | {charms} Charms eingetragen, der Gürtel hat laut Text aber nur {max} Charm-Slots.",
       "jewelLimit": "{name} ist {count}-mal eingetragen, erlaubt ist laut Text {limit}."
     },
     "sets": {
@@ -1521,6 +1524,7 @@
       "added": "{name} angezogen ({place})",
       "replaced": "{name} ersetzt {old} ({place})",
       "same": "{name} ist schon eingetragen ({place})",
+      "sameChanged": "Nicht eingetragen, weil sich dort inzwischen etwas geändert hat.",
       "removed": "{name} entfernt ({place})",
       "note": "Notiz gespeichert: {name}",
       "cost": "Kosten gespeichert: {name}",

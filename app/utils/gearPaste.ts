@@ -1,5 +1,6 @@
-import { findGearTarget, JEWELS, type GearPlace, type GearSlotId } from './gearSlots'
+import { findFreePlace, findGearTarget, JEWELS, type GearPlace, type GearSlotId } from './gearSlots'
 import { findSameItem, MAX_GEAR_JEWELS, type GearSet } from './gearStore'
+import { gearKindOf } from './itemClasses'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem, type ParsedItemText } from './itemText'
 import { isTradeLink } from './tradeLinkImport'
 
@@ -10,8 +11,8 @@ export type GearPaste
   = { kind: 'put', place: GearPlace, text: string, item: ParsedItemText }
   /** The slot is taken: the visitor decides. `options` are all slots it fits into. */
     | { kind: 'compare', slot: GearSlotId, options: GearSlotId[], text: string, item: ParsedItemText }
-  /** Already worn, there is nothing to do. */
-    | { kind: 'same', place: GearPlace, entryId: string, item: ParsedItemText }
+  /** Already worn. `free` = where a second one of it could go, if it really exists twice. */
+    | { kind: 'same', place: GearPlace, entryId: string, free?: GearPlace, text: string, item: ParsedItemText }
     | { kind: 'problem', problem: GearPasteProblem, itemClass?: string }
     | { kind: 'empty' }
 
@@ -23,12 +24,26 @@ export function planGearPaste(set: GearSet, input: string, picked?: GearSlotId |
   if (!result.ok) return result.problem === 'empty' ? { kind: 'empty' } : { kind: 'problem', problem: result.problem }
   const { item } = result
   if (!item.itemClass) return { kind: 'problem', problem: 'unknown' }
-  const target = findGearTarget(item.itemClass, { weaponSet: set.weaponSet, picked, isTaken: slot => Boolean(set.slots[slot]) })
+  const state = {
+    weaponSet: set.weaponSet,
+    isTaken: (slot: GearSlotId) => Boolean(set.slots[slot]),
+    kindIn: (slot: GearSlotId) => {
+      const source = set.slots[slot]?.source
+      const worn = source?.kind === 'item' ? parseItemText(source.text) : undefined
+      return worn?.ok ? gearKindOf(worn.item.itemClass) : undefined
+    }
+  }
+  const target = findGearTarget(item.itemClass, { ...state, picked })
   if (target.kind === 'notGear') return { kind: 'problem', problem: 'notGear', itemClass: item.itemClass }
+  const hasRoom = (place?: GearPlace) => place !== JEWELS || set.jewels.length < MAX_GEAR_JEWELS
   const same = findSameItem(set, text)
-  if (same) return { kind: 'same', place: same.place, entryId: same.entry.id, item }
+  // A free slot that was clicked means: one more of it.
+  if (same && !(target.kind === 'free' && target.place === picked)) {
+    const free = findFreePlace(item.itemClass, state)
+    return { kind: 'same', place: same.place, entryId: same.entry.id, ...(free && hasRoom(free) ? { free } : {}), text, item }
+  }
   if (target.kind === 'taken') return { kind: 'compare', slot: target.slot, options: target.options, text, item }
-  if (target.place === JEWELS && set.jewels.length >= MAX_GEAR_JEWELS) return { kind: 'problem', problem: 'jewelsFull' }
+  if (!hasRoom(target.place)) return { kind: 'problem', problem: 'jewelsFull' }
   return { kind: 'put', place: target.place, text, item }
 }
 

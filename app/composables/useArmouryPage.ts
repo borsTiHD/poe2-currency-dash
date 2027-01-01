@@ -3,7 +3,7 @@ import { useGearTexts } from '~/composables/useGearTexts'
 import { slug } from '~~/shared/utils/configEntryId'
 import { downloadTextFile, readTextFile } from '~/utils/files'
 import { gearItemName, planGearPaste, type GearPaste } from '~/utils/gearPaste'
-import { JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
+import { isShownSlot, JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
 import {
   addSets,
   buildArmouryExport,
@@ -83,7 +83,8 @@ export function useArmouryPage() {
   const entryOf = (selection: GearSelection) => worn.value.find(({ place, entry }) => 'jewel' in selection ? entry.id === selection.jewel : place === selection.place)
   /** Without a choice the first item is open; a jewel can be gone. */
   const selection = computed<GearSelection | null>(() => {
-    if (chosen.value && ('place' in chosen.value || entryOf(chosen.value))) return chosen.value
+    const isThere = chosen.value && ('place' in chosen.value ? isShownSlot(chosen.value.place, slot => Boolean(gearSet.value.slots[slot])) : entryOf(chosen.value))
+    if (isThere) return chosen.value
     const shown = worn.value.find(({ place }) => place === JEWELS || (weaponSlotOf(place)?.set ?? gearSet.value.weaponSet) === gearSet.value.weaponSet)
     return shown ? selectionOf(shown.place, shown.entry.id) : null
   })
@@ -171,6 +172,23 @@ export function useArmouryPage() {
     announce(t(replaced ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done)
   }
 
+  /** The same item can really exist twice, so it is offered but never assumed: mostly it was just pasted again. */
+  function announceSame({ item, place, text, free }: Extract<GearPaste, { kind: 'same' }>) {
+    const addAgain = () => {
+      const now = planGearPaste(gearSet.value, text)
+      if (free && now.kind === 'same' && now.free === free) put(free, text, item)
+      else warn(t('armoury.toast.sameChanged'))
+    }
+    toast.add({
+      title: t('armoury.toast.same', { name: gearItemName(item), place: placeName(place) }),
+      color: 'info',
+      icon: 'i-lucide-info',
+      ...(free
+        ? { duration: UNDO_MS, actions: [{ label: t('armoury.addAgain', { place: placeName(free) }), icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', onClick: addAgain }] }
+        : {})
+    })
+  }
+
   /** Puts a pasted item where it belongs or asks. Returns why it did not work, for the text field. */
   function take(text: string): string | null {
     const picked = isPicked.value && chosen.value && 'place' in chosen.value ? chosen.value.place : null
@@ -183,7 +201,7 @@ export function useArmouryPage() {
       comparison.value = null
       open(selectionOf(plan.place, plan.entryId))
       flash(plan.entryId)
-      toast.add({ title: t('armoury.toast.same', { name: gearItemName(plan.item), place: placeName(plan.place) }), color: 'info', icon: 'i-lucide-info' })
+      announceSame(plan)
     }
     return null
   }

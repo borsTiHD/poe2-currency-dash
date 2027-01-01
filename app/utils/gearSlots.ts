@@ -5,7 +5,15 @@ export const WEAPON_SETS = [1, 2, 3] as const
 export type WeaponSet = typeof WEAPON_SETS[number]
 export const WEAPON_SET_NAMES: Record<WeaponSet, string> = { 1: 'I', 2: 'II', 3: 'III' }
 
-export const WORN_SLOTS = ['helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'lifeFlask', 'manaFlask', 'charm1', 'charm2', 'charm3'] as const
+/** The most a character can have; how many it really has depends on the belt and on other items. */
+export const CHARM_SLOTS = ['charm1', 'charm2', 'charm3', 'charm4', 'charm5', 'charm6'] as const
+export type CharmSlotId = typeof CHARM_SLOTS[number]
+/** These are always shown. */
+const USUAL_CHARMS = 3
+
+/** Slots every character has. */
+export const FIXED_SLOTS = ['helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'lifeFlask', 'manaFlask'] as const
+export const WORN_SLOTS = [...FIXED_SLOTS, ...CHARM_SLOTS] as const
 export type WornSlotId = typeof WORN_SLOTS[number]
 export type WeaponHand = 'main' | 'off'
 export type WeaponSlotId = `${WeaponHand}${WeaponSet}`
@@ -28,7 +36,7 @@ export function weaponSlotOf(slot: GearSlotId): { hand: WeaponHand, set: WeaponS
 export const JEWELS = 'jewels'
 export type GearPlace = GearSlotId | typeof JEWELS
 
-const WORN_SLOTS_OF: Record<Exclude<GearKind, 'oneHand' | 'twoHand' | 'offHand' | 'jewel'>, WornSlotId[]> = {
+const WORN_SLOTS_OF: Record<Exclude<GearKind, 'oneHand' | 'twoHand' | 'offHand' | 'jewel'>, readonly WornSlotId[]> = {
   helmet: ['helmet'],
   body: ['body'],
   gloves: ['gloves'],
@@ -38,12 +46,12 @@ const WORN_SLOTS_OF: Record<Exclude<GearKind, 'oneHand' | 'twoHand' | 'offHand' 
   ring: ['ring1', 'ring2'],
   lifeFlask: ['lifeFlask'],
   manaFlask: ['manaFlask'],
-  charm: ['charm1', 'charm2', 'charm3']
+  charm: CHARM_SLOTS
 }
 const HANDS_OF: Partial<Record<GearKind, WeaponHand[]>> = { oneHand: ['main', 'off'], twoHand: ['main'], offHand: ['off'] }
 
 /** Slots an item class fits into, the active weapon set first. Empty for jewels and for everything that is not gear. */
-export function gearSlotsFor(itemClass: string, weaponSet: WeaponSet = 1): GearSlotId[] {
+export function gearSlotsFor(itemClass: string, weaponSet: WeaponSet = 1): readonly GearSlotId[] {
   const kind = gearKindOf(itemClass)
   if (!kind || kind === 'jewel') return []
   const hands = HANDS_OF[kind]
@@ -53,6 +61,19 @@ export function gearSlotsFor(itemClass: string, weaponSet: WeaponSet = 1): GearS
 
 export function fitsPlace(itemClass: string, place: GearPlace): boolean {
   return place === JEWELS ? gearKindOf(itemClass) === 'jewel' : gearSlotsFor(itemClass).includes(place)
+}
+
+/** The usual charm slots, and one more as soon as all shown ones are taken. */
+export function shownCharmSlots(isTaken: (slot: GearSlotId) => boolean): CharmSlotId[] {
+  const count = Math.max(USUAL_CHARMS, CHARM_SLOTS.findLastIndex(isTaken) + 1)
+  const shown = CHARM_SLOTS.slice(0, count)
+  return shown.every(isTaken) ? CHARM_SLOTS.slice(0, count + 1) : shown
+}
+
+/** Whether a slot is there at the moment: charms only get more slots when they need them. */
+export function isShownSlot(slot: GearSlotId, isTaken: (slot: GearSlotId) => boolean): boolean {
+  const isCharm = (CHARM_SLOTS as readonly GearSlotId[]).includes(slot)
+  return !isCharm || (shownCharmSlots(isTaken) as GearSlotId[]).includes(slot)
 }
 
 export type GearTarget
@@ -65,19 +86,39 @@ export type GearTarget
 interface GearTargetOptions {
   weaponSet: WeaponSet
   isTaken: (slot: GearSlotId) => boolean
+  /** What is worn there, if that is known. */
+  kindIn: (slot: GearSlotId) => GearKind | undefined
   /** Slot that was clicked before; it comes first when the item fits there. */
   picked?: GearSlotId | null
 }
 
-/** Where a pasted item goes. Nothing is replaced without asking, and a second weapon could go to several places. */
-export function findGearTarget(itemClass: string, { weaponSet, isTaken, picked }: GearTargetOptions): GearTarget {
-  if (gearKindOf(itemClass) === 'jewel') return { kind: 'free', place: JEWELS }
-  const options = gearSlotsFor(itemClass, weaponSet)
-  const [first] = options
+/**
+ * Where a pasted item goes. Nothing is replaced without asking. A second one-handed weapon joins the first one;
+ * every other second weapon could go to several places.
+ */
+export function findGearTarget(itemClass: string, { weaponSet, isTaken, kindIn, picked }: GearTargetOptions): GearTarget {
+  const kind = gearKindOf(itemClass)
+  if (kind === 'jewel') return { kind: 'free', place: JEWELS }
+  const options = gearSlotsFor(itemClass, weaponSet).filter(option => isShownSlot(option, isTaken))
+  const [first, second] = options
   if (!first) return { kind: 'notGear' }
-  const isWeapon = Boolean(weaponSlotOf(first))
-  const slot = picked && options.includes(picked) ? picked : isWeapon ? first : options.find(option => !isTaken(option)) ?? first
+  const proposed = () => {
+    if (!weaponSlotOf(first)) return options.find(option => !isTaken(option)) ?? first
+    return kind === 'oneHand' && second && kindIn(first) === 'oneHand' && !isTaken(second) ? second : first
+  }
+  const slot = picked && options.includes(picked) ? picked : proposed()
   return isTaken(slot) ? { kind: 'taken', slot, options } : { kind: 'free', place: slot }
+}
+
+/** Free place for one more of an item that is worn already, e.g. the same ring twice. */
+export function findFreePlace(itemClass: string, options: Omit<GearTargetOptions, 'picked'>): GearPlace | undefined {
+  const target = findGearTarget(itemClass, options)
+  if (target.kind !== 'taken') return target.kind === 'free' ? target.place : undefined
+  const isBlocked = (slot: GearSlotId) => {
+    const weapon = weaponSlotOf(slot)
+    return gearKindOf(itemClass) === 'oneHand' && weapon?.hand === 'off' && options.kindIn(weaponSlot('main', weapon.set)) === 'twoHand'
+  }
+  return target.options.find(slot => !options.isTaken(slot) && !isBlocked(slot))
 }
 
 /** Place of a slot in the inventory, in half cells of the game. */
@@ -97,7 +138,7 @@ export const GEAR_EDGE_COLUMNS = 2
 export const GEAR_ROWS = 16
 
 /** Measured in the inventory of the game; the weapon slots stand for the active set. */
-export const GEAR_LAYOUT: Record<WornSlotId | WeaponHand, GearSlotArea> = {
+export const GEAR_LAYOUT: Record<typeof FIXED_SLOTS[number] | WeaponHand, GearSlotArea> = {
   main: area(1, 1, 4, 8),
   off: area(13, 1, 4, 8),
   helmet: area(7, 1, 4, 4),
@@ -109,10 +150,14 @@ export const GEAR_LAYOUT: Record<WornSlotId | WeaponHand, GearSlotArea> = {
   gloves: area(3, 9, 4, 4),
   boots: area(11, 9, 4, 4),
   lifeFlask: area(4, 13, 2, 4),
-  charm1: area(6, 14, 2, 2),
-  charm2: area(8, 14, 2, 2),
-  charm3: area(10, 14, 2, 2),
   manaFlask: area(12, 13, 2, 4)
+}
+
+/** Charms between the flasks: three in one row, more of them in two. */
+export function charmLayout(isTaken: (slot: GearSlotId) => boolean): Array<{ slot: CharmSlotId, area: GearSlotArea }> {
+  const shown = shownCharmSlots(isTaken)
+  const top = shown.length > USUAL_CHARMS ? 13 : 14
+  return shown.map((slot, i) => ({ slot, area: area(6 + i % USUAL_CHARMS * 2, top + Math.floor(i / USUAL_CHARMS) * 2, 2, 2) }))
 }
 
 /** Weapons of the other two sets, small at the edge like in the game. */

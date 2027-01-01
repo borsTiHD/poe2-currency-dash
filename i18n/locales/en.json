@@ -1422,6 +1422,7 @@
     "remove": "Remove",
     "undo": "Undo",
     "undoImpossible": "This cannot be undone any more, because something else has changed there since.",
+    "addAgain": "Add it once more ({place})",
     "unreadable": "Unreadable item",
     "unreadableHelp": "This entry cannot be read here. You can keep or remove it.",
     "storage": "Everything stays in this browser, the server does not get your items. Clearing the browser data also deletes your sets, so save them as a file from time to time (menu next to the set).",
@@ -1442,6 +1443,9 @@
       "charm1": "Charm 1",
       "charm2": "Charm 2",
       "charm3": "Charm 3",
+      "charm4": "Charm 4",
+      "charm5": "Charm 5",
+      "charm6": "Charm 6",
       "jewel": "Jewel"
     },
     "start": {
@@ -1486,7 +1490,6 @@
     },
     "notices": {
       "quiverWithoutBow": "Weapon set {set}: a quiver only works together with a bow in the main hand.",
-      "charmSlots": "{charms} charms entered, but according to its text the belt has only {max} charm slot. | {charms} charms entered, but according to its text the belt has only {max} charm slots.",
       "jewelLimit": "{name} is entered {count} times, its text allows {limit}."
     },
     "sets": {
@@ -1521,6 +1524,7 @@
       "added": "{name} put on ({place})",
       "replaced": "{name} replaces {old} ({place})",
       "same": "{name} is already there ({place})",
+      "sameChanged": "Not added, because something has changed there since.",
       "removed": "{name} removed ({place})",
       "note": "Note saved: {name}",
       "cost": "Cost saved: {name}",
