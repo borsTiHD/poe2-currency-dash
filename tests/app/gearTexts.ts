@@ -514,6 +514,3 @@ Grants Skill: Parry
 --------
 Note: ~b/o 1 aug`
 }
-
-/** Without the shield that has "to Stun Threshold" twice: a search without the item text keeps only one of them. */
-export const GEAR_WITHOUT_REPEATED_STATS = Object.fromEntries(Object.entries(GEAR_ITEMS).filter(([name]) => name !== 'rareTarge'))

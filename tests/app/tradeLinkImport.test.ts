@@ -10,7 +10,7 @@ import { toTrackedItem, trackedItemToForm } from '~/utils/trackedItemForm'
 import { buildTradeLink } from '~/utils/tradeLink'
 import { editorFromTradeQuery, isTradeLink, readTradeLink } from '~/utils/tradeLinkImport'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
-import { GEAR_WITHOUT_REPEATED_STATS } from './gearTexts'
+import { GEAR_ITEMS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
 const stats = listTradeStats(statFile)
@@ -47,7 +47,7 @@ describe('links of GGG Trade', () => {
 
   it('reads the links this app makes for every example item', async () => {
     const index = buildTradeStatIndex(statFile)
-    for (const [name, text] of Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_WITHOUT_REPEATED_STATS })) {
+    for (const [name, text] of Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_ITEMS })) {
       const parsed = parseItemText(text)
       if (!parsed.ok) throw new Error(parsed.problem)
       const query = buildEditorQuery(editorFromItem(parsed.item, matchItemMods(parsed.item, index)))
@@ -141,6 +141,14 @@ describe('links of GGG Trade', () => {
       { part: 'not', names: ['#% to Lightning Resistance'] },
       { part: 'mods', names: ['total resistance', 'broken id'] }
     ])
+  })
+
+  it('takes over both conditions for one modifier', () => {
+    const query = { stats: [{ type: 'and', filters: [{ id: LIFE, value: { min: 10 } }, { id: LIFE, value: { min: 90 } }] }] }
+    const { state, skipped } = read(query)
+    expect(rowsOf(state).map(([, , min]) => min)).toEqual([10, 90])
+    expect(skipped).toEqual([])
+    expect(buildEditorQuery(state)).toMatchObject(query)
   })
 
   it('survives anything that is not a search', () => {

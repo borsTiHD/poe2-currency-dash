@@ -148,7 +148,8 @@ function addLinkedRow(state: ItemEditorState, field: string, value: string, stat
   // The rows that are still to come keep their keys, by which the preview finds their mods.
   const row = own ?? (label ? labelRow(label.group, label.label) : linkedMod(id.split(','), stats, [...state.rows, ...itemRows]))
   if (!row) return { ...state, unmatched: [...state.unmatched, id.slice(0, MAX_TEXT_LENGTH)] }
-  if (!own && state.rows.some(entry => entry.key === row.key || (isStatRow(row) && entry.ids.join() === row.ids.join()))) return state
+  // A mod can be there twice with limits of its own, all of them count.
+  if (!own && state.rows.some(entry => entry.key === row.key)) return state
   if (isStatRow(row) && state.rows.filter(entry => isStatRow(entry) && !entry.hidden).length >= MAX_TRADE_STATS) return state
   const hidden = field === 'h' && row.group === 'total'
   const limited = SIDES.reduce((entry, side, i) => {

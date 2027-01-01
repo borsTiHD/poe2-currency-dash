@@ -197,7 +197,8 @@ function modTerm(row: ItemEditorRow, rowLimits: Limits, shorten: Shorten): Term 
     const start = before ? escapePattern(before) : /^to /.test(words) ? '^\\+' : /^(?:increased|reduced|more|less) /.test(words) ? '^' : '^\\D*'
     const number = numberPattern(limits) + (limits.max === undefined ? '' : words ? '\\D' : NUMBER_END)
     const term = (rest: string) => start + number + (rest ? `.*${escapePattern(rest)}` : '')
-    return { long: term(words), short: () => term(words && shorten(words, before)) }
+    // The item text has every mod on a line of its own.
+    return { long: term(words), short: () => term(words && shorten(words, before)), deviation: row.sources.length > 1 ? 'single' : undefined }
   }
   const words = parts.map((part, i) => (i ? afterNumber(part) : part).trim()).filter(part => part && part !== 'to')
   return {

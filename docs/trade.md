@@ -113,7 +113,8 @@ The **Price check** page (`/price-check`) prepares a search and opens it on the 
 - **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but start unselected.
 - **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance. **Search separately** replaces that sum with the total fire, cold and lightning resistance of the item, **Add up again** goes back.
 - **Modifiers:** everything else is searched one by one. Runes, implicits, enchantments and granted skills start unselected. Anointments of amulets and modifiers added by a corruption count as enchantments, like on GGG Trade.
-- **Quality on jewellery** strengthens some of the modifiers. The copied text marks them in their header (`— 20% Increased`), but names the values without it: `+16(15-16)%` is shown as `+19%` in the game. The price check counts the strengthened value for limits, totals and the preview, rounded down to the decimals of the modifier. Two open points: whether the game rounds 0.5 and more up, and whether GGG Trade really compares with the shown values, as assumed here. Older texts without headers do not say which modifiers are strengthened, so their values are taken as they are.
+- **The same modifier twice**, e.g. `+10` and `+225 to Stun Threshold`, is one condition with the sum (235). GGG Trade adds them up, also when one of them is desecrated or fractured (checked with its listings; assumed for crafted ones). Searches that already have two conditions for one modifier (older links, tracked items, links of GGG Trade) keep both.
+- **Quality on jewellery** strengthens some of the modifiers. The copied text marks them in their header (`— 20% Increased`), but names the values without it: `+16(15-16)%` is shown as `+19%` in the game. The price check counts the strengthened value for limits, totals and the preview, rounded down to the decimals of the modifier, because GGG Trade compares with the shown values (checked with its listings). Older texts without headers do not say which modifiers are strengthened, so their values are taken as they are.
 - Uniques are searched by name, normal items by base type and item level, everything else by item class. The base type and the name of the item can be required with one click.
 - Only Instant Buyout listings are searched.
 
@@ -155,7 +156,7 @@ If this server knows a price for the searched item (a recorded unique or currenc
 - **What the game cannot search** is named behind the warning icon next to the button:
   - Damage per second and sockets are left out.
   - The total elemental resistance and modifiers with two values (`Adds # to # Fire Damage`) are only searched for being there, without their value.
-  - Other totals have to be reached by a single modifier, because the game does not add anything up.
+  - Other totals and modifiers an item has twice have to be reached by a single modifier, because the game does not add anything up.
   - For modifiers strengthened by [quality](#price-check) the text has a lower minimum, because the game searches the value without it.
   - "At least 2 of 3 modifiers" becomes all of them. "At least one" works.
 - The kind of a modifier (e.g. only fractured) is ignored, and a modifier is also found as part of a longer one, e.g. increased armour in "increased Armour and Evasion".

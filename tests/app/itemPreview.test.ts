@@ -115,6 +115,21 @@ describe('item preview', () => {
     expect(tiersOf(EXAMPLE_ITEMS.ring, 85)).toContainEqual(['+102 to maximum Life', 3])
   })
 
+  it('shares the sum of a mod the item has twice', () => {
+    const table = tierFile as unknown as ModTierTable
+    const { pasted, state } = paste(GEAR_ITEMS.rareTarge)
+    const shown = (looseness: number) => buildItemPreview({ ...state, looseness }, pasted, table).mods.flat().filter(line => /Stun Threshold/.test(line.text))
+    const row = state.rows.find(entry => entry.text === '+235 to Stun Threshold')!
+    expect(shown(100)).toMatchObject([
+      { text: '+10 to Stun Threshold', rows: [row.key], active: true },
+      { text: '+225 to Stun Threshold', rows: [row.key], active: true, tier: 2 }
+    ])
+    for (let looseness = 50; looseness <= 110; looseness += 5) {
+      const sum = shown(looseness).reduce((total, line) => total + Number(line.text.match(/\d+/)![0]), 0)
+      expect(sum, String(looseness)).toBe(Math.floor(235 * looseness / 100 + 1e-9))
+    }
+  })
+
   it('counts the sockets and tells which mods come from them', () => {
     const { pasted, state } = paste(CHEST_TEXT)
     const sockets = (next: ItemEditorState, item?: typeof pasted) => buildItemPreview(next, item).properties.find(line => line.label === 'Sockets')

@@ -149,6 +149,25 @@ describe('item editor', () => {
     expect(valueOf(model(plain), 'elementalResistance')).toMatchObject({ value: 69 })
   })
 
+  it('searches a mod the item has twice by its sum, like GGG Trade', () => {
+    const rows = (state: ItemEditorState) => modRows(state).filter(row => row.text?.includes('Stun Threshold'))
+    const shield = rows(model(GEAR_ITEMS.rareTarge))
+    expect(shield).toMatchObject([{ text: '+235 to Stun Threshold', value: 235, min: 235, sources: ['+10 to Stun Threshold', '+225 to Stun Threshold'], selected: true, tier: undefined }])
+    // One filter also finds the desecrated one.
+    const desecrated = model(GEAR_ITEMS.rareTarge.replace('{ Suffix Modifier "of Corundum Skin"', '{ Desecrated Suffix Modifier "of Corundum Skin"'))
+    expect(rows(desecrated)).toMatchObject([{ value: 235, kind: 'explicit', ids: ['explicit.stat_915769802'] }])
+    // Runes have a filter of their own.
+    expect(rows(model(itemText('Targes', '+40 to Stun Threshold (rune)', '{ Suffix Modifier "X" }', '+225 to Stun Threshold'))).map(row => row.value)).toEqual([40, 225])
+  })
+
+  it('adds up ranges, decimals and opposite wordings', () => {
+    const joined = (...mods: string[]) => modRows(model(itemText('Rings', ...mods))).map(row => [row.text, row.value, row.upperBound, row.selected])
+    expect(joined('Adds 5 to 10 Fire damage to Attacks', 'Adds 1 to 4 Fire damage to Attacks')).toEqual([['Adds 6 to 14 Fire damage to Attacks', 10, false, true]])
+    expect(joined('Leech 7.41% of Physical Attack Damage as Life', 'Leech 0.1% of Physical Attack Damage as Life')).toEqual([['Leech 7.51% of Physical Attack Damage as Life', 7.51, false, true]])
+    expect(joined('15% reduced Attribute Requirements', '10% reduced Attribute Requirements')).toEqual([['25% reduced Attribute Requirements', -25, true, false]])
+    expect(joined('15% reduced Attribute Requirements', '20% increased Attribute Requirements')).toEqual([['5% increased Attribute Requirements', 5, false, true]])
+  })
+
   it('does not select anointments and searches them as enchantments', () => {
     expect(modRows(model(GEAR_ITEMS.anointedAmulet))[0]).toMatchObject({ text: 'Allocates Bestial Rage', kind: 'enchant', origin: 'enchant', ids: ['enchant.stat_2954116742|10873'], selected: false })
   })

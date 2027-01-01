@@ -150,12 +150,14 @@ export function editorFromTradeQuery(query: Record<string, unknown>, stats: Trad
   const addStat = ({ ids, min, max, hasOption, selected }: LinkedStat) => {
     const row = rowOf(ids)
     const same = rows.findIndex(entry => isStatRow(entry) && entry.ids.join() === row?.ids.join())
-    if (!row || hasOption || rows.filter(isStatRow).length >= MAX_TRADE_STATS || (same >= 0 && selected && rows[same]!.selected)) {
+    // A mod can be there twice with limits of its own, all of them count. Totals have one row each.
+    const isRepeated = same >= 0 && selected && rows[same]!.selected
+    if (!row || hasOption || rows.filter(isStatRow).length >= MAX_TRADE_STATS || (isRepeated && row.group === 'total')) {
       if (selected) skip('mods', nameOf(ids))
       return
     }
     const limited = { ...withRowLimits(row, min, max, state.looseness), selected }
-    if (same < 0) rows.push(limited)
+    if (same < 0 || isRepeated) rows.push(limited)
     else if (selected) rows[same] = { ...limited, key: rows[same]!.key }
   }
 

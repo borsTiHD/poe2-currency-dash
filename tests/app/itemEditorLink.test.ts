@@ -8,7 +8,7 @@ import { priceCheckSearch } from '~/utils/priceCheck'
 import { packText, unpackText } from '~/utils/textPacking'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
-import { GEAR_ITEMS, GEAR_WITHOUT_REPEATED_STATS } from './gearTexts'
+import { GEAR_ITEMS } from './gearTexts'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)
@@ -31,7 +31,7 @@ async function share(state: ItemEditorState): Promise<ItemEditorState> {
 const comparable = (state: ItemEditorState) => ({ ...state, item: { ...state.item, source: linkedItemText(state) }, rows: state.rows.map(row => ({ ...row, hidden: row.hidden ?? false, selected: row.hidden ? undefined : row.selected })) })
 
 describe('links of the item editor', () => {
-  it.each(Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_WITHOUT_REPEATED_STATS, chest2: CHEST_TEXT }))('keeps the search of the example %s', (_, text) => {
+  it.each(Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_ITEMS, chest2: CHEST_TEXT }))('keeps the search of the example %s', (_, text) => {
     const state = model(text)
     const all = { ...state, rows: state.rows.map(row => ({ ...row, selected: true })) }
     for (const search of [state, all, { ...all, minMatches: 2, corrupted: 'yes' as const, looseness: 65 }]) {
@@ -80,6 +80,18 @@ describe('links of the item editor', () => {
     expect(buildEditorQuery(ring).stats).toEqual([{ type: 'and', filters: [{ id: 'pseudo.pseudo_total_elemental_resistance', value: { min: 69 } }] }])
     const amulet = editorFromHash('#search&class=accessory.amulet&f=explicit.stat_2954116742|10873', list, GEAR_ITEMS.anointedAmulet)!
     expect(amulet).toMatchObject({ unmatched: [], rows: [{ text: 'Allocates Bestial Rage', kind: 'enchant', origin: 'explicit', selected: true }] })
+  })
+
+  it('keeps both conditions of links that have one mod twice', () => {
+    const filters = [{ id: 'explicit.stat_915769802', value: { min: 10 } }, { id: 'explicit.stat_915769802', value: { min: 225 } }]
+    const hash = '#search&class=armour.targe&f=explicit.stat_915769802:10&f=explicit.stat_915769802:225'
+    for (const item of [null, GEAR_ITEMS.rareTarge]) {
+      const opened = editorFromHash(hash, list, item)!
+      expect(buildEditorQuery(opened).stats).toEqual([{ type: 'and', filters }])
+      expect(new Set(opened.rows.map(row => row.key)).size).toBe(2)
+      expect(editorToHash(opened)).toBe(hash)
+    }
+    expect(buildEditorQuery(editorFromHash(hash, null)!).stats).toEqual([{ type: 'and', filters }])
   })
 
   it('keeps links short and leaves out the note of the owner', async () => {

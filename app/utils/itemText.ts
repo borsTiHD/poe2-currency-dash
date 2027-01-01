@@ -105,7 +105,7 @@ const decimalsIn = (text: string) => Math.max(0, ...Array.from(text.matchAll(/\.
 
 /**
  * Values as the game shows them: rounded down to the decimals of the mod, of which a rolled value can have fewer than
- * its range (`7(7-7.9)`). Whether the game rounds 0.5 and more up is not known yet.
+ * its range (`7(7-7.9)`). Checked with listings of GGG Trade: 133 and 20 % are shown as 159, not 160.
  */
 function strengthenLine(line: string, increase: number): string {
   if (UNSCALABLE.test(line)) return line

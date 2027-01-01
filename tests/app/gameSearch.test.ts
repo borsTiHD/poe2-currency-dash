@@ -75,7 +75,7 @@ describe('search in the game', () => {
       const state = pasted(text)
       const all = { ...state, rows: state.rows.map(row => ({ ...row, selected: true })) }
       // One mod alone does not reach these sums.
-      const single = all.rows.filter(row => row.group === 'total' && row.sources.length > 1).map(row => row.key)
+      const single = all.rows.filter(row => row.sources.length > 1).map(row => row.key)
       const wanted = { ...all, rows: all.rows.filter(row => !single.includes(row.key) || row.label === 'elementalResistance') }
       for (const looseness of [50, 80, 100]) {
         // Two thirds of the rows at a time, so the long and the short wording are both used.
@@ -151,6 +151,12 @@ describe('search in the game', () => {
     expect(['+100(100-119) to maximum Life', '+99(85-99) to maximum Life'].map(line => highlights(text, `Item Class: Rings\nRarity: Rare\n${line}`))).toEqual([true, false])
     expect(deviations.map(({ kind, rows }) => [kind, rows.map(row => row.label)])).toEqual([['single', ['life']], ['quality', ['life']]])
     expect(buildGameSearch({ ...state, rows: life.map(row => ({ ...row, min: undefined })) }, stats).deviations).toEqual([])
+  })
+
+  it('says that a mod the item has twice has to reach the sum on its own', () => {
+    const state = pasted(GEAR_ITEMS.rareTarge)
+    const { deviations } = buildGameSearch({ ...state, rows: state.rows.filter(row => row.sources.length > 1) }, stats)
+    expect(deviations.map(({ kind, rows }) => [kind, rows.map(row => row.text)])).toEqual([['single', ['+235 to Stun Threshold']]])
   })
 
   it('asks for one or for all of the mods', () => {

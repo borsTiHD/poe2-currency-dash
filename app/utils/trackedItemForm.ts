@@ -39,7 +39,9 @@ export function trackedItemToEditor(profile: TrackedItemProfile, stats: TradeSta
     minMatches: profile.minMatches ?? 0
   }
   const add = (row: ItemEditorRow, min?: number, max?: number) => {
-    state = addRow(state, withRowLimits(row, min, max, state.looseness))
+    const limited = withRowLimits(row, min, max, state.looseness)
+    // A mod can be there twice with limits of its own, all of them count.
+    state = row.group === 'mod' ? { ...state, rows: [...state.rows, limited] } : addRow(state, limited)
   }
   const addLabel = (group: EditorRowGroup, label: EditorRowLabel, min?: number, max?: number) => {
     if (min !== undefined || max !== undefined) add(labelRow(group, label), min, max)
