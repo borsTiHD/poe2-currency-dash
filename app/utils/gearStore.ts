@@ -1,0 +1,396 @@
+import { isRecord } from '~~/shared/utils/values'
+import { GEAR_SLOT_IDS, JEWELS, fitsPlace, isWeaponSet, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
+import { createId } from './id'
+import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextPrice } from './itemText'
+import { normalizeAmount } from './portfolio'
+
+export const MAX_GEAR_SETS = 20
+export const MAX_GEAR_JEWELS = 40
+export const MAX_GEAR_BENCH = 60
+export const MAX_GEAR_NAME_LENGTH = 60
+export const MAX_GEAR_NOTE_LENGTH = 1000
+/** Hash of a search, which can hold the packed text of an item. */
+export const MAX_GEAR_SEARCH_LENGTH = 20_000
+export const MAX_GEAR_FILE_BYTES = 4 * 1024 * 1024
+const MAX_ID_LENGTH = 80
+const CURRENCY_PATTERN = /^[a-z][a-z'-]{0,39}$/
+const EXPORT_FORMAT = 'poe2-currency-dash.armoury'
+
+/** Price with the id of a currency; unknown short names of an item text stay as they are. */
+export type GearCost = ItemTextPrice
+
+export type GearSource
+  /** Text of the game, so better reading also helps items that are stored already; `original` only after a change. */
+  = { kind: 'item', text: string, original?: string }
+  /** Search for an item that is still missing, in the form of `editorToHash`. */
+    | { kind: 'wish', search: string }
+
+export interface GearEntry {
+  id: string
+  source: GearSource
+  note?: string
+  cost?: GearCost
+  addedAt: number
+}
+
+export interface GearSet {
+  id: string
+  /** Empty until it is named. */
+  name: string
+  /** The active one. */
+  weaponSet: WeaponSet
+  slots: Partial<Record<GearSlotId, GearEntry>>
+  jewels: GearEntry[]
+  /** Alternatives that are not worn. */
+  bench: GearEntry[]
+}
+
+/** Always has at least one set. */
+export interface ArmouryStore {
+  version: 1
+  activeSet: string
+  sets: GearSet[]
+}
+
+/** Id of the set everybody starts with: the same on the server and in the browser. */
+const FIRST_SET_ID = 'first'
+
+export function createGearSet(name = '', id = createId()): GearSet {
+  return { id, name: cleanName(name), weaponSet: 1, slots: {}, jewels: [], bench: [] }
+}
+
+export function emptyArmoury(): ArmouryStore {
+  return { version: 1, activeSet: FIRST_SET_ID, sets: [createGearSet('', FIRST_SET_ID)] }
+}
+
+export function createGearEntry(text: string, extras: Pick<GearEntry, 'cost'> = {}): GearEntry {
+  return { id: createId(), source: { kind: 'item', text: text.slice(0, MAX_ITEM_TEXT_LENGTH).trim() }, ...extras, addedAt: Date.now() }
+}
+
+function cleanName(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, MAX_GEAR_NAME_LENGTH).trim() : ''
+}
+
+export function cleanNote(value: unknown): string | undefined {
+  return (typeof value === 'string' ? value.trim().slice(0, MAX_GEAR_NOTE_LENGTH) : '') || undefined
+}
+
+export function cleanCost(value: unknown): GearCost | undefined {
+  if (!isRecord(value)) return undefined
+  const amount = normalizeAmount(value.amount)
+  return amount && typeof value.currency === 'string' && CURRENCY_PATTERN.test(value.currency) ? { amount, currency: value.currency } : undefined
+}
+
+const textWithin = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= max
+
+function parseSource(value: unknown): GearSource | null {
+  if (!isRecord(value)) return null
+  if (value.kind === 'wish') return textWithin(value.search, MAX_GEAR_SEARCH_LENGTH) ? { kind: 'wish', search: value.search } : null
+  if (value.kind !== 'item' || !textWithin(value.text, MAX_ITEM_TEXT_LENGTH)) return null
+  return { kind: 'item', text: value.text, ...(textWithin(value.original, MAX_ITEM_TEXT_LENGTH) ? { original: value.original } : {}) }
+}
+
+/** Ids tell entries apart, so a missing or repeated one is replaced. */
+function takeId(value: unknown, used: Set<string>): string {
+  const id = typeof value === 'string' && value && value.length <= MAX_ID_LENGTH && !used.has(value) ? value : createId()
+  used.add(id)
+  return id
+}
+
+function parseEntry(value: unknown, used: Set<string>): GearEntry | null {
+  if (!isRecord(value)) return null
+  const source = parseSource(value.source)
+  if (!source) return null
+  const note = cleanNote(value.note)
+  const cost = cleanCost(value.cost)
+  const addedAt = typeof value.addedAt === 'number' && Number.isFinite(value.addedAt) && value.addedAt > 0 ? value.addedAt : 0
+  return { id: takeId(value.id, used), source, ...(note ? { note } : {}), ...(cost ? { cost } : {}), addedAt }
+}
+
+function parseEntries(value: unknown, max: number, used: Set<string>): GearEntry[] {
+  return (Array.isArray(value) ? value : []).slice(0, max).flatMap(entry => parseEntry(entry, used) ?? [])
+}
+
+/** Every field is checked and unusable ones are left out, because files and links come from anybody. */
+function parseGearSet(value: unknown, usedSets: Set<string>): GearSet | null {
+  if (!isRecord(value)) return null
+  const used = new Set<string>()
+  const given = isRecord(value.slots) ? value.slots : {}
+  const slots: GearSet['slots'] = {}
+  for (const slot of GEAR_SLOT_IDS) {
+    const entry = Object.hasOwn(given, slot) ? parseEntry(given[slot], used) : null
+    if (entry) slots[slot] = entry
+  }
+  return {
+    id: takeId(value.id, usedSets),
+    name: cleanName(value.name),
+    weaponSet: isWeaponSet(value.weaponSet) ? value.weaponSet : 1,
+    slots,
+    jewels: parseEntries(value.jewels, MAX_GEAR_JEWELS, used),
+    bench: parseEntries(value.bench, MAX_GEAR_BENCH, used)
+  }
+}
+
+function parseGearSets(value: unknown): GearSet[] {
+  const used = new Set<string>()
+  return (Array.isArray(value) ? value : []).slice(0, MAX_GEAR_SETS).flatMap(set => parseGearSet(set, used) ?? [])
+}
+
+function parseJson(text: string | null): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = text ? JSON.parse(text) : null
+    return isRecord(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function parseArmoury(raw: string | null): ArmouryStore {
+  const stored = parseJson(raw)
+  const sets = parseGearSets(stored?.sets)
+  const [first] = sets
+  if (!first) return emptyArmoury()
+  return { version: 1, activeSet: sets.find(set => set.id === stored?.activeSet)?.id ?? first.id, sets }
+}
+
+export function serializeArmoury(store: ArmouryStore): string {
+  return JSON.stringify(store)
+}
+
+// Reading a set
+
+export function activeGearSet(store: ArmouryStore): GearSet {
+  return store.sets.find(set => set.id === store.activeSet) ?? store.sets[0]!
+}
+
+/** Everything that is worn, in the order of the slots; not the alternatives. */
+export function wornEntries(set: GearSet): Array<{ place: GearPlace, entry: GearEntry }> {
+  return [
+    ...GEAR_SLOT_IDS.flatMap(place => set.slots[place] ? [{ place, entry: set.slots[place] }] : []),
+    ...set.jewels.map(entry => ({ place: JEWELS, entry } as const))
+  ]
+}
+
+/** Lines that change without the item changing: price, charges left and what the character who looks at it lacks. */
+function itemIdentity(text: string): string {
+  return text.split('\n')
+    .map(line => line.replace(/ \((?:unmet|augmented)\)/g, '').trim())
+    .filter(line => line && !/^(?:Note:|Currently has |-{4,}$)/i.test(line))
+    .join('\n')
+}
+
+/** Where the set already has this item. */
+export function findSameItem(set: GearSet, text: string): { place: GearPlace, entry: GearEntry } | undefined {
+  const identity = itemIdentity(text)
+  return wornEntries(set).find(({ entry }) => entry.source.kind === 'item' && itemIdentity(entry.source.text) === identity)
+}
+
+// Changing a set; every function returns a new one and leaves untouched parts as they are, see `revertChange`.
+
+export function putEntry(set: GearSet, place: GearPlace, entry: GearEntry): GearSet {
+  return place === JEWELS
+    ? { ...set, jewels: [...set.jewels, entry] }
+    : { ...set, slots: { ...set.slots, [place]: entry } }
+}
+
+export function removeEntry(set: GearSet, id: string): GearSet {
+  return {
+    ...set,
+    slots: Object.fromEntries(Object.entries(set.slots).filter(([, entry]) => entry.id !== id)),
+    jewels: set.jewels.filter(entry => entry.id !== id)
+  }
+}
+
+export type GearExtras = Partial<Pick<GearEntry, 'note' | 'cost'>>
+
+/** Sets or, with `undefined`, clears note and cost. */
+function withExtras(entry: GearEntry, extras: GearExtras): GearEntry {
+  const { note, cost, ...rest } = { ...entry, ...extras }
+  return { ...rest, ...(note ? { note } : {}), ...(cost ? { cost } : {}) }
+}
+
+export function editEntry(set: GearSet, id: string, extras: GearExtras): GearSet {
+  const edit = (entry: GearEntry) => entry.id === id ? withExtras(entry, extras) : entry
+  return {
+    ...set,
+    slots: Object.fromEntries(Object.entries(set.slots).map(([slot, entry]) => [slot, edit(entry)])),
+    jewels: set.jewels.map(edit)
+  }
+}
+
+// Changing the list of sets
+
+export function replaceSet(store: ArmouryStore, next: GearSet): ArmouryStore {
+  return { ...store, sets: store.sets.map(set => set.id === next.id ? next : set) }
+}
+
+/** Adds sets behind the others and opens the first new one; what is over the limit is left out. */
+export function addSets(store: ArmouryStore, added: GearSet[]): ArmouryStore {
+  const fitting = added.slice(0, Math.max(0, MAX_GEAR_SETS - store.sets.length))
+  return fitting[0] ? { ...store, activeSet: fitting[0].id, sets: [...store.sets, ...fitting] } : store
+}
+
+/** A set of its own with the same content, so changes of one do not reach the other. */
+export function copyGearSet(set: GearSet, name: string): GearSet {
+  const copy = (entry: GearEntry): GearEntry => ({ ...entry, id: createId() })
+  return {
+    ...createGearSet(name),
+    weaponSet: set.weaponSet,
+    slots: Object.fromEntries(Object.entries(set.slots).map(([slot, entry]) => [slot, copy(entry)])),
+    jewels: set.jewels.map(copy),
+    bench: set.bench.map(copy)
+  }
+}
+
+/** Opens the neighbour of the deleted set; deleting the last one leaves an empty one. */
+export function deleteSet(store: ArmouryStore, id: string): ArmouryStore {
+  const at = store.sets.findIndex(set => set.id === id)
+  if (at < 0) return store
+  const sets = store.sets.filter(set => set.id !== id)
+  if (!sets.length) sets.push(createGearSet())
+  return { ...store, sets, activeSet: store.activeSet === id ? sets[Math.min(at, sets.length - 1)]!.id : store.activeSet }
+}
+
+/** `name`, or with a number when it is taken. */
+export function freeSetName(name: string, taken: readonly string[]): string {
+  const base = cleanName(name)
+  if (!base || !taken.includes(base)) return base
+  let number = 2
+  const numbered = () => `${base.slice(0, MAX_GEAR_NAME_LENGTH - 5).trim()} (${number})`
+  while (taken.includes(numbered())) number++
+  return numbered()
+}
+
+// Undo
+
+/**
+ * Takes back what one change did to a list and keeps everything that happened to it since.
+ * `revert` = an entry that existed before and after, `isKept` = an added entry that must not go any more.
+ */
+function revertList<T extends { id: string }>(
+  current: T[], before: T[], after: T[],
+  revert: (current: T, before: T, after: T) => T,
+  isKept: (current: T, after: T) => boolean = () => false
+): T[] {
+  const find = (list: T[], id: string) => list.find(entry => entry.id === id)
+  const result = current.flatMap((entry) => {
+    const [old, changed] = [find(before, entry.id), find(after, entry.id)]
+    if (!changed || old === changed) return [entry]
+    if (!old) return isKept(entry, changed) ? [entry] : []
+    return [revert(entry, old, changed)]
+  })
+  before.forEach((entry, at) => {
+    if (!find(after, entry.id) && !find(result, entry.id)) result.splice(at, 0, entry)
+  })
+  return result
+}
+
+function revertEntry(current: GearEntry, before: GearEntry, after: GearEntry): GearEntry {
+  return withExtras(current, {
+    note: before.note === after.note ? current.note : before.note,
+    cost: before.cost === after.cost ? current.cost : before.cost
+  })
+}
+
+function revertSet(current: GearSet, before: GearSet, after: GearSet): GearSet {
+  const slots = GEAR_SLOT_IDS.flatMap((slot) => {
+    const [now, old, changed] = [current.slots[slot], before.slots[slot], after.slots[slot]]
+    // Something else is worn there by now, which must not disappear.
+    const entry = old === changed || now?.id !== changed?.id ? now : now && old && changed && old.id === changed.id ? revertEntry(now, old, changed) : old
+    return entry ? [[slot, entry]] : []
+  })
+  return {
+    ...current,
+    name: before.name === after.name ? current.name : before.name,
+    slots: Object.fromEntries(slots),
+    jewels: revertList(current.jewels, before.jewels, after.jewels, revertEntry),
+    bench: revertList(current.bench, before.bench, after.bench, revertEntry)
+  }
+}
+
+const entryIds = (set: GearSet) => [...wornEntries(set).map(({ entry }) => entry.id), ...set.bench.map(entry => entry.id)].join()
+
+/**
+ * Undoes the change from `before` to `after`, also when others came after it. Items that were put in the same place
+ * since stay; then there can be nothing left to undo.
+ */
+export function revertChange(current: ArmouryStore, before: ArmouryStore, after: ArmouryStore): ArmouryStore {
+  const sets = revertList(current.sets, before.sets, after.sets, revertSet, (now, added) => entryIds(now) !== entryIds(added))
+  if (!sets.length) return emptyArmoury()
+  const wanted = before.activeSet === after.activeSet ? current.activeSet : before.activeSet
+  return { ...current, sets, activeSet: sets.find(set => set.id === wanted)?.id ?? sets[0]!.id }
+}
+
+// Files
+
+export function buildArmouryExport(sets: GearSet[]): string {
+  return JSON.stringify({ format: EXPORT_FORMAT, version: 1, sets }, null, 2)
+}
+
+/** Whether an entry of a file can be worn there; wishes are checked when they are opened. */
+function isWearable(entry: GearEntry, place: GearPlace): boolean {
+  if (entry.source.kind === 'wish') return true
+  const result = parseItemText(entry.source.text)
+  return result.ok && fitsPlace(result.item.itemClass, place)
+}
+
+const countEntries = (value: unknown): number => {
+  if (!isRecord(value)) return 0
+  const lengthOf = (list: unknown) => Array.isArray(list) ? list.length : 0
+  return (isRecord(value.slots) ? Object.keys(value.slots).length : 0) + lengthOf(value.jewels) + lengthOf(value.bench)
+}
+
+/** Sets of an export file with new ids, so they never replace own ones. `skipped` = items that could not be taken over. */
+export function parseArmouryImport(text: string): { sets: GearSet[], skipped: number } | null {
+  const file = parseJson(text)
+  if (file?.format !== EXPORT_FORMAT || !Array.isArray(file.sets)) return null
+  const sets = parseGearSets(file.sets).map(set => copyGearSet({
+    ...set,
+    slots: Object.fromEntries(Object.entries(set.slots).filter(([slot, entry]) => isWearable(entry, slot as GearSlotId))),
+    jewels: set.jewels.filter(entry => isWearable(entry, JEWELS))
+  }, set.name))
+  if (!sets.length) return null
+  const sum = (list: unknown[]) => list.reduce<number>((total, set) => total + countEntries(set), 0)
+  return { sets, skipped: sum(file.sets) - sum(sets) }
+}
+
+// What to look at; nothing of it is forbidden
+
+export type GearNotice
+  = { kind: 'quiverWithoutBow', slot: GearSlotId, set: WeaponSet }
+    | { kind: 'charmSlots', slot: 'belt', count: number, max: number }
+    | { kind: 'jewelLimit', entryIds: string[], name: string, count: number, limit: number }
+
+const CHARM_SLOTS = /^Has (\d+) Charm Slots?$/i
+
+export function gearNotices(set: GearSet): GearNotice[] {
+  const read = (entry?: GearEntry) => {
+    const result = entry?.source.kind === 'item' ? parseItemText(entry.source.text) : undefined
+    return result?.ok ? result.item : undefined
+  }
+  const notices: GearNotice[] = []
+  for (const slot of GEAR_SLOT_IDS) {
+    const weapon = weaponSlotOf(slot)
+    if (weapon?.hand !== 'off' || read(set.slots[slot])?.itemClass !== 'Quivers') continue
+    const main = set.slots[`main${weapon.set}`]
+    // A wish can still become a bow.
+    if (main?.source.kind !== 'wish' && read(main)?.itemClass !== 'Bows') notices.push({ kind: 'quiverWithoutBow', slot, set: weapon.set })
+  }
+
+  const charms = (['charm1', 'charm2', 'charm3'] as const).filter(slot => set.slots[slot]).length
+  const named = read(set.slots.belt)?.mods.flatMap(mod => mod.lines).flatMap(line => line.match(CHARM_SLOTS)?.[1] ?? [])
+  const max = named?.length ? named.reduce((sum, count) => sum + Number(count), 0) : undefined
+  if (max !== undefined && charms > max) notices.push({ kind: 'charmSlots', slot: 'belt', count: charms, max })
+
+  const limited = new Map<string, { limit: number, entryIds: string[] }>()
+  for (const entry of set.jewels) {
+    const jewel = read(entry)
+    if (!jewel?.limit || !jewel.name) continue
+    const known = limited.get(jewel.name) ?? { limit: jewel.limit, entryIds: [] }
+    limited.set(jewel.name, { ...known, entryIds: [...known.entryIds, entry.id] })
+  }
+  for (const [name, { limit, entryIds }] of limited) {
+    if (entryIds.length > limit) notices.push({ kind: 'jewelLimit', entryIds, name, count: entryIds.length, limit })
+  }
+  return notices
+}
