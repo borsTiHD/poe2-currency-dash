@@ -29,6 +29,13 @@ export interface ItemTextProperties {
   elementalDps?: number
 }
 
+/** What the seller asks for, from the line `Note: ~b/o 10 exalted`. */
+export interface ItemTextPrice {
+  amount: number
+  /** Short name of GGG Trade, e.g. `exalted` or `aug`. */
+  currency: string
+}
+
 export interface ParsedItemText {
   itemClass: string
   rarity: ItemTextRarity
@@ -36,6 +43,8 @@ export interface ParsedItemText {
   name?: string
   /** Missing for magic items whose affix names are not in the text. */
   baseType?: string
+  /** Magic items only: base type with the affixes, as the game shows it. */
+  magicName?: string
   itemLevel?: number
   quality?: number
   /** As in the text, e.g. `Level 65, 121 Str`. */
@@ -44,6 +53,11 @@ export interface ParsedItemText {
   corrupted: boolean
   unidentified: boolean
   properties: ItemTextProperties
+  /** Effect, duration and charges of flasks and charms, without the charges they have at the moment. */
+  usage: string[]
+  /** How many of it can be used at once (`Limited to: 1`). */
+  limit?: number
+  price?: ItemTextPrice
   mods: ItemTextMod[]
 }
 
@@ -66,6 +80,10 @@ const GRANTED_SKILL = /^Grants Skill: Level \d/i
 const FLASK_CLASS = /(?:Flasks|Charms)$/
 /** Values of flasks and charms that are written like mods, changed durations with a decimal comma: `over 11,70 Seconds`. */
 const FLASK_PROPERTY = /^(?:Lasts [\d.,]+ Seconds?|Consumes \d+ of \d+ Charges on use|Currently has \d+ Charges?|Recovers [\d.,]+ (?:Life|Mana) over [\d.,]+ Seconds?)$/i
+const FLASK_STATE = /^Currently has /i
+const AUGMENTED = / \(augmented\)/g
+/** Price of a trade tab (`~price`) or of the item itself (`~b/o`); fractions are allowed: `1/3 divine`. */
+const NOTE_PRICE = /^~(?:b\/o|price)\s+(\d+(?:[.,]\d+)?)(?:\/(\d+(?:[.,]\d+)?))?\s+([a-z][a-z'-]{0,39})$/i
 const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
 const FLAG_LINES = new Set(['mirrored', 'split', 'sanctified', 'unmodifiable', 'fractured item', 'desecrated item'])
 const RARITIES: ItemTextRarity[] = ['normal', 'magic', 'rare', 'unique']
@@ -115,6 +133,14 @@ function strengthenLine(line: string, increase: number): string {
   })
 }
 
+function readPrice(note: string): ItemTextPrice | undefined {
+  const match = note.trim().match(NOTE_PRICE)
+  if (!match) return undefined
+  const [amount, divisor] = [match[1], match[2] ?? '1'].map(value => Number(value!.replace(',', '.')))
+  const price = amount! / divisor!
+  return Number.isFinite(price) && price > 0 ? { amount: price, currency: match[3]!.toLowerCase() } : undefined
+}
+
 interface RawProperties {
   physical: number
   elemental: number
@@ -142,7 +168,9 @@ function readProperty(line: string, item: ParsedItemText, damage: RawProperties)
   else if (key === 'item level') item.itemLevel = number
   else if (key === 'requires') item.requires = value.replace(/\s*\([^)]*\)/g, '').trim() || undefined
   else if (key === 'sockets') item.sockets = value.split(/\s+/).filter(Boolean).length
-  else return /^(?:requirements|level|str|dex|int|strength|dexterity|intelligence|note|chaos damage|stack size|limited to|radius)$/.test(key)
+  else if (key === 'limited to') item.limit = number
+  else if (key === 'note') item.price = readPrice(value)
+  else return /^(?:requirements|level|str|dex|int|strength|dexterity|intelligence|chaos damage|stack size|radius)$/.test(key)
   return true
 }
 
@@ -218,17 +246,27 @@ export function parseItemText(input: string): ItemTextResult {
     corrupted: false,
     unidentified: false,
     properties: {},
+    usage: [],
     mods: []
   }
   const isFlask = FLASK_CLASS.test(item.itemClass)
   const damage: RawProperties = { physical: 0, elemental: 0 }
   const affixes: { prefix?: string, suffix?: string } = {}
+  const plain = (line: string) => line.replace(AUGMENTED, '')
+  const readUsage = (line: string): boolean => {
+    const text = plain(line)
+    if (!FLASK_STATE.test(text) && !REMINDER_LINE.test(text)) item.usage.push(text)
+    return FLASK_PROPERTY.test(text)
+  }
   for (const section of rest) {
+    // What a charm does stands between its values (`Grants Immunity to Freeze`). It also stays with the
+    // mods, where lines without a header that no search knows count as description.
+    const isUsage = isFlask && section.some(line => FLASK_PROPERTY.test(plain(line)))
     const lines = section.filter((line) => {
       const flag = line.toLowerCase()
       if (flag === 'corrupted' || flag === 'twice corrupted') item.corrupted = true
       else if (flag === 'unidentified') item.unidentified = true
-      else return !FLAG_LINES.has(flag) && !readProperty(line, item, damage) && !(isFlask && FLASK_PROPERTY.test(line.replace(/ \(augmented\)/g, '')))
+      else return !FLAG_LINES.has(flag) && !readProperty(line, item, damage) && !(isUsage && readUsage(line))
       return false
     })
     readMods(lines, item, affixes)
@@ -246,7 +284,9 @@ export function parseItemText(input: string): ItemTextResult {
     item.name = nameLines[0]
     item.baseType = lastName
   } else {
-    item.baseType = item.rarity === 'magic' && !item.unidentified ? magicBaseType(lastName, affixes) : lastName
+    const isMagic = item.rarity === 'magic' && !item.unidentified
+    item.baseType = isMagic ? magicBaseType(lastName, affixes) : lastName
+    if (isMagic) item.magicName = lastName
   }
   return { ok: true, item }
 }
