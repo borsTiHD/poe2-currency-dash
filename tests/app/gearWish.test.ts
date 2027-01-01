@@ -23,7 +23,7 @@ import {
   replaceSet,
   revertChange,
   serializeArmoury,
-  wearWish,
+  wearEntry,
   wishedEntries,
   wornEntries,
   type ArmouryStore,
@@ -258,10 +258,9 @@ describe('wishes in a set', () => {
     // It is wanted, not there: pasting it again can mean that it was bought.
     expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet)).toMatchObject({ kind: 'compare', place: 'helmet', role: 'worn' })
     expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet, 'helmet', 'wish')).toMatchObject({ kind: 'same', entryId: offer.id, role: 'wish' })
-    const worn = wearWish(wished, offer.id)
+    const worn = wearEntry(wished, offer, { place: 'helmet' })
     expect([worn.slots.helmet, worn.wishes, worn.bench]).toEqual([offer, {}, [own]])
     expect(revertChange(storeOf(worn), storeOf(wished), storeOf(worn))).toEqual(storeOf(wished))
-    expect(wearWish(set, set.wishes.helmet![0]!.id)).toBe(set)
   })
 
   it('never get more than there is room for', () => {

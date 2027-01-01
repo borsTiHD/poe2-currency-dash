@@ -316,12 +316,6 @@ export function wearEntry(set: GearSet, entry: GearEntry, target: WearTarget): G
   return { ...rest, bench, slots: { ...Object.fromEntries(Object.entries(rest.slots).filter(([, worn]) => !gone.has(worn.id))), [target.place]: entry } }
 }
 
-/** Puts on an item that was a wish. */
-export function wearWish(set: GearSet, id: string): GearSet {
-  const wish = wishedEntries(set).find(({ entry }) => entry.id === id)
-  return wish?.entry.source.kind === 'item' ? wearEntry(set, wish.entry, { place: wish.place }) : set
-}
-
 /** Lays an item on the bench, a new one or one that was worn. */
 export function benchEntry(set: GearSet, entry: GearEntry): GearSet {
   const rest = removeEntry(set, entry.id)

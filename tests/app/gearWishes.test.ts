@@ -17,7 +17,7 @@ import {
   revertChange,
   rivalEntry,
   serializeArmoury,
-  wearWish,
+  wearEntry,
   type ArmouryStore,
   type GearEntry,
   type GearSet
@@ -64,13 +64,13 @@ describe('several wishes of a slot', () => {
   it('are changed, removed and put on one by one', () => {
     expect(editEntry(set, search.id, { note: 'guide' }).wishes.belt).toEqual([offer, { ...search, note: 'guide' }, other])
     expect(removeEntry(set, search.id).wishes.belt).toEqual([offer, other])
-    const worn = wearWish(set, other.id)
+    const worn = wearEntry(set, other, { place: 'belt' })
     expect([worn.slots.belt, worn.wishes.belt, worn.bench]).toEqual([other, [offer, search], [own]])
   })
 
   it('come back to their place with undo, and later ones stay', () => {
     const before = storeOf(set)
-    for (const changed of [removeEntry(set, search.id), wearWish(set, other.id), editEntry(set, offer.id, { note: undefined })]) {
+    for (const changed of [removeEntry(set, search.id), wearEntry(set, other, { place: 'belt' }), editEntry(set, offer.id, { note: undefined })]) {
       expect(revertChange(storeOf(changed), before, storeOf(changed))).toEqual(before)
     }
     const removed = replaceSet(before, removeEntry(set, offer.id))

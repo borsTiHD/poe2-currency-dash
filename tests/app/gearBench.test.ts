@@ -22,7 +22,6 @@ import {
   revertChange,
   serializeArmoury,
   wearEntry,
-  wearWish,
   type ArmouryStore,
   type GearEntry,
   type GearSet
@@ -98,7 +97,7 @@ describe('undo of a swap', () => {
       [SET, benchEntry(SET, own)],
       [SET, benchEntry(SET, createGearEntry(GEAR_ITEMS.rareBelt))],
       [SET, removeEntry(SET, other.id)],
-      [wished, wearWish(wished, wished.wishes.ring1![0]!.id)],
+      [wished, wearEntry(wished, wished.wishes.ring1![0]!, { place: 'ring1' })],
       [armed, wearEntry(armed, createGearEntry(EXAMPLE_ITEMS.sword), { place: 'main1' })]
     ]
     for (const [before, after] of swaps) {
