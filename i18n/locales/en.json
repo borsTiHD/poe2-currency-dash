@@ -1457,7 +1457,7 @@
       "copy": "Point at an item in the game and press Ctrl+C. The game has to run in English for this.",
       "paste": "Paste it here with Ctrl+V, anywhere on the page. Without a keyboard, use “Paste item”.",
       "look": "Repeat this for every piece. Click a slot to see the item with your note and what it cost.",
-      "wish": "A piece is missing or should get better? Add a wish to its slot, from the item or by hand, or paste the long link of a search on GGG Trade. It stands next to the item, and you see what is still missing."
+      "wish": "A piece is missing or should get better? Add a wish to its slot: from your item, by hand, as a copied item or with the long link of a search on GGG Trade. It stands next to the item, and you see what is still missing."
     },
     "paste": {
       "button": "Paste item",
@@ -1581,7 +1581,7 @@
       },
       "add": "Add a wish",
       "show": "Show wish",
-      "startEmpty": "What should go here one day? A wish is a search you note for this slot.",
+      "startEmpty": "What should go here one day? Note a search or a certain item, e.g. one a seller has.",
       "wearInstead": "Put on (replaces {name})",
       "awaitsItem": "Copy the item in the game with Ctrl+C and paste it here with Ctrl+V or “Paste item”. It becomes the wish and keeps its exact values."
     },

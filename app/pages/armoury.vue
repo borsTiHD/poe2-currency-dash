@@ -264,7 +264,10 @@ useSeoMeta({
                   <p class="text-sm">
                     {{ heldBy ? t('armoury.heldBy', { name: heldBy }) : t('armoury.emptyPlace') }}
                   </p>
-                  <p class="text-sm text-muted">
+                  <p
+                    v-if="!awaitsWish"
+                    class="text-sm text-muted"
+                  >
                     {{ t('armoury.emptyPlaceHelp') }}
                   </p>
                 </template>

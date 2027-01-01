@@ -1457,7 +1457,7 @@
       "copy": "Zeige im Spiel auf ein Item und drücke Strg+C. Das Spiel muss dafür auf Englisch laufen.",
       "paste": "Füge es hier mit Strg+V ein, egal wo auf der Seite. Ohne Tastatur geht es über „Item einfügen“.",
       "look": "Wiederhole das für jedes Teil. Ein Klick auf einen Slot zeigt das Item mit deiner Notiz und den Kosten.",
-      "wish": "Ein Teil fehlt noch oder soll besser werden? Lege im Slot einen Wunsch an, aus dem Item oder von Hand, oder füge den langen Link einer Suche auf GGG Trade ein. Er steht neben dem Item, und du siehst, was noch fehlt."
+      "wish": "Ein Teil fehlt noch oder soll besser werden? Lege im Slot einen Wunsch an: aus deinem Item, von Hand, als kopiertes Item oder mit dem langen Link einer Suche auf GGG Trade. Er steht neben dem Item, und du siehst, was noch fehlt."
     },
     "paste": {
       "button": "Item einfügen",
@@ -1581,7 +1581,7 @@
       },
       "add": "Wunsch anlegen",
       "show": "Zum Wunsch",
-      "startEmpty": "Was soll hier einmal hin? Ein Wunsch ist eine Suche, die du dir für diesen Slot merkst.",
+      "startEmpty": "Was soll hier einmal hin? Merke dir eine Suche oder ein bestimmtes Item, z. B. ein Angebot beim Händler.",
       "wearInstead": "Anziehen (ersetzt {name})",
       "awaitsItem": "Kopiere das Item im Spiel mit Strg+C und füge es hier mit Strg+V oder über „Item einfügen“ ein. Es wird zum Wunsch und behält seine genauen Werte."
     },
