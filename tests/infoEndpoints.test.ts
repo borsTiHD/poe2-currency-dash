@@ -9,7 +9,6 @@ const runtime = {
   public: { appVersion: '9.8.7' },
   contact: 'operator@example.com',
   exchangeProvider: 'poe2scout',
-  demo: { enabled: true as unknown },
   serverInfo: { enabled: true as unknown },
   snapshot: { leagues: 'Rise, Standard', types: 'Currency,Bogus,Runes', intervalMinutes: 30, retentionDays: 90 },
   trade: { enabled: true as unknown, searchEnabled: 'false' as unknown, itemIntervalMinutes: 120, itemsConfig: join(db.dir, 'tracked-items.json') }
@@ -37,7 +36,6 @@ describe('GET /api/config', () => {
   it('reports feature flags', async () => {
     expect(await appConfig()).toEqual({
       exchangeProvider: 'poe2scout',
-      demoEnabled: true,
       tradeEnabled: true,
       tradeIntervalMinutes: 120,
       tradePriceMethod: 'trimmed',
@@ -69,7 +67,6 @@ describe('GET /api/server-info', () => {
       version: '9.8.7',
       contact: 'set',
       provider: 'poe2scout',
-      demoEnabled: true,
       tradeEnabled: true,
       snapshots: { intervalMinutes: 30, retentionDays: 90, leagues: ['Rise', 'Standard'], types: ['Currency', 'Runes'] },
       trackedItems: { intervalMinutes: 120, configPath: 'tracked-items.json' },

@@ -23,8 +23,6 @@ const {
   invert,
   interval,
   indicators,
-  demoMode,
-  demoAvailable,
   exchangeQuery,
   historyQuery,
   historySince,
@@ -231,7 +229,6 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
                 :calculated-count="historyQuery.data.value?.calculatedCount"
                 :available-from="historyQuery.data.value?.availableFrom"
                 :interval-minutes="historyQuery.data.value?.snapshotIntervalMinutes"
-                :demo="demoMode"
                 :pending="historyQuery.isPending.value"
                 :league="league"
                 :type="type"
@@ -250,24 +247,6 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
             :target-name="targetName"
             :target-image="targetLine?.image"
           />
-          <label
-            v-if="demoAvailable"
-            class="inline-flex cursor-pointer items-center gap-2 select-none"
-          >
-            <USwitch
-              v-model="demoMode"
-              size="xs"
-              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
-            />
-            <span class="inline-flex items-center gap-1.5">
-              <UIcon
-                v-if="demoMode && historyQuery.isLoading.value"
-                name="i-lucide-loader-circle"
-                class="size-3.5 animate-spin text-primary"
-              />
-              {{ demoMode && historyQuery.isLoading.value ? t('detail.preparingDemo') : t('detail.demoHistory') }}
-            </span>
-          </label>
           <div class="sm:ml-auto">
             <LayoutCustomizer page="detail" />
           </div>
@@ -422,8 +401,6 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
           :data-start="historySince"
           allow-candles
           show-change
-          :demo-mode="demoMode"
-          :demo-preparing="demoMode && historyQuery.isLoading.value"
           :loading="loading"
           :extreme-selected="[]"
           :volume-unit="primaryCurrencyName"

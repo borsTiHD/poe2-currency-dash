@@ -229,9 +229,6 @@ services:
       # ---------------------------------------------------------------------
       # Misc
       # ---------------------------------------------------------------------
-      # [optional] Demo history toggle with synthetic data generated in the browser. Default "true".
-      # POE2_DEMO_ENABLED: "true"
-
       # [optional] Log verbosity: silent, error, warn, info, debug. Default warn.
       # POE2_SERVER_LOG_LEVEL: warn
 

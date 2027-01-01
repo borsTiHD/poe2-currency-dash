@@ -23,7 +23,7 @@ export function useDashboardMovers(settings: ReturnType<typeof useDashboardSetti
   const { league, type, allCategories, invertRate, settingsLoaded } = settings
   const { range, externalSparkline, notRecorded, rateAmount, convertRate, applyRateMode, isAvailableType } = options
   const { exchangeQuery, lines, targetId, targetLine } = options.prices
-  const { demoMode, demoSeed, demoBuild } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const { gggExchangeEnabled } = useAppFeatures()
   const { isHidden } = useLayoutPreferences()
 
@@ -34,15 +34,12 @@ export function useDashboardMovers(settings: ReturnType<typeof useDashboardSetti
     league,
     type,
     range,
-    demo: demoMode,
-    demoSeed,
-    demoExchange: exchangeQuery.data,
     enabled
   })
   const liquidOnly = ref(true)
   const hideOutliers = ref(true)
   /** Only recorded snapshots can tell brief outliers apart. */
-  const outlierCheck = computed(() => !demoBuild && (allCategories.value || (!demoMode.value && !notRecorded.value)))
+  const outlierCheck = computed(() => !demoBuild && (allCategories.value || !notRecorded.value))
   const gggVolumesQuery = useGggVolumes(league, computed(() => gggExchangeEnabled.value && !demoBuild && visible.value && liquidOnly.value))
   const marketQuery = useMarket(league, range, computed(() => allCategories.value && settingsLoaded.value && visible.value))
   const marketCategories = computed(() => availableMarketCategories(marketQuery.currentData.value?.categories).filter(category => isAvailableType(category.type)))

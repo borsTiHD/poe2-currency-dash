@@ -3,21 +3,21 @@ import { formatSnapshotIntervalLabel, type ChangeRangeMode } from '~~/shared/typ
 import { usesExternalSparkline } from '~/utils/rates'
 import { hasWeekCoverage, isRecordedLeague, isRecordedType, recordingStatus, type RecordingStatus } from '~/utils/recording'
 
-/** Snapshot recording scope of this server (`/api/config`); demo history exists for every pair. */
+/** Snapshot recording scope of this server (`/api/config`); the demo build has history for every pair. */
 export function useRecording() {
   const { config } = useAppFeatures()
-  const { demoMode } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const { t } = useI18n()
   const info = computed(() => config.value.recording)
 
   function status(league: string, type: ExchangeType): RecordingStatus {
-    if (demoMode.value) return 'recorded'
+    if (demoBuild) return 'recorded'
     return recordingStatus(info.value, league, type)
   }
 
   /** Whether a range of this pair shows the provider's 7 day trend instead of snapshots; the one rule for all views. */
   function isExternalRange(range: ChangeRangeMode, league: string, type: ExchangeType): boolean {
-    return usesExternalSparkline(range, type, demoMode.value || hasWeekCoverage(info.value, league, type))
+    return usesExternalSparkline(range, type, demoBuild || hasWeekCoverage(info.value, league, type))
   }
 
   function categoryName(type: ExchangeType): string {

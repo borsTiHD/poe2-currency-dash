@@ -8,7 +8,6 @@ import { useDashboardMovers } from '~/composables/useDashboardMovers'
 import { useDashboardPrices } from '~/composables/useDashboardPrices'
 import { useDashboardSelection } from '~/composables/useDashboardSelection'
 import { chartRangeOf, useDashboardSettings, type RangeMode } from '~/composables/useDashboardSettings'
-import { useDemoMode } from '~/composables/useDemoMode'
 import { useLayoutPreferences } from '~/composables/useLayoutPreferences'
 import { useGggStability } from '~/composables/usePoeApi'
 import { ALL_CATEGORIES, dashboardItemTypes, historyAsSparkline, sparklineAsHistory, type DashboardScope } from '~/utils/dashboardItems'
@@ -45,7 +44,7 @@ export function useCurrencyDashboard() {
     set: (value) => { storedRange.value = value }
   })
 
-  const { demoMode, demoAvailable, demoBuild } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const { isAvailableType, primaryOptions, otherOptions } = useCategoryOptions()
   const { loaded: appFeaturesLoaded, exchangeProvider, gggExchangeEnabled } = useAppFeatures()
   const { leaguesQuery, leagueOptions } = useLeagueSelection(league, settingsLoaded)
@@ -301,8 +300,6 @@ export function useCurrencyDashboard() {
     invertRate,
     chartInterval,
     statCurrencyIds,
-    demoMode,
-    demoAvailable,
     // queries
     leaguesQuery,
     historySince,

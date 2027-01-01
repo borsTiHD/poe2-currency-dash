@@ -18,7 +18,6 @@ import {
 } from '~/utils/rates'
 import { useExchange, useHistory, useLeagues } from '~/composables/usePoeApi'
 import { loadTargetAmount, loadTargetPreference, resolvePreferredTargetId, saveTargetAmount, saveTargetSelection, type RangeMode } from '~/composables/useDashboardSettings'
-import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { TYPICAL_CURRENCY_IDS } from '~~/shared/utils/typicalCurrencies'
 import { resolveLeague } from '~/utils/leagues'
@@ -93,7 +92,6 @@ export function useCurrencyDetail() {
 
   watch([league, type, targetId, targetAmount, invert, range, interval, indicators], syncQuery)
 
-  const { demoMode, demoAvailable, demoSeed } = useDemoMode()
   const { exchangeProvider } = useAppFeatures()
   const leaguesQuery = useLeagues()
   watchEffect(() => {
@@ -176,9 +174,6 @@ export function useCurrencyDetail() {
     ids: historyIds,
     since: historySince,
     metaOnly: historyMetaOnly,
-    demo: demoMode,
-    demoSeed,
-    demoExchange: exchangeQuery.data,
     enabled: computed(() => Boolean(league.value) && Boolean(currencyId.value) && Boolean(targetId.value))
   })
 
@@ -258,8 +253,6 @@ export function useCurrencyDetail() {
     invert,
     interval,
     indicators,
-    demoMode,
-    demoAvailable,
     exchangeQuery,
     historyQuery,
     historySince,

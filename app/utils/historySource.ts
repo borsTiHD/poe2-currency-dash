@@ -2,11 +2,10 @@ import type { RangeMode } from '~/composables/useDashboardSettings'
 import { rangeToMs } from '~/utils/rates'
 import { DEFAULT_SNAPSHOT_INTERVAL_MINUTES } from '~~/shared/types/constants'
 
-export type HistorySourceKind = 'external' | 'snapshots' | 'demo'
+export type HistorySourceKind = 'external' | 'snapshots'
 
 export interface HistorySourceInput {
   range: RangeMode
-  demo: boolean
   /** The range shows the provider trend (`useRecording().isExternalRange`). */
   external: boolean
   snapshotCount: number
@@ -35,7 +34,7 @@ export function describeHistorySource(input: HistorySourceInput): HistorySourceI
     && coverageFrom !== undefined
     && coverageFrom - toleranceMs > now - rangeMs
   return {
-    kind: input.demo ? 'demo' : 'snapshots',
+    kind: 'snapshots',
     hasSnapshots,
     coverageFrom,
     partialCoverage

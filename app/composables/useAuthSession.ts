@@ -3,7 +3,7 @@ import { sanitizeReturnTo } from '~~/shared/utils/returnTo'
 import { hasRole } from '~~/shared/utils/authRole'
 import { canOpenServerInfo } from '~/utils/adminAccess'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { useDemoBuild } from '~/composables/useDemoMode'
+import { useDemoBuild } from '~/composables/useDemoBuild'
 
 const signedOut = (): AuthSessionResponse => ({ method: null, role: null, name: null })
 

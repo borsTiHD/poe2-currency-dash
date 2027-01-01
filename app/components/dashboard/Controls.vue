@@ -37,8 +37,6 @@ const props = defineProps<{
   provider: string
   external?: boolean
   historyPending?: boolean
-  demoAvailable?: boolean
-  demoPreparing?: boolean
 }>()
 
 const { t } = useI18n()
@@ -52,7 +50,6 @@ const targetId = defineModel<string>('targetId', { required: true })
 const targetAmount = defineModel<number>('targetAmount', { default: 1 })
 const range = defineModel<RangeMode>('range', { required: true })
 const invertRate = defineModel<boolean>('invertRate', { required: true })
-const demoMode = defineModel<boolean>('demoMode', { default: false })
 
 const selectedTarget = computed(() => props.targetOptions.flat().find(o => o.value && o.value === targetId.value))
 
@@ -188,7 +185,6 @@ function isRecorded(value: DashboardScope): boolean {
             :calculated-count="calculatedCount"
             :available-from="availableFrom"
             :interval-minutes="snapshotIntervalMinutes"
-            :demo="demoMode"
             :tracked="tracked"
             :external="external"
             :pending="historyPending"
@@ -229,25 +225,7 @@ function isRecorded(value: DashboardScope): boolean {
         >
           {{ t('filters.serverInfo') }}
         </NuxtLink>
-        <div class="inline-flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
-          <label
-            v-if="demoAvailable"
-            class="inline-flex cursor-pointer items-center gap-2 select-none"
-          >
-            <USwitch
-              v-model="demoMode"
-              size="xs"
-              :ui="{ base: 'ring-1 ring-accented data-[state=unchecked]:bg-(--ui-border-accented)' }"
-            />
-            <span class="inline-flex items-center gap-1.5">
-              <UIcon
-                v-if="demoPreparing"
-                name="i-lucide-loader-circle"
-                class="size-3.5 animate-spin text-primary"
-              />
-              {{ demoPreparing ? t('filters.preparingDemo') : t('filters.demoHistory') }}
-            </span>
-          </label>
+        <div class="sm:ml-auto">
           <slot name="actions" />
         </div>
       </div>

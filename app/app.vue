@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { EXCHANGE_PROVIDER_URLS, GGG_EXCHANGE_SOURCE_NAME, GGG_EXCHANGE_SOURCE_URL, GOLD_FEE_SOURCE_NAME, GOLD_FEE_SOURCE_PAGE_URL, TRACKED_ITEMS_SOURCE_NAME, TRACKED_ITEMS_SOURCE_URL } from '~~/shared/types/constants'
-import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoMode'
+import { useDemoBuild, useDemoFixtureInfo } from '~/composables/useDemoBuild'
 import { DATA_INFO_NAV_LINK, activeMarketLink } from '~/utils/navigation'
 import { HIDE_HINTS_CLASS } from '~/utils/layoutSections'
 import ItemIcon from '~/components/ItemIcon.vue'

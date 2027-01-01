@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse } from '~~/shared/types/poe'
+import type { AppConfigResponse, ExchangeApiResponse, GggArbitrageResponse, HistoryApiResponse, ItemListResponse, MarketApiResponse, MoversApiResponse, PoeLeague, RateLimitStatusResponse, ServerInfoResponse, TrackedItemsResponse } from '~~/shared/types/poe'
 import { buildTradeSearchBody } from '~~/shared/utils/tradeQuery'
 import { DemoApiError, handleDemoApiRequest } from '~/demo/demoApi'
 import { demoFixtureIndex, loadDemoFixtureCategory } from '~/demo/fixture'
@@ -12,7 +12,7 @@ const CTX = { seed: 1234, appVersion: '1.2.3' }
 describe('demo build api', () => {
   it('reports a demo-only feature config and the fixture league', async () => {
     const config = await handleDemoApiRequest('config', new URLSearchParams(), CTX) as AppConfigResponse
-    expect(config).toMatchObject({ demoEnabled: true, tradeEnabled: true, serverInfoEnabled: true, gggExchangeEnabled: true })
+    expect(config).toMatchObject({ tradeEnabled: true, serverInfoEnabled: true, gggExchangeEnabled: true })
     const leagues = await handleDemoApiRequest('leagues', new URLSearchParams(), CTX) as PoeLeague[]
     expect(leagues).toEqual([demoFixtureIndex.league])
   })
@@ -44,6 +44,16 @@ describe('demo build api', () => {
     expect(points.at(-1)!.v).toBeCloseTo(line.primaryValue, 4)
     const weekAgo = points[points.length - 1 - 7 * 24]!.v
     expect((points.at(-1)!.v / weekAgo - 1) * 100).toBeCloseTo(line.sparkline!.totalChange, 2)
+  })
+
+  it('serves movers consistent with the history', async () => {
+    const league = demoFixtureIndex.league.id
+    const movers = await handleDemoApiRequest('movers', new URLSearchParams({ league, type: 'Currency', range: '24h' }), CTX) as MoversApiResponse
+    const history = await handleDemoApiRequest('history', new URLSearchParams({ league, type: 'Currency', target: 'divine', ids: 'chaos' }), CTX) as HistoryApiResponse
+    expect(movers).toMatchObject({ league, type: 'Currency', range: '24h' })
+    expect(movers.end!.rates.chaos! / movers.end!.rates.divine!).toBeCloseTo(history.points.chaos!.at(-1)!.v, 4)
+    expect(movers.start!.t).toBeLessThan(movers.end!.t)
+    await expect(handleDemoApiRequest('movers', new URLSearchParams({ league, type: 'Currency', range: '1y' }), CTX)).rejects.toBeInstanceOf(DemoApiError)
   })
 
   it('lists the items of every fixture category', async () => {

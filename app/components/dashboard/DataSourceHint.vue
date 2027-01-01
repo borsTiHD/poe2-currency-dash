@@ -13,7 +13,6 @@ const props = defineProps<{
   calculatedCount?: number
   availableFrom?: number
   intervalMinutes?: number
-  demo?: boolean
   tracked?: boolean
   external?: boolean
   pending?: boolean
@@ -32,7 +31,6 @@ const pairLabel = computed(() => props.type ? { category: recording.categoryName
 
 const info = computed(() => describeHistorySource({
   range: props.range,
-  demo: Boolean(props.demo),
   external: Boolean(props.external),
   snapshotCount: props.snapshotCount,
   availableFrom: props.availableFrom,
@@ -51,7 +49,7 @@ const coverageDate = computed(() => {
 })
 
 const calculatedNote = computed(() => {
-  if (demoBuild || props.demo || !props.calculatedCount) return null
+  if (demoBuild || !props.calculatedCount) return null
   return t('dataSource.calculated', {
     count: props.calculatedCount.toLocaleString(locale.value),
     total: props.snapshotCount.toLocaleString(locale.value)
@@ -62,7 +60,6 @@ const icon = computed(() => {
   if (demoBuild) return 'i-lucide-flask-conical'
   switch (info.value.kind) {
     case 'external': return 'i-lucide-globe'
-    case 'demo': return 'i-lucide-flask-conical'
     default: return 'i-lucide-database'
   }
 })
@@ -71,7 +68,6 @@ const title = computed(() => {
   if (demoBuild) return t('dataSource.demoTitle')
   switch (info.value.kind) {
     case 'external': return t('dataSource.externalTitle', { provider: props.provider })
-    case 'demo': return t('dataSource.demoTitle')
     default: return props.tracked ? t('dataSource.trackedTitle') : t('dataSource.snapshotsTitle')
   }
 })
@@ -82,7 +78,7 @@ const detail = computed(() => {
     if (notRecorded.value) return t('dataSource.externalNotRecorded', pairLabel.value)
     return hasSnapshots || props.pending ? t('dataSource.externalNotCovered') : t('dataSource.externalNoSnapshots')
   }
-  if (kind === 'demo') return t('dataSource.demoDetail')
+  if (demoBuild) return t('dataSource.demoDetail')
   if (notRecorded.value) return t('dataSource.snapshotsNotRecorded', pairLabel.value)
   if (!coverageDate.value) return t('dataSource.snapshotsDetailNoDate')
   return partialCoverage
@@ -140,7 +136,7 @@ const detail = computed(() => {
           </p>
           <p
             class="text-muted"
-            :class="info.kind === 'snapshots' || info.kind === 'demo' ? 'border-l-2 border-primary pl-2' : ''"
+            :class="info.kind === 'snapshots' ? 'border-l-2 border-primary pl-2' : ''"
           >
             <span class="font-medium text-toned">{{ t('dataSource.helpSnapshotsLabel') }}</span>
             {{ demoBuild

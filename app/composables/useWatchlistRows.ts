@@ -1,9 +1,7 @@
 import { pricesAsOf } from '~/utils/priceSource'
 import type { ExchangeApiResponse, ExchangeType, MoversApiResponse } from '~~/shared/types/poe'
 import { TRACKED_ITEMS_TYPE, type ChangeRangeMode } from '~~/shared/types/constants'
-import { buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 import { useExchanges, useMoversMany } from '~/composables/usePoeApi'
-import { useDemoMode } from '~/composables/useDemoMode'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import {
   buildWatchlistRows,
@@ -22,7 +20,6 @@ export function useWatchlistRows(options: {
   refetchIntervalMs?: Ref<number | false>
 }) {
   const { league, range } = options
-  const { demoMode, demoSeed } = useDemoMode()
   const { tradeEnabled } = useAppFeatures()
   const recording = useRecording()
   const isExternal = (type: ExchangeType) => recording.isExternalRange(range.value, league.value, type)
@@ -30,9 +27,7 @@ export function useWatchlistRows(options: {
   const entries = computed(() => options.entries.value
     .filter(entry => entry.type !== TRACKED_ITEMS_TYPE || tradeEnabled.value))
   const types = computed(() => watchlistTypes(entries.value))
-  const snapshotTypes = computed(() => demoMode.value
-    ? []
-    : types.value.filter(type => !isExternal(type)))
+  const snapshotTypes = computed(() => types.value.filter(type => !isExternal(type)))
 
   // The 7 day trends of other categories need the currency trends, also when no currency is listed.
   const exchangeTypes = computed<ExchangeType[]>(() =>
@@ -55,7 +50,7 @@ export function useWatchlistRows(options: {
       const exchange = data && data.league === league.value && data.type === type ? data : undefined
       out[type] = {
         exchange,
-        movers: moversFor(type, exchange),
+        movers: moversFor(type),
         external: isExternal(type),
         loading: Boolean(result?.isLoading) || !league.value,
         error: Boolean(result?.isError)
@@ -64,18 +59,8 @@ export function useWatchlistRows(options: {
     return out
   })
 
-  function moversFor(type: ExchangeType, exchange: ExchangeApiResponse | undefined): MoversApiResponse | undefined {
+  function moversFor(type: ExchangeType): MoversApiResponse | undefined {
     if (isExternal(type)) return undefined
-    if (demoMode.value) {
-      if (!exchange) return undefined
-      return buildDemoMoversResponse({
-        league: league.value,
-        type,
-        range: range.value,
-        base: demoBaseFromExchange(exchange),
-        seed: demoSeed.value || 1
-      })
-    }
     const index = snapshotTypes.value.indexOf(type)
     const data = index >= 0 ? moversResults.value[index]?.data as MoversApiResponse | undefined : undefined
     return data && data.league === league.value && data.type === type && data.range === range.value ? data : undefined

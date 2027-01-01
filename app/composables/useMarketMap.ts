@@ -6,7 +6,7 @@ import { TYPICAL_CURRENCY_ID_SET, TYPICAL_CURRENCY_META, type TypicalCurrencyId 
 import { useCurrencyReference, useExchange, useGggVolumes, useMovers } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { useDemoMode } from '~/composables/useDemoMode'
+import { useDemoBuild } from '~/composables/useDemoBuild'
 import { queryString } from '~/utils/query'
 import {
   MARKET_MAP_CHANGE_CAP,
@@ -22,7 +22,7 @@ export function useMarketMap() {
   const { t, locale } = useI18n()
   const { league, type, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
   const { loaded: appFeaturesLoaded, exchangeProvider, gggExchangeEnabled } = useAppFeatures()
-  const { demoMode, demoSeed, demoBuild } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const recording = useRecording()
 
   const sizeMode = ref<MarketMapSizeMode>('sqrt')
@@ -77,9 +77,6 @@ export function useMarketMap() {
     league,
     type,
     range,
-    demo: demoMode,
-    demoSeed,
-    demoExchange: exchangeQuery.data,
     enabled: computed(() => !externalSparkline.value && queryApplied.value)
   })
   const movers = computed(() => {

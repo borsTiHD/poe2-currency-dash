@@ -2,7 +2,7 @@ import type { ExchangeType, ItemListEntry } from '~~/shared/types/poe'
 import { EXCHANGE_TYPES, TRACKED_ITEMS_TYPE } from '~~/shared/types/constants'
 import { useExchange, useItemList } from '~/composables/usePoeApi'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { useDemoMode } from '~/composables/useDemoMode'
+import { useDemoBuild } from '~/composables/useDemoBuild'
 import demoFixtureIndex from '~/demo/fixture/index.json'
 import { resolveLines } from '~/utils/rates'
 import { compareText } from '~/utils/sort'
@@ -29,7 +29,7 @@ export interface ItemPickerOption {
 export function useItemPicker(league: Ref<string>) {
   const { t } = useI18n()
   const { tradeEnabled } = useAppFeatures()
-  const { demoBuild } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const demoTypes = demoBuild ? new Set<string>(demoFixtureIndex.types) : null
 
   const allowedTypes = computed(() => EXCHANGE_TYPES.filter(type =>

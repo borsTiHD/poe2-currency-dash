@@ -49,7 +49,6 @@ export default defineNuxtConfig({
     // POE2_SNAPSHOT_TYPES="Currency"
     // POE2_SNAPSHOT_INTERVAL_MINUTES=60 (default 60; e.g. 30 for half-hourly)
     // POE2_SNAPSHOT_RETENTION_DAYS=125 (default 125; e.g. 90)
-    // POE2_DEMO_ENABLED=false (default true; show/hide the synthetic demo history toggle)
     // POE2_TRADE_ENABLED=true | false
     // POE2_TRADE_ITEM_INTERVAL_MINUTES=120
     // POE2_TRADE_PRICE_SAMPLE_SIZE=20 (1-50 cheapest listings per price estimate; every 10 cost one fetch request)
@@ -109,9 +108,6 @@ export default defineNuxtConfig({
     metrics: {
       enabled: false,
       token: ''
-    },
-    demo: {
-      enabled: true
     },
     trade: {
       enabled: true,

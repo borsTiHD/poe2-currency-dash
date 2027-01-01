@@ -12,7 +12,6 @@ import {
 function defaultConfig(): AppConfigResponse {
   return {
     exchangeProvider: DEFAULT_EXCHANGE_PROVIDER,
-    demoEnabled: true,
     tradeEnabled: true,
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,

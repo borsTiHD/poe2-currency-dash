@@ -1,5 +1,4 @@
 import type { ExchangeType, SchedulerDiagnosticsResponse, ServerInfoResponse } from '~~/shared/types/poe'
-import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import { resolveExchangeProviderName } from '~~/server/utils/providers'
 import { resolveSnapshotIntervalMinutes, resolveSnapshotRetentionDays } from '~~/server/utils/snapshotStore'
 import { readSchedulerDiagnostics } from '~~/server/utils/schedulerDiagnostics'
@@ -95,7 +94,6 @@ export default defineEventHandler(async (event): Promise<ServerInfoResponse> => 
     contact: resolveContactStatus(),
     database: resolveDatabaseDialect(),
     databaseSize,
-    demoEnabled: resolveDemoEnabled(),
     tradeEnabled,
     snapshots: {
       intervalMinutes: snapshotIntervalMinutes,
