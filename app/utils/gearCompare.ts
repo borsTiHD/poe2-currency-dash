@@ -1,0 +1,131 @@
+import { JEWELS, weaponSlotOf, type GearPlace, type WeaponSet } from './gearSlots'
+import { buildGearStats, compareGearStats, countedGear, gearNeeds, gearStatOf, readGearSet, unmetNeeds, type GearNeed, type GearStat, type GearStatComparison, type GearStatList, type GearStats, type ReadGear } from './gearStats'
+import { gearNotices, type GearNotice, type GearRole, type GearSet } from './gearStore'
+import { ITEM_ATTRIBUTES, type ItemAttribute } from './itemText'
+
+// What changes when something new comes into its place
+
+/** What counts before and after a change of a set, e.g. of `wearEntry`. */
+export interface GearSwap {
+  before: ReadGear[]
+  after: ReadGear[]
+  /** What does not count any more; more than one item when the new one needs both hands. */
+  gone: ReadGear[]
+  added: ReadGear[]
+  /** What is worn afterwards and can miss something of it, also weapons of other sets when the item counts with all of them. */
+  affected: ReadGear[]
+  /** Only found by the change, so nobody is told again what was there before. */
+  notices: GearNotice[]
+}
+
+const without = (gear: ReadGear[], others: ReadGear[]) => gear.filter(({ id }) => !others.some(other => other.id === id))
+
+/** `role` = whether items change or the wishes of the slots, which count on their own. */
+export function readSwap(before: GearSet, after: GearSet, weaponSet: WeaponSet, list: GearStatList, role: GearRole = 'worn'): GearSwap {
+  const [sources, nextSources] = [readGearSet(before, list), readGearSet(after, list)]
+  const countedIn = (gear: ReadGear[]) => role === 'wish' ? gear.filter(({ isWish }) => isWish) : countedGear(gear, weaponSet)
+  const [old, next] = [countedIn(sources), countedIn(nextSources)]
+  const added = without(next, old)
+  const known = gearNotices(before).map(notice => JSON.stringify(notice))
+  return {
+    before: old,
+    after: next,
+    gone: without(old, next),
+    added,
+    affected: added.some(({ place }) => place !== JEWELS && weaponSlotOf(place)) ? next : nextSources.filter(({ isWish }) => !isWish),
+    notices: role === 'wish' ? [] : gearNotices(after).filter(notice => !known.includes(JSON.stringify(notice)))
+  }
+}
+
+/** Only the items that change places, or everything that counts at the same time. */
+export type GearSwapScope = 'item' | 'gear'
+
+/** Sums of both sides. `item` looks at the one place only, also when another item goes with it. */
+export function swapSums(swap: GearSwap, scope: GearSwapScope, place: GearPlace): [GearStats, GearStats] {
+  const inPlace = (gear: ReadGear[]) => gear.filter(source => source.place === place)
+  return scope === 'gear'
+    ? [buildGearStats(swap.before), buildGearStats(swap.after)]
+    : [buildGearStats(inPlace(swap.gone)), buildGearStats(inPlace(swap.added))]
+}
+
+/** Items of the change whose modifiers nobody knows, so every difference would be made up. */
+export function unknownInSwap({ gone, added }: GearSwap): ReadGear[] {
+  return [...gone, ...added].filter(({ pasted, search }) => pasted ? pasted.item.unidentified : !search)
+}
+
+// Differences of two sums
+
+export interface GearStatDelta {
+  /** One per number of the stat. */
+  values: number[]
+  /** A search only says how much it is at least or at most, and so does the difference. */
+  limit?: 'min' | 'max'
+}
+
+export interface GearStatChange extends GearStatComparison {
+  /** Only one side has it, and it is nothing that could be counted as zero, e.g. a skill or the damage of a weapon. */
+  only?: 'before' | 'after'
+  /** Missing when it cannot be told, e.g. between two values that are both only limits. */
+  delta?: GearStatDelta
+}
+
+/** At least 90 instead of exactly 80 is at least 10 more; two limits only say something when they point apart. */
+function deltaLimit(before?: 'min' | 'max', after?: 'min' | 'max'): 'min' | 'max' | 'open' | undefined {
+  const turned = before && (before === 'min' ? 'max' : 'min')
+  if (turned && after) return turned === after ? after : 'open'
+  return turned ?? after
+}
+
+function changeOf(before?: GearStat, after?: GearStat): Pick<GearStatChange, 'only' | 'delta'> {
+  const stat = (after ?? before)!
+  const only = before ? after ? undefined : 'before' as const : 'after' as const
+  // Everything that is added up is zero without a part; single values like those of a weapon are not.
+  if (only && (stat.scope || !stat.values)) return { only }
+  const [old, next] = [before, after].map(side => side ? side.values : stat.values!.map(() => 0))
+  const limit = deltaLimit(before?.limit, after?.limit)
+  if (!old || !next || old.length !== next.length || limit === 'open') return {}
+  return { delta: { values: next.map((value, at) => value - old[at]!), ...(limit ? { limit } : {}) } }
+}
+
+/** Everything that is different, and by how much. */
+export function gearStatChanges(before: GearStats, after: GearStats): GearStatChange[] {
+  return compareGearStats([before, after]).map(({ stat, columns }) => ({ stat, columns, ...changeOf(columns[0], columns[1]) }))
+}
+
+/** Direction of a difference that is certain, for values of which more is always better. Modifiers are left open. */
+export function deltaSign({ stat, delta }: GearStatChange): number {
+  if (!delta || !stat.label || stat.label === 'reload_time') return 0
+  const sign = Math.sign(delta.values.every(value => value >= 0) ? Math.max(...delta.values) : delta.values.every(value => value <= 0) ? Math.min(...delta.values) : 0)
+  return delta.limit === (sign > 0 ? 'max' : 'min') ? 0 : sign
+}
+
+// What to look at before putting it on. Only what the items say for certain; the page knows neither class nor passive tree.
+
+export type SwapWarning
+  /** Less of an attribute from the gear, while other items need it. */
+  = { kind: 'attribute', attribute: ItemAttribute, lost: number, need: GearNeed }
+  /** More than any item has needed so far. */
+    | { kind: 'need', need: GearNeed }
+  /** Not met by whoever looked at the new item when it was copied. */
+    | { kind: 'unmet', need: GearNeed }
+    | { kind: 'notice', notice: GearNotice }
+
+export function swapWarnings({ before, after, added, affected, notices }: GearSwap): SwapWarning[] {
+  const [old, next] = [buildGearStats(before), buildGearStats(after)]
+  const [needed, needs, affectedNeeds] = [gearNeeds(before), gearNeeds(after), gearNeeds(affected)]
+  const given = (sums: GearStats, attribute: ItemAttribute) => gearStatOf(sums, attribute)?.values?.[0] ?? 0
+  const attributes = ITEM_ATTRIBUTES.flatMap((attribute): SwapWarning[] => {
+    const lost = given(old, attribute) - given(next, attribute)
+    const need = affectedNeeds.find(({ requirement }) => requirement === attribute)
+    return lost > 0 && need ? [{ kind: 'attribute', attribute, lost, need }] : []
+  })
+  const unmet = unmetNeeds(added)
+  const higher = needs.filter(need => need.value > (needed.find(({ requirement }) => requirement === need.requirement)?.value ?? 0)
+    && !unmet.some(({ requirement }) => requirement === need.requirement))
+  return [
+    ...notices.map(notice => ({ kind: 'notice' as const, notice })),
+    ...attributes,
+    ...unmet.map(need => ({ kind: 'unmet' as const, need })),
+    ...higher.map(need => ({ kind: 'need' as const, need }))
+  ]
+}

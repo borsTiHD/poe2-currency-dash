@@ -14,10 +14,9 @@ const props = defineProps<{
 defineEmits<{ open: [source: ReadGear] }>()
 
 const { t, locale } = useI18n()
-const { labelName, valueText, sourceName } = useGearStatTexts()
+const { needName, valueText, sourceName } = useGearStatTexts()
 
 const needs = computed(() => gearNeeds(props.counted))
-const nameOf = (requirement: ItemRequirement) => requirement === 'level' ? t('armoury.needs.level') : labelName(requirement)
 const numberText = (value: number) => value.toLocaleString(locale.value)
 
 /** What the gear gives of an attribute; a level comes from nowhere else. */
@@ -55,7 +54,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
           :key="need.requirement"
           class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-2"
         >
-          <dt>{{ nameOf(need.requirement) }}</dt>
+          <dt>{{ needName(need.requirement) }}</dt>
           <dd class="text-right font-semibold text-highlighted tabular-nums">
             {{ numberText(need.value) }}
           </dd>
@@ -90,7 +89,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
           v-for="{ set, need, given } in others"
           :key="`${set}.${need.requirement}`"
         >
-          {{ t('armoury.needs.otherSet', { set: WEAPON_SET_NAMES[set], what: nameOf(need.requirement), value: numberText(need.value), names: itemsOf(need).map(({ name }) => name).join(', ') }) }}
+          {{ t('armoury.needs.otherSet', { set: WEAPON_SET_NAMES[set], what: needName(need.requirement), value: numberText(need.value), names: itemsOf(need).map(({ name }) => name).join(', ') }) }}
           <template v-if="given">
             {{ given }}.
           </template>
@@ -105,7 +104,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
             @click="$emit('open', need.sources[0]!)"
           >
             {{ sourceName(need.sources[0]!) }}
-          </button>: {{ t('armoury.needs.unmet', { what: nameOf(need.requirement), value: numberText(need.value) }) }}
+          </button>: {{ t('armoury.needs.unmet', { what: needName(need.requirement), value: numberText(need.value) }) }}
         </li>
         <li
           v-for="source in unread"

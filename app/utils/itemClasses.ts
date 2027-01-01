@@ -159,3 +159,8 @@ const GEAR_KINDS: Record<string, GearKind> = {
 export function gearKindOf(itemClass: string): GearKind | undefined {
   return GEAR_KINDS[tradeCategoryOf(itemClass) ?? '']
 }
+
+/** Whether the weapon of the main hand needs the hand the other item is in. A quiver goes with a two-handed bow. */
+export function needsBothHands(main: string, off: string): boolean {
+  return gearKindOf(main) === 'twoHand' && off !== 'Quivers'
+}
