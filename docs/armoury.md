@@ -2,7 +2,7 @@
 
 The armoury (`/armoury`) shows the whole gear of a character on one page, laid out like in the game: gear, flasks, charms, jewels and the three weapon sets. You copy the items in the game yourself, the app does not read your character.
 
-Your items never leave the browser. The server only delivers the page and the pictures.
+Your items never leave the browser. The server only delivers the page, the pictures and the prices.
 
 ## Adding items
 
@@ -21,11 +21,71 @@ The item class in the text decides where the item goes:
 
 A slot you click first takes precedence, as long as the item fits there. That is also how you replace the main hand while the off hand is free. Two-handed weapons dim the off hand, because they need it as well.
 
-If the slot is taken, both items are shown side by side and you choose **Replace** or **Cancel**. Nothing changes before that.
+If the slot is taken, the page [compares both items](#comparing-before-you-swap) and you decide. Nothing changes before that.
 
 If you paste an item that is already there, the page shows you where it is. In case you really own two of them, the message offers to enter it once more in the next free slot. Clicking a free slot before pasting does the same.
 
 Three charm slots are always shown. Once they are taken, another free one appears, up to six. How many a character really has depends on several things: a quest in act 2 gives one for good, the belt and some other items add more. The page cannot know all of them, so it does not check the number.
+
+## Comparing before you swap
+
+An item for a taken slot opens the comparison: both cards, what they cost, and below that only the values that differ, with the difference.
+
+**This also works for offers before you buy them.** Point at the item in the seller's hideout or at an NPC, press Ctrl+C and paste it here. The text is the same as for your own items.
+
+You choose one of these answers:
+
+- **Put on** swaps. The old item goes to the bench with its note and cost.
+- **Put on the bench** keeps the new item without wearing it.
+- **Note as a wish** makes it the wish of the slot. Not for jewels.
+- **Discard** changes nothing.
+
+### Only the item or the whole gear
+
+The switch above the differences chooses what is compared:
+
+- **Only the item:** the two items in this slot.
+- **Whole gear:** everything you wear, before and after. For weapons that is their own weapon set. For everything else you choose the set when you use more than one.
+
+The page starts with the whole gear when more than one item goes or the slot was free, otherwise with the item. It keeps your choice until you close the page. Flasks and charms are always compared on their own.
+
+A two-handed weapon needs both hands, so the off hand goes to the bench, too, and the other way round. The page names it, shows its card and adds its cost. If your character can hold both, e.g. because of a passive skill, **Keep** leaves it where it is. Bow and quiver always stay together.
+
+Jewels have no slots, so a pasted jewel is simply added. To compare it, click the jewel you want to replace before you paste. In the comparison you can choose another jewel, or add the new one without replacing any.
+
+### Reading the differences
+
+- The rules are those of [Values of the gear](#values-of-the-gear): only what the items say, without passive tree, quests and skills.
+- Green and red only say that one of the named values goes up or down. Other modifiers have no color, because more is not always better. The page never says which item is better, as that depends on your build.
+- **New** and **goes away** stand for things that cannot be counted from zero, e.g. a skill or the damage per second of a weapon.
+- With a wish that is a search the values are limits ("≥"), and so is the difference. Where even that is not certain it says **open**.
+- Lines of the two items the page does not recognize are named. For an unidentified item no differences are shown.
+
+Above the differences the page warns about a few things it knows for certain. It never blocks the swap:
+
+- Your gear gives less of an attribute that one of your items needs. Whether it is still enough, the page cannot tell.
+- The new item needs a higher level or more of an attribute than your items so far, or the game marked a requirement as not met when you copied it.
+- The swap leads to one of the [notices](#notices), e.g. a quiver without a bow.
+
+If the slot has a wish, the comparison also shows whether the new item fulfils it, [condition by condition](#comparing-your-item-with-the-wish).
+
+### Costs
+
+If the text has a price from a listing (`Note: ~price 10 exalted`), it stands next to what your item cost. A checkbox enters it as the cost when you put the item on or on the bench. It is off at first, because on your own items it is your own asking price.
+
+Different currencies are converted into the currency you compare with on the dashboard, or a smaller one if the amounts would be less than 1. That uses **today's rates** of the league chosen at the top, not those of the day you bought something. If a cost, the price or a rate is missing, there is no difference and nothing is guessed. Currencies the page does not know keep the short name of the item text.
+
+## Bench
+
+The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**Put on the bench** next to an open item) or kept from an offer. Up to 60 per set. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
+
+Click an item there to see it, then:
+
+- **Compare with what I wear** opens the comparison again.
+- **Put on** swaps at once. The button names the item that goes.
+- Notes, costs, searches and **Remove** work like for worn items.
+
+Copying an item again that lies on the bench never adds it twice. If its text has another price by then, the comparison offers it. Items on the bench do not count in the sums, and the search in the gear does not look there. They are part of copies and files of the set.
 
 ## Wishes
 
@@ -41,7 +101,7 @@ Click a slot and choose **Add a wish**. There are four ways:
 - **Copied item** makes the next item you paste the wish, as it is. An item of another class becomes the wish of its own slot. Not for jewels.
 - **Paste the link** of a search on GGG Trade, e.g. from a build guide.
 
-Without choosing **Copied item** first, a pasted item is always meant to be worn. If the slot is taken, **Note as a wish** is one of the answers. Once you have bought a wished item, **Put on** turns it into the worn one and takes its note and cost along; **Undo** brings the old item back.
+Without choosing **Copied item** first, a pasted item is always meant to be worn. If the slot is taken, **Note as a wish** is one of the answers. Once you have bought a wished item, **Put on** turns it into the worn one and takes its note and cost along. The old item goes to the [bench](#bench).
 
 For links:
 
@@ -124,9 +184,11 @@ Prices this server knows, e.g. of a unique, are shown below the item.
 
 ## Notes, costs and undo
 
-Every item can have a note and what it cost (amount and currency). If the text has a price from a listing (`Note: ~price 10 exalted`), it is offered as the cost, but never entered on its own.
+Every item can have a note and what it cost (amount and currency). If the text has a price from a listing, it is offered as the cost, but never entered on its own. Both move along when the item goes to the bench and back.
 
-After every change a message with **Undo** stays for ten seconds; only the two latest are shown. Undo takes back that one change and keeps what you did afterwards. If something else lies in the slot by then, nothing is changed and the page tells you.
+**Spent** below the bench adds up what the items of the set cost, worn or on the bench. Wishes do not count. Different currencies are converted with [today's rates](#costs); if one has no rate, only the sums per currency are shown.
+
+After every change a message with **Undo** stays for ten seconds; only the two latest are shown. Undo takes back that one change and keeps what you did afterwards, e.g. a new note. If one of its items has moved on by then, or something else lies in its slot, nothing is changed and the page tells you.
 
 ## Sets
 
@@ -143,4 +205,4 @@ They only point something out and never block anything:
 
 The sets are stored in this browser only (`localStorage`, key `poe2-dashboard:armoury:v1`). They are gone when you delete the browser data, and the page warns you when the browser could not save. Save them as a file now and then.
 
-The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many. That includes wishes whose search is broken or too long.
+The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many. That includes wishes whose search is broken or too long, and everything on the bench that is not an item for a character.

@@ -11,6 +11,8 @@ const props = defineProps<{
   search: ItemEditorState
   /** The wish is an item with exact values, not a search with limits. */
   exact?: boolean
+  /** The item is not worn yet. */
+  offer?: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -69,17 +71,17 @@ const rows = computed(() => [...traits.value, ...conditions.value])
   <section
     v-if="check"
     class="@container border-b border-default p-4 sm:p-5"
-    :aria-label="t('armoury.check.title')"
+    :aria-label="t(offer ? 'armoury.check.offerTitle' : 'armoury.check.title')"
   >
     <h3 class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-      {{ t('armoury.check.title') }}
+      {{ t(offer ? 'armoury.check.offerTitle' : 'armoury.check.title') }}
     </h3>
     <p class="mt-1 text-sm">
       <strong
         v-if="conditions.length"
         class="font-semibold text-highlighted"
       >{{ t('armoury.check.count', { met: check.met, count: conditions.length }) }}</strong>
-      {{ t(`armoury.check.result.${check.status}`) }}
+      {{ t(`armoury.check.${offer ? 'offerResult' : 'result'}.${check.status}`) }}
       {{ check.minMatches ? t('armoury.check.some', { count: check.minMatches }) : '' }}
     </p>
     <ul

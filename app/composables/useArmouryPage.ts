@@ -5,20 +5,25 @@ import { useLeftOutTexts } from '~/composables/useLeftOutTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { slug } from '~~/shared/utils/configEntryId'
 import { downloadTextFile, readTextFile } from '~/utils/files'
-import { gearItemName, gearSourceOf, newGearWish, planGear, planGearPaste, type GearPaste, type NewGear } from '~/utils/gearPaste'
-import { fitsPlace, GEAR_SLOT_IDS, isShownSlot, JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
+import { gearItemName, gearSourceOf, newGearWish, planBenched, planGear, planGearPaste, type GearPaste, type GearPick, type NewGear } from '~/utils/gearPaste'
+import { BENCH, fitsPlace, GEAR_SLOT_IDS, isShownSlot, JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
 import {
   addSets,
+  benchEntry,
   buildArmouryExport,
   copyGearSet,
   createGearEntry,
   createGearSet,
   createGearWish,
   deleteSet,
+  displacedEntries,
   editEntry,
+  findBenched,
   fitsGearPlace,
   freeSetName,
   gearNotices,
+  isBenchOverfull,
+  MAX_GEAR_BENCH,
   MAX_GEAR_FILE_BYTES,
   MAX_GEAR_JEWELS,
   MAX_GEAR_SETS,
@@ -27,7 +32,7 @@ import {
   removeEntry,
   replaceSet,
   rivalEntry,
-  wearWish,
+  wearEntry,
   wishedEntries,
   wornEntries,
   type ArmouryStore,
@@ -36,7 +41,8 @@ import {
   type GearExtras,
   type GearRole,
   type GearSet,
-  type PlacedEntry
+  type PlacedEntry,
+  type WearTarget
 } from '~/utils/gearStore'
 import { blankWish, gearWishSearch, readGearWish, withClassOfBase } from '~/utils/gearWish'
 import { itemClassOf, tradeCategoryOf } from '~/utils/itemClasses'
@@ -46,7 +52,7 @@ import { editorFromTradeQuery, isTradeLink, leftOutOf, readTradeLink, type Trade
 
 /** An item or a wish as the slots show it. */
 export interface WornItem {
-  place: GearPlace
+  place: GearPlace | typeof BENCH
   entry: GearEntry
   /** Missing for wishes and when the entry cannot be read here. */
   item?: ParsedItemText
@@ -59,11 +65,15 @@ export interface WornItem {
   category: string
 }
 
-/** What is open on the right: a slot, also an empty one, or a jewel. */
-export type GearSelection = { place: GearSlotId } | { jewel: string }
+/** What is open on the right: a slot, also an empty one, a jewel or something from the bench. */
+export type GearSelection = { place: GearSlotId } | { jewel: string } | { bench: string }
 
 /** Something new that waits for the visitor's decision. */
-type OpenDecision = Extract<GearPaste, { kind: 'compare' | 'ask' }> & { leftOut?: TradeLinkLeftOut | null }
+type OpenDecision = Extract<GearPaste, { kind: 'compare' | 'ask' }> & Pick<WearTarget, 'keepsHands'> & {
+  /** Made when it is pasted, or the one from the bench with its note and cost. */
+  entry: GearEntry
+  leftOut?: TradeLinkLeftOut | null
+}
 
 /** Starts of a wish without a link: from the item in its place, or by hand. */
 export type WishStart = 'item' | 'blank'
@@ -91,7 +101,9 @@ export function useArmouryPage() {
   const worn = computed(() => wornEntries(gearSet.value).map(placed => shownEntry(placed)))
   /** Wishes of the slots. */
   const wishes = computed(() => wishedEntries(gearSet.value).map(placed => shownEntry(placed, true)))
-  function shownEntry({ place, entry }: PlacedEntry, isWish = false): WornItem {
+  /** Items that are not worn at the moment. */
+  const benched = computed(() => gearSet.value.bench.map(entry => shownEntry({ place: BENCH, entry })))
+  function shownEntry({ place, entry }: Omit<PlacedEntry, 'place'> & Pick<WornItem, 'place'>, isWish = false): WornItem {
     if (entry.source.kind === 'wish') return wishInPlace(place, entry, entry.source.search)
     const result = parseItemText(entry.source.text)
     const item = result.ok ? result.item : undefined
@@ -108,7 +120,7 @@ export function useArmouryPage() {
       category: tradeCategoryOf(item?.itemClass ?? '') ?? ''
     }
   }
-  function wishInPlace(place: GearPlace, entry: GearEntry, search: string): WornItem {
+  function wishInPlace(place: WornItem['place'], entry: GearEntry, search: string): WornItem {
     const wish = readGearWish(search)
     // Like on its card.
     const rarity = !wish || wish.rarity === 'any' || wish.rarity === 'nonunique' ? 'rare' : wish.rarity
@@ -132,13 +144,15 @@ export function useArmouryPage() {
   const isPicked = ref(false)
   /** The next item becomes the wish of the open slot, e.g. one a seller has. */
   const awaitsWish = ref(false)
-  const entryOf = (selection: GearSelection) => worn.value.find(({ place, entry }) => 'jewel' in selection ? entry.id === selection.jewel : place === selection.place)
-  /** Without a choice the first item is open; a jewel can be gone. */
+  const entryOf = (selection: GearSelection) => 'bench' in selection
+    ? benched.value.find(({ entry }) => entry.id === selection.bench)
+    : worn.value.find(({ place, entry }) => 'jewel' in selection ? entry.id === selection.jewel : place === selection.place)
+  /** Without a choice the first item is open; a jewel or something from the bench can be gone. */
   const selection = computed<GearSelection | null>(() => {
     const { slots, wishes: wished } = gearSet.value
     const isThere = chosen.value && ('place' in chosen.value ? isShownSlot(chosen.value.place, slot => Boolean(slots[slot] ?? wished[slot]?.length)) : entryOf(chosen.value))
     if (isThere) return chosen.value
-    const shown = [...worn.value, ...wishes.value].find(({ place }) => place === JEWELS || (weaponSlotOf(place)?.set ?? gearSet.value.weaponSet) === gearSet.value.weaponSet)
+    const shown = [...worn.value, ...wishes.value].find(({ place }) => place === JEWELS || (place !== BENCH && (weaponSlotOf(place)?.set ?? gearSet.value.weaponSet) === gearSet.value.weaponSet))
     return shown ? selectionOf(shown.place, shown.entry.id) : null
   })
   const selected = computed(() => selection.value ? entryOf(selection.value) : undefined)
@@ -146,7 +160,8 @@ export function useArmouryPage() {
   /** Wish of the slot that is open, next to what is worn there. */
   const wished = computed(() => selection.value && 'place' in selection.value ? wishAt(selection.value.place) : undefined)
 
-  function selectionOf(place: GearPlace, entryId: string): GearSelection {
+  function selectionOf(place: WornItem['place'], entryId: string): GearSelection {
+    if (place === BENCH) return { bench: entryId }
     return place === JEWELS ? { jewel: entryId } : { place }
   }
 
@@ -223,16 +238,40 @@ export function useArmouryPage() {
    */
   const decisions = shallowRef<OpenDecision[]>([])
   const decision = computed(() => decisions.value[0] ?? null)
-  const placeInQuestion = computed(() => decision.value?.kind === 'compare' ? decision.value.slot : null)
+  const inQuestion = computed(() => decision.value?.kind === 'compare' ? decision.value : null)
   /** What is marked in the gear: while something is open it is the place in question. */
-  const marked = computed<GearSelection | null>(() => decision.value ? placeInQuestion.value && { place: placeInQuestion.value } : selection.value)
+  const marked = computed<GearSelection | null>(() => {
+    if (!decision.value) return selection.value
+    const { place, jewel } = inQuestion.value ?? {}
+    return !place ? null : place === JEWELS ? jewel ? { jewel } : null : { place }
+  })
   /** What a new entry would replace: an item and a wish do not get in each other's way. */
   function rivalOf(place: GearSlotId, role: GearRole) {
     const rival = rivalEntry(gearSet.value, place, role)
     return rival && [...worn.value, ...wishes.value].find(({ entry }) => entry.id === rival.id)
   }
   /** Read from the set, so it stays right when something changes meanwhile. */
-  const compared = computed(() => placeInQuestion.value && decision.value ? rivalOf(placeInQuestion.value, decision.value.role) : undefined)
+  const compared = computed(() => {
+    const { place, jewel, role } = inQuestion.value ?? {}
+    if (!place || !role) return undefined
+    return place === JEWELS ? worn.value.find(({ entry }) => entry.id === jewel) : rivalOf(place, role)
+  })
+  /** The set as it will be, so the comparison shows exactly what the answer does. */
+  const decided = computed(() => {
+    const current = inQuestion.value
+    if (!current) return null
+    return current.role === 'wish' ? putEntry(gearSet.value, current.place, current.entry, 'wish') : wearEntry(gearSet.value, current.entry, current)
+  })
+  /** Item of the other hand that cannot stay next to a two-handed weapon, unless the visitor says it can. */
+  const otherHand = computed(() => {
+    const current = inQuestion.value
+    if (!current || current.role === 'wish' || current.place === JEWELS) return undefined
+    const other = displacedEntries(gearSet.value, current.entry.source, { place: current.place }).find(({ id }) => id !== compared.value?.entry.id)
+    return other && worn.value.find(({ entry }) => entry.id === other.id)
+  })
+  const isFromBench = computed(() => gearSet.value.bench.some(({ id }) => id === decision.value?.entry.id))
+  /** Wish of the slot, which the new item may fulfil. */
+  const decidedWish = computed(() => inQuestion.value?.role === 'worn' ? wishAt(inQuestion.value.place) : undefined)
   /** Slots where the decision would replace something. */
   const takenSlots = computed(() => GEAR_SLOT_IDS.filter(slot => decision.value && rivalEntry(gearSet.value, slot, decision.value.role)))
 
@@ -246,6 +285,7 @@ export function useArmouryPage() {
     decisions.value = decisions.value.slice(1)
   }
 
+  const nameOfWorn = ({ id }: GearEntry) => worn.value.find(({ entry }) => entry.id === id)?.name ?? ''
   const nameOf = (gear: NewGear) => gear.kind === 'item' ? gearItemName(gear.item) : wishName(gear.state)
 
   /** What the links of the wishes asked for and is missing here, by entry and until the page is closed. */
@@ -254,24 +294,66 @@ export function useArmouryPage() {
     leftOuts.value = Object.fromEntries(Object.entries(leftOuts.value).filter(([id]) => id !== entry.id))
   }
 
-  function put(place: GearPlace, gear: NewGear, role: GearRole, { cost, missing }: { cost?: GearCost, missing?: TradeLinkLeftOut | null } = {}) {
-    const replaced = place === JEWELS ? undefined : rivalOf(place, role)
-    const extras = cost ? { cost } : {}
-    const entry = gear.kind === 'item' ? createGearEntry(gear.text, extras) : createGearWish(gear.search, extras)
+  /** The one from the bench, or a new one. */
+  function entryFor(gear: NewGear, role: GearRole): GearEntry {
+    const known = role === 'worn' ? findBenched(gearSet.value, gearSourceOf(gear)) : undefined
+    // Copied again it can have another price.
+    if (known) return gear.kind === 'item' ? { ...known, source: { ...known.source, kind: 'item', text: gear.text } } : known
+    return gear.kind === 'item' ? createGearEntry(gear.text) : createGearWish(gear.search)
+  }
+
+  /** Why a changed set has no room for everything; nothing is thrown away for it. */
+  function roomProblem(next: GearSet): string | null {
+    if (isBenchOverfull(next)) return t('armoury.bench.full', { max: MAX_GEAR_BENCH })
+    return next.jewels.length > MAX_GEAR_JEWELS ? problemText('jewelsFull') : null
+  }
+
+  function putWish(place: GearPlace, gear: NewGear, { entry = entryFor(gear, 'wish'), missing }: { entry?: GearEntry, missing?: TradeLinkLeftOut | null } = {}) {
+    const replaced = place === JEWELS ? undefined : rivalOf(place, 'wish')
     if (missing) leftOuts.value = { ...leftOuts.value, [entry.id]: missing }
-    const done = change(current => replaceSet(current, putEntry(gearSet.value, place, entry, role)))
+    const done = change(current => replaceSet(current, putEntry(gearSet.value, place, entry, 'wish')))
     open(selectionOf(place, entry.id))
     const names = { name: nameOf(gear), place: placeName(place), old: replaced?.name ?? '' }
-    const title = t(replaced ? 'armoury.toast.replaced' : role === 'wish' ? 'armoury.toast.wished' : 'armoury.toast.added', names)
-    announce(title, done, missing ? { description: t('armoury.toast.leftOut'), caution: true } : {})
+    announce(t(replaced ? 'armoury.toast.replaced' : 'armoury.toast.wished', names), done, missing ? { description: t('armoury.toast.leftOut'), caution: true } : {})
+  }
+
+  /** Puts an item on, wherever it comes from; what has to go lies on the bench then. `false` when there is no room for that. */
+  function wearNow(entry: GearEntry, name: string, target: WearTarget): boolean {
+    const gone = displacedEntries(gearSet.value, entry.source, target).map(nameOfWorn)
+    const next = wearEntry(gearSet.value, entry, target)
+    const problem = roomProblem(next)
+    if (problem) {
+      warn(problem, 'armoury-no-room')
+      return false
+    }
+    const done = change(current => replaceSet(current, next))
+    open(selectionOf(target.place, entry.id))
+    const names = { name, place: placeName(target.place), old: gone.join(', ') }
+    announce(t(gone.length ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done, gone.length ? { description: t('armoury.toast.toBench', { names: names.old }, gone.length) } : {})
+    return true
+  }
+
+  function layOnBench(entry: GearEntry, name: string): boolean {
+    const next = benchEntry(gearSet.value, entry)
+    const problem = roomProblem(next)
+    if (problem) {
+      warn(problem, 'armoury-no-room')
+      return false
+    }
+    const done = change(current => replaceSet(current, next))
+    open({ bench: entry.id })
+    announce(t('armoury.toast.benched', { name }), done)
+    return true
   }
 
   /** The same item can really exist twice, so it is offered but never assumed: mostly it was just pasted again. */
   function announceSame({ place, gear, role, free }: Extract<GearPaste, { kind: 'same' }>) {
     const addAgain = () => {
       const now = planGear(gearSet.value, gear, null, role)
-      if (free && now.kind === 'same' && now.free === free) put(free, gear, role)
-      else warn(t('armoury.toast.sameChanged'))
+      if (free && now.kind === 'same' && now.free === free) {
+        if (role === 'wish') putWish(free, gear)
+        else wearNow(entryFor(gear, role), nameOf(gear), { place: free })
+      } else warn(t('armoury.toast.sameChanged'))
     }
     toast.add({
       title: t('armoury.toast.same', { name: nameOf(gear), place: placeName(place) }),
@@ -286,13 +368,15 @@ export function useArmouryPage() {
   function follow(plan: GearPaste, missing: TradeLinkLeftOut | null = null): PasteProblem | null {
     if (plan.kind === 'empty') return null
     if (plan.kind === 'problem') return { text: problemText(plan.problem, plan.itemClass) }
-    if (plan.kind === 'put') put(plan.place, plan.gear, plan.role, { missing })
-    else if (plan.kind === 'same') {
+    if (plan.kind === 'put') {
+      if (plan.role === 'wish') putWish(plan.place, plan.gear, { missing })
+      else wearNow(entryFor(plan.gear, plan.role), nameOf(plan.gear), { place: plan.place })
+    } else if (plan.kind === 'same') {
       if (plan.gear.kind === 'item' && decision.value?.gear.kind === 'item') dismiss()
       open(selectionOf(plan.place, plan.entryId))
       flash(plan.entryId)
       announceSame(plan)
-    } else ask({ ...plan, leftOut: missing })
+    } else ask({ ...plan, entry: entryFor(plan.gear, plan.role), leftOut: missing })
     return null
   }
 
@@ -316,17 +400,22 @@ export function useArmouryPage() {
     }
   }
 
+  function pickedPlace(): GearPick | null {
+    if (!isPicked.value || !chosen.value || 'bench' in chosen.value) return null
+    return 'place' in chosen.value ? chosen.value.place : chosen.value
+  }
+
   /** Puts what was pasted where it belongs or asks; items at once, links when they are read. */
   async function take(input: string): Promise<PasteProblem | null> {
     const text = input.slice(0, MAX_ITEM_TEXT_LENGTH)
-    const picked = isPicked.value && chosen.value && 'place' in chosen.value ? chosen.value.place : null
+    const picked = pickedPlace()
     if (!isTradeLink(text)) return follow(awaitsWish.value && wishPlace.value && wishPlace.value !== JEWELS
       ? planGearPaste(gearSet.value, text, wishPlace.value, 'wish')
       : planGearPaste(gearSet.value, text, picked))
     // The slot belongs to this link now, not to what is pasted while it is read.
     isPicked.value = false
     awaitsWish.value = false
-    return takeLink(text, picked)
+    return takeLink(text, typeof picked === 'string' ? picked : null)
   }
 
   async function takePasted(text: string) {
@@ -350,10 +439,18 @@ export function useArmouryPage() {
     if (!current) return
     if (place === JEWELS || (current.kind === 'ask' && !takenSlots.value.includes(place))) {
       dismiss()
-      put(place, current.gear, current.role, { missing: current.leftOut })
-    } else {
-      decisions.value = [{ ...current, kind: 'compare', slot: place }, ...decisions.value.slice(1)]
-    }
+      putWish(place, current.gear, { entry: current.entry, missing: current.leftOut })
+    } else decideNext({ ...current, kind: 'compare', place, keepsHands: false })
+  }
+  const decideNext = (next: OpenDecision) => {
+    decisions.value = [next, ...decisions.value.slice(1)]
+  }
+  /** Jewel that goes for the new one; without one it is added. */
+  function decideJewel(jewel?: string) {
+    if (inQuestion.value?.place === JEWELS) decideNext({ ...inQuestion.value, jewel })
+  }
+  function decideHands(keepsHands: boolean) {
+    if (inQuestion.value) decideNext({ ...inQuestion.value, keepsHands })
   }
 
   /** A click on a slot while a wish asks where it belongs. */
@@ -362,22 +459,47 @@ export function useArmouryPage() {
     else warn(t('armoury.ask.wrongPlace', { name: nameOf(gear), place: placeName(place) }), 'armoury-wrong-place')
   }
 
+  const withCost = (entry: GearEntry, cost?: GearCost): GearEntry => cost ? { ...entry, cost } : entry
+
   function wearDecided(cost?: GearCost) {
-    const current = decision.value
-    if (current?.kind !== 'compare') return
-    dismiss()
-    put(current.slot, current.gear, current.role, { cost, missing: current.leftOut })
+    const current = inQuestion.value
+    if (!current) return
+    if (current.role === 'wish') {
+      dismiss()
+      putWish(current.place, current.gear, { entry: current.entry, missing: current.leftOut })
+    } else if (wearNow(withCost(current.entry, cost), nameOf(current.gear), current)) dismiss()
+  }
+
+  /** The new item is kept, but not worn. */
+  function benchDecided(cost?: GearCost) {
+    const current = inQuestion.value
+    if (!current || current.role === 'wish' || isFromBench.value) return
+    if (layOnBench(withCost(current.entry, cost), nameOf(current.gear))) dismiss()
+  }
+
+  /** Something from the bench next to what is worn there now. */
+  function compareBenched({ entry }: WornItem) {
+    const plan = planBenched(gearSet.value, entry)
+    if (plan.kind === 'problem') return warn(problemText(plan.problem, plan.itemClass))
+    ask({ ...plan, entry })
+  }
+  /** Where something that is not worn would go, and what goes for it. */
+  function targetOf({ place, entry, isWish }: WornItem): WearTarget & { place: GearPlace, replaces: string } | undefined {
+    if (entry.source.kind === 'wish' || (!isWish && place !== BENCH)) return undefined
+    const plan = place === BENCH ? planBenched(gearSet.value, entry) : { kind: 'compare' as const, place, jewel: undefined }
+    if (plan.kind !== 'compare') return undefined
+    const target = { place: plan.place, ...(plan.jewel ? { jewel: plan.jewel } : {}) }
+    return { ...target, replaces: displacedEntries(gearSet.value, entry.source, target).map(nameOfWorn).join(', ') }
   }
 
   /** An item that was pasted to be worn becomes the wish of the slot instead; another wish there is asked about first. */
   function wishDecided() {
-    const current = decision.value
-    if (current?.kind !== 'compare' || current.role === 'wish') return
-    const next: OpenDecision = { ...current, role: 'wish' }
-    if (rivalEntry(gearSet.value, current.slot, 'wish')) decisions.value = [next, ...decisions.value.slice(1)]
+    const current = inQuestion.value
+    if (!current || current.role === 'wish' || current.place === JEWELS || isFromBench.value) return
+    if (rivalEntry(gearSet.value, current.place, 'wish')) decideNext({ ...current, role: 'wish' })
     else {
       dismiss()
-      put(current.slot, current.gear, 'wish')
+      putWish(current.place, current.gear, { entry: current.entry })
     }
   }
 
@@ -389,11 +511,11 @@ export function useArmouryPage() {
   const shown = computed(() => [
     ...(selected.value ? [{ worn: selected.value, search: search.value }] : []),
     ...(wished.value ? [{ worn: wished.value, search: wishSearch.value }] : [])
-  ].map(entry => ({ ...entry, leftOut: leftOuts.value[entry.worn.entry.id] })))
+  ].map(entry => ({ ...entry, target: targetOf(entry.worn), leftOut: leftOuts.value[entry.worn.entry.id] })))
 
   /** Place a wish can be added to: an open slot without one, or the jewels while one of them is open. */
   const wishPlace = computed<GearPlace | null>(() => {
-    if (!selection.value || wished.value) return null
+    if (!selection.value || 'bench' in selection.value || wished.value) return null
     if ('place' in selection.value) return selection.value.place
     return selected.value?.isWish ? null : JEWELS
   })
@@ -422,7 +544,7 @@ export function useArmouryPage() {
   function createWish(place: GearPlace, state: ItemEditorState) {
     if (place !== JEWELS && rivalEntry(gearSet.value, place, 'wish')) return warn(t('armoury.toast.sameChanged'))
     if (place === JEWELS && gearSet.value.jewels.length >= MAX_GEAR_JEWELS) return warn(problemText('jewelsFull'))
-    put(place, newGearWish(withClassOfBase(state, classOfBase)), 'wish')
+    putWish(place, newGearWish(withClassOfBase(state, classOfBase)))
   }
 
   function saveWish({ entry, name }: WornItem, state: ItemEditorState) {
@@ -448,13 +570,12 @@ export function useArmouryPage() {
     })
   }
 
-  /** The wished item was bought. */
-  function wear({ entry, name, place }: WornItem) {
-    const old = place === JEWELS ? undefined : rivalOf(place, 'worn')?.name
-    const done = change(current => replaceSet(current, wearWish(gearSet.value, entry.id)))
-    open(selectionOf(place, entry.id))
-    announce(t(old ? 'armoury.toast.replaced' : 'armoury.toast.added', { name, place: placeName(place), old: old ?? '' }), done)
+  /** The wished item was bought, or something from the bench is worn again. */
+  function wear(item: WornItem) {
+    const target = targetOf(item)
+    if (target) wearNow(item.entry, item.name, target)
   }
+  const takeOff = ({ entry, name }: WornItem) => layOnBench(entry, name)
 
   function remove({ entry, name, place }: WornItem) {
     announce(t('armoury.toast.removed', { name, place: placeName(place) }), change(current => replaceSet(current, removeEntry(gearSet.value, entry.id))))
@@ -545,9 +666,11 @@ export function useArmouryPage() {
   }
 
   return {
-    store, loaded, unsaved, gearSet, worn, wishes, notices,
+    store, loaded, unsaved, gearSet, worn, wishes, benched, notices,
     selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
-    decisions, decision, compared, takenSlots, take, takePasted, readingLinks, decidePlace, wearDecided, wishDecided, dismiss, wear, remove, edit,
+    decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
+    decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss,
+    compareBenched, wear, takeOff, remove, edit,
     openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
     isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
   }

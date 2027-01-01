@@ -1413,7 +1413,7 @@
   },
   "armoury": {
     "title": "Rüstungskammer",
-    "subtitle": "Die ganze Ausrüstung deines Charakters auf einer Seite. Kopiere ein Item im Spiel mit Strg+C und füge es hier irgendwo mit Strg+V ein, es landet von selbst im richtigen Slot. Zu jedem Slot kannst du dir einen Wunsch merken und ihn mit deinem Item vergleichen.",
+    "subtitle": "Die ganze Ausrüstung deines Charakters auf einer Seite. Kopiere ein Item im Spiel mit Strg+C und füge es hier irgendwo mit Strg+V ein, es landet von selbst im richtigen Slot. Ist der Slot belegt, siehst du den Unterschied zu dem, was du trägst, auch bei einem Angebot vor dem Kauf.",
     "gear": "Ausrüstung",
     "jewels": "Juwelen",
     "jewelsEmpty": "Noch keine Juwelen. Füge sie einfach ein, so viele du hast.",
@@ -1458,7 +1458,8 @@
       "copy": "Zeige im Spiel auf ein Item und drücke Strg+C. Das Spiel muss dafür auf Englisch laufen.",
       "paste": "Füge es hier mit Strg+V ein, egal wo auf der Seite. Ohne Tastatur geht es über „Item einfügen“.",
       "look": "Wiederhole das für jedes Teil. Ein Klick auf einen Slot zeigt das Item mit deiner Notiz und den Kosten.",
-      "wish": "Ein Teil fehlt noch oder soll besser werden? Lege im Slot einen Wunsch an: aus deinem Item, von Hand, als kopiertes Item oder mit dem langen Link einer Suche auf GGG Trade. Er steht neben dem Item, und du siehst, was noch fehlt."
+      "wish": "Ein Teil fehlt noch oder soll besser werden? Lege im Slot einen Wunsch an: aus deinem Item, von Hand, als kopiertes Item oder mit dem langen Link einer Suche auf GGG Trade. Er steht neben dem Item, und du siehst, was noch fehlt.",
+      "offer": "Vor dem Kauf: Kopiere das Angebot im Versteck des Verkäufers oder beim NPC genauso und füge es hier ein. Ist der Slot belegt, siehst du beide Items, die Unterschiede und die Kosten, bevor sich etwas ändert."
     },
     "paste": {
       "button": "Item einfügen",
@@ -1487,7 +1488,18 @@
       "takenWish": "Für {place} gibt es schon einen Wunsch. Entscheide, welcher bleibt. Dein Item ist davon nicht betroffen.",
       "wishOption": "{place} (hat schon einen Wunsch)",
       "freeWish": "Für {place} gibt es noch keinen Wunsch.",
-      "asWish": "Als Wunsch merken"
+      "asWish": "Als Wunsch merken",
+      "benched": "Aus der Ablage, verglichen mit {place}.",
+      "jewel": "Juwelen haben keinen festen Platz. Wähle, welches dafür weichen soll, oder trage es zusätzlich ein.",
+      "jewelLabel": "Vergleichen mit",
+      "oneMoreJewel": "Keinem, zusätzlich eintragen",
+      "wornAt": "Getragen ({place})",
+      "discard": "Verwerfen",
+      "hands": "Eine Zweihandwaffe braucht beide Hände: {name} kommt beim Anziehen mit in die Ablage.",
+      "handsKept": "{name} bleibt in der anderen Hand und zählt weiter mit.",
+      "keepHands": "{name} behalten",
+      "keepHandsHelp": "Nur, wenn dein Charakter beides zusammen tragen kann, z. B. durch eine passive Fertigkeit.",
+      "toDifferences": "Zu den Unterschieden"
     },
     "cost": {
       "label": "Kosten",
@@ -1518,7 +1530,7 @@
       "saveName": "Speichern",
       "delete": "Set löschen",
       "deleteTitle": "{name} löschen?",
-      "deleteHelp": "Darin ist nichts eingetragen. | Darin ist {count} Eintrag mit Notiz und Kosten. | Darin sind {count} Einträge (Items und Wünsche) mit Notizen und Kosten.",
+      "deleteHelp": "Darin ist nichts eingetragen. | Darin ist {count} Eintrag mit Notiz und Kosten. | Darin sind {count} Einträge (Items, Wünsche und Ablage) mit Notizen und Kosten.",
       "name": "Name des Sets",
       "nameHelp": "Zum Beispiel für einen zweiten Charakter oder für „Leveln“ und „Endgame“. Der Name kann auch leer bleiben.",
       "namePlaceholder": "z. B. Endgame",
@@ -1547,7 +1559,9 @@
       "wished": "Wunsch eingetragen: {name} ({place})",
       "wishSaved": "Wunsch gespeichert: {name}",
       "wishedItemChanged": "Der Wunsch {name} ist jetzt eine Suche",
-      "leftOut": "Nicht alles aus dem Link wurde übernommen. Was fehlt, steht beim Wunsch."
+      "leftOut": "Nicht alles aus dem Link wurde übernommen. Was fehlt, steht beim Wunsch.",
+      "toBench": "{names} liegt jetzt in der Ablage. | {names} liegen jetzt in der Ablage.",
+      "benched": "{name} liegt in der Ablage"
     },
     "unsaved": {
       "short": "Nicht gespeichert: Der Browser hat keinen Platz oder erlaubt es nicht.",
@@ -1632,6 +1646,12 @@
         "name": "Name",
         "rarity": "Seltenheit",
         "corrupted": "Verderbt"
+      },
+      "offerTitle": "Das neue Item und dein Wunsch",
+      "offerResult": {
+        "met": "Das neue Item erfüllt den Wunsch.",
+        "missed": "Das neue Item erfüllt den Wunsch nicht.",
+        "unclear": "Ob das neue Item den Wunsch erfüllt, lässt sich nicht sicher sagen."
       }
     },
     "sums": {
@@ -1697,7 +1717,64 @@
       "elsewhere": "Passt auch, zählt gerade aber nicht mit:",
       "hit": "Treffer der Suche",
       "wishHit": "Der Wunsch passt zur Suche"
-    }
+    },
+    "offerHint": "Lohnt sich ein Angebot? Zeige im Versteck des Verkäufers oder beim NPC auf das Item, drücke Strg+C und füge es hier ein. Gekauft oder eingetragen ist damit noch nichts.",
+    "costs": {
+      "none": "nicht eingetragen",
+      "noPrice": "kein Preis im Item-Text",
+      "price": "Neu, Preis aus dem Item-Text",
+      "wornNamed": "Getragen: {name}",
+      "together": "Zusammen",
+      "difference": "Unterschied",
+      "loading": "Kurse werden geladen …",
+      "failed": "Für {league} gibt es gerade keine Kurse, deshalb ist nichts umgerechnet.",
+      "unknown": "Nicht umgerechnet, weil ein Kurs fehlt: {currencies}",
+      "today": "Umgerechnet mit den heutigen Kursen in {league}, nicht mit denen vom Kauf."
+    },
+    "spent": {
+      "title": "Ausgegeben",
+      "help": "{count} von {total} Items haben Kosten, mit Ablage und ohne Wünsche."
+    },
+    "bench": {
+      "title": "Ablage",
+      "empty": "Hier landet, was du gerade nicht trägst, z. B. das alte Item nach einem Tausch.",
+      "put": "In die Ablage",
+      "leave": "In der Ablage lassen",
+      "compare": "Mit Getragenem vergleichen",
+      "wearAt": "Anziehen ({place})",
+      "full": "Die Ablage ist voll (höchstens {max} Items). Entferne dort zuerst etwas."
+    },
+    "swap": {
+      "title": "Unterschiede",
+      "scope": "Was verglichen wird",
+      "scopes": {
+        "item": "Nur das Item",
+        "gear": "Ganze Ausrüstung"
+      },
+      "before": "Vorher",
+      "after": "Nachher",
+      "soFar": "Bisher",
+      "difference": "Differenz",
+      "only": {
+        "before": "fällt weg",
+        "after": "neu"
+      },
+      "open": "offen",
+      "equal": "In den Werten gibt es keinen Unterschied.",
+      "unknown": "Die Unterschiede lassen sich nicht zeigen:",
+      "help": {
+        "item": "Nur Werte, in denen sich die Items unterscheiden.",
+        "gear": "Nur Werte, die sich ändern, für alles, was du mit Waffenset {set} trägst. Ohne Passivbaum, Quests und Skills.",
+        "wish": "Nur Werte, in denen sich die Wünsche unterscheiden."
+      },
+      "alsoGone": "Nicht dabei, obwohl es auch wegfällt: {names}.",
+      "limits": "„≥“ heißt mindestens, „≤“ höchstens.",
+      "warnings": {
+        "attribute": "{lost} weniger {what} von der Ausrüstung. {name} verlangt {value}. Ob es noch reicht, weiß die Seite nicht.",
+        "need": "Verlangt mehr als deine Items bisher: {what} {value}."
+      }
+    },
+    "details": "Geöffnetes Item"
   },
   "mini": {
     "open": "Mini-Ansicht",

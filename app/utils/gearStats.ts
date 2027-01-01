@@ -2,7 +2,7 @@ import { STAT_SCOPE_SUFFIX, type TradeStatIndex } from '~~/shared/utils/tradeSta
 import { GEAR_SLOT_IDS, JEWELS, WEAPON_SETS, weaponSlot, weaponSlotOf, type GearPlace, type WeaponSet } from './gearSlots'
 import { wishedEntries, wornEntries, type GearEntry, type GearSet } from './gearStore'
 import { readGearWish } from './gearWish'
-import { gearKindOf, itemClassOf, itemSlotKind } from './itemClasses'
+import { itemClassOf, itemSlotKind, needsBothHands } from './itemClasses'
 import {
   effectiveMinMatches,
   isActiveRow,
@@ -21,7 +21,7 @@ import {
   type ItemTotalId
 } from './itemEditor'
 import { listedText, SKILL_LINE, type PastedItem } from './itemPreview'
-import { ITEM_REQUIREMENTS, parseItemText, type ItemModKind, type ItemRequirement } from './itemText'
+import { ITEM_ATTRIBUTES, ITEM_REQUIREMENTS, parseItemText, type ItemModKind, type ItemRequirement } from './itemText'
 import { labelTheme, MOD_THEMES, modTheme, type ModTheme } from './modThemes'
 import { matchItemMods, modValues, type MatchedMod, type TradeStat } from './tradeStatMatch'
 
@@ -80,7 +80,7 @@ const classOf = ({ pasted, search }: ReadGear) => pasted?.item.itemClass ?? item
 /** A wished two-handed weapon next to something else in the other hand, or the other way round: both are counted. */
 export function hasHandsConflict(counted: ReadGear[], weaponSet: WeaponSet): boolean {
   const [main, off] = (['main', 'off'] as const).map(hand => counted.find(({ place }) => place === weaponSlot(hand, weaponSet)))
-  return Boolean(main && off && (main.isWish || off.isWish) && gearKindOf(classOf(main)) === 'twoHand' && classOf(off) !== 'Quivers')
+  return Boolean(main && off && (main.isWish || off.isWish) && needsBothHands(classOf(main), classOf(off)))
 }
 
 // Sums
@@ -144,7 +144,6 @@ const LABEL_ORDER: readonly GearStatLabel[] = [
   'life', 'mana', 'ar', 'ev', 'es', 'ward', 'block', 'fireResistance', 'coldResistance', 'lightningResistance', 'elementalResistance', 'chaosResistance',
   'pdps', 'edps', 'crit', 'aps', 'reload_time', 'movementSpeed', 'strength', 'dexterity', 'intelligence', 'allAttributes', 'spirit'
 ]
-const ATTRIBUTES = ['strength', 'dexterity', 'intelligence'] as const
 const ELEMENTS = ['fireResistance', 'coldResistance', 'lightningResistance'] as const
 /** Values an item can also give without having them itself, like the energy shield of an amulet. */
 const FLAT_VALUES: Record<string, GearStatLabel[]> = {
@@ -171,7 +170,7 @@ export function gearLabelsOf(statText: string): Array<[GearStatLabel, number]> {
   const text = clean(statText)
   if (FLAT_VALUES[text]) return FLAT_VALUES[text].map(label => [label, 1])
   return (Object.entries(totalsOf(text)) as Array<[ItemTotalId, number]>).flatMap(([id, share]): Array<[GearStatLabel, number]> => {
-    if (id === 'allAttributes') return ATTRIBUTES.map(attribute => [attribute, share])
+    if (id === 'allAttributes') return ITEM_ATTRIBUTES.map(attribute => [attribute, share])
     return id === 'energyShield' ? [['es', share]] : [[id, share]]
   })
 }
@@ -184,7 +183,8 @@ function scopeOf(statText: string, kind: ItemModKind | undefined, isLocal: boole
   return MULTIPLIER.test(text) ? 'multiplier' : undefined
 }
 
-const isFlaskPlace = (place: GearPlace) => place !== JEWELS && ['lifeFlask', 'manaFlask', 'charm'].some(name => place.startsWith(name))
+/** What is there only works while it is used. */
+export const isFlaskPlace = (place: GearPlace) => place !== JEWELS && ['lifeFlask', 'manaFlask', 'charm'].some(name => place.startsWith(name))
 
 type OpenStat = Pick<GearStat, 'key' | 'group' | 'theme' | 'label' | 'statText' | 'scope' | 'percent' | 'decimals' | 'parts'>
 
@@ -394,6 +394,11 @@ export function compareGearStats(sums: GearStats[]): GearStatComparison[] {
     const columns = sums.map(({ stats }) => stats.find(({ key }) => key === stat.key))
     return new Set(columns.map(fingerprint)).size > 1 ? [{ stat, columns }] : []
   })
+}
+
+/** At least one value is only known as the least or the most. */
+export function hasLimits(comparisons: GearStatComparison[]): boolean {
+  return comparisons.some(({ columns }) => columns.some(column => column?.limit ?? column?.parts.some(({ limit }) => limit)))
 }
 
 // Requirements

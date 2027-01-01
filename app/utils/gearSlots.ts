@@ -39,6 +39,9 @@ export const JEWELS = 'jewels'
 export const MAX_GEAR_WISHES: number = 1
 export type GearPlace = GearSlotId | typeof JEWELS
 
+/** Items of a set that are not worn at the moment; no place to put something on. */
+export const BENCH = 'bench'
+
 const WORN_SLOTS_OF: Record<Exclude<GearKind, 'oneHand' | 'twoHand' | 'offHand' | 'jewel'>, readonly WornSlotId[]> = {
   helmet: ['helmet'],
   body: ['body'],

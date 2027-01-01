@@ -1413,7 +1413,7 @@
   },
   "armoury": {
     "title": "Armoury",
-    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself. For every slot you can note a wish and compare it with your item.",
+    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself. If the slot is taken, you see the difference to what you wear, also for an offer before you buy it.",
     "gear": "Gear",
     "jewels": "Jewels",
     "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
@@ -1458,7 +1458,8 @@
       "copy": "Point at an item in the game and press Ctrl+C. The game has to run in English for this.",
       "paste": "Paste it here with Ctrl+V, anywhere on the page. Without a keyboard, use “Paste item”.",
       "look": "Repeat this for every piece. Click a slot to see the item with your note and what it cost.",
-      "wish": "A piece is missing or should get better? Add a wish to its slot: from your item, by hand, as a copied item or with the long link of a search on GGG Trade. It stands next to the item, and you see what is still missing."
+      "wish": "A piece is missing or should get better? Add a wish to its slot: from your item, by hand, as a copied item or with the long link of a search on GGG Trade. It stands next to the item, and you see what is still missing.",
+      "offer": "Before you buy: copy the offer in the seller's hideout or at the NPC the same way and paste it here. If the slot is taken, you see both items, the differences and the costs before anything changes."
     },
     "paste": {
       "button": "Paste item",
@@ -1487,7 +1488,18 @@
       "takenWish": "{place} already has a wish. Decide which one stays. Your item is not affected.",
       "wishOption": "{place} (already has a wish)",
       "freeWish": "{place} has no wish yet.",
-      "asWish": "Note as a wish"
+      "asWish": "Note as a wish",
+      "benched": "From the bench, compared with {place}.",
+      "jewel": "Jewels have no fixed place. Choose which one should go for it, or add it as one more.",
+      "jewelLabel": "Compare with",
+      "oneMoreJewel": "None, add one more",
+      "wornAt": "Worn ({place})",
+      "discard": "Discard",
+      "hands": "A two-handed weapon needs both hands: {name} goes to the bench, too, when you put this on.",
+      "handsKept": "{name} stays in the other hand and still counts.",
+      "keepHands": "Keep {name}",
+      "keepHandsHelp": "Only if your character can hold both together, e.g. because of a passive skill.",
+      "toDifferences": "Go to the differences"
     },
     "cost": {
       "label": "Cost",
@@ -1518,7 +1530,7 @@
       "saveName": "Save",
       "delete": "Delete set",
       "deleteTitle": "Delete {name}?",
-      "deleteHelp": "It has no entries. | It has {count} entry with its note and cost. | It has {count} entries (items and wishes) with their notes and costs.",
+      "deleteHelp": "It has no entries. | It has {count} entry with its note and cost. | It has {count} entries (items, wishes and bench) with their notes and costs.",
       "name": "Name of the set",
       "nameHelp": "For example for a second character, or for “Levelling” and “Endgame”. The name can also stay empty.",
       "namePlaceholder": "e.g. Endgame",
@@ -1547,7 +1559,9 @@
       "wished": "Wish entered: {name} ({place})",
       "wishSaved": "Wish saved: {name}",
       "wishedItemChanged": "The wish {name} is a search now",
-      "leftOut": "Not everything in the link was taken over. What is missing is listed at the wish."
+      "leftOut": "Not everything in the link was taken over. What is missing is listed at the wish.",
+      "toBench": "{names} is on the bench now. | {names} are on the bench now.",
+      "benched": "{name} is on the bench"
     },
     "unsaved": {
       "short": "Not saved: the browser has no room or does not allow it.",
@@ -1632,6 +1646,12 @@
         "name": "Name",
         "rarity": "Rarity",
         "corrupted": "Corrupted"
+      },
+      "offerTitle": "The new item and your wish",
+      "offerResult": {
+        "met": "The new item fulfils the wish.",
+        "missed": "The new item does not fulfil the wish.",
+        "unclear": "Whether the new item fulfils the wish is not certain."
       }
     },
     "sums": {
@@ -1697,7 +1717,64 @@
       "elsewhere": "Fits as well, but does not count at the moment:",
       "hit": "Found by the search",
       "wishHit": "The wish fits the search"
-    }
+    },
+    "offerHint": "Is an offer worth it? Point at the item in the seller's hideout or at the NPC, press Ctrl+C and paste it here. Nothing is bought or entered by that.",
+    "costs": {
+      "none": "not entered",
+      "noPrice": "no price in the item text",
+      "price": "New, price of the item text",
+      "wornNamed": "Worn: {name}",
+      "together": "Together",
+      "difference": "Difference",
+      "loading": "Loading rates …",
+      "failed": "There are no rates for {league} right now, so nothing is converted.",
+      "unknown": "Not converted, because a rate is missing: {currencies}",
+      "today": "Converted with today's rates in {league}, not with those of the purchase."
+    },
+    "spent": {
+      "title": "Spent",
+      "help": "{count} of {total} items have a cost, with the bench and without wishes."
+    },
+    "bench": {
+      "title": "Bench",
+      "empty": "What you do not wear right now goes here, e.g. the old item after a swap.",
+      "put": "Put on the bench",
+      "leave": "Leave on the bench",
+      "compare": "Compare with what I wear",
+      "wearAt": "Put on ({place})",
+      "full": "The bench is full (at most {max} items). Remove something there first."
+    },
+    "swap": {
+      "title": "Differences",
+      "scope": "What is compared",
+      "scopes": {
+        "item": "Only the item",
+        "gear": "Whole gear"
+      },
+      "before": "Before",
+      "after": "After",
+      "soFar": "So far",
+      "difference": "Difference",
+      "only": {
+        "before": "goes away",
+        "after": "new"
+      },
+      "open": "open",
+      "equal": "There is no difference in the values.",
+      "unknown": "The differences cannot be shown:",
+      "help": {
+        "item": "Only values in which the items differ.",
+        "gear": "Only values that change, for everything you wear with weapon set {set}. Without passive tree, quests and skills.",
+        "wish": "Only values in which the wishes differ."
+      },
+      "alsoGone": "Not part of this, although it goes, too: {names}.",
+      "limits": "“≥” means at least, “≤” at most.",
+      "warnings": {
+        "attribute": "{lost} less {what} from the gear. {name} needs {value}. Whether it is still enough, the page does not know.",
+        "need": "Needs more than your items so far: {what} {value}."
+      }
+    },
+    "details": "Open item"
   },
   "mini": {
     "open": "Mini view",

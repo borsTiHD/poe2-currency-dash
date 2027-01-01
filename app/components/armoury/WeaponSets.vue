@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
-import { compareGearStats, type GearStat, type GearStats } from '~/utils/gearStats'
+import { compareGearStats, hasLimits, type GearStats } from '~/utils/gearStats'
 
 /** The values in which the weapon sets differ, next to each other. */
 const props = defineProps<{
@@ -10,12 +10,14 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { statName, statValue } = useGearStatTexts()
-const rows = computed(() => compareGearStats(props.sets.map(({ sums }) => sums)))
-const hasLimits = computed(() => rows.value.some(({ columns }) => columns.some(column => column?.limit ?? column?.parts.some(({ limit }) => limit))))
-
-/** What a weapon set has of it. Lines without a number are only there or not. */
-const cell = (stat?: GearStat) => stat ? statValue(stat, true) : '–'
+const { statCell } = useGearStatTexts()
+const comparisons = computed(() => compareGearStats(props.sets.map(({ sums }) => sums)))
+const columns = computed(() => props.sets.map(({ set }) => ({
+  label: WEAPON_SET_NAMES[set],
+  prefix: t('armoury.weaponSet'),
+  current: set === props.active ? t('armoury.sums.activeSet') : undefined
+})))
+const rows = computed(() => comparisons.value.map(({ stat, columns }) => ({ stat, cells: columns.map(statCell) })))
 </script>
 
 <template>
@@ -25,61 +27,14 @@ const cell = (stat?: GearStat) => stat ? statValue(stat, true) : '–'
   >
     {{ t('armoury.sums.setsEqual') }}
   </p>
-  <table
+  <ArmouryStatTable
     v-else
-    class="w-full table-fixed border-collapse text-xs sm:text-sm"
+    :columns="columns"
+    :rows="rows"
   >
-    <caption class="pb-2 text-left text-xs text-muted">
-      {{ t('armoury.sums.setsHelp') }}
-      <template v-if="hasLimits">
-        {{ t('armoury.sums.setsLimits') }}
-      </template>
-    </caption>
-    <thead>
-      <tr class="border-y border-default">
-        <th
-          scope="col"
-          class="w-2/5 py-1.5 text-left font-medium text-muted"
-        >
-          {{ t('armoury.sums.value') }}
-        </th>
-        <th
-          v-for="{ set } in sets"
-          :key="set"
-          scope="col"
-          class="px-1 py-1.5 text-right font-condensed font-semibold"
-          :class="set === active ? 'text-highlighted underline decoration-primary decoration-2 underline-offset-4' : 'text-muted'"
-        >
-          <span class="sr-only">{{ t('armoury.weaponSet') }}</span>
-          {{ WEAPON_SET_NAMES[set] }}
-          <span
-            v-if="set === active"
-            class="sr-only"
-          >({{ t('armoury.sums.activeSet') }})</span>
-        </th>
-      </tr>
-    </thead>
-    <tbody class="divide-y divide-default">
-      <tr
-        v-for="{ stat, columns } in rows"
-        :key="stat.key"
-        class="align-top"
-      >
-        <th
-          scope="row"
-          class="py-1.5 pr-2 text-left font-normal break-words whitespace-pre-line"
-        >
-          {{ statName(stat) }}
-        </th>
-        <td
-          v-for="(column, i) in columns"
-          :key="i"
-          class="px-1 py-1.5 text-right break-words tabular-nums"
-          :class="column ? 'text-highlighted' : 'text-muted'"
-        >
-          {{ cell(column) }}
-        </td>
-      </tr>
-    </tbody>
-  </table>
+    {{ t('armoury.sums.setsHelp') }}
+    <template v-if="hasLimits(comparisons)">
+      {{ t('armoury.sums.setsLimits') }}
+    </template>
+  </ArmouryStatTable>
 </template>

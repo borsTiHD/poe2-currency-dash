@@ -15,7 +15,7 @@ import {
   type ItemTotalId
 } from './itemEditor'
 import type { PastedItem } from './itemPreview'
-import type { ParsedItemText } from './itemText'
+import { ITEM_ATTRIBUTES, type ParsedItemText } from './itemText'
 import type { MatchedMod, StatOrigins } from './tradeStatMatch'
 
 /** `unclear` = the item text does not say it for certain. Never taken for missing. */
@@ -89,8 +89,6 @@ function propertyAmount(item: ParsedItemText, label: EditorRowLabel): Amount {
   return ZERO_WITHOUT.has(property.id) ? NOTHING : UNKNOWN
 }
 
-const ATTRIBUTES = ['strength', 'dexterity', 'intelligence'] as const
-
 /** Sum like in the editor. Runes and mods of the item's own values are left out there, GGG may count them. */
 function totalAmount({ item, mods }: PastedItem, slot: ItemSlotKind, id: ItemTotalId): Amount {
   let [sure, all, found] = [0, 0, false]
@@ -105,7 +103,7 @@ function totalAmount({ item, mods }: PastedItem, slot: ItemSlotKind, id: ItemTot
     sure += mod.value * share
   }
   // Nobody knows how GGG adds up single attributes and "all attributes".
-  const related = (ATTRIBUTES as readonly ItemTotalId[]).includes(id) ? sumOf('allAttributes') : id === 'allAttributes' ? Math.min(...ATTRIBUTES.map(sumOf)) : 0
+  const related = (ITEM_ATTRIBUTES as readonly ItemTotalId[]).includes(id) ? sumOf('allAttributes') : id === 'allAttributes' ? Math.min(...ITEM_ATTRIBUTES.map(sumOf)) : 0
   return item.unidentified ? UNKNOWN : amountOf(sure, all + related, found)
 }
 

@@ -1,5 +1,5 @@
 import { findFreePlace, findGearTarget, findWishedSlots, JEWELS, shownPlaces, shownSlotsFor, type GearPlace, type GearSlotId, type GearTarget } from './gearSlots'
-import { findSameEntry, gearClassOf, MAX_GEAR_JEWELS, rivalEntry, roleOf, type GearRole, type GearSet, type GearSource } from './gearStore'
+import { findSameEntry, gearClassOf, MAX_GEAR_JEWELS, rivalEntry, roleOf, type GearEntry, type GearRole, type GearSet, type GearSource } from './gearStore'
 import { gearWishSearch } from './gearWish'
 import { gearKindOf, itemClassOf } from './itemClasses'
 import { canSearch, type ItemEditorState } from './itemEditor'
@@ -16,8 +16,11 @@ export type NewGear
 /** What happens with it; nothing is changed yet. `role` = to be worn or a wish, which also items can be. */
 export type GearPaste
   = { kind: 'put', place: GearPlace, gear: NewGear, role: GearRole }
-  /** The slot already has something in this role: the visitor decides. `options` are all places it fits into. */
-    | { kind: 'compare', slot: GearSlotId, options: GearPlace[], gear: NewGear, role: GearRole }
+  /**
+   * The slot already has something in this role: the visitor decides. `options` are all places it fits into, `jewel`
+   * is the one to compare with, because jewels have no places.
+   */
+    | { kind: 'compare', place: GearPlace, jewel?: string, options: GearPlace[], gear: NewGear, role: GearRole }
   /** A wish that does not say where it belongs, or that fits several slots with items. */
     | { kind: 'ask', options: GearPlace[], gear: NewGear, role: GearRole }
   /** Already there. `free` = where a second one of it could go, if it really exists twice. */
@@ -40,12 +43,12 @@ function targetOfAnything(options: GearPlace[], isTaken: (slot: GearSlotId) => b
   return isTaken(picked) ? { kind: 'taken', slot: picked, options: options.filter(place => place !== JEWELS) } : { kind: 'free', place: picked }
 }
 
-/** `picked` = slot that was clicked before. */
-export function planGear(set: GearSet, gear: NewGear, picked?: GearSlotId | null, role = roleOf(gearSourceOf(gear))): GearPaste {
-  if (gear.kind === 'wish' && !canSearch(gear.state)) return { kind: 'problem', problem: 'emptySearch' }
-  const itemClass = gear.kind === 'item' ? gear.item.itemClass : itemClassOf(gear.state.category) ?? ''
-  if (gear.kind === 'item' && !itemClass) return { kind: 'problem', problem: 'unknown' }
-  const state = {
+/** What was clicked before: a slot, or a jewel. */
+export type GearPick = GearSlotId | { jewel: string }
+
+/** What is in the slots, as the rules for the places need it. */
+function slotsState(set: GearSet, role: GearRole) {
+  return {
     weaponSet: set.weaponSet,
     isTaken: (slot: GearSlotId) => Boolean(rivalEntry(set, slot, role)),
     isUsed: (slot: GearSlotId) => Boolean(set.slots[slot] ?? set.wishes[slot]?.length),
@@ -56,6 +59,14 @@ export function planGear(set: GearSet, gear: NewGear, picked?: GearSlotId | null
       return source && gearKindOf(gearClassOf(source) ?? '')
     }
   }
+}
+
+export function planGear(set: GearSet, gear: NewGear, pick?: GearPick | null, role = roleOf(gearSourceOf(gear))): GearPaste {
+  if (gear.kind === 'wish' && !canSearch(gear.state)) return { kind: 'problem', problem: 'emptySearch' }
+  const itemClass = gear.kind === 'item' ? gear.item.itemClass : itemClassOf(gear.state.category) ?? ''
+  if (gear.kind === 'item' && !itemClass) return { kind: 'problem', problem: 'unknown' }
+  const state = slotsState(set, role)
+  const picked = typeof pick === 'string' ? pick : null
   const hasRoom = (place?: GearPlace) => place !== JEWELS || set.jewels.length < MAX_GEAR_JEWELS
   const places = shownPlaces(set.weaponSet, state.isUsed).filter(hasRoom)
   const target = itemClass ? findGearTarget(itemClass, { ...state, picked }) : targetOfAnything(places, state.isTaken, picked)
@@ -67,14 +78,39 @@ export function planGear(set: GearSet, gear: NewGear, picked?: GearSlotId | null
     return { kind: 'same', place: same.place, entryId: same.entry.id, ...(free && hasRoom(free) ? { free } : {}), gear, role }
   }
   if (target.kind === 'ask') return { kind: 'ask', options: places, gear, role }
-  if (target.kind === 'taken') return { kind: 'compare', slot: target.slot, options: target.options, gear, role }
+  if (target.kind === 'taken') return { kind: 'compare', place: target.slot, options: target.options, gear, role }
+  const jewel = role === 'worn' && target.place === JEWELS && pick && typeof pick !== 'string' ? comparableJewels(set).find(({ id }) => id === pick.jewel) : undefined
+  if (jewel) return { kind: 'compare', place: JEWELS, jewel: jewel.id, options: [JEWELS], gear, role }
   if (role === 'wish' && target.place !== picked && findWishedSlots(itemClass, state).length) return { kind: 'ask', options: shownSlotsFor(itemClass, state), gear, role }
   if (!hasRoom(target.place)) return { kind: 'problem', problem: 'jewelsFull' }
   return { kind: 'put', place: target.place, gear, role }
 }
 
+/** Jewels that are worn; wished ones are searches among them. */
+export function comparableJewels(set: GearSet): GearEntry[] {
+  return set.jewels.filter(({ source }) => source.kind === 'item')
+}
+
+/** Something from the bench next to what is worn: always a comparison, also with a free place. */
+export function planBenched(set: GearSet, { source }: GearEntry, picked?: GearSlotId | null): Extract<GearPaste, { kind: 'compare' | 'problem' }> {
+  const result = source.kind === 'item' ? parseItemText(source.text) : undefined
+  if (source.kind !== 'item' || !result?.ok) return { kind: 'problem', problem: 'unknown' }
+  const { itemClass } = result.item
+  const gear: NewGear = { kind: 'item', text: source.text, item: result.item }
+  const state = slotsState(set, 'worn')
+  const target = findGearTarget(itemClass, { ...state, picked })
+  if (target.kind === 'notGear') return { kind: 'problem', problem: 'notGear', itemClass }
+  if (target.kind === 'taken') return { kind: 'compare', place: target.slot, options: target.options, gear, role: 'worn' }
+  if (target.place !== JEWELS) return { kind: 'compare', place: target.place, options: shownSlotsFor(itemClass, state), gear, role: 'worn' }
+  // One more jewel, unless there is no room for it.
+  const isFull = set.jewels.length >= MAX_GEAR_JEWELS
+  const jewel = isFull ? comparableJewels(set)[0]?.id : undefined
+  if (isFull && !jewel) return { kind: 'problem', problem: 'jewelsFull' }
+  return { kind: 'compare', place: JEWELS, ...(jewel ? { jewel } : {}), options: [JEWELS], gear, role: 'worn' }
+}
+
 /** Text of an item from the game. Needs nothing that has to load, so items pasted in quick succession never wait. */
-export function planGearPaste(set: GearSet, input: string, picked?: GearSlotId | null, role: GearRole = 'worn'): GearPaste {
+export function planGearPaste(set: GearSet, input: string, picked?: GearPick | null, role: GearRole = 'worn'): GearPaste {
   const text = input.slice(0, MAX_ITEM_TEXT_LENGTH).trim()
   const result = parseItemText(text)
   if (!result.ok) return result.problem === 'empty' ? { kind: 'empty' } : { kind: 'problem', problem: result.problem }

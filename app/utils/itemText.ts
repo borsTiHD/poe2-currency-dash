@@ -29,7 +29,9 @@ export interface ItemTextProperties {
   elementalDps?: number
 }
 
-export const ITEM_REQUIREMENTS = ['level', 'strength', 'dexterity', 'intelligence'] as const
+export const ITEM_ATTRIBUTES = ['strength', 'dexterity', 'intelligence'] as const
+export type ItemAttribute = typeof ITEM_ATTRIBUTES[number]
+export const ITEM_REQUIREMENTS = ['level', ...ITEM_ATTRIBUTES] as const
 export type ItemRequirement = typeof ITEM_REQUIREMENTS[number]
 
 /** What the character needs for the item. */
