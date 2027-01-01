@@ -53,22 +53,26 @@
   --color-umber-800: #3a342b;
   --color-umber-900: #25201b;
   --color-umber-950: #15120f;
+}
 
-  /* Item preview: the text colors of the game, always on black. */
-  --color-item-normal: #dcd6ca;
-  --color-item-magic: #9c9cff;
-  --color-item-rare: #ffff77;
-  --color-item-unique: #e08a4a;
-  --color-item-mod: #9595ff;
-  --color-item-enchant: #c3c3ff;
-  --color-item-rune: #a9c4e8;
-  --color-item-crafted: #b8daf2;
-  --color-item-fractured: #d6b36c;
-  --color-item-desecrated: #9fce7a;
-  --color-item-corrupted: #ee5a4a;
-  --color-item-slot: #0d1024;
-  --color-item-label: #a39b8d;
-  --color-item-frame: #8a7430;
+/* Cards and slots of items: the colors of the game, darker on a light page. */
+@theme inline {
+  --color-item-surface: var(--item-surface);
+  --color-item-slot: var(--item-slot);
+  --color-item-value: var(--item-value);
+  --color-item-normal: var(--item-normal);
+  --color-item-magic: var(--item-magic);
+  --color-item-rare: var(--item-rare);
+  --color-item-unique: var(--item-unique);
+  --color-item-mod: var(--item-mod);
+  --color-item-enchant: var(--item-enchant);
+  --color-item-rune: var(--item-rune);
+  --color-item-crafted: var(--item-crafted);
+  --color-item-fractured: var(--item-fractured);
+  --color-item-desecrated: var(--item-desecrated);
+  --color-item-corrupted: var(--item-corrupted);
+  --color-item-label: var(--item-label);
+  --color-item-frame: var(--item-frame);
 }
 
 /* Themes of the modifiers in the item editor, see modThemes.ts. */
@@ -125,6 +129,22 @@
     --mod-speed: #3f6d16;
     --mod-attribute: #5b6010;
     --mod-skill: #5a45b5;
+    --item-surface: #fdfbf6;
+    --item-slot: #e6e4ea;
+    --item-value: #17130f;
+    --item-normal: #4a4338;
+    --item-magic: #4040b0;
+    --item-rare: #6b5500;
+    --item-unique: #96420d;
+    --item-mod: #4343b5;
+    --item-enchant: #55559c;
+    --item-rune: #2c5a8c;
+    --item-crafted: #1a6284;
+    --item-fractured: #7d590d;
+    --item-desecrated: #3b6a1c;
+    --item-corrupted: #b0271a;
+    --item-label: #62594b;
+    --item-frame: #a08744;
   }
 
   .dark {
@@ -162,6 +182,22 @@
     --mod-speed: #a3d36a;
     --mod-attribute: #c5c86a;
     --mod-skill: #a99bf5;
+    --item-surface: #171411;
+    --item-slot: #1a1d2c;
+    --item-value: #ffffff;
+    --item-normal: #dcd6ca;
+    --item-magic: #9c9cff;
+    --item-rare: #ffff77;
+    --item-unique: #e08a4a;
+    --item-mod: #9595ff;
+    --item-enchant: #c3c3ff;
+    --item-rune: #a9c4e8;
+    --item-crafted: #b8daf2;
+    --item-fractured: #d6b36c;
+    --item-desecrated: #9fce7a;
+    --item-corrupted: #ee5a4a;
+    --item-label: #a39b8d;
+    --item-frame: #8a7430;
   }
 }
 

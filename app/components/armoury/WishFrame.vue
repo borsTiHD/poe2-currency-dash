@@ -4,7 +4,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="border-4 border-double border-primary bg-black">
+  <div class="border-4 border-double border-primary bg-item-surface">
     <p class="flex items-center justify-center gap-1.5 px-4 pt-2 pb-1.5 font-condensed text-xs font-semibold tracking-[0.1em] text-item-normal uppercase">
       <UIcon
         name="i-lucide-bookmark"

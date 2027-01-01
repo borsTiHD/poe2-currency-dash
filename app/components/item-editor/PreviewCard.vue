@@ -24,9 +24,6 @@ const notes = computed(() => {
   const count = effectiveMinMatches(props.state)
   return [t('itemEditor.preview.note'), count ? t('itemEditor.preview.noteSome', { count }) : ''].filter(Boolean).join(' ')
 })
-
-/** The switch keeps its dark look on the black card. */
-const DARK_SCOPE = 'dark'
 </script>
 
 <template>
@@ -48,7 +45,6 @@ const DARK_SCOPE = 'dark'
     <template #controls>
       <div
         v-if="filterable"
-        :class="DARK_SCOPE"
         class="flex shrink-0 justify-center border-t border-item-frame/40 px-4 py-2 font-sans"
       >
         <USwitch

@@ -35,7 +35,7 @@ const FRAMES: Record<WornItem['rarity'], string> = {
 const frame = computed(() => {
   // A double line and a bookmark, so it does not take colors to tell a wish from an item.
   if (props.worn) return [FRAMES[props.worn.rarity], props.worn.isWish ? 'border-4 border-double' : 'border']
-  return props.heldBy ? 'border border-item-frame/40 bg-black' : 'border border-dashed border-item-frame/50 bg-black'
+  return props.heldBy ? 'border border-item-frame/40 bg-item-surface' : 'border border-dashed border-item-frame/50 bg-item-surface'
 })
 
 /** Somebody searches, and what the slot shows is not it. */
@@ -81,12 +81,12 @@ const description = computed(() => {
     />
     <span
       v-if="badge"
-      class="absolute top-0 left-0 bg-black/70 px-1 font-condensed text-[10px] leading-4 font-semibold text-item-normal"
+      class="absolute top-0 left-0 bg-item-surface/80 px-1 font-condensed text-[10px] leading-4 font-semibold text-item-normal"
       aria-hidden="true"
     >{{ badge }}</span>
     <span
       v-if="search === 'item' || search === 'wish'"
-      class="absolute bottom-0 left-0 flex items-center bg-item-normal p-0.5 text-black"
+      class="absolute bottom-0 left-0 flex items-center bg-item-normal p-0.5 text-item-surface"
     >
       <UIcon
         name="i-lucide-search"
@@ -100,7 +100,7 @@ const description = computed(() => {
     </span>
     <span
       v-if="worn?.isWish || wish"
-      class="absolute right-0 bottom-0 flex bg-black/70 p-0.5"
+      class="absolute right-0 bottom-0 flex bg-item-surface/80 p-0.5"
     >
       <UIcon
         name="i-lucide-bookmark"
@@ -110,7 +110,7 @@ const description = computed(() => {
     <span
       v-if="noticed || worn?.isEdited"
       class="absolute top-0 right-0 flex items-center gap-0.5 p-0.5"
-      :class="{ 'bg-black/70': worn?.isEdited }"
+      :class="{ 'bg-item-surface/80': worn?.isEdited }"
     >
       <UIcon
         v-if="worn?.isEdited"
