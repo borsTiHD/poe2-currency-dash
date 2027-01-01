@@ -121,18 +121,10 @@ describe('alert rules in the admin area', () => {
   })
 
   const base = { type: 'Currency', itemId: 'divine', targetId: 'exalted', condition: 'above', value: 300, channels: ['discord'] }
+  // Which changes count is tested with `changesAlertTrigger` in `alertRules.test.ts`.
   it.each([
     [{ value: 310 }, true],
-    [{ condition: 'below' }, true],
-    [{ condition: 'changePercent', value: 5 }, true],
-    [{ itemId: 'mirror' }, true],
-    [{ targetId: 'chaos' }, true],
-    [{ league: 'Rise' }, true],
-    [{ type: 'Runes' }, true],
-    [{ label: 'High' }, false],
-    [{ cooldownMinutes: 5 }, false],
-    [{ channels: ['discord', 'phone'] }, false],
-    [{ enabled: false }, false]
+    [{ label: 'High' }, false]
   ])('after %j the state is deleted: %s', async (changed, deleted) => {
     await writeAlertCheck({ league: 'Rise', ruleId: 'high', active: true, lastValue: 310, checkedAt: T, triggeredAt: T })
     await writeAlertCheck({ league: 'Rise', ruleId: 'off', active: true, lastValue: 1, checkedAt: T })

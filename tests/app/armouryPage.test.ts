@@ -1,17 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, reactive, readonly, ref, shallowRef, watch, type Ref } from 'vue'
 import artFile from '~~/shared/data/itemArt.json'
-import statFile from '~~/shared/data/tradeStats.json'
-import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { DEFAULT_SHARE_OPTIONS, sharedGearSet, sharedSetHash } from '~/utils/gearShare'
 import { allEntries, MAX_GEAR_SETS, withCharacter, type GearSet, type GearSource } from '~/utils/gearStore'
 import { itemClassOfArt } from '~/utils/itemClasses'
-import { listTradeStats } from '~/utils/tradeStatMatch'
-import { FULL_GEAR } from './gearSets'
+import { FULL_GEAR, STAT_LIST } from './gearSets'
 import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
-const list = { index: buildTradeStatIndex(statFile), stats: listTradeStats(statFile), updatedAt: '' }
+const list = { ...STAT_LIST, updatedAt: '' }
 /** Loading the stat list, finished by the test when it is not ready from the start. */
 const load = vi.fn<() => Promise<typeof list | null>>()
 vi.mock('~/composables/useTradeStats', () => ({ useTradeStats: () => ({ data: { value: list }, failed: { value: false }, load }) }))

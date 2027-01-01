@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import statFile from '~~/shared/data/tradeStats.json'
-import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { useItemImport } from '~/composables/useItemImport'
 import { MAX_ITEM_TEXT_LENGTH } from '~/utils/itemText'
-import { listTradeStats } from '~/utils/tradeStatMatch'
+import { STAT_LIST } from './gearSets'
 import { GEAR_ITEMS } from './gearTexts'
 
-const list = { index: buildTradeStatIndex(statFile), stats: listTradeStats(statFile), updatedAt: '' }
+const list = { ...STAT_LIST, updatedAt: '' }
 /** Loading the stat list, finished by the test when it is not ready from the start. */
 const load = vi.fn<() => Promise<typeof list | null>>()
 vi.mock('~/composables/useTradeStats', () => ({ useTradeStats: () => ({ failed: { value: false }, load }) }))

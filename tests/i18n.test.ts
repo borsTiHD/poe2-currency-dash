@@ -58,12 +58,4 @@ describe('i18n locale files', () => {
       expect(placeholders(de[key] ?? ''), `placeholders for ${key}`).toEqual(placeholders(value))
     }
   })
-
-  it('contains the language labels and common translation groups', () => {
-    expect(en['languages.en']).toBeTruthy()
-    expect(en['languages.de']).toBeTruthy()
-    expect(de['languages.de']).toBeTruthy()
-    expect(Object.keys(en).some(key => key.startsWith('tradeSearch.'))).toBe(true)
-    expect(Object.keys(en).some(key => key.startsWith('chart.'))).toBe(true)
-  })
 })

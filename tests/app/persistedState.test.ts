@@ -32,12 +32,14 @@ const { useWatchlist } = await import('~/composables/useWatchlist')
 const { usePortfolio } = await import('~/composables/usePortfolio')
 const { useBrowserAlerts } = await import('~/composables/useBrowserAlerts')
 const { useArmoury } = await import('~/composables/useArmoury')
+const { useStashTabs } = await import('~/composables/useStashTabs')
 const { usePersistedState } = await import('~/composables/usePersistedState')
 beforeEach(() => vi.stubGlobal('usePersistedState', usePersistedState))
 
 const WATCHLIST = 'poe2-dashboard:watchlist:v1'
 const PORTFOLIO = 'poe2-dashboard:portfolio:v1'
 const ALERTS = 'poe2-dashboard:browser-alerts:v1'
+const STASH = 'poe2-dashboard:stash-tabs:v1'
 const ARMOURY = 'poe2-dashboard:armoury:v1'
 
 describe('stored lists', () => {
@@ -66,6 +68,20 @@ describe('stored lists', () => {
     expect(JSON.parse(stored.get(ALERTS)!).rules).toMatchObject([{ itemId: 'divine', value: 300, active: false }])
     states.clear()
     expect(useBrowserAlerts().rules.value).toMatchObject([{ itemId: 'divine', value: 300 }])
+  })
+
+  it('reads and writes the stash tabs per league and keeps what other tabs of the browser stored', () => {
+    const currency = { at: 5, items: [{ type: 'Currency' as const, id: 'divine', amount: 3 }] }
+    const { leagues, read, saveTab, forgetLeague } = useStashTabs()
+    expect(saveTab('Rise', 'currency', currency)).toBeNull()
+    expect(saveTab('Rise', 'currency', { at: 6, items: [] })).toEqual(currency)
+    stored.set(STASH, JSON.stringify({ leagues: { Rise: { currency }, Standard: { currency } }, icons: [] }))
+    saveTab('Rise', 'essence', { at: 7, items: [] })
+    expect(read().leagues).toEqual({ Rise: { currency, essence: { at: 7, items: [] } }, Standard: { currency } })
+    saveTab('Rise', 'essence', null)
+    forgetLeague('Standard')
+    expect(leagues.value).toEqual({ Rise: { currency } })
+    expect(read().leagues).toEqual(leagues.value)
   })
 
   it('stores the armoury and undoes changes in any order', () => {

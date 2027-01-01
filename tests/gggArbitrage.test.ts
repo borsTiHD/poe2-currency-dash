@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 useTempDatabase('ggg-arbitrage')
@@ -16,7 +17,6 @@ const { collectGggArbitrageLegs } = await import('~~/shared/utils/gggArbitrageLe
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
-const { useDb } = await import('~~/server/utils/db')
 const { GGG_REFERENCE_ITEM_IDS } = await import('~~/shared/utils/gggItems')
 
 const HOUR_MS = 3_600_000
@@ -74,10 +74,7 @@ describe('readGggArbitrage', () => {
     resetGggArbitrageCacheForTests()
     resetGggItemLookupForTests()
     runtime.gggExchange.enabled = true
-    const { db, tables } = await useDb()
-    await db.delete(tables.gggExchangeHours)
-    await db.delete(tables.gggExchangeItems)
-    await db.delete(tables.itemCatalog)
+    await clearDatabase()
   })
 
   it('evaluates the newest window with history, main currency rates and item names', async () => {

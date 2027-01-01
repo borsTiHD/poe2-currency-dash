@@ -1,8 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GggDropsResponse, GggStabilityResponse } from '~~/shared/types/poe'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
-useTempDatabase('ggg-stability')
+vi.mock('~~/server/utils/providers', () => ({
+  getExchangeProvider: () => ({ name: 'poe.ninja', fetchLeagues: async () => [{ id: 'Rise', name: 'Rise' }] })
+}))
+vi.mock('~~/server/utils/providers/poe2scout', async importOriginal => ({
+  ...await importOriginal<typeof import('~~/server/utils/providers/poe2scout')>(),
+  fetchCurrentLeagueNames: async () => ['Rise']
+}))
+
+const db = useTempDatabase('ggg-stability')
 const runtime = {
   snapshot: { leagues: 'Rise', types: 'Currency', intervalMinutes: 60, retentionDays: 125 },
   trade: { enabled: false },
@@ -17,7 +26,6 @@ const { readGggStability, resetGggStabilityCacheForTests } = await import('~~/se
 const { ensureGggItemIndexes, storeGggExchangeHour } = await import('~~/server/utils/gggExchangeStore')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
-const { useDb } = await import('~~/server/utils/db')
 const { GGG_REFERENCE_ITEM_IDS } = await import('~~/shared/utils/gggItems')
 const handler = (await import('~~/server/api/ggg-exchange/stability.get')).default as unknown as (event: unknown) => Promise<GggStabilityResponse>
 
@@ -36,6 +44,8 @@ function trade(self: number, partner: number, units: number, price: number, stoc
 function hoursOf(count: number, pairs: (index: number) => number[][]) {
   return Array.from({ length: count }, (_, index) => ({ hour: LAST_HOUR - (count - 1 - index) * HOUR_MS, pairs: pairs(index) }))
 }
+
+afterAll(() => db.cleanup())
 
 describe('stabilityMetrics', () => {
   it('measures the largest fall from a high, the worst 24 hours and the change', () => {
@@ -120,10 +130,7 @@ describe('/api/ggg-exchange/stability', () => {
     resetGggItemLookupForTests()
     runtime.gggExchange.enabled = true
     query = { league: 'Rise' }
-    const { db, tables } = await useDb()
-    await db.delete(tables.gggExchangeHours)
-    await db.delete(tables.gggExchangeItems)
-    await db.delete(tables.itemCatalog)
+    await clearDatabase()
   })
 
   async function store(count: number, annulPrice: (index: number) => number = () => 0.5) {
@@ -172,7 +179,7 @@ describe('/api/ggg-exchange/stability', () => {
     await store(10)
     expect(await dropsHandler({})).toMatchObject({ status: 'tooShort', drops: {} })
     query = { league: 'Other' }
-    await expect(dropsHandler({})).rejects.toBeTruthy()
+    await expect(dropsHandler({})).rejects.toMatchObject({ statusCode: 400 })
     query = { league: 'Rise' }
     runtime.gggExchange.enabled = false
     expect(await dropsHandler({})).toMatchObject({ status: 'disabled', drops: {} })

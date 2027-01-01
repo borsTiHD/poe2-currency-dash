@@ -42,7 +42,7 @@ pnpm test
 pnpm test:coverage   # optional: coverage report (text + HTML in coverage/)
 ```
 
-Tests run with Vitest twice, once against SQLite and once against an in-memory PGlite (PostgreSQL) database. A real PostgreSQL integration test runs when `TEST_POSTGRES_URL` is set (it resets that database, use a throwaway one):
+Vitest runs all tests with SQLite and those that use a database once more with an in-memory PGlite (PostgreSQL) database (`--project sqlite` or `--project postgres` for only one of them). Tests cannot send real requests or open the database in `.data`. A real PostgreSQL integration test runs when `TEST_POSTGRES_URL` is set (it resets that database, use a throwaway one):
 
 ```bash
 TEST_POSTGRES_URL=postgres://poe2:poe2@localhost:5432/poe2 pnpm vitest run tests/postgresIntegration.test.ts

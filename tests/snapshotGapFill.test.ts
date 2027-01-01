@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { asc, eq } from 'drizzle-orm'
 import type { HistoryApiResponse } from '~~/shared/types/poe'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 const tempDb = useTempDatabase('snapshot-gap-fill')
@@ -53,10 +54,7 @@ beforeEach(async () => {
   historyRateLimiter.reset()
   resetSnapshotGapFillForTests()
   resetGggItemLookupForTests()
-  const { db, tables } = await useDb()
-  await db.delete(tables.snapshots)
-  await db.delete(tables.gggExchangeHours)
-  await db.delete(tables.itemCatalog)
+  await clearDatabase()
   const index = await ensureGggItemIndexes([ANNUL, ...Object.values(GGG_REFERENCE_ITEM_IDS)])
   const annul = index.get(ANNUL)!
   const divine = index.get(GGG_REFERENCE_ITEM_IDS.divine)!
@@ -132,11 +130,9 @@ describe('fillSnapshotGaps', () => {
     await upsertItemCatalog('Rise', 'Runes', [{ id: 'my-rune', name: 'Orb of Annulment' }])
     resetGggItemLookupForTests()
     await fillSnapshotGaps(NOW)
-    const { db, tables } = await useDb()
     expect(await readRows('Runes')).toHaveLength(5)
     query = { league: 'Rise', type: 'Runes', target: 'exalted', ids: 'my-rune' }
     expect((await history({})).points['my-rune']?.[0]?.v).toBeCloseTo(120, 0)
-    await db.delete(tables.itemCatalog)
   })
 
   it('counts any snapshot inside a bucket and follows longer snapshot intervals', async () => {

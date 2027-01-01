@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 useTempDatabase('ggg-item-stats')
@@ -16,7 +17,6 @@ const { readGggItemExchange, resetGggItemExchangeCacheForTests } = await import(
 const { readGggLeagueVolumes, resetGggVolumesCacheForTests } = await import('~~/server/utils/gggVolumes')
 const { resetGggItemLookupForTests } = await import('~~/server/utils/gggItemLookup')
 const { upsertItemCatalog } = await import('~~/server/utils/itemCatalog')
-const { useDb } = await import('~~/server/utils/db')
 const { GGG_REFERENCE_ITEM_IDS } = await import('~~/shared/utils/gggItems')
 
 const HOUR_MS = 3_600_000
@@ -76,10 +76,7 @@ describe('stored hours', () => {
     resetGggItemExchangeCacheForTests()
     resetGggVolumesCacheForTests()
     resetGggItemLookupForTests()
-    const { db, tables } = await useDb()
-    await db.delete(tables.gggExchangeHours)
-    await db.delete(tables.gggExchangeItems)
-    await db.delete(tables.itemCatalog)
+    await clearDatabase()
     const index = await ensureGggItemIndexes([ANNUL, REGAL, NEW_ITEM, DIVINE, CHAOS])
     const at = (id: string) => index.get(id)!
     for (let back = 0; back < 8; back++) {

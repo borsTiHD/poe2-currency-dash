@@ -221,6 +221,8 @@ describe('size of a link', () => {
       bench60: (await shared(benched({ ...SET, bench: [] }, MAX_GEAR_BENCH), ALL)).hash.length
     }
     expect(lengths.full).toBeLessThan(10_000)
+    expect(lengths.everything).toBeGreaterThan(lengths.full)
+    expect(lengths.everything).toBeLessThan(12_000)
     expect(lengths.bench60).toBeLessThan(60_000)
   })
 

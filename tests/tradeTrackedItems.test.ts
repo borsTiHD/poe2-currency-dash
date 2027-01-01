@@ -5,6 +5,7 @@ import type { ExchangeOverviewResponse, SchedulerRunResult } from '~~/shared/typ
 import type { TradePriceEstimate } from '~~/server/utils/tradeApi'
 import type { TradeQueryParams } from '~~/shared/utils/tradeQuery'
 import { NO_TRADE_LISTINGS_ERROR } from '~~/shared/types/constants'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, testStorage, useTempDatabase } from './helpers/nitro'
 
 const getTradePriceEstimate = vi.fn<(league: string, params: TradeQueryParams, values: Record<string, number>) => Promise<TradePriceEstimate | null>>()
@@ -69,12 +70,31 @@ function estimate(price: number): TradePriceEstimate {
   }
 }
 
-beforeEach(() => {
+const seedRates = () => appendSnapshot({ t: BASE_TIME, league: 'Rise', type: 'Currency', rates: CURRENCY_RATES })
+const seedQuote = (profileId: string, price: number) => upsertTrackedItemQuote({ league: 'Rise', profileId, updatedAt: BASE_TIME, price, totalMatches: 50 })
+
+/** Gets the price of the belt, then GGG refuses the ring, so the amulet is not asked for. */
+async function runUntilRateLimit() {
+  await seedRates()
+  writeConfig([
+    { id: 'belt', label: 'Heavy Belt', baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82 },
+    { id: 'ring', baseType: 'Gold Ring' },
+    { id: 'amulet', baseType: 'Gold Amulet' }
+  ])
+  getTradePriceEstimate
+    .mockResolvedValueOnce({ ...estimate(0.04), icon: 'https://web.poecdn.com/gen/image/belt.png' })
+    .mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
+  return task.run({ payload: {} })
+}
+
+beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(BASE_TIME)
   getTradePriceEstimate.mockReset()
   fetchExchange.mockReset()
   runtime.trade.enabled = true
+  testStorage.items.clear()
+  await clearDatabase()
 })
 
 afterEach(() => {
@@ -140,19 +160,10 @@ describe('snapshot:trade-items task', () => {
   })
 
   it('stores quotes, stops the league after a rate limit, queues the failure and snapshots tracked items', async () => {
-    await appendSnapshot({ t: BASE_TIME, league: 'Rise', type: 'Currency', rates: CURRENCY_RATES })
-    writeConfig([
-      { id: 'belt', label: 'Heavy Belt', baseType: 'Heavy Belt', rarity: 'normal', minItemLevel: 82 },
-      { id: 'ring', baseType: 'Gold Ring' },
-      { id: 'amulet', baseType: 'Gold Amulet' }
-    ])
-    getTradePriceEstimate
-      .mockResolvedValueOnce({ ...estimate(0.04), icon: 'https://web.poecdn.com/gen/image/belt.png' })
-      .mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
     testStorage.items.set(TRACKED_CACHE_KEY, { value: 'stale' })
     testStorage.items.set(CURRENCY_CACHE_KEY, { value: 'keep' })
 
-    const { result } = await task.run({ payload: {} })
+    const { result } = await runUntilRateLimit()
 
     expect(getTradePriceEstimate).toHaveBeenCalledTimes(2)
     const [league, params, values] = getTradePriceEstimate.mock.calls[0]!
@@ -175,6 +186,8 @@ describe('snapshot:trade-items task', () => {
   })
 
   it('retries queued profiles once due and refreshes the tracked snapshot', async () => {
+    await runUntilRateLimit()
+    getTradePriceEstimate.mockReset()
     vi.setSystemTime(BASE_TIME + 2 * 60 * 1000)
     getTradePriceEstimate.mockResolvedValueOnce(estimate(0.2))
     testStorage.items.set(TRACKED_CACHE_KEY, { value: 'stale' })
@@ -188,6 +201,9 @@ describe('snapshot:trade-items task', () => {
   })
 
   it('only fetches profiles without a quote in the current interval on startup', async () => {
+    await runUntilRateLimit()
+    await seedQuote('ring', 0.2)
+    getTradePriceEstimate.mockReset()
     vi.setSystemTime(BASE_TIME + 5 * 60 * 1000)
     getTradePriceEstimate.mockResolvedValueOnce(estimate(1.5))
     const { result } = await task.run({ payload: { startup: true } })
@@ -201,6 +217,8 @@ describe('snapshot:trade-items task for changed items', () => {
   const LATER = BASE_TIME + 10 * 60 * 1000
 
   it('fetches only these items and keeps the others in the snapshot', async () => {
+    await seedRates()
+    await seedQuote('belt', 0.04)
     vi.setSystemTime(LATER)
     writeConfig([
       { id: 'belt', baseType: 'Heavy Belt' },
@@ -220,6 +238,7 @@ describe('snapshot:trade-items task for changed items', () => {
   })
 
   it('queues every failed item with fresh attempts', async () => {
+    await seedRates()
     vi.setSystemTime(LATER)
     writeConfig([{ id: 'typo', name: 'Hedhunter' }, { id: 'other', name: 'Mageblood' }])
     getTradePriceEstimate.mockResolvedValueOnce(null).mockRejectedValueOnce(new TradeRateLimitError('limited', 30_000))
@@ -248,6 +267,8 @@ describe('tracked items overview', () => {
       { id: 'hh', name: 'Headhunter', baseType: 'Leather Belt' },
       { id: 'no-quote', baseType: 'Nothing' }
     ])
+    await seedRates()
+    await seedQuote('belt', 0.04)
     await upsertTrackedItemQuote({ league: 'Rise', profileId: 'hh', updatedAt: BASE_TIME, price: 100, totalMatches: 3, icon: 'https://web.poecdn.com/gen/image/hh.png' })
     await appendSnapshot({ t: BASE_TIME - 2 * HOUR_MS, league: 'Rise', type: 'TrackedItems', rates: { belt: 0.02 } })
     await appendSnapshot({ t: BASE_TIME - HOUR_MS, league: 'Rise', type: 'TrackedItems', rates: { belt: 0.03 } })

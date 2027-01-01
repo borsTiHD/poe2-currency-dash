@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExchangeOverviewResponse } from '~~/shared/types/poe'
 import { GGG_REFERENCE_ITEM_IDS } from '~~/shared/utils/gggItems'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOverviewResponse>>()
@@ -68,10 +69,7 @@ beforeEach(async () => {
   fetchExchange.mockReset()
   resetGggOverviewForTests()
   resetGggItemLookupForTests()
-  const { db, tables } = await useDb()
-  await db.delete(tables.snapshots)
-  await db.delete(tables.gggExchangeHours)
-  await db.delete(tables.itemCatalog)
+  await clearDatabase()
   const index = await ensureGggItemIndexes([ANNUL, ...Object.values(GGG_REFERENCE_ITEM_IDS)])
   ids = {
     annul: index.get(ANNUL)!,
@@ -181,7 +179,6 @@ describe('provider metadata', () => {
   })
 
   it('is due at once when an item is traded that no category lists', async () => {
-    await upsertItemCatalog('Rise', 'Runes', [{ id: 'chaos-rune', name: 'Chaos Orb' }])
     const { db, tables } = await useDb()
     await db.delete(tables.itemCatalog)
     await upsertItemCatalog('Rise', 'Currency', CURRENCY.slice(1))

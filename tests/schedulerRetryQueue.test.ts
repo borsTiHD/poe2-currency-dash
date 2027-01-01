@@ -1,7 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import {
   EXCHANGE_SNAPSHOT_TASK,
   readSchedulerDiagnostics
@@ -15,22 +12,13 @@ import {
   rescheduleSchedulerRetry
 } from '~~/server/utils/schedulerRetryQueue'
 import { LIMIT_DEFAULTS } from '~~/server/utils/limits'
-import { installNitroGlobals } from './helpers/nitro'
+import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 installNitroGlobals({})
 
-const tempDir = mkdtempSync(join(tmpdir(), 'poe2-scheduler-retry-'))
-const originalDbPath = process.env.NUXT_DATABASE_PATH
+const db = useTempDatabase('scheduler-retry')
 
-beforeAll(() => {
-  process.env.NUXT_DATABASE_PATH = join(tempDir, 'snapshots.sqlite')
-})
-
-afterAll(() => {
-  if (originalDbPath === undefined) Reflect.deleteProperty(process.env, 'NUXT_DATABASE_PATH')
-  else process.env.NUXT_DATABASE_PATH = originalDbPath
-  rmSync(tempDir, { recursive: true, force: true })
-})
+afterAll(() => db.cleanup())
 
 describe('scheduler retry queue', () => {
   it('computes retry delays from explicit rate-limit timeouts, 429s and backoff', () => {

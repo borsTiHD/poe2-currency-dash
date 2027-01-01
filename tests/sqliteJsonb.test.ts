@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterAll, describe, expect, it } from 'vitest'
-import { databaseMigrationsFolder } from '~~/server/utils/db'
+import { databaseMigrationsFolder, useDb } from '~~/server/utils/db'
 import { appendSnapshot, readFirstSnapshot, readLatestSnapshot, readSnapshots } from '~~/server/utils/snapshotStore'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
@@ -38,6 +38,7 @@ describe.skipIf(process.env.TEST_DATABASE === 'postgres')('SQLite JSONB snapshot
   })
 
   it('converts existing text rows, keeps invalid ones and reads mixed rows', async () => {
+    await useDb()
     raw((sqlite) => {
       const insert = sqlite.prepare('INSERT INTO snapshots (league, type, t, rates, volumes) VALUES (?, ?, ?, ?, ?)')
       insert.run('M', 'Currency', BASE - 2 * HOUR, '{"divine":1,"chaos":0.5}', '{"chaos":3}')

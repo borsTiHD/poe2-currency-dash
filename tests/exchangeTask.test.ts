@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExchangeOverviewResponse, SchedulerRunResult } from '~~/shared/types/poe'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 const fetchExchange = vi.fn<(league: string, type: string) => Promise<ExchangeOverviewResponse>>()
@@ -25,6 +26,8 @@ const { currentUpstreamPriority } = await import('~~/server/utils/upstreamFetch'
 const { listSchedulerRetries } = await import('~~/server/utils/schedulerRetryQueue')
 const { readSchedulerDiagnostics, EXCHANGE_SNAPSHOT_TASK } = await import('~~/server/utils/schedulerDiagnostics')
 
+const { clearLeaguesCache, rememberAutoSnapshotLeague } = await import('~~/server/utils/leagues')
+
 const BASE_TIME = Date.UTC(2026, 11, 17, 10, 5, 0)
 
 function overview(value: number): ExchangeOverviewResponse {
@@ -35,13 +38,25 @@ function overview(value: number): ExchangeOverviewResponse {
   }
 }
 
-beforeEach(() => {
+/** A run in which only Currency gets a snapshot. */
+function runWithFailedRunes() {
+  fetchExchange.mockImplementation(async (_league, type) => {
+    if (type === 'Runes') throw Object.assign(new Error('Upstream down'), { statusCode: 503 })
+    return overview(0.0025)
+  })
+  return task.run({ payload: { scheduledTime: BASE_TIME } })
+}
+
+beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(BASE_TIME)
   fetchExchange.mockReset()
   fetchCurrentLeagueNames.mockReset()
   runtime.snapshot.leagues = 'Rise'
   runtime.snapshot.types = 'Currency,Runes,TrackedItems,Bogus'
+  clearLeaguesCache()
+  rememberAutoSnapshotLeague(null)
+  await clearDatabase()
 })
 
 afterEach(() => {
@@ -58,7 +73,6 @@ describe('snapshot:exchange task', () => {
       return overview(0.0025)
     })
     runtime.snapshot.types = 'Currency'
-    runtime.snapshot.leagues = 'Priority'
     await task.run({ payload: { scheduledTime: BASE_TIME } })
 
     expect(priorities).toEqual(['scheduler'])
@@ -69,6 +83,7 @@ describe('snapshot:exchange task', () => {
     fetchExchange.mockResolvedValue(overview(0.0025))
     runtime.snapshot.types = 'Currency'
     await appendSnapshot({ t: BASE_TIME - UNRECORDED_SNAPSHOT_GRACE_MS - 3_600_000, league: 'Gone', type: 'Currency', rates: { divine: 1 } })
+    await appendSnapshot({ t: BASE_TIME - 3_600_000, league: 'Rise', type: 'Currency', rates: { divine: 1 } })
     runtime.snapshot.leagues = ''
     fetchCurrentLeagueNames.mockRejectedValue(new Error('down'))
     await task.run({ payload: { scheduledTime: BASE_TIME } })
@@ -80,11 +95,7 @@ describe('snapshot:exchange task', () => {
   })
 
   it('snapshots configured leagues x valid types, queues failures and records diagnostics', async () => {
-    fetchExchange.mockImplementation(async (_league, type) => {
-      if (type === 'Runes') throw Object.assign(new Error('Upstream down'), { statusCode: 503 })
-      return overview(0.0025)
-    })
-    const { result } = await task.run({ payload: { scheduledTime: BASE_TIME } })
+    const { result } = await runWithFailedRunes()
 
     expect(fetchExchange.mock.calls).toEqual([['Rise', 'Currency'], ['Rise', 'Runes']])
     expect(result.results).toEqual([
@@ -102,6 +113,8 @@ describe('snapshot:exchange task', () => {
   })
 
   it('processes due retries and clears the queue on success', async () => {
+    await runWithFailedRunes()
+    fetchExchange.mockReset()
     fetchExchange.mockResolvedValue(overview(0.003))
     const early = await task.run({ payload: { retry: true } })
     expect(early.result.retried).toBe(0)
@@ -122,6 +135,9 @@ describe('snapshot:exchange task', () => {
   })
 
   it('skips the startup catch-up when the current interval already has snapshots', async () => {
+    fetchExchange.mockResolvedValue(overview(0.003))
+    await task.run({ payload: { scheduledTime: BASE_TIME } })
+    fetchExchange.mockReset()
     vi.setSystemTime(BASE_TIME + 10 * 60 * 1000)
     const readAttempts = async () => {
       const { timeline } = await readSchedulerDiagnostics({ intervalMinutes: { exchange: 60, trade: 120 } })

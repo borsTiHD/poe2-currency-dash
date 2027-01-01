@@ -1,7 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { SNAPSHOT_DAY_MS } from '~~/shared/types/constants'
 import {
   appendSnapshot,
@@ -15,34 +12,19 @@ import {
   readSnapshotsInBlocks,
   recordSnapshotFromOverview
 } from '~~/server/utils/snapshotStore'
+import { clearDatabase } from './helpers/database'
+import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
-const tempDir = mkdtempSync(join(tmpdir(), 'poe2-snapshot-store-'))
-const originalDbPath = process.env.NUXT_DATABASE_PATH
-let runtimeSnapshot = { intervalMinutes: 60, retentionDays: 125 }
+const db = useTempDatabase('snapshot-store')
+const runtime = { exchangeProvider: 'poe.ninja', snapshot: { intervalMinutes: 60, retentionDays: 125 } }
+installNitroGlobals(runtime)
 
-function installRuntime() {
-  const runtime = {
-    exchangeProvider: 'poe.ninja',
-    snapshot: runtimeSnapshot
-  }
-  ;(globalThis as unknown as { useRuntimeConfig: () => unknown }).useRuntimeConfig = () => runtime
-}
-
-beforeAll(() => {
-  process.env.NUXT_DATABASE_PATH = join(tempDir, 'snapshots.sqlite')
-  installRuntime()
+beforeEach(async () => {
+  runtime.snapshot.retentionDays = 125
+  await clearDatabase()
 })
 
-afterEach(() => {
-  runtimeSnapshot = { intervalMinutes: 60, retentionDays: 125 }
-  installRuntime()
-})
-
-afterAll(() => {
-  if (originalDbPath === undefined) delete process.env.NUXT_DATABASE_PATH
-  else process.env.NUXT_DATABASE_PATH = originalDbPath
-  rmSync(tempDir, { recursive: true, force: true })
-})
+afterAll(() => db.cleanup())
 
 describe('snapshot store', () => {
   it('names the leagues with the newest snapshots', async () => {
@@ -204,8 +186,6 @@ describe('snapshot store', () => {
   it('prunes rows older than the configured retention window on write', async () => {
     const league = 'Test-Retention'
     const now = Math.floor(Date.now() / 3600000) * 3600000
-    runtimeSnapshot = { intervalMinutes: 60, retentionDays: 125 }
-    installRuntime()
     await appendSnapshot({
       t: now - 3 * SNAPSHOT_DAY_MS,
       league,
@@ -214,8 +194,7 @@ describe('snapshot store', () => {
     })
     expect(await readSnapshots(league, 'Currency')).toHaveLength(1)
 
-    runtimeSnapshot = { intervalMinutes: 60, retentionDays: 1 }
-    installRuntime()
+    runtime.snapshot.retentionDays = 1
     await appendSnapshot({
       t: now,
       league,

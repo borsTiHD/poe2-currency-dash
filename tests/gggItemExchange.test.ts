@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { clearDatabase } from './helpers/database'
 import { installNitroGlobals, useTempDatabase } from './helpers/nitro'
 
 useTempDatabase('ggg-item-exchange')
@@ -53,11 +54,7 @@ beforeEach(async () => {
   resetGggVolumesCacheForTests()
   resetGggItemLookupForTests()
   runtime.gggExchange.enabled = true
-  const { db, tables } = await useDb()
-  await db.delete(tables.gggExchangeHours)
-  await db.delete(tables.gggExchangeItemDays)
-  await db.delete(tables.gggExchangeItems)
-  await db.delete(tables.itemCatalog)
+  await clearDatabase()
 })
 
 describe('GGG item series', () => {
@@ -144,8 +141,14 @@ describe('GGG item exchange', () => {
   it('prunes day rollups by retention and removed league', async () => {
     await seed()
     await rollupGggDays('Rise')
+    const storedDays = async () => {
+      const { db, tables } = await useDb()
+      const rows = await db.select({ day: tables.gggExchangeItemDays.day }).from(tables.gggExchangeItemDays)
+      return [...new Set(rows.map(row => row.day))].sort((a, b) => a - b)
+    }
+    expect(await storedDays()).toEqual([DAY, DAY + DAY_MS])
     await pruneGggItemDays({ before: DAY + DAY_MS })
-    expect(await readGggDayCursor('Rise')).toBe(DAY + DAY_MS)
+    expect(await storedDays()).toEqual([DAY + DAY_MS])
     await pruneGggItemDays({ before: 0, leagues: ['Rise'] })
     expect(await readGggDayCursor('Rise')).toBeNull()
   })

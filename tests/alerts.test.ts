@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AlertRule } from '~~/shared/types/poe'
@@ -53,6 +53,7 @@ afterAll(() => {
 
 describe('alert config', () => {
   it('creates the config from the bundled template with everything disabled', async () => {
+    rmSync(configPath, { force: true })
     const ensured = await ensureAlertsConfigFile()
     expect(ensured).toEqual({ path: configPath, created: true })
     expect(JSON.parse(readFileSync(configPath, 'utf8')).rules.length).toBeGreaterThan(0)

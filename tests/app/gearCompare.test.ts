@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import statFile from '~~/shared/data/tradeStats.json'
-import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { gearStatChanges, readSwap, swapSums, swapWarnings, unknownInSwap, type GearStatChange, type GearSwapScope } from '~/utils/gearCompare'
 import { planBenched } from '~/utils/gearPaste'
 import { JEWELS, type GearPlace, type WeaponSet } from '~/utils/gearSlots'
 import { createGearEntry, createGearSet, createGearWish, displacedEntries, putEntry, wearEntry, type GearEntry, type GearSet, type WearTarget } from '~/utils/gearStore'
 import { gearWishSearch } from '~/utils/gearWish'
 import { emptyEditor, labelRow, withRowLimits } from '~/utils/itemEditor'
-import { listTradeStats } from '~/utils/tradeStatMatch'
+import { STAT_LIST as list } from './gearSets'
 import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
-const list = { index: buildTradeStatIndex(statFile), stats: listTradeStats(statFile) }
 const gear = (...items: Array<[GearPlace, string]>): GearSet => items.reduce((set, [place, text]) => putEntry(set, place, createGearEntry(text)), createGearSet())
 const wearNew = (set: GearSet, text: string, target: WearTarget) => wearEntry(set, createGearEntry(text), target)
 

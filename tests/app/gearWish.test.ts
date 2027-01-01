@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import artFile from '~~/shared/data/itemArt.json'
-import statFile from '~~/shared/data/tradeStats.json'
 import { MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
-import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { gearSourceOf, newGearWish, planGear, planGearPaste } from '~/utils/gearPaste'
 import type { GearPlace } from '~/utils/gearSlots'
 import {
@@ -37,12 +35,12 @@ import { buildItemPreview, previewSections, withLimits } from '~/utils/itemPrevi
 import { parseItemText } from '~/utils/itemText'
 import { priceCheckSearch } from '~/utils/priceCheck'
 import { editorFromTradeQuery, leftOutOf, readTradeLink } from '~/utils/tradeLinkImport'
-import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { matchItemMods } from '~/utils/tradeStatMatch'
 import { buildTradeLink } from '~/utils/tradeLink'
+import { STAT_LIST as list } from './gearSets'
 import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
-const list = { index: buildTradeStatIndex(statFile), stats: listTradeStats(statFile) }
 const search = (changes: Partial<ItemEditorState>): ItemEditorState => ({ ...emptyEditor(), ...changes })
 const life = { ...labelRow('total', 'life'), min: 80 }
 const HELMET = search({ category: 'armour.helmet', rarity: 'rare', rows: [life] })

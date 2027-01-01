@@ -1,7 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import type { SchedulerRunResult } from '~~/shared/types/poe'
 import {
   EXCHANGE_SNAPSHOT_TASK,
@@ -13,9 +10,9 @@ import {
   timelineBucketStatus,
   timelineWindowStart
 } from '~~/server/utils/schedulerDiagnostics'
+import { useTempDatabase } from './helpers/nitro'
 
-const tempDir = mkdtempSync(join(tmpdir(), 'poe2-scheduler-diagnostics-'))
-const originalDbPath = process.env.NUXT_DATABASE_PATH
+const db = useTempDatabase('scheduler-diagnostics')
 const HOUR = 60 * 60 * 1000
 const BASE = Date.UTC(2026, 11, 18, 10, 0, 0)
 const intervals = { exchange: 60, trade: 120 }
@@ -28,15 +25,7 @@ function findItem(items: Awaited<ReturnType<typeof readAt>>['timeline']['exchang
   return items.find(item => item.league === league && item.queryKey === queryKey)
 }
 
-beforeAll(() => {
-  process.env.NUXT_DATABASE_PATH = join(tempDir, 'snapshots.sqlite')
-})
-
-afterAll(() => {
-  if (originalDbPath === undefined) Reflect.deleteProperty(process.env, 'NUXT_DATABASE_PATH')
-  else process.env.NUXT_DATABASE_PATH = originalDbPath
-  rmSync(tempDir, { recursive: true, force: true })
-})
+afterAll(() => db.cleanup())
 
 describe('scheduler diagnostics', () => {
   it('summarizes result statuses', () => {

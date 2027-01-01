@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import statFile from '~~/shared/data/tradeStats.json'
-import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { gearWishSearch, readGearWish } from '~/utils/gearWish'
 import { checkItem } from '~/utils/itemCheck'
 import { editorFromItem, emptyEditor, labelRow, mergeResistances, splitResistances, statRow, withRowLimits, type EditorRowGroup, type EditorRowLabel, type ItemEditorRow, type ItemEditorState } from '~/utils/itemEditor'
 import type { PastedItem } from '~/utils/itemPreview'
 import { parseItemText, type ItemModKind } from '~/utils/itemText'
-import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { matchItemMods } from '~/utils/tradeStatMatch'
+import { STAT_LIST as list } from './gearSets'
 import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
-const list = { index: buildTradeStatIndex(statFile), stats: listTradeStats(statFile) }
 const read = (text: string): PastedItem => {
   const result = parseItemText(text)
   if (!result.ok) throw new Error(result.problem)

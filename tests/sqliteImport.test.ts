@@ -2,21 +2,19 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { PGlite } from '@electric-sql/pglite'
 import { asc } from 'drizzle-orm'
-import { drizzle } from 'drizzle-orm/pglite'
-import { migrate } from 'drizzle-orm/pglite/migrator'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import * as postgresSchema from '~~/server/database/postgres/schema'
-import { databaseMigrationsFolder, importExistingSqlite, openDatabase, type AppDatabase } from '~~/server/utils/db'
+import { importExistingSqlite, openDatabase, type AppDatabase, type DatabaseHandle } from '~~/server/utils/db'
 import { importSqliteIntoPostgres, resolveSqliteImportMode } from '~~/server/utils/sqliteImport'
+import { openTestPostgres } from './helpers/postgres'
 
 const tempDir = mkdtempSync(join(tmpdir(), 'poe2-sqlite-import-'))
-const clients: PGlite[] = []
+const handles: DatabaseHandle[] = []
 let fileIndex = 0
 
 afterEach(async () => {
-  await Promise.all(clients.splice(0).map(client => client.close()))
+  await Promise.all(handles.splice(0).map(handle => handle.close()))
 })
 
 afterAll(() => {
@@ -24,11 +22,9 @@ afterAll(() => {
 })
 
 async function createPostgres(): Promise<AppDatabase> {
-  const client = new PGlite()
-  clients.push(client)
-  const db = drizzle({ client })
-  await migrate(db, { migrationsFolder: databaseMigrationsFolder('postgres') })
-  return db
+  const handle = await openTestPostgres()
+  handles.push(handle)
+  return handle.db
 }
 
 function nextPath(): string {

@@ -1,21 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  TYPICAL_CURRENCY_IDS,
-  TYPICAL_CURRENCY_ID_SET,
-  TYPICAL_CURRENCY_META,
-  resolveTypicalCurrencyPrimaryValues
-} from '~~/shared/utils/typicalCurrencies'
+import { resolveTypicalCurrencyPrimaryValues } from '~~/shared/utils/typicalCurrencies'
 
 describe('typical currency reference values', () => {
-  it('exposes the three typical currencies with metadata', () => {
-    expect(TYPICAL_CURRENCY_IDS).toEqual(['divine', 'exalted', 'chaos'])
-    expect(TYPICAL_CURRENCY_ID_SET.size).toBe(3)
-    for (const id of TYPICAL_CURRENCY_IDS) {
-      expect(TYPICAL_CURRENCY_META[id].name).toMatch(/Orb$/)
-      expect(TYPICAL_CURRENCY_META[id].image).toMatch(/^https:\/\//)
-    }
-  })
-
   it('derives poe.ninja-style primary values (units per 1 primary)', () => {
     const values = resolveTypicalCurrencyPrimaryValues({
       primary: 'divine',

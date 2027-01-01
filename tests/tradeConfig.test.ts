@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readTrackedItemsTemplate, trackedItemsTemplateIds } from './helpers/trackedItemsTemplate'
+import { readTrackedItemsTemplate } from './helpers/trackedItemsTemplate'
 import {
   ensureTrackedItemsConfigFile,
   loadTrackedItemsConfig,
@@ -16,9 +16,7 @@ const tempDirs: string[] = []
 const ENV_KEYS = [
   'NUXT_DATABASE_PATH',
   'NUXT_TRADE_ITEMS_CONFIG',
-  'NUXT_TRADE_BASES_CONFIG',
   'NUXT_TRADE_ITEM_INTERVAL_MINUTES',
-  'NUXT_TRADE_BASE_INTERVAL_MINUTES',
   'NUXT_TRADE_PRICE_SAMPLE_SIZE',
   'NUXT_TRADE_PRICE_METHOD',
   'NUXT_TRADE_MIN_LISTING_AGE_SECONDS'
@@ -76,36 +74,6 @@ describe('tracked items config', () => {
 
     const second = await ensureTrackedItemsConfigFile()
     expect(second.created).toBe(false)
-  })
-
-  it('ignores legacy tracked-bases.json and legacy config env aliases', async () => {
-    const dir = makeTempDir()
-    process.env.NUXT_DATABASE_PATH = join(dir, 'snapshots.sqlite')
-    process.env.NUXT_TRADE_BASES_CONFIG = join(dir, 'tracked-bases.json')
-    process.env.NUXT_TRADE_BASE_INTERVAL_MINUTES = '90'
-    writeFileSync(join(dir, 'tracked-bases.json'), JSON.stringify({
-      bases: [{ id: 'legacy-ring', baseType: 'Sapphire Ring' }]
-    }))
-    const ensured = await ensureTrackedItemsConfigFile()
-    expect(ensured.created).toBe(true)
-    expect(ensured.path).toBe(join(dir, 'tracked-items.json'))
-    const persisted = JSON.parse(readFileSync(join(dir, 'tracked-items.json'), 'utf8')) as { items: Array<{ id: string }> }
-    expect(persisted.items.map(item => item.id)).toEqual(trackedItemsTemplateIds())
-    expect(persisted.items.some(item => item.id === 'legacy-ring')).toBe(false)
-    const loaded = await loadTrackedItemsConfig()
-    expect(loaded.items.map(item => item.id)).toEqual(trackedItemsTemplateIds())
-    expect(resolveTradeItemIntervalMinutes()).toBe(120)
-  })
-
-  it('ignores the old bases config shape', async () => {
-    const dir = makeTempDir()
-    const oldShapePath = join(dir, 'old-shape.json')
-    writeFileSync(oldShapePath, JSON.stringify({
-      bases: [{ id: 'legacy-ring', baseType: 'Sapphire Ring' }]
-    }))
-    process.env.NUXT_TRADE_ITEMS_CONFIG = oldShapePath
-    const loaded = await loadTrackedItemsConfig()
-    expect(loaded.items).toEqual([])
   })
 
   it('parses custom profiles, defaults rarities and skips invalid/duplicate/disabled entries', async () => {
