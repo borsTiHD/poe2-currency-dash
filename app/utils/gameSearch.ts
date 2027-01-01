@@ -1,5 +1,5 @@
 import { itemClassOf } from './itemClasses'
-import { effectiveMinMatches, isActiveRow, isStatRow, PROPERTIES, rowLimit, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemPropertyId, type ItemTotalId } from './itemEditor'
+import { effectiveMinMatches, isActiveRow, isStatRow, PROPERTIES, rowLimit, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemPropertyId, type ItemTotalId, type RowSide } from './itemEditor'
 import type { TradeStat } from './tradeStatMatch'
 
 /** Search fields of the game cut off everything behind it (since patch 0.5.0). */
@@ -7,9 +7,10 @@ export const GAME_SEARCH_MAX_LENGTH = 250
 
 /**
  * How the text differs from the editor: `omitted` = not in it at all, `unchecked` = without its limits,
- * `single` = the sum of several mods has to come from one of them.
+ * `single` = the sum of several mods has to come from one of them, `quality` = quality strengthens the value, but the
+ * searched item text names the one without it.
  */
-export type GameSearchDeviation = 'omitted' | 'unchecked' | 'single'
+export type GameSearchDeviation = 'omitted' | 'unchecked' | 'single' | 'quality'
 
 export interface GameSearch {
   /** For the search field at vendors and in the stash; empty without anything the game can search. */
@@ -214,9 +215,17 @@ function roundDown(value: number): number {
   return Math.floor(value / step) * step
 }
 
+const isStrengthened = (row: ItemEditorRow) => Boolean(row.value && row.baseValue !== undefined)
+
+/** The game searches the item text, where the value is the one before quality strengthens it. */
+function textLimit(row: ItemEditorRow, side: RowSide, looseness: number): number | undefined {
+  const limit = rowLimit(row, side, looseness)
+  return limit !== undefined && isStrengthened(row) ? limit * row.baseValue! / row.value! : limit
+}
+
 function rowTerm(row: ItemEditorRow, looseness: number, shorten: Shorten, isRounded: boolean): Term | null {
-  const min = rowLimit(row, 'min', looseness)
-  const limits = { min: isRounded && min !== undefined ? roundDown(min) : min, max: rowLimit(row, 'max', looseness) }
+  const min = textLimit(row, 'min', looseness)
+  const limits = { min: isRounded && min !== undefined ? roundDown(min) : min, max: textLimit(row, 'max', looseness) }
   if (row.group === 'mod') return modTerm(row, limits, shorten)
   if (row.group === 'total') return totalTerm(row, limits)
   const line = PROPERTY_LINES[row.label!]
@@ -240,7 +249,7 @@ function itemTerms(state: ItemEditorState): Term[] {
 
 /**
  * Text for the search field of the game (vendors and stash), which highlights matching items. Every term in quotes
- * has to be found, each within one line of the item text as `Ctrl+Alt+C` copies it. The wording stays readable as
+ * has to be found, each within one line of the item text as `Ctrl+C` copies it. The wording stays readable as
  * long as it fits. See `docs/trade.md` for what the game understands.
  */
 export function buildGameSearch(state: ItemEditorState, stats: TradeStat[]): GameSearch {
@@ -262,8 +271,9 @@ export function buildGameSearch(state: ItemEditorState, stats: TradeStat[]): Gam
   const rounded = !fits(text)
   if (rounded) text = textOf(termsWith(true), term => term.short())
 
-  const deviations = (['omitted', 'unchecked', 'single'] as const)
+  const differences: GameSearch['deviations'] = (['omitted', 'unchecked', 'single'] as const)
     .map(kind => ({ kind, rows: rows.filter(({ term }) => (term ? term.deviation : 'omitted') === kind).map(({ row }) => row) }))
-    .filter(entry => entry.rows.length)
+  const strengthened = rows.filter(({ row, term }) => isStrengthened(row) && (row.min ?? row.max) !== undefined && term?.deviation !== 'unchecked').map(({ row }) => row)
+  const deviations = [...differences, { kind: 'quality' as const, rows: strengthened }].filter(entry => entry.rows.length)
   return { text, tooLong: !fits(text), rounded, deviations, needsAll: minMatches > 1 }
 }

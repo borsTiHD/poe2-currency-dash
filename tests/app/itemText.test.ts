@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseItemText } from '~/utils/itemText'
+import { GEAR_ITEMS } from './gearTexts'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 function parse(text: string) {
@@ -9,7 +10,7 @@ function parse(text: string) {
 }
 
 describe('parseItemText', () => {
-  it('reads a rare item with the advanced mod descriptions', () => {
+  it('reads a rare item with the detailed mod descriptions', () => {
     const item = parse(CHEST_TEXT)
     expect(item).toMatchObject({
       itemClass: 'Body Armours',
@@ -75,7 +76,7 @@ describe('parseItemText', () => {
     ])
   })
 
-  it('leaves out the values of flasks and charms and the additions of the advanced description', () => {
+  it('leaves out the values of flasks and charms and the additions of the detailed text', () => {
     expect(parse(EXAMPLE_ITEMS.charm).mods.map(mod => mod.lines)).toEqual([
       ['Grants Immunity to Freeze'],
       ['Used when you become Frozen'],
@@ -86,6 +87,44 @@ describe('parseItemText', () => {
     expect(parse(EXAMPLE_ITEMS.jewel).mods.slice(0, 2).map(mod => mod.lines)).toEqual([['Grants Lesser Bewitchment Affinity'], ['Grants Moderate Enhancement Affinity']])
     const flask = parse(['Item Class: Life Flasks', 'Rarity: Normal', 'Ultimate Life Flask', '--------', 'Recovers 1104 (augmented) Life over 3 Seconds', 'Consumes 10 of 75 Charges on use', 'Currently has 75 Charges'].join('\n'))
     expect(flask.mods).toEqual([])
+  })
+
+  it('keeps the values of the text and the ones strengthened by quality', () => {
+    const strengthened = parse(GEAR_ITEMS.qualityRing).mods.filter(mod => mod.increase)
+    expect(strengthened).toEqual([
+      { kind: 'implicit', marked: true, lines: ['+7% to all Elemental Resistances'], increase: 20, strengthened: ['+8% to all Elemental Resistances'] },
+      { kind: 'explicit', marked: true, tier: 1, lines: ['+16% to all Elemental Resistances'], increase: 20, strengthened: ['+19% to all Elemental Resistances'] }
+    ])
+    expect(parse(EXAMPLE_ITEMS.ring).mods.flatMap(mod => mod.strengthened ?? [])).toEqual(['+120 to maximum Life', 'Gain 37 Life per enemy killed'])
+  })
+
+  it('rounds strengthened values down to the decimals of the mod', () => {
+    const strengthen = (line: string, header = '{ Suffix Modifier "of X" (Tier: 1) — Life — 20% Increased }') =>
+      parse(['Item Class: Rings', 'Rarity: Rare', 'A', 'Ruby Ring', '--------', header, line].join('\n')).mods[0]!.strengthened?.[0]
+    expect(strengthen('Leech 7.41(7-7.9)% of Physical Attack Damage as Life')).toBe('Leech 8.89% of Physical Attack Damage as Life')
+    // The range shows the decimal a round value leaves out.
+    expect(strengthen('Leech 7(7-7.9)% of Physical Attack Damage as Life')).toBe('Leech 8.4% of Physical Attack Damage as Life')
+    expect(strengthen('Adds 15(13-19) to 30(27-32) Fire damage to Attacks')).toBe('Adds 18 to 36 Fire damage to Attacks')
+    expect(strengthen('+100(90-110) to maximum Life', '{ Prefix Modifier "X" (Tier: 1) — 10% Increased }')).toBe('+110 to maximum Life')
+    expect(strengthen('-10(-15--5)% to Fire Resistance')).toBe('-12% to Fire Resistance')
+    expect(strengthen('Recover 5% Life on Kill — Unscalable Value')).toBe('Recover 5% Life on Kill')
+    expect(strengthen('+100(90-110) to maximum Life', '{ Prefix Modifier "20% Increased" (Tier: 1) — Life }')).toBeUndefined()
+  })
+
+  it('reads anointments as enchantments and flask values with a decimal comma', () => {
+    expect(parse(GEAR_ITEMS.anointedAmulet).mods[0]).toEqual({ kind: 'enchant', marked: true, lines: ['Allocates Bestial Rage'] })
+    for (const flask of [GEAR_ITEMS.uniqueManaFlask, GEAR_ITEMS.magicManaFlask, GEAR_ITEMS.magicLifeFlask, GEAR_ITEMS.normalLifeFlask]) {
+      expect(parse(flask).mods.flatMap(mod => mod.lines).filter(line => /^(?:Recovers|Consumes|Currently)/.test(line))).toEqual([])
+    }
+  })
+
+  it('finds the base type of all copied gear, also of magic items', () => {
+    expect(Object.values(GEAR_ITEMS).map(text => parse(text).baseType)).toEqual([
+      'Prismatic Ring', 'Ornate Belt', 'Fine Belt', 'Heavy Belt', 'Lapis Amulet', 'Solar Amulet', 'Stellar Amulet', 'Primed Quiver',
+      'Fang Talisman', 'Primed Quiver', 'Oracular Focus', 'Druidic Focus', 'Ultimate Life Flask', 'Ultimate Life Flask',
+      'Transcendent Mana Flask', 'Ultimate Mana Flask', 'Diamond', 'Diamond', 'Ruby', 'Mammoth Targe', 'Mosaic Targe',
+      'Stoic Crest Shield', 'Array Buckler', 'Gutspike Buckler'
+    ])
   })
 
   it('names the reason for texts it cannot use', () => {

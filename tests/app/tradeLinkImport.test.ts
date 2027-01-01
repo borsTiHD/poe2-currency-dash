@@ -10,6 +10,7 @@ import { toTrackedItem, trackedItemToForm } from '~/utils/trackedItemForm'
 import { buildTradeLink } from '~/utils/tradeLink'
 import { editorFromTradeQuery, isTradeLink, readTradeLink } from '~/utils/tradeLinkImport'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { GEAR_WITHOUT_REPEATED_STATS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
 const stats = listTradeStats(statFile)
@@ -46,7 +47,7 @@ describe('links of GGG Trade', () => {
 
   it('reads the links this app makes for every example item', async () => {
     const index = buildTradeStatIndex(statFile)
-    for (const [name, text] of Object.entries(EXAMPLE_ITEMS)) {
+    for (const [name, text] of Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_WITHOUT_REPEATED_STATS })) {
       const parsed = parseItemText(text)
       if (!parsed.ok) throw new Error(parsed.problem)
       const query = buildEditorQuery(editorFromItem(parsed.item, matchItemMods(parsed.item, index)))

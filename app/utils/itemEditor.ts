@@ -37,6 +37,8 @@ export interface ItemEditorRow {
   ids: string[]
   /** Value of the pasted item. */
   value?: number
+  /** The value without the quality that strengthens it, see `MatchedMod`. */
+  baseValue?: number
   /** Mods without a number have no limits. */
   hasValue: boolean
   /** Limits at 100 %, see `rowLimit`. */
@@ -378,7 +380,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
     rows.push(withValue(labelRow('property', property.id), value, property.selected && searchValues))
   }
 
-  const totals = new Map<ItemTotalId, { value: number, sources: string[], kinds: Set<ItemModKind>, decimals: number, tier?: number }>()
+  const totals = new Map<ItemTotalId, { value: number, baseValue: number, sources: string[], kinds: Set<ItemModKind>, decimals: number, tier?: number }>()
   const single: ItemEditorRow[] = []
   const contained: ItemEditorRow[] = []
   mods.matched.forEach((mod, index) => {
@@ -386,8 +388,9 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
     const entries = modTotals(mod, slot)
     if (entries.length) {
       for (const [id, share] of entries) {
-        const total = totals.get(id) ?? { value: 0, sources: [], kinds: new Set<ItemModKind>(), decimals: 0 }
+        const total = totals.get(id) ?? { value: 0, baseValue: 0, sources: [], kinds: new Set<ItemModKind>(), decimals: 0 }
         total.value += mod.value! * share
+        total.baseValue += (mod.baseValue ?? mod.value!) * share
         total.sources.push(mod.text)
         total.tier = mod.tier
         total.kinds.add(mod.kind)
@@ -412,6 +415,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
       upperBound: mod.inverted,
       fixed: false,
       sources: [],
+      ...(mod.baseValue === undefined ? {} : { baseValue: mod.baseValue }),
       tier: mod.tier,
       local: local || isPart,
       contained: isPart,
@@ -424,7 +428,7 @@ export function editorFromItem(item: ParsedItemText, mods: ModMatchResult, sourc
   for (const id of TOTAL_ORDER) {
     const total = totals.get(id)
     if (!total || total.value <= 0) continue
-    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources, sourceKinds: [...total.kinds], tier: total.tier }
+    const row = { ...labelRow('total', id), decimals: total.decimals, sources: total.sources, sourceKinds: [...total.kinds], tier: total.tier, ...(total.baseValue === total.value ? {} : { baseValue: total.baseValue }) }
     rows.push({ ...withValue(row, total.value, searchValues && !OPTIONAL_TOTALS.has(id)), hidden: RESISTANCE_PART_KEYS.has(row.key) })
   }
   rows.push(...single, ...contained)

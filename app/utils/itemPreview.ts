@@ -69,6 +69,15 @@ function round(value: number, decimals: number): number {
   return Math.round(value * step) / step
 }
 
+/** Smallest value of the mod that quality strengthens to at least the given one; tiers only know this one. */
+function withoutQuality({ value: own, baseValue, increase, decimals }: MatchedMod, value: number | undefined): number | undefined {
+  if (value === undefined || !increase) return value
+  if (value === own) return baseValue
+  const step = 10 ** decimals
+  // 1e-9: 8.88 * 100 is 888.0000000000001
+  return Math.sign(value) * Math.ceil(Math.abs(value) * step * 100 / (100 + increase) - 1e-9) / step
+}
+
 /** Weakest value the search accepts for a row. */
 function weakest(row: ItemEditorRow, looseness: number): number | undefined {
   return rowLimit(row, row.upperBound ? 'max' : 'min', looseness)
@@ -112,7 +121,7 @@ function pastedMods(state: ItemEditorState, item: ParsedItemText, mods: ModMatch
   const lines = mods.matched.map((mod, index): ItemPreviewLine => {
     const ladders = modLadders(mod, tierClass, tiers)
     // The tier of the item text belongs to the item's own value, a loosened one can be a tier below.
-    const tierOf = (value: number | undefined) => tierOfValue(value, ladders, value === mod.value ? mod.tier : undefined)
+    const tierOf = (value: number | undefined) => tierOfValue(withoutQuality(mod, value), ladders, value === mod.value ? mod.tier : undefined)
     const own = rows.get(`mod.${index}`)
     const isOwn = own?.text === mod.text
     const totals = modTotals(mod, slot)

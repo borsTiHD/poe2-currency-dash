@@ -7,6 +7,7 @@ import { editorFromItem, emptyEditor, labelRow, rowLimit, splitResistances, stat
 import { parseItemText } from '~/utils/itemText'
 import { isTierLimit, ownTier, rowLadders, tierClassOf, tierRange, TOTAL_TIER_STATS, withTierLimit } from '~/utils/modTiers'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { GEAR_ITEMS } from './gearTexts'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const table = tierFile as unknown as ModTierTable
@@ -39,7 +40,7 @@ describe('tiers of the pasted item', () => {
   })
 
   it('never shows another tier than the item text', () => {
-    for (const text of Object.values(EXAMPLE_ITEMS)) {
+    for (const text of Object.values({ ...EXAMPLE_ITEMS, ...GEAR_ITEMS })) {
       const state = paste(text)
       for (const row of state.rows) {
         const tier = ownTier(row, rowLadders(row, tierClassOf(state), table))
@@ -48,7 +49,11 @@ describe('tiers of the pasted item', () => {
     }
   })
 
-  it('finds them by value without the advanced text, but not for sums of several mods', () => {
+  it('takes the value before quality strengthens it', () => {
+    expect(tiersOf(paste(EXAMPLE_ITEMS.ring))).toMatchObject({ 'life': 2, 'Gain 37 Life per enemy killed': 2 })
+  })
+
+  it('finds them by value without the detailed text, but not for sums of several mods', () => {
     const plain = CHEST_TEXT.split('\n').filter(line => !line.startsWith('{')).join('\n').replace(/(\d)\([\d-]+\)/g, '$1')
     expect(tiersOf(paste(plain)).life).toBe(1)
     const life = { ...labelRow('total', 'life'), value: 250 }

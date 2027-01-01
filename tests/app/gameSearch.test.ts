@@ -5,8 +5,10 @@ import { buildGameSearch, GAME_SEARCH_MAX_LENGTH, numberPattern } from '~/utils/
 import { addRow, editorFromItem, emptyEditor, isStatRow, labelRow, statRow, withRowLimits, type ItemEditorState } from '~/utils/itemEditor'
 import { parseItemText } from '~/utils/itemText'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { GEAR_ITEMS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
+const ALL_ITEMS = { ...EXAMPLE_ITEMS, ...GEAR_ITEMS }
 const stats = listTradeStats(statFile)
 const FIRE_DAMAGE = stats.find(stat => /^Adds # to # Fire Damage/i.test(stat.text))!.text
 const index = buildTradeStatIndex(statFile)
@@ -69,7 +71,7 @@ describe('search in the game', () => {
   })
 
   it('finds every example item with all of its mods, and only that one', () => {
-    for (const [name, text] of Object.entries(EXAMPLE_ITEMS)) {
+    for (const [name, text] of Object.entries(ALL_ITEMS)) {
       const state = pasted(text)
       const all = { ...state, rows: state.rows.map(row => ({ ...row, selected: true })) }
       // One mod alone does not reach these sums.
@@ -82,13 +84,13 @@ describe('search in the game', () => {
           expect(highlights(found, text), `${name} ${looseness}: ${found}`).toBe(true)
         }
       }
-      const others = Object.values(EXAMPLE_ITEMS).filter(other => other !== text)
+      const others = Object.values(ALL_ITEMS).filter(other => other !== text)
       expect(others.filter(other => highlights(buildGameSearch(wanted, stats).text, other)), name).toEqual([])
     }
   })
 
   it('fits the usual selection of the example items', () => {
-    for (const [name, text] of Object.entries(EXAMPLE_ITEMS)) {
+    for (const [name, text] of Object.entries(ALL_ITEMS)) {
       const found = buildGameSearch(pasted(text), stats)
       expect(found.text.length, `${name}: ${found.text}`).toBeLessThanOrEqual(GAME_SEARCH_MAX_LENGTH)
     }
@@ -140,6 +142,15 @@ describe('search in the game', () => {
     ])
     expect(highlights(text, 'Adds 10(5-12) to 20(18-22) Fire Damage\n+30(26-30)% to Fire Resistance\n+90(85-99) to maximum Life')).toBe(true)
     expect(search([withRowLimits(labelRow('property', 'pdps'), 300, undefined, 100)]).text).toBe('')
+  })
+
+  it('asks for the value before quality, which the searched text names', () => {
+    const state = pasted(EXAMPLE_ITEMS.ring)
+    const life = state.rows.filter(row => row.label === 'life')
+    const { text, deviations } = buildGameSearch({ ...state, rows: life }, stats)
+    expect(['+100(100-119) to maximum Life', '+99(85-99) to maximum Life'].map(line => highlights(text, `Item Class: Rings\nRarity: Rare\n${line}`))).toEqual([true, false])
+    expect(deviations.map(({ kind, rows }) => [kind, rows.map(row => row.label)])).toEqual([['single', ['life']], ['quality', ['life']]])
+    expect(buildGameSearch({ ...state, rows: life.map(row => ({ ...row, min: undefined })) }, stats).deviations).toEqual([])
   })
 
   it('asks for one or for all of the mods', () => {

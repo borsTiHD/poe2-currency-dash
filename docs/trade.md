@@ -108,11 +108,12 @@ Median and minimum are always returned as additional information.
 
 The **Price check** page (`/price-check`) prepares a search and opens it on the official trade site. The server sends nothing to GGG for it: the search runs in the visitor's browser on GGG's page, with their own connection and limits. A search from our page itself is not possible, because GGG does not allow requests from other websites (no CORS headers).
 
-**Paste an item:** copy an item in the game with `Ctrl+C` (or `Ctrl+Alt+C` with modifier names and roll ranges) and paste it on the page. The text is read in the browser and never sent to the server. Only the English item text is supported.
+**Paste an item:** copy an item in the game with `Ctrl+C` and paste it on the page. The text names the modifiers and their roll ranges; older texts without them are read as well. The text is read in the browser and never sent to the server. Only the English item text is supported.
 
 - **Values** of the item (armour, evasion, energy shield, damage per second, ...) come from the text. Local modifiers that are already part of them are listed, but start unselected.
 - **Totals:** life, resistances, attributes and movement speed are summed up to GGG's pseudo stats, e.g. cold and fire resistance to the total elemental resistance. **Search separately** replaces that sum with the total fire, cold and lightning resistance of the item, **Add up again** goes back.
-- **Modifiers:** everything else is searched one by one. Runes, implicits, enchantments and granted skills start unselected. Modifiers added by a corruption count as enchantments, like on GGG Trade.
+- **Modifiers:** everything else is searched one by one. Runes, implicits, enchantments and granted skills start unselected. Anointments of amulets and modifiers added by a corruption count as enchantments, like on GGG Trade.
+- **Quality on jewellery** strengthens some of the modifiers. The copied text marks them in their header (`— 20% Increased`), but names the values without it: `+16(15-16)%` is shown as `+19%` in the game. The price check counts the strengthened value for limits, totals and the preview, rounded down to the decimals of the modifier. Two open points: whether the game rounds 0.5 and more up, and whether GGG Trade really compares with the shown values, as assumed here. Older texts without headers do not say which modifiers are strengthened, so their values are taken as they are.
 - Uniques are searched by name, normal items by base type and item level, everything else by item class. The base type and the name of the item can be required with one click.
 - Only Instant Buyout listings are searched.
 
@@ -155,10 +156,11 @@ If this server knows a price for the searched item (a recorded unique or currenc
   - Damage per second and sockets are left out.
   - The total elemental resistance and modifiers with two values (`Adds # to # Fire Damage`) are only searched for being there, without their value.
   - Other totals have to be reached by a single modifier, because the game does not add anything up.
+  - For modifiers strengthened by [quality](#price-check) the text has a lower minimum, because the game searches the value without it.
   - "At least 2 of 3 modifiers" becomes all of them. "At least one" works.
 - The kind of a modifier (e.g. only fractured) is ignored, and a modifier is also found as part of a longer one, e.g. increased armour in "increased Armour and Evasion".
 
-The text consists of terms in quotes that all have to be found, e.g. `"item class: boots" "^\+([3-9]\d|\d\d\d).*maximum life"` for boots with at least 30 life. The game searches the detailed item text, the same that `Ctrl+Alt+C` copies, line by line. It cannot compare numbers, so a minimum is written as a pattern of digits.
+The text consists of terms in quotes that all have to be found, e.g. `"item class: boots" "^\+([3-9]\d|\d\d\d).*maximum life"` for boots with at least 30 life. The game searches the detailed item text, the same that `Ctrl+C` copies, line by line. It cannot compare numbers, so a minimum is written as a pattern of digits.
 
 ### Colors and symbols
 
@@ -183,7 +185,7 @@ Frame and font only resemble the game. The pictures come from the [RePoE](https:
 Once the item class is known, modifiers that exist as prefix or suffix offer their tiers (T1 is the best, like in the game) with value range and required item level.
 
 - **Choosing a tier** sets the limit to the start of its range, so "at least T2" finds T2 and T1. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers, a rune or an implicit.
-- **The tier of a pasted item** is shown next to its value. Copied with Ctrl+Alt+C the text names the tier, otherwise it follows from the value. Nothing is shown when that is not certain, e.g. for a total of several modifiers.
+- **The tier of a pasted item** is shown next to its value. The copied text names the tier, for older texts without it the tier follows from the value. Tiers do not include quality: a ring with `+16%` strengthened to 19 % has the tier of 16 %, also in the preview. Nothing is shown when that is not certain, e.g. for a total of several modifiers.
 - **Adding modifiers:** the ones that exist on the item class come first, without a search term as a list of all prefixes and suffixes.
 - **No tiers** for uniques, runes, implicits, enchantments, the total elemental resistance (search its parts separately instead), waystones and relics (their values depend on the tier or size of the item), and modifiers that do not roll, e.g. from essences.
 

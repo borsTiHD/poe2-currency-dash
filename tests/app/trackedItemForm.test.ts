@@ -9,6 +9,7 @@ import { parseItemText } from '~/utils/itemText'
 import { emptyTrackedItem, suggestTrackedItemLabel, toTrackedItem, trackedItemToEditor, trackedItemToForm } from '~/utils/trackedItemForm'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { GEAR_WITHOUT_REPEATED_STATS } from './gearTexts'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)
@@ -51,7 +52,7 @@ describe('tracked item form', () => {
     expect(validateTrackedItem(toTrackedItem(null, form)).errors).toEqual({ baseType: 'required' })
   })
 
-  it.each(Object.entries({ ...EXAMPLE_ITEMS, chest2: CHEST_TEXT }))('tracks exactly the search of the example %s', (_, text) => {
+  it.each(Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_WITHOUT_REPEATED_STATS, chest2: CHEST_TEXT }))('tracks exactly the search of the example %s', (_, text) => {
     const state = paste(text)
     const all = { ...splitResistances(state), minMatches: 2, corrupted: 'yes' as const, rows: splitResistances(state).rows.map(row => ({ ...row, selected: true })) }
     for (const search of [state, all]) {

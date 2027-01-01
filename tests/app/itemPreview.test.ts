@@ -7,6 +7,7 @@ import { buildItemPreview, hasUnsearched, searchedPreview, type ItemPreview } fr
 import { parseItemText } from '~/utils/itemText'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { listTradeStats, matchItemMods } from '~/utils/tradeStatMatch'
+import { GEAR_ITEMS } from './gearTexts'
 import { CHEST_TEXT, EXAMPLE_ITEMS } from './itemTexts'
 
 const index = buildTradeStatIndex(statFile)
@@ -99,6 +100,21 @@ describe('item preview', () => {
     expect(buildItemPreview({ ...byHand, category: '' }, undefined, table).mods[0]![0]!.tier).toBeUndefined()
   })
 
+  it('shows values strengthened by quality with the tier of the value without it', () => {
+    const table = tierFile as unknown as ModTierTable
+    const tiersOf = (text: string, looseness: number) => {
+      const { pasted, state } = paste(text)
+      return buildItemPreview({ ...state, looseness }, pasted, table).mods.flat().map(line => [line.text, line.tier])
+    }
+    const ring = tiersOf(GEAR_ITEMS.qualityRing, 100)
+    expect(ring).toContainEqual(['+8% to all Elemental Resistances', undefined])
+    // 19 alone would be above every tier.
+    expect(ring).toContainEqual(['+19% to all Elemental Resistances', 1])
+    // 102 needs a rolled value of 85, which is T3; 102 itself would be T2.
+    expect(tiersOf(EXAMPLE_ITEMS.ring, 100)).toContainEqual(['+120 to maximum Life', 2])
+    expect(tiersOf(EXAMPLE_ITEMS.ring, 85)).toContainEqual(['+102 to maximum Life', 3])
+  })
+
   it('counts the sockets and tells which mods come from them', () => {
     const { pasted, state } = paste(CHEST_TEXT)
     const sockets = (next: ItemEditorState, item?: typeof pasted) => buildItemPreview(next, item).properties.find(line => line.label === 'Sockets')
@@ -171,7 +187,7 @@ describe('item preview', () => {
 
   it('never loses a mod of the example items and changes only their values', () => {
     const plain = (text: string) => text.replace(/\d+(?:\.\d+)?/g, '#')
-    for (const [name, text] of Object.entries(EXAMPLE_ITEMS)) {
+    for (const [name, text] of Object.entries({ ...EXAMPLE_ITEMS, ...GEAR_ITEMS })) {
       const { pasted, state } = paste(text)
       const all = { ...state, rows: state.rows.map(row => ({ ...row, selected: true })) }
       const shown = buildItemPreview(all, pasted).mods.flat().map(line => line.text)

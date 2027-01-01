@@ -388,7 +388,7 @@
   "itemEditor": {
     "pasteLabel": "Item from the game or link from GGG Trade",
     "pastePlaceholder": "Item Class: Body Armours\nRarity: Rare\n…\n\nor https://www.pathofexile.com/trade2/search/poe2/…",
-    "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. With Ctrl+Alt+C the text also names the modifiers, which magic items need to find the base type. The item is then part of this page's link, so you can share it; the server does not get it.",
+    "pasteHelp": "Point at the item in the game and press Ctrl+C, then paste it here with Ctrl+V. The item is then part of this page's link, so you can share it; the server does not get it.",
     "problems": {
       "language": "This item seems to be copied in another language. Only the English item text can be read, so please switch the game to English for this.",
       "unknown": "This is not an item text from the game. Point at an item and press Ctrl+C.",
@@ -503,7 +503,7 @@
       "localName": "Local",
       "local": "The mod only changes the item it is on, for example the armour of this body armour. When you search for mods, these often end with \"(Local)\". Its effect is usually already part of the values above; for a pasted item such mods start unselected.",
       "tierName": "Tier",
-      "tier": "Strength of a prefix or suffix, T1 is the best. Which tiers exist depends on the item class, so the choice only appears once it is known. Choosing a tier sets the minimum to the start of its range. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers.",
+      "tier": "Strength of a prefix or suffix, T1 is the best. Which tiers exist depends on the item class, so the choice only appears once it is known. Choosing a tier sets the minimum to the start of its range. When quality strengthens a mod on jewellery, the tier follows the value without it. GGG Trade only searches for values: an item can also reach the value with several weaker modifiers.",
       "themesTitle": "Colors and symbols",
       "themesIntro": "Show what a mod is about, so you find it faster. They do not change the search."
     },
@@ -639,7 +639,8 @@
       "deviations": {
         "omitted": "Not part of the text, because the game cannot search for it:",
         "unchecked": "Only searched for being there, without checking the value:",
-        "single": "The game does not add anything up. A single mod has to reach the value:"
+        "single": "The game does not add anything up. A single mod has to reach the value:",
+        "quality": "Strengthened by quality. The game searches the value without it, so the minimum in the text is lower:"
       },
       "needsAll": "\"At least … of …\" is not possible in the game. The text asks for all selected mods.",
       "rounded": "Minimum values are rounded down, so the text fits into the search field."
