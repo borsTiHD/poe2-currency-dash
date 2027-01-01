@@ -9,7 +9,8 @@ import { priceCheckSearch } from '~/utils/priceCheck'
  * a wish is a search itself and can keep them, and a new one is made from it.
  */
 const props = defineProps<{
-  kind: 'item' | 'wish' | 'new'
+  /** `wishedItem` = a wish that is an item; kept changes turn it into a search. */
+  kind: 'item' | 'wish' | 'wishedItem' | 'new'
   /** Name of the entry, or the place of a new wish. */
   name: string
   search: ItemEditorState
@@ -39,7 +40,7 @@ const state = computed<ItemEditorState | null>({
 })
 const changed = computed(() => draft.value !== null && editorToHash(draft.value) !== editorToHash(props.search))
 const adjusted = computed(() => priceCheckSearch(state.value))
-const isSavable = computed(() => props.kind === 'new' || (props.kind === 'wish' && changed.value))
+const isSavable = computed(() => props.kind === 'new' || (props.kind !== 'item' && changed.value))
 const problem = computed(() => isSavable.value && state.value ? props.problemOf?.(state.value) ?? null : null)
 
 /** Thrown away when it is opened again, so the content does not jump back while the panel closes. */

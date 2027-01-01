@@ -1545,6 +1545,7 @@
       "setDeleted": "{name} deleted",
       "wished": "Wish entered: {name} ({place})",
       "wishSaved": "Wish saved: {name}",
+      "wishedItemChanged": "The wish {name} is a search now",
       "leftOut": "Not everything in the link was taken over. What is missing is listed at the wish."
     },
     "unsaved": {
@@ -1589,6 +1590,7 @@
       "title": "Adjust search: {name}",
       "itemHelp": "Only applies while this panel is open. Your item stays as it is.",
       "wishHelp": "“Save wish” makes this the search of the wish. Otherwise the wish stays as it was.",
+      "wishedItemHelp": "“Save wish” turns this item into a search with your values as minimums. The text of the item is gone then. Without saving it stays as it is.",
       "save": "Save wish",
       "reset": "Reset",
       "priceCheck": "Open in the price check",

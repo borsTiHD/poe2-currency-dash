@@ -1,5 +1,5 @@
 import { isRecord } from '~~/shared/utils/values'
-import { GEAR_SLOT_IDS, JEWELS, fitsPlace, isWeaponSet, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
+import { GEAR_SLOT_IDS, JEWELS, MAX_GEAR_WISHES, fitsPlace, isWeaponSet, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
 import { MAX_GEAR_SEARCH_LENGTH, readGearWish } from './gearWish'
 import { createId } from './id'
 import { itemClassOf } from './itemClasses'
@@ -38,9 +38,6 @@ export type GearSlots = Partial<Record<GearSlotId, GearEntry>>
 export type GearWishes = Partial<Record<GearSlotId, GearEntry[]>>
 /** What an entry is for its slot; both have their own place there. */
 export type GearRole = 'worn' | 'wish'
-
-/** Wishes per slot. Stored as lists, so a higher number only needs a page that shows them. */
-export const MAX_GEAR_WISHES = 1
 
 export interface GearSet {
   id: string

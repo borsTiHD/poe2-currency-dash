@@ -1545,6 +1545,7 @@
       "setDeleted": "{name} gelöscht",
       "wished": "Wunsch eingetragen: {name} ({place})",
       "wishSaved": "Wunsch gespeichert: {name}",
+      "wishedItemChanged": "Der Wunsch {name} ist jetzt eine Suche",
       "leftOut": "Nicht alles aus dem Link wurde übernommen. Was fehlt, steht beim Wunsch."
     },
     "unsaved": {
@@ -1589,6 +1590,7 @@
       "title": "Suche anpassen: {name}",
       "itemHelp": "Gilt nur, solange diese Leiste offen ist. Dein Item bleibt, wie es ist.",
       "wishHelp": "Mit „Wunsch speichern“ gilt die neue Suche ab jetzt. Sonst bleibt der Wunsch, wie er war.",
+      "wishedItemHelp": "Mit „Wunsch speichern“ wird aus diesem Item eine Suche mit deinen Werten als Mindestwerten. Der Text des Items ist dann weg. Ohne Speichern bleibt es, wie es ist.",
       "save": "Wunsch speichern",
       "reset": "Zurücksetzen",
       "priceCheck": "Im Preis-Check öffnen",

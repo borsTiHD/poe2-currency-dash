@@ -420,7 +420,7 @@ export function useArmouryPage() {
   }
 
   function createWish(place: GearPlace, state: ItemEditorState) {
-    if (place !== JEWELS && wishAt(place)) return warn(t('armoury.toast.sameChanged'))
+    if (place !== JEWELS && rivalEntry(gearSet.value, place, 'wish')) return warn(t('armoury.toast.sameChanged'))
     if (place === JEWELS && gearSet.value.jewels.length >= MAX_GEAR_JEWELS) return warn(problemText('jewelsFull'))
     put(place, newGearWish(withClassOfBase(state, classOfBase)), 'wish')
   }
@@ -429,7 +429,7 @@ export function useArmouryPage() {
     if (![...worn.value, ...wishes.value].some(other => other.entry.id === entry.id)) return warn(t('armoury.toast.sameChanged'))
     const source = { kind: 'wish' as const, search: gearWishSearch(withClassOfBase(state, classOfBase)) }
     const done = change(current => replaceSet(current, editEntry(gearSet.value, entry.id, { source })))
-    announce(t('armoury.toast.wishSaved', { name }), done)
+    announce(t(entry.source.kind === 'item' ? 'armoury.toast.wishedItemChanged' : 'armoury.toast.wishSaved', { name }), done)
   }
 
   /** Closing the panel by mistake must not cost the changes. */

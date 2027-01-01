@@ -90,7 +90,7 @@ async function copyItem() {
                 :name="worn.name"
                 :search="search"
                 :league="league"
-                :kind="source.kind"
+                :kind="!worn.isWish ? 'item' : source.kind === 'item' ? 'wishedItem' : 'wish'"
                 :label="t('armoury.search.open')"
                 icon="i-lucide-sliders-horizontal"
                 :problem-of="wishProblem"

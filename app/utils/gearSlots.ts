@@ -34,6 +34,9 @@ export function weaponSlotOf(slot: GearSlotId): { hand: WeaponHand, set: WeaponS
 
 /** Jewels lie in the passive tree: a list without places. */
 export const JEWELS = 'jewels'
+
+/** Wishes per slot. They are stored as lists, so a higher number only needs a page that shows them. */
+export const MAX_GEAR_WISHES: number = 1
 export type GearPlace = GearSlotId | typeof JEWELS
 
 const WORN_SLOTS_OF: Record<Exclude<GearKind, 'oneHand' | 'twoHand' | 'offHand' | 'jewel'>, readonly WornSlotId[]> = {

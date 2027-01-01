@@ -244,6 +244,21 @@ describe('adjusting a search', () => {
     expect(page.shown.value.map(({ worn }) => [worn.name, worn.isWish])).toEqual([['Invasion Bond', false], ['Heavy Belt', true]])
   })
 
+  it('turns a wished item into a search when changed values are saved', async () => {
+    const page = useArmouryPage()
+    page.pick({ place: 'belt' })
+    page.awaitsWish.value = true
+    await page.take(GEAR_ITEMS.rareBelt)
+    await vi.waitFor(() => expect(page.shown.value[0]?.search).toBeTruthy())
+    const wish = page.wished.value!
+    expect(wish).toMatchObject({ isWish: true, name: 'Invasion Bond', entry: { source: { kind: 'item' } } })
+    page.saveWish(wish, { ...page.shown.value[0]!.search!, looseness: 80 })
+    expect(page.wished.value).toMatchObject({ isWish: true, entry: { id: wish.entry.id, source: { kind: 'wish' } } })
+    expect(messages.at(-1)!.title).toMatch(/wishedItemChanged/)
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(page.wished.value!.entry).toEqual(wish.entry)
+  })
+
   it('offers changes that were closed without saving, but only for the same set', async () => {
     const page = useArmouryPage()
     page.pick({ place: 'boots' })
