@@ -5,8 +5,10 @@ import { useLeftOutTexts } from '~/composables/useLeftOutTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { slug } from '~~/shared/utils/configEntryId'
 import { downloadTextFile, readTextFile } from '~/utils/files'
+import { cleanCharacter, type GearCharacter } from '~/utils/gearCharacter'
 import { gearItemName, gearSourceOf, newGearWish, planBenched, planGear, planGearPaste, type GearPaste, type GearPick, type NewGear } from '~/utils/gearPaste'
 import { BENCH, fitsPlace, GEAR_SLOT_IDS, isShownSlot, JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
+import type { GearStats } from '~/utils/gearStats'
 import {
   addSets,
   benchEntry,
@@ -34,6 +36,7 @@ import {
   rivalEntry,
   wearEntry,
   wishedEntries,
+  withCharacter,
   wornEntries,
   type ArmouryStore,
   type GearCost,
@@ -48,6 +51,7 @@ import { blankWish, gearWishSearch, readGearWish, withClassOfBase } from '~/util
 import { itemClassOf, tradeCategoryOf } from '~/utils/itemClasses'
 import { canSearch, type ItemEditorState } from '~/utils/itemEditor'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextRarity, type ParsedItemText } from '~/utils/itemText'
+import { matchWithGame, type ResistanceReadings } from '~/utils/resistances'
 import { editorFromTradeQuery, isTradeLink, leftOutOf, readTradeLink, type TradeLinkLeftOut } from '~/utils/tradeLinkImport'
 
 /** An item or a wish as the slots show it. */
@@ -586,6 +590,20 @@ export function useArmouryPage() {
     announce(t('note' in extras ? 'armoury.toast.note' : 'armoury.toast.cost', { name }), done)
   }
 
+  // Character
+
+  /** A switch or a number, which is changed back as easily. */
+  function setCharacter(character: GearCharacter | undefined): ArmouryChange {
+    return change(current => replaceSet(current, withCharacter(gearSet.value, character)))
+  }
+  /** Keeps what the gear and the bonuses do not explain. */
+  function matchCharacter(sums: GearStats, readings: ResistanceReadings) {
+    announce(t('armoury.toast.matched'), setCharacter(matchWithGame(sums, gearSet.value.character, readings)))
+  }
+  function clearRest() {
+    announce(t('armoury.toast.restCleared'), setCharacter(cleanCharacter({ ...gearSet.value.character, rest: undefined, maximum: undefined })))
+  }
+
   // Sets
 
   function openSet(id: string) {
@@ -670,7 +688,7 @@ export function useArmouryPage() {
     selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
     decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
     decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss,
-    compareBenched, wear, takeOff, remove, edit,
+    compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
     openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
     isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
   }
