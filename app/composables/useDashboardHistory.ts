@@ -21,9 +21,8 @@ export function useDashboardHistory(settings: ReturnType<typeof useDashboardSett
 }) {
   const { league, allCategories } = settings
   const { baseType, range, visibleItems, visibleCards, externalSparkline, isExternal } = options
-  const { exchangeQuery, exchangeData, extraExchanges, targetId } = options.prices
+  const { targetId } = options.prices
   const { selectedExistingIds, statCurrencyIds, availableIdSet } = options.selection
-  const { demoMode, demoSeed } = useDemoMode()
 
   const historyIds = computed(() => {
     if (allCategories.value) return [targetId.value]
@@ -48,9 +47,6 @@ export function useDashboardHistory(settings: ReturnType<typeof useDashboardSett
     ids: historyIds,
     since: historySince,
     metaOnly: historyMetaOnly,
-    demo: demoMode,
-    demoSeed,
-    demoExchange: exchangeQuery.data,
     // Always fetch (when league/target known) so snapshot availability/ranges are visible.
     enabled: computed(() => Boolean(league.value) && Boolean(targetId.value))
   })
@@ -73,13 +69,7 @@ export function useDashboardHistory(settings: ReturnType<typeof useDashboardSett
     idsByType: itemIdsByType,
     target: targetId,
     since: computed(() => historySince.value ?? null),
-    resolutionMinutes: ref(HISTORY_BASE_RESOLUTION_MINUTES),
-    demo: demoMode,
-    demoSeed,
-    demoExchanges: computed(() => ({
-      ...extraExchanges.value,
-      ...(exchangeData.value ? { [baseType.value]: exchangeData.value } : {})
-    }))
+    resolutionMinutes: ref(HISTORY_BASE_RESOLUTION_MINUTES)
   })
   const itemHistories = computed(() => {
     const out: Partial<Record<ExchangeType, HistoryApiResponse>> = {}

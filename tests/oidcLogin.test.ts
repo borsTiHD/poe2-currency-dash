@@ -35,7 +35,6 @@ const runtime = {
   contact: 'operator@example.com',
   serverLogLevel: 'warn',
   exchangeProvider: 'poe.ninja',
-  demo: { enabled: true },
   serverInfo: { enabled: true as unknown, access: 'admin' as unknown },
   snapshot: { leagues: 'Standard', types: 'Currency', intervalMinutes: 60, retentionDays: 125 },
   trade: { enabled: false, searchEnabled: false, itemIntervalMinutes: 120 },

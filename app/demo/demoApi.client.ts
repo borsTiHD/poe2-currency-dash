@@ -21,7 +21,8 @@ export default defineNuxtPlugin({
       return path ? itemArtSourceUrl(path) : undefined
     })
 
-    const seed = useState<number>('poe2-dashboard:demo-seed', () => createDemoSeed() || 1)
+    // A new history with every page load.
+    const seed = createDemoSeed() || 1
     const appVersion = String(useRuntimeConfig().public.appVersion ?? '')
     const nativeFetch = globalThis.fetch.bind(globalThis)
 
@@ -30,7 +31,7 @@ export default defineNuxtPlugin({
       const match = url.origin === window.location.origin ? /\/api\/(.+)$/.exec(url.pathname) : null
       if (!match) return nativeFetch(input, init)
       try {
-        const body = await handleDemoApiRequest(match[1]!, url.searchParams, { seed: seed.value, appVersion })
+        const body = await handleDemoApiRequest(match[1]!, url.searchParams, { seed, appVersion })
         return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
       } catch (err) {
         const statusCode = err instanceof DemoApiError ? err.statusCode : 500

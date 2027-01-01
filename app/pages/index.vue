@@ -20,8 +20,6 @@ const {
   invertRate,
   chartInterval,
   statCurrencyIds,
-  demoMode,
-  demoAvailable,
   leaguesQuery,
   exchangeQuery,
   historyQuery,
@@ -110,9 +108,6 @@ const miniLink = computed(() => ({
       v-model:target-amount="targetAmount"
       v-model:range="range"
       v-model:invert-rate="invertRate"
-      v-model:demo-mode="demoMode"
-      :demo-available="demoAvailable"
-      :demo-preparing="demoMode && historyQuery.isLoading.value"
       :league-options="leagueOptions"
       :type-options="typeOptions"
       :target-options="targetOptions"
@@ -244,8 +239,6 @@ const miniLink = computed(() => ({
           :data-start="historySince"
           :display-unit="displayUnit"
           :invert-rate="invertRate"
-          :demo-mode="demoMode"
-          :demo-preparing="demoMode && historyQuery.isLoading.value"
           :loading="chartLoading"
           :extreme-selected="extremeSelected"
           :wide-spread="wideSpread"

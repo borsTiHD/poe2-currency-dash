@@ -3,15 +3,13 @@ import type { ExchangeApiResponse, ExchangeType, GggDropsResponse, GggItemExchan
 import { TRACKED_ITEMS_TYPE, type ChangeRangeMode, type RangeMode } from '~~/shared/types/constants'
 import { HISTORY_BASE_RESOLUTION_MINUTES } from '~/utils/chartInterval'
 import { TRACKED_ITEM_POLL_MS } from '~/utils/trackedPrices'
-import { buildDemoHistoryResponse, buildDemoMoversResponse, demoBaseFromExchange } from '~~/shared/utils/demoHistory'
 
 /**
  * All data fetching goes through our own Nuxt server routes (/api/*).
  * The client NEVER calls poe.ninja directly — this keeps rate limiting and
  * caching centralized server-side (see server/utils/poeNinja.ts and the
  * defineCachedEventHandler options in server/api/*).
- * Demo history is generated entirely in the browser (shared/utils/demoHistory.ts)
- * from the already loaded exchange data, so it never hits the server.
+ * The static demo build answers the same routes in the browser (app/demo/demoApi.ts).
  */
 
 export function useLeagues() {
@@ -129,11 +127,11 @@ export function useExchangeSources(sources: Ref<Array<{ league: string, type: Ex
   })
 }
 
-/** One `/api/movers` query per category (same cache keys as non-demo `useMovers`). */
+/** One `/api/movers` query per category (same cache keys as `useMovers`). */
 export function useMoversMany(league: Ref<string>, types: Ref<ExchangeType[]>, range: Ref<ChangeRangeMode>, refetchIntervalMs?: Ref<number | false>) {
   return useQueries({
     queries: computed(() => types.value.map(type => ({
-      queryKey: ['movers', league.value, type, range.value, 'real'],
+      queryKey: ['movers', league.value, type, range.value],
       queryFn: () => fetchMovers(league.value, type, range.value),
       enabled: Boolean(league.value),
       staleTime: EXCHANGE_STALE_MS,
@@ -155,7 +153,7 @@ async function fetchHistory(query: Record<string, string | number>, ids: string[
   }
 }
 
-/** One `/api/history` query per category for a fixed id list (portfolio value history); demo mode generates locally. */
+/** One `/api/history` query per category for a fixed id list (portfolio value history). */
 export function useHistories(options: {
   league: Ref<string>
   types: Ref<ExchangeType[]>
@@ -163,15 +161,10 @@ export function useHistories(options: {
   target: Ref<string>
   since: Ref<number | null>
   resolutionMinutes: Ref<number>
-  demo: Ref<boolean>
-  demoSeed: Ref<number>
-  demoExchanges: Ref<Partial<Record<ExchangeType, ExchangeApiResponse>>>
 }) {
   return useQueries({
     queries: computed(() => options.types.value.map((type) => {
       const ids = [...(options.idsByType.value[type] ?? [])].sort()
-      const demo = options.demo.value
-      const exchange = options.demoExchanges.value[type]
       return {
         queryKey: [
           'history-many',
@@ -180,27 +173,16 @@ export function useHistories(options: {
           options.target.value,
           ids.join(','),
           options.since.value ?? 'all',
-          options.resolutionMinutes.value,
-          demo ? `demo:${options.demoSeed.value}:${exchange?.fetchedAt ?? 0}` : 'real'
+          options.resolutionMinutes.value
         ],
-        queryFn: () => demo
-          ? Promise.resolve(buildDemoHistoryResponse({
-              league: options.league.value,
-              type,
-              target: options.target.value,
-              ids,
-              base: exchange ? demoBaseFromExchange(exchange) : { rates: {} },
-              seed: options.demoSeed.value || 1,
-              since: options.since.value
-            }))
-          : fetchHistory({
-              league: options.league.value,
-              type,
-              target: options.target.value,
-              ...(options.since.value ? { since: options.since.value } : {}),
-              resolution: String(options.resolutionMinutes.value)
-            }, ids),
-        enabled: Boolean(options.league.value) && ids.length > 0 && (!demo || Boolean(exchange)),
+        queryFn: () => fetchHistory({
+          league: options.league.value,
+          type,
+          target: options.target.value,
+          ...(options.since.value ? { since: options.since.value } : {}),
+          resolution: String(options.resolutionMinutes.value)
+        }, ids),
+        enabled: Boolean(options.league.value) && ids.length > 0,
         staleTime: 5 * 60 * 1000
       }
     }))
@@ -215,9 +197,6 @@ export function useHistory(options: {
   enabled: Ref<boolean>
   since?: Ref<number | null | undefined>
   metaOnly?: Ref<boolean>
-  demo?: Ref<boolean>
-  demoSeed?: Ref<number>
-  demoExchange?: Ref<ExchangeApiResponse | undefined>
 }) {
   const query = useQuery({
     queryKey: computed(() => [
@@ -226,35 +205,21 @@ export function useHistory(options: {
       options.type.value,
       options.target.value,
       [...options.ids.value].sort().join(','),
-      options.metaOnly?.value ? 'meta' : (options.since?.value ?? 'all'),
-      options.demo?.value ? 'demo' : 'real',
-      options.demo?.value ? `${options.demoSeed?.value ?? 0}:${options.demoExchange?.value?.fetchedAt ?? 0}` : ''
+      options.metaOnly?.value ? 'meta' : (options.since?.value ?? 'all')
     ]),
-    queryFn: () => options.demo?.value
-      ? Promise.resolve(buildDemoHistoryResponse({
-          league: options.league.value,
-          type: options.type.value,
-          target: options.target.value,
-          ids: options.ids.value,
-          base: options.demoExchange?.value ? demoBaseFromExchange(options.demoExchange.value) : { rates: {} },
-          seed: options.demoSeed?.value ?? 1,
-          since: options.since?.value,
-          metaOnly: options.metaOnly?.value
-        }))
-      : $fetch<HistoryApiResponse>('/api/history', {
-          query: {
-            league: options.league.value,
-            type: options.type.value,
-            target: options.target.value,
-            ids: options.ids.value.join(','),
-            ...(options.since?.value ? { since: options.since.value } : {}),
-            ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: String(HISTORY_BASE_RESOLUTION_MINUTES) })
-          }
-        }),
+    queryFn: () => $fetch<HistoryApiResponse>('/api/history', {
+      query: {
+        league: options.league.value,
+        type: options.type.value,
+        target: options.target.value,
+        ids: options.ids.value.join(','),
+        ...(options.since?.value ? { since: options.since.value } : {}),
+        ...(options.metaOnly?.value ? { metaOnly: '1' } : { resolution: String(HISTORY_BASE_RESOLUTION_MINUTES) })
+      }
+    }),
     enabled: computed(() => options.enabled.value
       && Boolean(options.league.value)
-      && Boolean(options.target.value)
-      && (!options.demo?.value || demoExchangeReady(options))),
+      && Boolean(options.target.value)),
     staleTime: 5 * 60 * 1000,
     placeholderData: (previousData, previousQuery) =>
       previousData && sameHistorySource(previousQuery?.queryKey, options) ? previousData : undefined
@@ -271,30 +236,16 @@ export function useMovers(options: {
   type: Ref<ExchangeType>
   range: Ref<ChangeRangeMode>
   enabled: Ref<boolean>
-  demo?: Ref<boolean>
-  demoSeed?: Ref<number>
-  demoExchange?: Ref<ExchangeApiResponse | undefined>
 }) {
   const query = useQuery({
     queryKey: computed(() => [
       'movers',
       options.league.value,
       options.type.value,
-      options.range.value,
-      options.demo?.value ? `demo:${options.demoSeed?.value ?? 0}:${options.demoExchange?.value?.fetchedAt ?? 0}` : 'real'
+      options.range.value
     ]),
-    queryFn: () => options.demo?.value
-      ? Promise.resolve(buildDemoMoversResponse({
-          league: options.league.value,
-          type: options.type.value,
-          range: options.range.value,
-          base: options.demoExchange?.value ? demoBaseFromExchange(options.demoExchange.value) : { rates: {} },
-          seed: options.demoSeed?.value ?? 1
-        }))
-      : fetchMovers(options.league.value, options.type.value, options.range.value),
-    enabled: computed(() => options.enabled.value
-      && Boolean(options.league.value)
-      && (!options.demo?.value || demoExchangeReady(options))),
+    queryFn: () => fetchMovers(options.league.value, options.type.value, options.range.value),
+    enabled: computed(() => options.enabled.value && Boolean(options.league.value)),
     staleTime: EXCHANGE_STALE_MS
   })
 
@@ -308,24 +259,14 @@ export function useMovers(options: {
   return { ...query, currentData }
 }
 
-function demoExchangeReady(options: {
-  league: Ref<string>
-  type: Ref<ExchangeType>
-  demoExchange?: Ref<ExchangeApiResponse | undefined>
-}) {
-  const exchange = options.demoExchange?.value
-  return Boolean(exchange && exchange.league === options.league.value && exchange.type === options.type.value)
-}
-
 function sameHistorySource(
   previousKey: QueryKey | undefined,
-  options: { league: Ref<string>, type: Ref<ExchangeType>, target: Ref<string>, demo?: Ref<boolean> }
+  options: { league: Ref<string>, type: Ref<ExchangeType>, target: Ref<string> }
 ) {
   if (!previousKey) return false
   return previousKey[1] === options.league.value
     && previousKey[2] === options.type.value
     && previousKey[3] === options.target.value
-    && previousKey[6] === (options.demo?.value ? 'demo' : 'real')
 }
 
 /** Recorded GGG Currency Exchange trades of one item (`/api/ggg-exchange/item`), refreshed with the hourly data. */

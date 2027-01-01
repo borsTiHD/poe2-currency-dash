@@ -6,7 +6,7 @@
 | [Configuration](configuration.md) | Environment variables, limits, server logging |
 | [Login](authentication.md) | Admin area and protected server info with an OIDC provider or an admin password |
 | [Data sources](data-providers.md) | How prices are made from GGG exchange data, poe.ninja vs. poe2scout, converted prices, caching and rate-limit strategy |
-| [Database & snapshot history](database.md) | How history is collected and stored, cross-rate math, migrations, export/import, demo history |
+| [Database & snapshot history](database.md) | How history is collected and stored, cross-rate math, migrations, export/import |
 | [Database size & performance](database-size.md) | Expected size per configuration, when SQLite gets slow, rating on the Server info page, self-assessment, maintenance |
 | [GGG Trade integration](trade.md) | Tracked items config, price estimate, price check |
 | [Stash screenshots](stash-screenshots.md) | Filling the portfolio from screenshots of the special stash tabs, how the recognition works, limits |

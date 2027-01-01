@@ -53,7 +53,6 @@ export interface ServerInfoResponse {
   contact: 'set' | 'missing' | 'invalid'
   database: DatabaseDialectName | null
   databaseSize: DatabaseSizeInfo | null
-  demoEnabled: boolean
   tradeEnabled: boolean
   snapshots: {
     intervalMinutes: number
@@ -82,7 +81,6 @@ export type ServerInfoAccess = 'public' | 'admin'
 
 export interface AppConfigResponse {
   exchangeProvider: ExchangeProviderName
-  demoEnabled: boolean
   tradeEnabled: boolean
   tradeIntervalMinutes: number
   tradePriceMethod: TradePriceMethod

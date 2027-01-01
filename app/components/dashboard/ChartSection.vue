@@ -40,11 +40,9 @@ const props = defineProps<{
   allowCandles?: boolean
   allowPercent?: boolean
   showChange?: boolean
-  demoMode?: boolean
   tracked?: boolean
   /** The chart shows the provider's 7 day trend instead of history points. */
   external?: boolean
-  demoPreparing?: boolean
   sourceNote?: string | null
   volumeUnit?: string | null
   loading: boolean
@@ -149,7 +147,7 @@ const volumeDescription = computed(() => t('chart.volumeDescription', {
 const demoBuild = useDemoBuild()
 const sourceKind = computed<'external' | 'demo' | 'snapshots'>(() => {
   if (!isHistory.value) return 'external'
-  return props.demoMode ? 'demo' : 'snapshots'
+  return demoBuild ? 'demo' : 'snapshots'
 })
 const sourceBadge = computed(() => {
   switch (sourceKind.value) {
@@ -158,9 +156,6 @@ const sourceBadge = computed(() => {
     default: return { icon: 'i-lucide-database', label: props.tracked ? t('chart.badgeTracked') : t('chart.badgeSnapshots') }
   }
 })
-const loadingLabel = computed(() =>
-  props.demoPreparing ? t('chart.preparingDemo') : t('chart.loading')
-)
 
 const candleHint = computed(() => {
   const step = interval.value
@@ -244,7 +239,7 @@ function resetZoom() {
         </div>
         <p class="layout-hint text-xs text-muted">
           <span v-if="sourceKind === 'external'">{{ t('chart.subtitle7d', { provider }) }}</span>
-          <span v-else-if="demoMode">{{ t(demoBuild ? 'demoBuild.chartSubtitle' : 'chart.subtitleDemo', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
+          <span v-else-if="demoBuild">{{ t('demoBuild.chartSubtitle', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else-if="tracked">{{ t('chart.subtitleTrackedSnapshots', { interval: snapshotIntervalLabel, tradeInterval: tradeIntervalLabel, agg: aggregatedNote }) }}</span>
           <span v-else>{{ t('chart.subtitleSnapshots', { interval: snapshotIntervalLabel, agg: aggregatedNote }) }}</span>
         </p>
@@ -426,7 +421,7 @@ function resetZoom() {
         :chart-type="effectiveChartType"
         :indicators="indicatorsActive"
         :loading="loading"
-        :loading-label="loadingLabel"
+        :loading-label="t('chart.loading')"
         @view-change="viewWindow = $event"
       />
 

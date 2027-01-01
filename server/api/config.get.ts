@@ -1,5 +1,4 @@
 import type { AppConfigResponse } from '~~/shared/types/poe'
-import { resolveDemoEnabled } from '~~/server/utils/demoConfig'
 import {
   resolveTradeEnabled,
   resolveTradeItemIntervalMinutes,
@@ -17,7 +16,6 @@ import { resolveGggPricesSetting } from '~~/server/utils/gggOverview'
 export default defineEventHandler(async (): Promise<AppConfigResponse> => {
   return {
     exchangeProvider: resolveExchangeProviderName(useRuntimeConfig().exchangeProvider),
-    demoEnabled: resolveDemoEnabled(),
     tradeEnabled: resolveTradeEnabled(),
     tradeIntervalMinutes: resolveTradeItemIntervalMinutes(),
     tradePriceMethod: resolveTradePriceMethod(),

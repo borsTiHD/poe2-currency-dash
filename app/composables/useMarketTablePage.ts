@@ -6,7 +6,7 @@ import { TYPICAL_CURRENCY_ID_SET, type TypicalCurrencyId } from '~~/shared/utils
 import { useCurrencyReference, useExchange, useGggVolumes, useMarket, useMovers } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useAppFeatures } from '~/composables/useAppFeatures'
-import { useDemoMode } from '~/composables/useDemoMode'
+import { useDemoBuild } from '~/composables/useDemoBuild'
 import { queryString } from '~/utils/query'
 import {
   MARKET_ALL_TYPES,
@@ -33,7 +33,7 @@ export function useMarketTablePage() {
   const { t } = useI18n()
   const { league, type, range, invertRate, typicalTargetId, settingsLoaded } = useDashboardSettings()
   const { loaded: appFeaturesLoaded, exchangeProvider, exchangeCacheMinutes, gggExchangeEnabled } = useAppFeatures()
-  const { demoMode, demoSeed, demoBuild } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const recording = useRecording()
 
   const scope = ref<MarketScope>(MARKET_ALL_TYPES)
@@ -115,9 +115,6 @@ export function useMarketTablePage() {
     league,
     type: singleType,
     range,
-    demo: demoMode,
-    demoSeed,
-    demoExchange: exchangeQuery.data,
     enabled: computed(() => !allMode.value && !externalSparkline.value && queryApplied.value)
   })
   const movers = computed(() => externalSparkline.value ? undefined : moversQuery.currentData.value)

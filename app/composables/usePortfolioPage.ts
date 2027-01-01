@@ -2,7 +2,7 @@ import type { ExchangeApiResponse, ExchangeType, HistoryApiResponse } from '~~/s
 import { RANGE_MODES, TRACKED_ITEMS_TYPE, rangeModeToMs, type RangeMode } from '~~/shared/types/constants'
 import { useExchanges, useGggDrops, useHistories } from '~/composables/usePoeApi'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
-import { useDemoMode } from '~/composables/useDemoMode'
+import { useDemoBuild } from '~/composables/useDemoBuild'
 import { useAppFeatures } from '~/composables/useAppFeatures'
 import { useItemPicker } from '~/composables/useItemPicker'
 import { usePortfolio } from '~/composables/usePortfolio'
@@ -28,7 +28,7 @@ function resolutionFor(range: RangeMode): number {
 export function usePortfolioPage() {
   const { t } = useI18n()
   const { league, typicalTargetId, settingsLoaded } = useDashboardSettings()
-  const { demoMode, demoSeed, demoBuild } = useDemoMode()
+  const demoBuild = useDemoBuild()
   const { tradeEnabled, gggExchangeEnabled } = useAppFeatures()
   const portfolio = usePortfolio(league)
   const range = ref<RangeMode>('7d')
@@ -91,10 +91,7 @@ export function usePortfolioPage() {
     idsByType,
     target: typicalTargetId,
     since,
-    resolutionMinutes,
-    demo: demoMode,
-    demoSeed,
-    demoExchanges: exchanges
+    resolutionMinutes
   })
   const histories = computed(() => {
     const out: Partial<Record<ExchangeType, HistoryApiResponse>> = {}

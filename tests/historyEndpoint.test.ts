@@ -23,7 +23,6 @@ beforeAll(async () => {
   process.env.NUXT_DATABASE_PATH = join(tempDir, 'snapshots.sqlite')
   const runtime = {
     exchangeProvider: 'poe.ninja',
-    demo: { enabled: false },
     snapshot: { intervalMinutes: 60, retentionDays: 125 },
     trade: {
       enabled: true,

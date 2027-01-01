@@ -266,20 +266,6 @@ const healthBorder: Record<ServerHealth, string> = {
           </div>
           <div class="flex items-center justify-between gap-4 py-2.5">
             <dt class="text-muted">
-              {{ t('serverInfo.demo') }}
-            </dt>
-            <dd>
-              <UBadge
-                :color="info.demoEnabled ? 'success' : 'neutral'"
-                variant="subtle"
-                size="sm"
-              >
-                {{ info.demoEnabled ? t('serverInfo.enabled') : t('serverInfo.disabled') }}
-              </UBadge>
-            </dd>
-          </div>
-          <div class="flex items-center justify-between gap-4 py-2.5">
-            <dt class="text-muted">
               {{ t('serverInfo.alerts.feature') }}
             </dt>
             <dd>

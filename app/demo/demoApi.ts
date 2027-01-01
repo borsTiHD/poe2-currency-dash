@@ -45,7 +45,6 @@ const SPARKLINE_WINDOW_HOURS = 168
 export function demoAppConfig(): AppConfigResponse {
   return {
     exchangeProvider: demoFixtureIndex.provider,
-    demoEnabled: true,
     tradeEnabled: true,
     tradeIntervalMinutes: DEFAULT_TRADE_ITEM_INTERVAL_MINUTES,
     tradePriceMethod: DEFAULT_TRADE_PRICE_METHOD,
@@ -73,7 +72,7 @@ export function demoLeagues(): PoeLeague[] {
 /**
  * Static counterpart of /api/exchange for the demo build: fixture prices are the
  * "current" values and the 7d sparklines come from the same seeded demo model as
- * the client-side demo history, so all ranges tell one consistent story.
+ * the history, so all ranges tell one consistent story.
  * TrackedItems are served from the demo profiles in demoTrade.ts.
  */
 export async function demoExchange(league: string, type: string, seed: number, now = Date.now()): Promise<ExchangeApiResponse> {
