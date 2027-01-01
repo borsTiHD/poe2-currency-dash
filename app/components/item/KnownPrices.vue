@@ -29,7 +29,7 @@ const matches = computed<Array<{ type: ExchangeType, id: string, name: string, n
       type: TRACKED_ITEMS_TYPE as ExchangeType,
       id: match.profile.id,
       name: trackedItemLabel(match.profile),
-      note: match.kind === 'exact' ? t('priceCheck.known.tracked') : t('priceCheck.known.trackedPossible')
+      note: match.kind === 'exact' ? t('item.knownPrices.tracked') : t('item.knownPrices.trackedPossible')
     }))
 ])
 const types = computed(() => [...new Set(matches.value.map(match => match.type))])
@@ -53,7 +53,7 @@ const rows = computed(() => matches.value.map((match) => {
   <LayoutPanel v-if="rows.length">
     <header class="border-b border-default px-4 py-2.5">
       <h2 class="font-condensed text-sm font-semibold tracking-[0.08em] text-highlighted uppercase">
-        {{ t('priceCheck.known.title') }}
+        {{ t('item.knownPrices.title') }}
       </h2>
     </header>
     <ul class="divide-y divide-default">

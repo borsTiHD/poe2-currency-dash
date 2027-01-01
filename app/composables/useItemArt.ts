@@ -1,4 +1,5 @@
-import { itemArtSourceUrl, type ItemArtTable } from '~~/shared/utils/itemArt'
+import { findItemArt, itemArtSourceUrl, type ItemArtTable } from '~~/shared/utils/itemArt'
+import type { ItemPreview } from '~/utils/itemPreview'
 
 /** Only ever filled in the browser, so nothing is shared between requests. */
 const table = shallowRef<ItemArtTable | null>(null)
@@ -21,5 +22,11 @@ export function useItemArt() {
     return demoBuild ? itemArtSourceUrl(path) : `${baseURL.replace(/\/$/, '')}/api/item-art?path=${encodeURIComponent(path)}`
   }
 
-  return { table, load, urlOf }
+  /** Address of the picture of an item; missing while the list is loading or when it does not know the item. */
+  function artOf({ name, baseType, rarity }: Pick<ItemPreview, 'name' | 'baseType' | 'rarity'>): string | undefined {
+    const path = table.value ? findItemArt(table.value, { name, baseType, unique: rarity === 'unique' }) : undefined
+    return path ? urlOf(path) : undefined
+  }
+
+  return { load, artOf }
 }

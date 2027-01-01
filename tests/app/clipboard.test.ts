@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { copyText } from '~/utils/clipboard'
+import { copyText, pastedImage, pastedText } from '~/utils/clipboard'
 
 function stubDocument(execCommand: () => boolean) {
   const field = { style: {}, select: vi.fn(), remove: vi.fn(), value: '' }
@@ -35,5 +35,26 @@ describe('copyText', () => {
     stubDocument(() => false)
     vi.stubGlobal('navigator', {})
     expect(await copyText('x')).toBe(false)
+  })
+})
+
+describe('pasted content', () => {
+  class Element {
+    constructor(readonly tagName: string, readonly isContentEditable = false) {}
+  }
+  const paste = (target: Element, text: string, files: Array<{ type: string }> = []) =>
+    ({ target, clipboardData: { getData: () => text, files } }) as unknown as ClipboardEvent
+  const PICTURE = { type: 'image/png' }
+
+  it('takes text from everywhere but a field', () => {
+    vi.stubGlobal('HTMLElement', Element)
+    expect(pastedText(paste(new Element('BODY'), ' Item Class: Rings '))).toBe(' Item Class: Rings ')
+    expect(pastedText(paste(new Element('BODY'), ' \n'))).toBeNull()
+    for (const field of [new Element('INPUT'), new Element('TEXTAREA'), new Element('DIV', true)]) expect(pastedText(paste(field, 'text'))).toBeNull()
+  })
+
+  it('takes the first picture, also from a field', () => {
+    expect(pastedImage(paste(new Element('INPUT'), '', [{ type: 'text/plain' }, PICTURE]))).toBe(PICTURE)
+    expect(pastedImage(paste(new Element('BODY'), 'text'))).toBeNull()
   })
 })

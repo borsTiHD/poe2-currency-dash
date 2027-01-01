@@ -29,7 +29,8 @@
     "target": "target",
     "worth": "worth",
     "loading": "Loading…",
-    "volume": "volume"
+    "volume": "volume",
+    "cancel": "Cancel"
   },
   "header": {
     "title": "PoE2 Currency Dashboard",
@@ -465,12 +466,7 @@
       "open": "Show the item like in the game",
       "note": "The weakest item this search still finds.",
       "noteSome": "A match needs only {count} of the mods.",
-      "noteInactive": "Dimmed lines are not part of the search.",
-      "notSearched": "not part of the search",
       "title": "Item preview",
-      "noteTiers": "T1, T2, …: tier of the shown value, T1 is the best.",
-      "fromSocket": "from a socket",
-      "noteSocketed": "from a socket, such as a rune or soul core",
       "searchedOnly": "Only show what is searched",
       "nothingSearched": "No condition selected yet."
     },
@@ -607,23 +603,22 @@
       }
     }
   },
-  "priceCheck": {
-    "title": "Price check",
-    "subtitle": "Paste an item from the game or a link from GGG Trade, or put together a search yourself, and open it on GGG Trade.",
-    "selectLeague": "Select a league",
-    "link": {
+  "item": {
+    "card": {
+      "noteTiers": "T1, T2, …: tier of the shown value, T1 is the best.",
+      "noteInactive": "Dimmed lines are not part of the search.",
+      "notSearched": "not part of the search",
+      "fromSocket": "from a socket",
+      "noteSocketed": "from a socket, such as a rune or soul core"
+    },
+    "tradeLink": {
       "title": "Search on GGG Trade",
       "open": "Search on GGG Trade",
       "empty": "Paste an item or choose what to search for.",
-      "disclaimer": "Opens the official trade site with the filled in search. It runs there with your own connection and limits, this server sends nothing to GGG. The prices are what sellers ask for. Not affiliated with Grinding Gear Games."
+      "disclaimer": "Opens the official trade site with the filled in search. It runs there with your own connection and limits, this server sends nothing to GGG. The prices are what sellers ask for. Not affiliated with Grinding Gear Games.",
+      "selectLeague": "Select a league"
     },
-    "known": {
-      "title": "Prices on this server",
-      "tracked": "Tracked item",
-      "trackedPossible": "Tracked item, similar search"
-    },
-    "track": "Add as tracked item",
-    "game": {
+    "gameSearch": {
       "copy": "Copy search for the game",
       "title": "Search in the game",
       "open": "Explain the search for the game",
@@ -644,7 +639,17 @@
       },
       "needsAll": "\"At least … of …\" is not possible in the game. The text asks for all selected mods.",
       "rounded": "Minimum values are rounded down, so the text fits into the search field."
+    },
+    "knownPrices": {
+      "title": "Prices on this server",
+      "tracked": "Tracked item",
+      "trackedPossible": "Tracked item, similar search"
     }
+  },
+  "priceCheck": {
+    "title": "Price check",
+    "subtitle": "Paste an item from the game or a link from GGG Trade, or put together a search yourself, and open it on GGG Trade.",
+    "track": "Add as tracked item"
   },
   "tradeSearch": {
     "baseType": "Base type",
@@ -1827,7 +1832,6 @@
   "admin": {
     "title": "Admin area",
     "subtitle": "Change settings of this server without editing files or restarting it.",
-    "cancel": "Cancel",
     "notSaved": "Not saved",
     "loadError": "The admin area could not be loaded.",
     "sessionEnded": "Sign in again to continue.",

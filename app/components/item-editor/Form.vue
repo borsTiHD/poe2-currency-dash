@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useItemImport } from '~/composables/useItemImport'
 import { useModTiers } from '~/composables/useModTiers'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { ITEM_CLASS_OPTIONS } from '~/utils/itemClasses'
@@ -21,10 +22,8 @@ import {
   type ItemEditorRow,
   type ItemEditorState
 } from '~/utils/itemEditor'
-import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextProblem } from '~/utils/itemText'
+import { MAX_ITEM_TEXT_LENGTH } from '~/utils/itemText'
 import { rowLadders, tierClassOf } from '~/utils/modTiers'
-import { editorFromTradeQuery, isTradeLink, readTradeLink, type TradeLinkImport, type TradeLinkProblem } from '~/utils/tradeLinkImport'
-import { matchItemMods } from '~/utils/tradeStatMatch'
 
 /**
  * Editor for the search of an item: paste one or start by hand, then change modifiers and values.
@@ -45,77 +44,33 @@ const marked = defineModel<string[]>('marked', { default: () => [] })
 const { t } = useI18n()
 const toast = useToast()
 const id = useId()
-const { data: stats, failed: statsFailed, load: loadStats } = useTradeStats()
-
+const { data: stats } = useTradeStats()
 const { data: tiers, load: loadTiers } = useModTiers()
 const tierClass = computed(() => state.value ? tierClassOf(state.value) : undefined)
 onMounted(() => watch(tierClass, value => value && void loadTiers(), { immediate: true }))
 
-const text = ref('')
-const problem = ref<Exclude<ItemTextProblem, 'empty'> | TradeLinkProblem | null>(null)
-/** What a GGG Trade link asks for and the editor cannot. */
-const leftOut = ref<Omit<TradeLinkImport, 'state'> | null>(null)
-const reading = ref(false)
+const { text, problem, leftOut, reading, failed: statsFailed, read, reset: resetImport } = useItemImport()
 /** To explain how the item was read and for the preview. */
 const pasted = usePastedItem(() => state.value)
 
-function showProblem(found: typeof problem.value) {
-  // An item that is already open stays, whatever else was in the clipboard.
-  if (state.value && found) toast.add({ title: t(`itemEditor.problems.${found}`), color: 'warning', icon: 'i-lucide-triangle-alert' })
-  else problem.value = found
+async function take(source: string) {
+  const result = await read(source)
+  if (result.ok) {
+    const { found } = result
+    state.value = found.kind === 'item' ? editorFromItem(found.item, found.mods, found.source) : found.state
+  } else if (state.value && result.problem) {
+    // An item that is already open stays, whatever else was in the clipboard.
+    toast.add({ title: t(`itemEditor.problems.${result.problem}`), color: 'warning', icon: 'i-lucide-triangle-alert' })
+    problem.value = null
+  }
 }
 
-async function readLink(source: string) {
-  text.value = source
-  const link = await readTradeLink(source)
-  if (text.value !== source) return
-  if (!link.ok) return showProblem(link.problem)
-  problem.value = null
-  reading.value = true
-  const list = await loadStats()
-  if (text.value !== source) return
-  reading.value = false
-  if (!list) return
-  const { state: next, ...rest } = editorFromTradeQuery(link.query, list.stats)
-  leftOut.value = rest.skipped.length || rest.unselectedGroups ? rest : null
-  state.value = next
-}
-
-async function readItem(source: string) {
-  if (isTradeLink(source)) return readLink(source)
-  const result = parseItemText(source)
-  if (!result.ok) return showProblem(result.problem === 'empty' ? null : result.problem)
-  problem.value = null
-  text.value = source
-  reading.value = true
-  const list = await loadStats()
-  if (text.value !== source) return
-  reading.value = false
-  if (!list) return
-  leftOut.value = null
-  state.value = editorFromItem(result.item, matchItemMods(result.item, list.index), source)
-}
+useDocumentPaste({ text: take, enabled: () => props.pasteAnywhere })
 
 function reset() {
-  text.value = ''
-  problem.value = null
-  leftOut.value = null
+  resetImport()
   state.value = null
 }
-
-function onPaste(event: ClipboardEvent) {
-  const target = event.target
-  if (target instanceof HTMLElement && (target.isContentEditable || /^(?:INPUT|TEXTAREA)$/.test(target.tagName))) return
-  const source = event.clipboardData?.getData('text/plain')
-  if (!source?.trim()) return
-  event.preventDefault()
-  void readItem(source.slice(0, MAX_ITEM_TEXT_LENGTH))
-}
-
-onMounted(() => {
-  if (props.pasteAnywhere) document.addEventListener('paste', onPaste)
-})
-onBeforeUnmount(() => document.removeEventListener('paste', onPaste))
 
 function patch(changes: Partial<ItemEditorState>) {
   if (state.value) state.value = { ...state.value, ...changes }
@@ -183,7 +138,7 @@ const subtitle = computed(() => {
         :spellcheck="false"
         :aria-describedby="problem ? `${id}-problem` : undefined"
         class="w-full font-mono text-xs"
-        @update:model-value="readItem(String($event ?? ''))"
+        @update:model-value="take(String($event ?? ''))"
       />
       <UAlert
         v-if="problem"
@@ -204,7 +159,7 @@ const subtitle = computed(() => {
           color="neutral"
           variant="outline"
           size="xs"
-          @click="readItem(text)"
+          @click="take(text)"
         >
           {{ t('itemEditor.retry') }}
         </UButton>

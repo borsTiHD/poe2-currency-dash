@@ -40,7 +40,7 @@ const boxClass = 'h-16 w-12 shrink-0 items-center justify-center border border-i
       class="hidden xl:flex"
       :class="boxClass"
     >
-      <ItemEditorPreviewArt
+      <ItemArt
         :src="art"
         :category="state.category"
       />
@@ -58,7 +58,7 @@ const boxClass = 'h-16 w-12 shrink-0 items-center justify-center border border-i
         :class="[boxClass, { 'xl:hidden': cardOnPage }]"
         :aria-label="t('itemEditor.preview.open')"
       >
-        <ItemEditorPreviewArt
+        <ItemArt
           :src="art"
           :category="state.category"
         />

@@ -61,7 +61,7 @@ app/
   pages/                          # Dashboard, currency detail, market, price check, data info, server info
   components/dashboard/           # Controls, charts, stats, table
   components/item-editor/         # Search editor: paste an item, find modifiers, limits
-  components/price-check/         # Link to GGG Trade, known prices
+  components/item/                # One item, for several pages: card, GGG Trade link, search in the game, known prices
   composables/usePoeApi.ts        # TanStack Query hooks (client -> /api/* only)
   composables/useCurrencyDashboard.ts  # Main dashboard state, connects the useDashboard* parts
   utils/rates.ts                  # Cross-rate math + formatting

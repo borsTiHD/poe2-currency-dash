@@ -106,12 +106,12 @@ useSeoMeta({
         </LayoutPanel>
 
         <div class="flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)]">
-          <PriceCheckTradeLink
+          <ItemTradeLink
             class="shrink-0"
             :league="league"
             :search="search"
           >
-            <PriceCheckGameSearch
+            <ItemGameSearch
               v-if="editor && search"
               :state="editor"
             />
@@ -125,8 +125,8 @@ useSeoMeta({
             >
               {{ t('priceCheck.track') }}
             </UButton>
-          </PriceCheckTradeLink>
-          <PriceCheckKnownPrices
+          </ItemTradeLink>
+          <ItemKnownPrices
             class="shrink-0"
             :league="league"
             :search="search"

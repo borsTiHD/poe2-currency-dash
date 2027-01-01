@@ -400,7 +400,7 @@ async function submit() {
         :disabled="saving"
         @click="emit('cancel')"
       >
-        {{ t('admin.cancel') }}
+        {{ t('common.cancel') }}
       </UButton>
       <UButton
         type="submit"

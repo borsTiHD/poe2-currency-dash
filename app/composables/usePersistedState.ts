@@ -25,12 +25,14 @@ export function usePersistedState<T>(storageKey: string, { parse, serialize }: P
     })
   })
 
-  function set(next: T) {
+  /** `false` when the browser did not store it (private mode, storage full): then it only lasts until the page is closed. */
+  function set(next: T): boolean {
     state.value = next
     try {
       localStorage.setItem(storageKey, serialize(next))
+      return true
     } catch {
-      // ignore storage errors (private mode/quota)
+      return false
     }
   }
 

@@ -33,7 +33,7 @@ async function endAll() {
         {{ t('admin.sessions.end') }}
       </UButton>
     </div>
-    <AdminConfirmModal
+    <LayoutConfirmModal
       v-model:open="open"
       :title="t('admin.sessions.confirmTitle')"
       :description="t('admin.sessions.confirmDescription')"

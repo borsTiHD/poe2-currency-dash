@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import type { ExchangeType } from '~~/shared/types/poe'
+import { slug } from '~~/shared/utils/configEntryId'
 import { usePortfolioPage } from '~/composables/usePortfolioPage'
 import type { StashImportResult } from '~/composables/useStashImport'
 import { useStashTabs } from '~/composables/useStashTabs'
+import { downloadTextFile, readTextFile, takeFile } from '~/utils/files'
 import { currencyDetailLink } from '~/utils/routes'
 import { changeClass, formatChange, formatCompact } from '~/utils/rates'
 import {
   MAX_PORTFOLIO_CATEGORIES,
+  MAX_PORTFOLIO_FILE_BYTES,
   MAX_PORTFOLIO_POSITIONS,
   buildPortfolioExport,
   normalizeAmount,
@@ -163,25 +166,14 @@ function updateAmount(row: PortfolioRow, value: string | number) {
 }
 
 function exportPortfolio() {
-  const blob = new Blob([buildPortfolioExport(league.value, portfolio.positions.value)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `portfolio-${league.value.replace(/[^\w-]+/g, '-').toLowerCase() || 'league'}.json`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadTextFile(`portfolio-${slug(league.value) || 'league'}.json`, buildPortfolioExport(league.value, portfolio.positions.value))
 }
 
 async function importPortfolio(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
+  const file = takeFile(event)
   if (!file) return
-  if (file.size > 512 * 1024) {
-    toast.add({ title: t('portfolio.importInvalid'), color: 'error', icon: 'i-lucide-circle-x' })
-    return
-  }
-  const positions = parsePortfolioImport(await file.text())
+  const text = await readTextFile(file, { maxBytes: MAX_PORTFOLIO_FILE_BYTES })
+  const positions = text === null ? null : parsePortfolioImport(text)
   if (!positions?.length) {
     toast.add({ title: t('portfolio.importInvalid'), color: 'error', icon: 'i-lucide-circle-x' })
     return
