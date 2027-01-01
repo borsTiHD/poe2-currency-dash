@@ -225,7 +225,7 @@ export function fittingTradeStats(text: string, index: TradeStatIndex): TradeSta
 const SCOPE_CLASSES: Record<string, RegExp> = { Charm: /^Charms$/, Flask: /Flasks$/, Jewel: /^Jewels$/ }
 
 /** The separate entry of the item class if there is one, else the general one; entries of other classes never count. */
-export function tradeStatsForClass(candidates: TradeStatCandidate[], itemClass: string): TradeStatCandidate[] {
+export function tradeStatsForClass<T extends Pick<TradeStatCandidate, 'scope'>>(candidates: T[], itemClass: string): T[] {
   const own = candidates.filter(({ scope }) => scope && SCOPE_CLASSES[scope]?.test(itemClass))
   if (own.length) return own
   const general = candidates.filter(({ scope }) => !scope)

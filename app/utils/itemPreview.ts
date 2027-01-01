@@ -2,9 +2,9 @@ import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { itemClassOf, itemSlotKind } from './itemClasses'
 import { emptyEditor, isActiveRow, modTotals, PROPERTIES, rowLimit, searchedStat, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId, type RowSide } from './itemEditor'
-import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
+import { weakestBefore, type ItemModKind, type ItemTextRarity, type ParsedItemText } from './itemText'
 import { modLadders, rowLadders, tierClassOf, tierOfValue } from './modTiers'
-import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
+import { writeStat, type MatchedMod, type ModMatchResult } from './tradeStatMatch'
 
 export interface ItemPreviewLine {
   /** Name in front of the text, for values of the item. */
@@ -84,10 +84,7 @@ function round(value: number, decimals: number): number {
 /** Smallest value of the mod that quality strengthens to at least the given one; tiers only know this one. */
 function withoutQuality({ value: own, baseValue, increase, decimals }: MatchedMod, value: number | undefined): number | undefined {
   if (value === undefined || !increase) return value
-  if (value === own) return baseValue
-  const step = 10 ** decimals
-  // 1e-9: 8.88 * 100 is 888.0000000000001
-  return Math.sign(value) * Math.ceil(Math.abs(value) * step * 100 / (100 + increase) - 1e-9) / step
+  return value === own ? baseValue : weakestBefore(value, increase, decimals)
 }
 
 /** Weakest value the search accepts for a row. */
@@ -112,7 +109,7 @@ export function listedText(row: ItemEditorRow, looseness: number): string {
   if (value === undefined) return text
   // "Adds # to #" is searched by its mean.
   if (text.split('#').length > 2) return `${text} (average ${value})`
-  return (value > 0 && /^#%? to /.test(text) ? '+' : '') + text.replace('#', String(value))
+  return writeStat(text, [value])
 }
 
 /**

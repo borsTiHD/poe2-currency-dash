@@ -1,7 +1,7 @@
 import type { ModLadder, ModTier, ModTierTable } from '~~/shared/utils/modTiers'
 import { itemClassOf, itemSlotKind } from './itemClasses'
 import { rowLimit, searchedStat, withRowLimit, type ItemEditorRow, type ItemEditorState, type ItemTotalId, type RowSide } from './itemEditor'
-import type { ItemModKind } from './itemText'
+import { AFFIX_KINDS } from './itemText'
 import type { MatchedMod } from './tradeStatMatch'
 
 /** Stats of the single mods behind the totals; the elemental resistance is a sum of three and has no tiers. */
@@ -19,8 +19,6 @@ export const TOTAL_TIER_STATS: Partial<Record<ItemTotalId, string>> = {
   allAttributes: 'stat_1379411836',
   movementSpeed: 'stat_2250533757'
 }
-/** Kinds of mods that are prefixes or suffixes. */
-const AFFIX_KINDS = new Set<ItemModKind>(['explicit', 'crafted', 'fractured', 'desecrated'])
 
 /** Item class the tiers are read for; uniques have their own values. */
 export function tierClassOf(state: ItemEditorState): string | undefined {
