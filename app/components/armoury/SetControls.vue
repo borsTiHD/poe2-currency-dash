@@ -9,6 +9,8 @@ const props = defineProps<{
   active: string
   /** No room for another set. */
   full: boolean
+  /** The active set has something to show others. */
+  shareable: boolean
 }>()
 const emit = defineEmits<{
   open: [id: string]
@@ -16,6 +18,7 @@ const emit = defineEmits<{
   rename: [name: string]
   copy: []
   remove: []
+  share: []
   exportSet: []
   exportAll: []
   import: [file: File]
@@ -64,6 +67,7 @@ const actions = computed<DropdownMenuItem[][]>(() => [
     } }
   ],
   [
+    { label: t('armoury.share.title'), icon: 'i-lucide-share-2', disabled: !props.shareable, onSelect: () => emit('share') },
     { label: t('armoury.sets.exportSet'), icon: 'i-lucide-download', onSelect: () => emit('exportSet') },
     ...(props.sets.length > 1 ? [{ label: t('armoury.sets.exportAll'), icon: 'i-lucide-download', onSelect: () => emit('exportAll') }] : []),
     { label: t('armoury.sets.import'), icon: 'i-lucide-upload', disabled: props.full, onSelect: () => fileInput.value?.click() }

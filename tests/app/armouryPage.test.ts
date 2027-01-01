@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, readonly, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, nextTick, reactive, readonly, ref, shallowRef, watch, type Ref } from 'vue'
 import artFile from '~~/shared/data/itemArt.json'
 import statFile from '~~/shared/data/tradeStats.json'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
+import { DEFAULT_SHARE_OPTIONS, sharedGearSet, sharedSetHash } from '~/utils/gearShare'
+import { allEntries, MAX_GEAR_SETS, withCharacter, type GearSet } from '~/utils/gearStore'
 import { itemClassOfArt } from '~/utils/itemClasses'
 import { listTradeStats } from '~/utils/tradeStatMatch'
+import { FULL_GEAR } from './gearSets'
 import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
@@ -20,9 +23,16 @@ const states = new Map<string, Ref<unknown>>()
 vi.stubGlobal('computed', computed)
 const { usePersistedState } = await import('~/composables/usePersistedState')
 const { useArmouryPage } = await import('~/composables/useArmouryPage')
+const { useGearView } = await import('~/composables/useGearView')
+const { useSharedSet } = await import('~/composables/useSharedSet')
+/** Everything that was written to the storage of the browser. */
+const stored: string[] = []
+const route = reactive<{ path: string, hash: string, query: Record<string, string> }>({ path: '/armoury', hash: '', query: {} })
 
 beforeEach(() => {
   messages.length = 0
+  stored.length = 0
+  route.hash = ''
   states.clear()
   load.mockReset().mockResolvedValue(list)
   const globals = {
@@ -34,10 +44,12 @@ beforeEach(() => {
       return states.get(key)
     },
     useI18n: () => ({ t: (key: string, values?: Record<string, unknown>) => values && typeof values === 'object' ? `${key} ${Object.values(values).join(',')}` : key, locale: ref('en') }),
+    useRoute: () => route,
+    useRouter: () => ({ push: ({ hash = '' }: { hash?: string }) => Object.assign(route, { hash }), resolve: ({ path, hash }: { path: string, hash: string }) => ({ href: `/base${path}${hash}` }) }),
     useToast: () => ({ add: (message: Message) => ({ id: messages.push(message) }), remove: () => {} }),
     useItemArt: () => ({ load: async () => {}, artOf: () => undefined, classOfBase: (baseType: string) => itemClassOfArt((artFile.bases as Record<string, string>)[baseType] ?? '') }),
-    localStorage: { getItem: () => null, setItem: () => {} },
-    window: { addEventListener: () => {} }
+    localStorage: { getItem: () => null, setItem: (_: string, value: string) => stored.push(value) },
+    window: { addEventListener: () => {}, location: { origin: 'https://example.com' } }
   }
   for (const [name, value] of Object.entries(globals)) vi.stubGlobal(name, value)
 })
@@ -432,5 +444,90 @@ describe('deciding about an item for a taken slot', () => {
     // One comes, one goes.
     page.wear(page.benched.value[0]!)
     expect(page.benched.value).toHaveLength(60)
+  })
+})
+
+describe('the set of a link', () => {
+  const FOREIGN: GearSet = withCharacter({ ...FULL_GEAR, name: 'Endgame', weaponSet: 2 }, { stage: 'act3' })
+  async function hashOf(set: GearSet) {
+    const link = await sharedSetHash(sharedGearSet(set, DEFAULT_SHARE_OPTIONS))
+    return link.ok ? link.hash : ''
+  }
+  const opened = (shared: ReturnType<typeof useSharedSet>) => vi.waitFor(() => {
+    const link = shared.link.value
+    if (link?.state !== 'open') throw new Error(link?.state)
+    return link
+  })
+
+  it('is shown without storing anything, whatever is opened there', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareBelt)
+    const [own, writes] = [JSON.stringify(page.store.value), stored.length]
+    route.hash = await hashOf(FOREIGN)
+    const { set, skipped } = await opened(useSharedSet())
+    expect(skipped).toBe(0)
+
+    const weaponSet = ref(set.weaponSet)
+    const view = useGearView(() => ({ ...set, weaponSet: weaponSet.value }), (next) => {
+      weaponSet.value = next
+    })
+    expect(view.worn.value).toHaveLength(allEntries(FOREIGN).length)
+    expect(view.selected.value?.place).toBe('main2')
+    view.setWeaponSet(3)
+    expect(view.selection.value).toEqual({ place: 'main3' })
+    view.show({ place: 'main1' })
+    expect(weaponSet.value).toBe(1)
+    expect(view.entries.value.map(({ worn }) => worn.place)).toEqual(['main1'])
+    expect([JSON.stringify(page.store.value), stored.length]).toEqual([own, writes])
+  })
+
+  it('follows the address: another link, a broken one, none and back', async () => {
+    const [first, second] = [await hashOf(FOREIGN), await hashOf({ ...FOREIGN, name: 'Other' })]
+    const shared = useSharedSet()
+    expect(shared.link.value).toBeNull()
+    route.hash = first
+    await nextTick()
+    expect(shared.link.value).toEqual({ state: 'reading' })
+    // The slower first one must not come after the second one.
+    route.hash = second
+    expect((await opened(shared)).set.name).toBe('Other')
+    route.hash = `${second.slice(0, 60)}`
+    await vi.waitFor(() => expect(shared.link.value).toEqual({ state: 'problem', problem: 'broken' }))
+    shared.close()
+    await nextTick()
+    expect(shared.link.value).toBeNull()
+    route.hash = '#search&f=total.life:50'
+    await nextTick()
+    expect(shared.link.value).toBeNull()
+    route.hash = first
+    await nextTick()
+    expect((await opened(shared)).set.name).toBe('Endgame')
+    expect(shared.addressOf(first)).toBe(`https://example.com/base/armoury${first}`)
+    expect(stored).toEqual([])
+  })
+
+  it('becomes one more set of the visitor, with undo', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareBelt)
+    const own = page.gearSet.value
+    const given = { ...FOREIGN, name: 'Endgame' }
+    for (const name of ['Endgame', 'Endgame (2)']) {
+      expect(page.adoptSet(given)).toBe(true)
+      expect(page.gearSet.value).toMatchObject({ name, weaponSet: 2, character: { stage: 'act3' } })
+    }
+    const ids = page.store.value.sets.flatMap(set => [set.id, ...allEntries(set).map(({ id }) => id)])
+    expect(new Set([...ids, given.id, ...allEntries(given).map(({ id }) => id)]).size).toBe(ids.length + 1 + allEntries(given).length)
+    expect(page.store.value.sets[0]).toEqual(own)
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(page.store.value.sets.map(({ name }) => name)).toEqual(['', 'Endgame'])
+  })
+
+  it('needs room for another set', () => {
+    const page = useArmouryPage()
+    while (!page.isFull.value) page.createSet('Mine')
+    const before = JSON.stringify(page.store.value)
+    expect(page.adoptSet(FOREIGN)).toBe(false)
+    expect(messages.at(-1)!.title).toBe(`armoury.sets.full ${MAX_GEAR_SETS}`)
+    expect(JSON.stringify(page.store.value)).toBe(before)
   })
 })

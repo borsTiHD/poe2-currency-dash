@@ -20,7 +20,7 @@ const darkScope = 'dark'
     <UContainer :class="contentClass ?? 'flex flex-col gap-5 py-6'">
       <div class="max-w-2xl space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
+          <h1 class="min-w-0 wrap-break-word font-condensed text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
             {{ title }}
           </h1>
           <slot name="badge" />

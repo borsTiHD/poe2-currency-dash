@@ -22,6 +22,8 @@ const props = defineProps<{
   /** A two-handed weapon and something in the other hand are both counted. */
   handsConflict: boolean
   league: string
+  /** Of somebody else: nothing can be entered. */
+  readonly?: boolean
 }>()
 const emit = defineEmits<{
   change: [character: GearCharacter | undefined]
@@ -77,7 +79,12 @@ function startMatching() {
     :subtitle="t('armoury.resistances.subtitle')"
   >
     <div class="space-y-4 p-4 text-sm sm:p-5">
+      <ArmouryCharacterFacts
+        v-if="readonly"
+        :character="character"
+      />
       <ArmouryCharacter
+        v-else
         v-model:open="isOpen"
         v-model:matching="isMatching"
         :character="character"
@@ -106,10 +113,10 @@ function startMatching() {
       >
         <p>
           <strong class="font-medium text-highlighted">{{ unknown.length === RESISTANCES.length ? t('armoury.resistances.withoutTree') : t('armoury.resistances.withoutTreeFor', { names: unknown.map(resistanceName).join(', ') }) }}</strong>
-          {{ t('armoury.resistances.withoutTreeHelp') }}
+          {{ t(readonly ? 'armoury.resistances.withoutTreeShared' : 'armoury.resistances.withoutTreeHelp') }}
         </p>
         <UButton
-          v-if="!isMatching"
+          v-if="!readonly && !isMatching"
           size="xs"
           icon="i-lucide-scan-eye"
           @click="startMatching"
@@ -121,7 +128,7 @@ function startMatching() {
         v-else
         class="text-xs leading-5 text-muted"
       >
-        {{ t('armoury.resistances.withTree') }}
+        {{ t(readonly ? 'armoury.resistances.withTreeShared' : 'armoury.resistances.withTree') }}
       </p>
 
       <ArmouryHints :texts="otherSets" />

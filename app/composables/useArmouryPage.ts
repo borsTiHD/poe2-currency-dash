@@ -1,13 +1,14 @@
 import { useArmoury, type ArmouryChange } from '~/composables/useArmoury'
-import { useGearSearch } from '~/composables/useGearSearch'
 import { useGearTexts } from '~/composables/useGearTexts'
+import { useGearView, type GearSelection, type WornItem } from '~/composables/useGearView'
 import { useLeftOutTexts } from '~/composables/useLeftOutTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { slug } from '~~/shared/utils/configEntryId'
 import { downloadTextFile, readTextFile } from '~/utils/files'
 import { cleanCharacter, type GearCharacter } from '~/utils/gearCharacter'
 import { gearItemName, gearSourceOf, newGearWish, planBenched, planGear, planGearPaste, type GearPaste, type GearPick, type NewGear } from '~/utils/gearPaste'
-import { BENCH, fitsPlace, GEAR_SLOT_IDS, isShownSlot, JEWELS, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from '~/utils/gearSlots'
+import { sharedGearSet, type ShareOptions } from '~/utils/gearShare'
+import { BENCH, fitsPlace, GEAR_SLOT_IDS, JEWELS, type GearPlace, type GearSlotId } from '~/utils/gearSlots'
 import type { GearStats } from '~/utils/gearStats'
 import {
   addSets,
@@ -23,7 +24,6 @@ import {
   findBenched,
   fitsGearPlace,
   freeSetName,
-  gearNotices,
   isBenchOverfull,
   MAX_GEAR_BENCH,
   MAX_GEAR_FILE_BYTES,
@@ -35,42 +35,22 @@ import {
   replaceSet,
   rivalEntry,
   wearEntry,
-  wishedEntries,
   withCharacter,
-  wornEntries,
   type ArmouryStore,
   type GearCost,
   type GearEntry,
   type GearExtras,
   type GearRole,
   type GearSet,
-  type PlacedEntry,
+  type GivenGearSet,
   type WearTarget
 } from '~/utils/gearStore'
-import { blankWish, gearWishSearch, readGearWish, withClassOfBase } from '~/utils/gearWish'
-import { itemClassOf, tradeCategoryOf } from '~/utils/itemClasses'
+import { blankWish, gearWishSearch, withClassOfBase } from '~/utils/gearWish'
+import { itemClassOf } from '~/utils/itemClasses'
 import { canSearch, type ItemEditorState } from '~/utils/itemEditor'
-import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextRarity, type ParsedItemText } from '~/utils/itemText'
+import { MAX_ITEM_TEXT_LENGTH, parseItemText } from '~/utils/itemText'
 import { matchWithGame, type ResistanceReadings } from '~/utils/resistances'
 import { editorFromTradeQuery, isTradeLink, leftOutOf, readTradeLink, type TradeLinkLeftOut } from '~/utils/tradeLinkImport'
-
-/** An item or a wish as the slots show it. */
-export interface WornItem {
-  place: GearPlace | typeof BENCH
-  entry: GearEntry
-  /** Missing for wishes and when the entry cannot be read here. */
-  item?: ParsedItemText
-  isWish: boolean
-  /** Empty when it is unknown. */
-  itemClass: string
-  name: string
-  rarity: Exclude<ItemTextRarity, 'other'>
-  art?: string
-  category: string
-}
-
-/** What is open on the right: a slot, also an empty one, a jewel or something from the bench. */
-export type GearSelection = { place: GearSlotId } | { jewel: string } | { bench: string }
 
 /** Something new that waits for the visitor's decision. */
 type OpenDecision = Extract<GearPaste, { kind: 'compare' | 'ask' }> & Pick<WearTarget, 'keepsHands'> & {
@@ -98,82 +78,19 @@ export function useArmouryPage() {
   const { placeName, setName, problemText, wishName } = useGearTexts()
   const leftOutTexts = useLeftOutTexts()
   const { load: loadStats } = useTradeStats()
-  const { load: loadArt, artOf, classOfBase } = useItemArt()
-  onMounted(loadArt)
-
-  /** Worn items and all jewels, also wished ones. */
-  const worn = computed(() => wornEntries(gearSet.value).map(placed => shownEntry(placed)))
-  /** Wishes of the slots. */
-  const wishes = computed(() => wishedEntries(gearSet.value).map(placed => shownEntry(placed, true)))
-  /** Items that are not worn at the moment. */
-  const benched = computed(() => gearSet.value.bench.map(entry => shownEntry({ place: BENCH, entry })))
-  function shownEntry({ place, entry }: Omit<PlacedEntry, 'place'> & Pick<WornItem, 'place'>, isWish = false): WornItem {
-    if (entry.source.kind === 'wish') return wishInPlace(place, entry, entry.source.search)
-    const result = parseItemText(entry.source.text)
-    const item = result.ok ? result.item : undefined
-    const rarity = item && item.rarity !== 'other' ? item.rarity : 'normal'
-    return {
-      place,
-      entry,
-      item,
-      isWish,
-      itemClass: item?.itemClass ?? '',
-      rarity,
-      name: item ? gearItemName(item) : t('armoury.unreadable'),
-      art: item && artOf({ name: item.name, baseType: item.baseType, rarity }),
-      category: tradeCategoryOf(item?.itemClass ?? '') ?? ''
-    }
-  }
-  function wishInPlace(place: WornItem['place'], entry: GearEntry, search: string): WornItem {
-    const wish = readGearWish(search)
-    // Like on its card.
-    const rarity = !wish || wish.rarity === 'any' || wish.rarity === 'nonunique' ? 'rare' : wish.rarity
-    return {
-      place,
-      entry,
-      isWish: true,
-      itemClass: itemClassOf(wish?.category ?? '') ?? '',
-      rarity,
-      name: wish ? wishName(wish) : t('armoury.unreadable'),
-      art: wish ? artOf({ name: wish.name, baseType: wish.baseType, rarity }) : undefined,
-      category: wish?.category ?? ''
-    }
-  }
-  const notices = computed(() => gearNotices(gearSet.value))
+  const { load: loadArt, classOfBase } = useItemArt()
+  const {
+    worn, wishes, benched, notices, chosen, selection, selected, wished, wishAt, selectionOf, entries, selectedSearch, show, setWeaponSet
+  } = useGearView(() => gearSet.value, weaponSet => void change(current => replaceSet(current, { ...gearSet.value, weaponSet })))
 
   // Selection
 
-  const chosen = ref<GearSelection | null>(null)
   /** Clicked by the visitor and not just opened after pasting: then the next item goes there first. */
   const isPicked = ref(false)
   /** The next item becomes the wish of the open slot, e.g. one a seller has. */
   const awaitsWish = ref(false)
-  const entryOf = (selection: GearSelection) => 'bench' in selection
-    ? benched.value.find(({ entry }) => entry.id === selection.bench)
-    : worn.value.find(({ place, entry }) => 'jewel' in selection ? entry.id === selection.jewel : place === selection.place)
-  /** Without a choice the first item is open; a jewel or something from the bench can be gone. */
-  const selection = computed<GearSelection | null>(() => {
-    const { slots, wishes: wished } = gearSet.value
-    const isThere = chosen.value && ('place' in chosen.value ? isShownSlot(chosen.value.place, slot => Boolean(slots[slot] ?? wished[slot]?.length)) : entryOf(chosen.value))
-    if (isThere) return chosen.value
-    const shown = [...worn.value, ...wishes.value].find(({ place }) => place === JEWELS || (place !== BENCH && (weaponSlotOf(place)?.set ?? gearSet.value.weaponSet) === gearSet.value.weaponSet))
-    return shown ? selectionOf(shown.place, shown.entry.id) : null
-  })
-  const selected = computed(() => selection.value ? entryOf(selection.value) : undefined)
-  const wishAt = (place: GearPlace) => wishes.value.find(wish => wish.place === place)
-  /** Wish of the slot that is open, next to what is worn there. */
-  const wished = computed(() => selection.value && 'place' in selection.value ? wishAt(selection.value.place) : undefined)
-
-  function selectionOf(place: WornItem['place'], entryId: string): GearSelection {
-    if (place === BENCH) return { bench: entryId }
-    return place === JEWELS ? { jewel: entryId } : { place }
-  }
-
-  /** Shows a place; weapons of another set make that set the active one. */
   function open(next: GearSelection, picked = false) {
-    const set = 'place' in next ? weaponSlotOf(next.place)?.set : undefined
-    if (set) setWeaponSet(set)
-    chosen.value = next
+    show(next)
     isPicked.value = picked
     awaitsWish.value = false
   }
@@ -183,13 +100,6 @@ export function useArmouryPage() {
     if (decision.value?.kind === 'ask' && 'place' in next) return answer(decision.value, next.place)
     dismiss()
     open(next, true)
-  }
-
-  function setWeaponSet(weaponSet: WeaponSet) {
-    if (gearSet.value.weaponSet === weaponSet) return
-    change(current => replaceSet(current, { ...gearSet.value, weaponSet }))
-    const open = chosen.value && 'place' in chosen.value ? weaponSlotOf(chosen.value.place) : undefined
-    if (open) chosen.value = { place: weaponSlot(open.hand, weaponSet) }
   }
 
   /** Entry that lights up for a moment, because the same item was pasted again. */
@@ -509,13 +419,8 @@ export function useArmouryPage() {
 
   // Search for an entry
 
-  const { search } = useGearSearch(() => selected.value?.entry.source)
-  const { search: wishSearch } = useGearSearch(() => wished.value?.entry.source)
-  /** What is open: the item, or a jewel, and the wish of the slot. */
-  const shown = computed(() => [
-    ...(selected.value ? [{ worn: selected.value, search: search.value }] : []),
-    ...(wished.value ? [{ worn: wished.value, search: wishSearch.value }] : [])
-  ].map(entry => ({ ...entry, target: targetOf(entry.worn), leftOut: leftOuts.value[entry.worn.entry.id] })))
+  /** What is open, with everything the page knows about it. */
+  const shown = computed(() => entries.value.map(entry => ({ ...entry, target: targetOf(entry.worn), leftOut: leftOuts.value[entry.worn.entry.id] })))
 
   /** Place a wish can be added to: an open slot without one, or the jewels while one of them is open. */
   const wishPlace = computed<GearPlace | null>(() => {
@@ -525,7 +430,7 @@ export function useArmouryPage() {
   })
   /** What a new wish can start with. */
   const wishStarts = computed<Partial<Record<WishStart, ItemEditorState>>>(() => wishPlace.value
-    ? { ...(selected.value && search.value ? { item: search.value } : {}), blank: blankWish(wishPlace.value, selected.value?.itemClass) }
+    ? { ...(selected.value && selectedSearch.value ? { item: selectedSearch.value } : {}), blank: blankWish(wishPlace.value, selected.value?.itemClass) }
     : {})
 
   /** Search in the side panel, by entry or by the start of a new wish; it ends with them. */
@@ -648,14 +553,28 @@ export function useArmouryPage() {
     changeSets(() => t('armoury.toast.setDeleted', { name }), current => deleteSet(current, gearSet.value.id))
   }
 
+  /** Takes over the set of a link, next to the own ones. `false` when there is no room for it. */
+  function adoptSet(given: GearSet): boolean {
+    if (isFull.value) {
+      warn(t('armoury.sets.full', { max: MAX_GEAR_SETS }))
+      return false
+    }
+    changeSets(next => t('armoury.toast.setAdopted', { name: setName(next) }), current => addSets(current, [copyGearSet(given, freeSetName(given.name, takenNames()))]))
+    return true
+  }
+
   // Files
 
-  function exportSets(sets: GearSet[], name: string) {
-    // Sets that were never named would be counted again in the other browser.
-    downloadTextFile(`${name}.json`, buildArmouryExport(sets.map(set => ({ ...set, name: setName(store.value, set) }))))
+  function exportSets(sets: GivenGearSet[], name: string) {
+    downloadTextFile(`${name}.json`, buildArmouryExport(sets))
   }
-  const exportSet = () => exportSets([gearSet.value], `armoury-${slug(setName(store.value)) || 'set'}`)
-  const exportAll = () => exportSets(store.value.sets, 'armoury')
+  // Sets that were never named would be counted again in the other browser.
+  const named = (set: GearSet): GearSet => ({ ...set, name: setName(store.value, set) })
+  const fileName = () => `armoury-${slug(setName(store.value)) || 'set'}`
+  const exportSet = () => exportSets([named(gearSet.value)], fileName())
+  /** A file for somebody else, with the same content as the link. */
+  const exportShared = (options: ShareOptions) => exportSets([sharedGearSet(named(gearSet.value), options)], `${fileName()}-shared`)
+  const exportAll = () => exportSets(store.value.sets.map(named), 'armoury')
 
   async function importFile(file: File) {
     const text = await readTextFile(file, { maxBytes: MAX_GEAR_FILE_BYTES })
@@ -690,6 +609,6 @@ export function useArmouryPage() {
     decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss,
     compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
     openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
-    isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
+    isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
   }
 }

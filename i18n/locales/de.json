@@ -1563,7 +1563,8 @@
       "toBench": "{names} liegt jetzt in der Ablage. | {names} liegen jetzt in der Ablage.",
       "benched": "{name} liegt in der Ablage",
       "matched": "Rest ausgerechnet und gespeichert",
-      "restCleared": "Rest und zusätzliches Maximum geleert"
+      "restCleared": "Rest und zusätzliches Maximum geleert",
+      "setAdopted": "{name} übernommen"
     },
     "unsaved": {
       "short": "Nicht gespeichert: Der Browser hat keinen Platz oder erlaubt es nicht.",
@@ -1620,13 +1621,13 @@
       "newHelp": "Wähle aus, was das Gesuchte haben soll, und speichere es als Wunsch. Getragene Items ändern sich dadurch nicht."
     },
     "check": {
-      "title": "Dein Item und der Wunsch",
+      "title": "Item und Wunsch",
       "count": "{met} von {count} Werten erfüllt.",
       "some": "Von den Gesamtwerten und Modifikatoren reichen {count}.",
       "result": {
-        "met": "Dein Item erfüllt den Wunsch schon.",
-        "missed": "Dein Item erfüllt den Wunsch noch nicht.",
-        "unclear": "Ob dein Item den Wunsch erfüllt, lässt sich nicht sicher sagen."
+        "met": "Das Item erfüllt den Wunsch schon.",
+        "missed": "Das Item erfüllt den Wunsch noch nicht.",
+        "unclear": "Ob das Item den Wunsch erfüllt, lässt sich nicht sicher sagen."
       },
       "status": {
         "met": "erfüllt",
@@ -1661,14 +1662,14 @@
       "subtitle": "Nur was auf den Items steht. Passivbaum, Quests und Skills fehlen, und Erhöhungen wie „5% increased maximum Life“ sind nicht eingerechnet. Das Charakterfenster zeigt deshalb andere Zahlen.",
       "loading": "Die Liste der Modifikatoren wird geladen …",
       "empty": "Auf diesen Items steht nichts, was sich zusammenzählen lässt.",
-      "countsWorn": "Zählt: Waffenset {set} und alles, was du sonst trägst.",
-      "countsWishes": "Zählt: Waffenset {set} mit deinen Wünschen. In jedem Slot mit Wunsch zählt der Wunsch statt des Items.",
+      "countsWorn": "Zählt: Waffenset {set} und alles, was sonst getragen wird.",
+      "countsWishes": "Zählt: Waffenset {set} mit den Wünschen. In jedem Slot mit Wunsch zählt der Wunsch statt des Items.",
       "withWishes": "mit Wünschen",
       "compareSets": "Waffensets vergleichen",
       "hideSets": "Vergleich schließen",
-      "setsHelp": "Nur Werte, die sich zwischen deinen Waffensets unterscheiden, jeweils mit der ganzen Ausrüstung.",
+      "setsHelp": "Nur Werte, die sich zwischen den Waffensets unterscheiden, jeweils mit der ganzen Ausrüstung.",
       "setsLimits": "„≥“ heißt mindestens.",
-      "setsEqual": "Deine Waffensets unterscheiden sich in keinem Wert.",
+      "setsEqual": "Die Waffensets unterscheiden sich in keinem Wert.",
       "value": "Wert",
       "activeSet": "aktiv",
       "mods": "Weitere Modifikatoren",
@@ -1780,7 +1781,7 @@
     "details": "Geöffnetes Item",
     "resistances": {
       "title": "Resistenzen",
-      "subtitle": "Was von deinen Resistenzen im Spiel ankommt: Ausrüstung, Boni und Passivbaum, minus den Abzug deines Gebiets.",
+      "subtitle": "Was von den Resistenzen im Spiel ankommt: Ausrüstung, Boni und Passivbaum, minus den Abzug des Gebiets.",
       "caption": "Zusammensetzung der Resistenzen in Prozent",
       "names": {
         "fire": "Feuer",
@@ -1823,7 +1824,7 @@
       "outlook": "Was später fehlt",
       "outlookShort": "{stage}: {values} fehlen",
       "outlookDone": "{stage}: Feuer, Kälte und Blitz am Maximum",
-      "outlookHelp": "Gerechnet mit Ausrüstung und Boni von heute. Boni, die du bis dahin bekommst, kommen dazu.",
+      "outlookHelp": "Gerechnet mit Ausrüstung und Boni von heute. Boni, die bis dahin dazukommen, fehlen noch.",
       "rules": "So wird gerechnet (Regeln für {version})",
       "ruleTexts": {
         "formula": "Gesamt = Ausrüstung + Boni + Rest − Abzug. In Klammern steht der Wert ohne Obergrenze, wie im Charakterfenster.",
@@ -1831,7 +1832,9 @@
         "maximum": "Das Maximum ist 75, Ausrüstung und Passivbaum können es erhöhen, höchstens auf 90.",
         "left": "Modifikatoren mit Bedingung, Fläschchen und Charms zählen nicht. Was fehlt, steht unter der Tabelle.",
         "checked": "GGG nennt die Stufen nicht in den Patch Notes. Sie stammen aus Path of Building und mehreren Guides, die übereinstimmen (geprüft am 1. Januar 2027)."
-      }
+      },
+      "withoutTreeShared": "Das Spiel zeigt deshalb andere Werte.",
+      "withTreeShared": "Mit dem Rest, den der Besitzer für Passivbaum und Sonstiges eingetragen hat."
     },
     "character": {
       "title": "Charakter",
@@ -1888,7 +1891,7 @@
       "free": "{name}: Ein Suffix ist frei, möglich sind {values}. | {name}: {count} Suffixe sind frei, möglich sind {values}.",
       "upTo": "{name} bis {value}",
       "low": "{name}: {resistance} ist mit {value} nur T{tier}. Bis T{bestTier} sind {upTo} möglich.",
-      "none": "Auf deinen Items ist kein Suffix sicher frei, und keine fehlende Resistenz hat eine niedrige Stufe.",
+      "none": "Auf den Items ist kein Suffix sicher frei, und keine fehlende Resistenz hat eine niedrige Stufe.",
       "unclear": "Nicht sicher zu erkennen bei: {names}. Der kopierte Text sagt dort nicht, was Präfix und was Suffix ist, oder ein Modifier ändert ihre Anzahl.",
       "help": "Nur magische und seltene Items, die nicht verderbt, gespiegelt oder geheiligt sind. Die Werte gelten für die Itemstufe, ohne Qualität und ohne Fassungen.",
       "replace": "Ersatz suchen",
@@ -1897,6 +1900,76 @@
       "much": "So viel gibt ein einzelner Modifier nicht. Vielleicht findet die Suche nichts, dann verteile es auf mehrere Slots.",
       "searchHelp": "Gesucht wird nur nach diesen Resistenzen. Chaos und alle anderen Werte des jetzigen Items sind nicht dabei.",
       "notNeeded": "Ohne das jetzige Item sind Feuer, Kälte und Blitz auch am Maximum."
+    },
+    "share": {
+      "title": "Set teilen",
+      "help": "Wer den Link öffnet, sieht dieses Set und kann es übernehmen. Dein eigenes ändert sich dadurch nie. Alles steckt im Link selbst, der Server bekommt es nicht.",
+      "contents": "Das ist drin",
+      "more": "Zusätzlich teilen",
+      "noName": "kein Name",
+      "items": "kein Item | {count} Item | {count} Items aus allen Waffensets",
+      "parts": {
+        "name": "Name",
+        "worn": "Angezogen",
+        "jewels": "Juwelen",
+        "wishes": "Wünsche",
+        "weaponSet": "Waffenset",
+        "character": "Charakter"
+      },
+      "options": {
+        "notes": "Notizen ({count})",
+        "costs": "Kosten und Preise ({count})",
+        "bench": "Ablage ({count})"
+      },
+      "optionHelp": {
+        "notes": "Was du zu Items und Wünschen geschrieben hast.",
+        "costs": "Eingetragene Kosten und der Preis aus dem Item-Text. Ausgeschaltet fehlt beides.",
+        "bench": "Items, die du gerade nicht trägst."
+      },
+      "link": "Link zu diesem Set",
+      "length": "{length} Zeichen.",
+      "long": "Zu lang für eine normale Discord-Nachricht ({max} Zeichen). Hänge dort stattdessen die Datei an.",
+      "short": "Passt in eine normale Discord-Nachricht ({max} Zeichen).",
+      "copy": "Link kopieren",
+      "copied": "Link kopiert",
+      "copyFailed": "Kopieren ging nicht. Markiere den Link im Feld und kopiere ihn von Hand.",
+      "save": "Als Datei speichern",
+      "final": "Link und Datei zeigen den Stand von jetzt. Spätere Änderungen kommen nicht hinein, und zurückholen kannst du sie nicht. Die Datei hat denselben Inhalt wie der Link und wird über „Aus Datei laden“ geöffnet.",
+      "problems": {
+        "unsupported": "Dieser Browser kann den Link nicht packen, dafür ist er zu alt. Speichere das Set stattdessen als Datei.",
+        "tooLong": "Dieses Set ist zu groß für einen Link. Speichere es als Datei oder lass etwas weg."
+      }
+    },
+    "shared": {
+      "title": "Geteiltes Set",
+      "titleNamed": "Geteiltes Set: {name}",
+      "badge": "Nur Ansicht",
+      "subtitle": "Dieses Set kommt aus einem Link und gehört nicht zu deinen. Du kannst es ansehen und durchsuchen. Gespeichert wird davon nichts, solange du es nicht übernimmst.",
+      "subtitleProblem": "Hier sollte ein Set aus einem Link stehen. Deine eigenen Sets sind unverändert.",
+      "adopt": "Als neues Set übernehmen",
+      "back": "Zurück zu meinen Sets",
+      "full": "Kein Platz zum Übernehmen: Du hast schon {max} Sets. Lösche zuerst eines von deinen.",
+      "pasteBlocked": "Nicht eingefügt, weil hier ein geteiltes Set offen ist. Gehe zurück zu deinen Sets oder übernimm dieses.",
+      "price": "Preis im Item-Text",
+      "noBonuses": "Keine Boni eingetragen.",
+      "problems": {
+        "broken": {
+          "title": "Dieser Link lässt sich nicht lesen",
+          "help": "Er ist unvollständig, beschädigt oder enthält kein Item. Oft wurde er beim Kopieren oder Verschicken abgeschnitten. Lass ihn dir noch einmal schicken, am besten das Set als Datei."
+        },
+        "newer": {
+          "title": "Dieser Link stammt von einer neueren Version der Seite",
+          "help": "Lade die Seite neu. Hilft das nicht, läuft hier noch eine ältere Version, die diesen Link nicht kennt."
+        },
+        "tooLong": {
+          "title": "Dieser Link ist zu lang",
+          "help": "So groß kann kein Link von dieser Seite sein. Lass dir das Set als Datei schicken."
+        },
+        "unsupported": {
+          "title": "Dieser Browser kann geteilte Sets nicht öffnen",
+          "help": "Er ist zu alt, um den Link zu entpacken. Aktualisiere ihn oder lass dir das Set als Datei schicken."
+        }
+      }
     }
   },
   "mini": {

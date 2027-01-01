@@ -1563,7 +1563,8 @@
       "toBench": "{names} is on the bench now. | {names} are on the bench now.",
       "benched": "{name} is on the bench",
       "matched": "Rest worked out and saved",
-      "restCleared": "Rest and additional maximum cleared"
+      "restCleared": "Rest and additional maximum cleared",
+      "setAdopted": "{name} taken over"
     },
     "unsaved": {
       "short": "Not saved: the browser has no room or does not allow it.",
@@ -1620,13 +1621,13 @@
       "newHelp": "Choose what it should have and save it as a wish. Items you wear do not change."
     },
     "check": {
-      "title": "Your item and the wish",
+      "title": "Item and wish",
       "count": "{met} of {count} values met.",
       "some": "{count} of the totals and modifiers are enough.",
       "result": {
-        "met": "Your item already fulfils the wish.",
-        "missed": "Your item does not fulfil the wish yet.",
-        "unclear": "Whether your item fulfils the wish is not certain."
+        "met": "The item already fulfils the wish.",
+        "missed": "The item does not fulfil the wish yet.",
+        "unclear": "Whether the item fulfils the wish is not certain."
       },
       "status": {
         "met": "met",
@@ -1661,14 +1662,14 @@
       "subtitle": "Only what the items say. Passive tree, quests and skills are missing, and increases like “5% increased maximum Life” are not applied. That is why the character window shows other numbers.",
       "loading": "Loading the list of modifiers …",
       "empty": "These items have nothing that can be added up.",
-      "countsWorn": "Counts weapon set {set} and everything else you wear.",
-      "countsWishes": "Counts weapon set {set} with your wishes. In every slot with a wish, the wish counts instead of the item.",
+      "countsWorn": "Counts weapon set {set} and everything else that is worn.",
+      "countsWishes": "Counts weapon set {set} with the wishes. In every slot with a wish, the wish counts instead of the item.",
       "withWishes": "with wishes",
       "compareSets": "Compare weapon sets",
       "hideSets": "Close comparison",
-      "setsHelp": "Only values in which your weapon sets differ, each with the whole gear.",
+      "setsHelp": "Only values in which the weapon sets differ, each with the whole gear.",
       "setsLimits": "“≥” means at least.",
-      "setsEqual": "Your weapon sets do not differ in any value.",
+      "setsEqual": "The weapon sets do not differ in any value.",
       "value": "Value",
       "activeSet": "active",
       "mods": "Other modifiers",
@@ -1780,7 +1781,7 @@
     "details": "Open item",
     "resistances": {
       "title": "Resistances",
-      "subtitle": "What is left of your resistances in the game: gear, bonuses and passive tree, minus the penalty of your area.",
+      "subtitle": "What is left of the resistances in the game: gear, bonuses and passive tree, minus the penalty of the area.",
       "caption": "How the resistances come about, in percent",
       "names": {
         "fire": "Fire",
@@ -1823,7 +1824,7 @@
       "outlook": "What is missing later",
       "outlookShort": "{stage}: {values} missing",
       "outlookDone": "{stage}: fire, cold and lightning at the maximum",
-      "outlookHelp": "Calculated with the gear and bonuses of today. Bonuses you get until then come on top.",
+      "outlookHelp": "Calculated with the gear and bonuses of today. Bonuses that come until then are still missing.",
       "rules": "How it is calculated (rules for {version})",
       "ruleTexts": {
         "formula": "Total = gear + bonus + rest − penalty. The number in brackets is the value without the maximum, like in the character window.",
@@ -1831,7 +1832,9 @@
         "maximum": "The maximum is 75. Gear and passive tree can raise it, up to 90.",
         "left": "Modifiers with a condition, flasks and charms do not count. What is left out is named below the table.",
         "checked": "GGG does not list the steps in the patch notes. They come from Path of Building and several guides that agree (checked on January 1, 2027)."
-      }
+      },
+      "withoutTreeShared": "The game therefore shows other values.",
+      "withTreeShared": "With the rest the owner entered for passive tree and everything else."
     },
     "character": {
       "title": "Character",
@@ -1888,7 +1891,7 @@
       "free": "{name}: one suffix is free, possible are {values}. | {name}: {count} suffixes are free, possible are {values}.",
       "upTo": "{name} up to {value}",
       "low": "{name}: {resistance} is only T{tier} with {value}. Up to T{bestTier}, {upTo} are possible.",
-      "none": "No suffix on your items is free for certain, and no missing resistance has a low tier.",
+      "none": "No suffix on the items is free for certain, and no missing resistance has a low tier.",
       "unclear": "Not certain for: {names}. The copied text does not tell prefixes from suffixes there, or a modifier changes their number.",
       "help": "Only magic and rare items that are not corrupted, mirrored or sanctified. The values hold for the item level, without quality and sockets.",
       "replace": "Find a replacement",
@@ -1897,6 +1900,76 @@
       "much": "A single modifier does not give that much. The search may find nothing, then spread it over several slots.",
       "searchHelp": "The search only asks for these resistances. Chaos and all other values of the present item are not part of it.",
       "notNeeded": "Without the present item, fire, cold and lightning are at the maximum, too."
+    },
+    "share": {
+      "title": "Share set",
+      "help": "Whoever opens the link sees this set and can take it over. Your own one never changes by that. Everything is in the link itself, the server does not get it.",
+      "contents": "What is in it",
+      "more": "Share as well",
+      "noName": "no name",
+      "items": "no item | {count} item | {count} items of all weapon sets",
+      "parts": {
+        "name": "Name",
+        "worn": "Worn",
+        "jewels": "Jewels",
+        "wishes": "Wishes",
+        "weaponSet": "Weapon set",
+        "character": "Character"
+      },
+      "options": {
+        "notes": "Notes ({count})",
+        "costs": "Costs and prices ({count})",
+        "bench": "Bench ({count})"
+      },
+      "optionHelp": {
+        "notes": "What you wrote about items and wishes.",
+        "costs": "Costs you entered and the price in the item text. Without this, both are left out.",
+        "bench": "Items you do not wear right now."
+      },
+      "link": "Link to this set",
+      "length": "{length} characters.",
+      "long": "Too long for a normal Discord message ({max} characters). Attach the file there instead.",
+      "short": "Fits a normal Discord message ({max} characters).",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "Copying did not work. Select the link in the field and copy it by hand.",
+      "save": "Save as a file",
+      "final": "Link and file show the set as it is now. Later changes are not part of them, and you cannot take them back. The file has the same content as the link and is opened with “Load from a file”.",
+      "problems": {
+        "unsupported": "This browser is too old to pack the link. Save the set as a file instead.",
+        "tooLong": "This set is too large for a link. Save it as a file or leave something out."
+      }
+    },
+    "shared": {
+      "title": "Shared set",
+      "titleNamed": "Shared set: {name}",
+      "badge": "View only",
+      "subtitle": "This set comes from a link and is not one of yours. You can look at it and search in it. Nothing of it is stored unless you take it over.",
+      "subtitleProblem": "A set from a link should be here. Your own sets are unchanged.",
+      "adopt": "Take over as a new set",
+      "back": "Back to my sets",
+      "full": "No room to take it over: you already have {max} sets. Delete one of yours first.",
+      "pasteBlocked": "Not pasted, because a shared set is open here. Go back to your sets or take this one over.",
+      "price": "Price in the item text",
+      "noBonuses": "No bonuses entered.",
+      "problems": {
+        "broken": {
+          "title": "This link cannot be read",
+          "help": "It is incomplete, damaged or contains no item. Often it was cut off when it was copied or sent. Ask for it again, ideally for the set as a file."
+        },
+        "newer": {
+          "title": "This link comes from a newer version of the page",
+          "help": "Reload the page. If that does not help, an older version runs here that does not know this link."
+        },
+        "tooLong": {
+          "title": "This link is too long",
+          "help": "No link of this page can be that large. Ask for the set as a file."
+        },
+        "unsupported": {
+          "title": "This browser cannot open shared sets",
+          "help": "It is too old to unpack the link. Update it or ask for the set as a file."
+        }
+      }
     }
   },
   "mini": {

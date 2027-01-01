@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useGearTexts } from '~/composables/useGearTexts'
-import type { GearSelection, WornItem } from '~/composables/useArmouryPage'
+import type { GearSelection, WornItem } from '~/composables/useGearView'
 import { gearKindOf } from '~/utils/itemClasses'
 import { charmLayout, FIXED_SLOTS, GEAR_LAYOUT, otherWeaponSlots, WEAPON_SET_NAMES, WEAPON_SETS, weaponSlot, weaponSlotOf, type GearSlotArea, type GearSlotId, type WeaponHand, type WeaponSet } from '~/utils/gearSlots'
 
