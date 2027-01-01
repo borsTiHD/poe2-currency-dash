@@ -1,5 +1,6 @@
 import type { TradeStatIndex } from '~~/shared/utils/tradeStats'
 import { isTradeStatId, MAX_TRADE_STATS } from '~~/shared/utils/tradeQuery'
+import { SEARCH_HASH } from './hashData'
 import { itemClassOf } from './itemClasses'
 import {
   EDITOR_RARITIES,
@@ -26,7 +27,6 @@ import { parseItemText, withoutItemPrice, type ItemModKind, type ParsedItemText 
 import { matchItemMods, type TradeStat } from './tradeStatMatch'
 
 /** Start of the part behind `#`, which the browser never sends to the server. */
-const HASH_PREFIX = '#search&'
 const MAX_TEXT_LENGTH = 100
 const SIDES: RowSide[] = ['min', 'max']
 
@@ -57,7 +57,7 @@ export function editorFromQuery(query: Record<string, unknown>): ItemEditorState
 }
 
 export function isEditorHash(hash: string): boolean {
-  return hash.startsWith(HASH_PREFIX)
+  return hash.startsWith(SEARCH_HASH)
 }
 
 const escapeText = (value: string) => value.trim().replace(/[%&#=]/g, encodeURIComponent)
@@ -77,7 +77,7 @@ export function linkedItemText(state: ItemEditorState | null): string {
 
 /** Packed item text of a link. */
 export function packedItemOf(hash: string): string {
-  return isEditorHash(hash) ? hash.slice(HASH_PREFIX.length).split('&').find(part => part.startsWith('item='))?.slice('item='.length) ?? '' : ''
+  return isEditorHash(hash) ? hash.slice(SEARCH_HASH.length).split('&').find(part => part.startsWith('item='))?.slice('item='.length) ?? '' : ''
 }
 
 /**
@@ -101,7 +101,7 @@ export function editorToHash(state: ItemEditorState, packedItem?: string | null)
     parts.push(`${field}=${[row.group === 'mod' ? row.ids.join(',') : row.key, ...limits].join(':').replace(/:+$/, '')}`)
   }
   if (packedItem) parts.push(`item=${packedItem}`)
-  return HASH_PREFIX + parts.join('&')
+  return SEARCH_HASH + parts.join('&')
 }
 
 export type StatsById = Map<string, { stat: TradeStat, origin: ItemModKind }>
@@ -176,7 +176,7 @@ export function editorFromHash(hash: string, list: { stats: TradeStat[], index: 
   const item = parsed?.ok ? editorOfLinkedItem(parsed.item, itemText!, list?.index) : null
   const itemRows = [...item?.rows ?? []]
   let state: ItemEditorState = { ...emptyEditor(), item: item?.item, unmatched: item?.unmatched ?? [] }
-  for (const part of hash.slice(HASH_PREFIX.length).split('&')) {
+  for (const part of hash.slice(SEARCH_HASH.length).split('&')) {
     const at = part.indexOf('=')
     const field = part.slice(0, Math.max(0, at))
     const value = unescapeText(part.slice(at + 1))

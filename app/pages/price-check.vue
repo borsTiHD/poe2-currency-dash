@@ -35,8 +35,8 @@ async function openLink(hash: string) {
 }
 
 /**
- * Keeps the search in the address, so it can be shared and survives a reload. Written past the router, which would
- * look for an element of that name to scroll to; `current` keeps the address when it writes the entry itself.
+ * Keeps the search in the address, so it can be shared and survives a reload. Written past the router, because a
+ * change of the search is no navigation; `current` keeps the address when it writes the entry itself.
  */
 let left = false
 async function syncAddress() {
