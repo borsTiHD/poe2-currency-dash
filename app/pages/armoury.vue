@@ -19,6 +19,7 @@ const {
   benched, selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
   decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
   decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
+  version, decideVersion, openItem, saveItem, dropItem, resetItem,
   openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
 } = useArmouryPage()
@@ -222,6 +223,7 @@ useSeoMeta({
             :jewels="wornJewels"
             :other-hand="otherHand"
             :keeps-hands="decision.keepsHands"
+            :version="version"
             :benched="isFromBench"
             :wished="decidedWish"
             :before="gearSet"
@@ -234,6 +236,7 @@ useSeoMeta({
             @update:place="decidePlace"
             @update:jewel="decideJewel"
             @update:keeps-hands="decideHands"
+            @update:version="decideVersion"
             @wear="wearDecided"
             @bench="benchDecided"
             @wish="wishDecided"
@@ -248,6 +251,7 @@ useSeoMeta({
                 :worn="entry"
                 :search="search"
                 :searching="openSearch === entry.entry.id"
+                :editing="openItem === entry.entry.id"
                 :league="league"
                 :left-out="leftOut"
                 :target="target"
@@ -265,6 +269,10 @@ useSeoMeta({
                 @save-wish="saveWish(entry, $event)"
                 @drop-wish="dropWish(entry, $event)"
                 @close-left-out="closeLeftOut(entry)"
+                @update:editing="openItem = $event ? entry.entry.id : null"
+                @save-item="(text, before) => saveItem(entry, text, before)"
+                @drop-item="(text, before) => dropItem(entry, text, before)"
+                @reset-item="resetItem(entry)"
               >
                 <template
                   v-if="!entry.isWish && entry.place !== BENCH"

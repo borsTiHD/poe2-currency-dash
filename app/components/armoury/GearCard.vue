@@ -6,7 +6,7 @@ import { useModTiers } from '~/composables/useModTiers'
 import { markFound } from '~/utils/gearSearch'
 import { tradeCategoryOf } from '~/utils/itemClasses'
 import { itemAsPreview } from '~/utils/itemPreview'
-import type { GearSource } from '~/utils/gearStore'
+import { isEditedItem, type GearSource } from '~/utils/gearStore'
 
 /** Card of an entry: the item itself, or what a wish asks for. */
 const props = defineProps<{
@@ -28,6 +28,7 @@ onMounted(() => {
 const { search, loaded, failed, load } = useGearSearch(() => props.source)
 const copied = useCopiedItem(() => props.source.kind === 'item' ? props.source.text : undefined)
 const isWish = computed(() => props.wish || props.source.kind === 'wish')
+const isEdited = computed(() => isEditedItem(props.source))
 const { labelName } = useGearStatTexts()
 const item = computed(() => {
   const preview = copied.value && itemAsPreview(copied.value, tiers.value)
@@ -42,7 +43,14 @@ const item = computed(() => {
       :item="item"
       :art="artOf(item)"
       :category="tradeCategoryOf(copied.item.itemClass) ?? ''"
-    />
+    >
+      <template
+        v-if="isEdited"
+        #head
+      >
+        <ArmouryEditedNote />
+      </template>
+    </ItemCard>
     <ArmouryWishCard
       v-else-if="search"
       :state="search"
@@ -54,7 +62,14 @@ const item = computed(() => {
     :item="item"
     :art="artOf(item)"
     :category="tradeCategoryOf(copied.item.itemClass) ?? ''"
-  />
+  >
+    <template
+      v-if="isEdited"
+      #head
+    >
+      <ArmouryEditedNote />
+    </template>
+  </ItemCard>
   <UAlert
     v-else-if="loaded"
     color="warning"

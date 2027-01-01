@@ -17,6 +17,8 @@ const props = defineProps<{
   optionalArt?: boolean
 }>()
 defineSlots<{
+  /** Below the title, always in view. */
+  head?: () => unknown
   /** Instead of an item without any lines. */
   empty?: () => unknown
   /** Between the item and the notes. */
@@ -118,6 +120,7 @@ function valueColor(line: ItemPreviewLine): string {
         class="block"
       >{{ line }}</span>
     </p>
+    <slot name="head" />
     <div
       ref="list"
       class="min-h-0 overflow-y-auto px-4 py-3"

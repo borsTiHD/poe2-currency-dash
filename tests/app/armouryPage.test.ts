@@ -4,7 +4,7 @@ import artFile from '~~/shared/data/itemArt.json'
 import statFile from '~~/shared/data/tradeStats.json'
 import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { DEFAULT_SHARE_OPTIONS, sharedGearSet, sharedSetHash } from '~/utils/gearShare'
-import { allEntries, MAX_GEAR_SETS, withCharacter, type GearSet } from '~/utils/gearStore'
+import { allEntries, MAX_GEAR_SETS, withCharacter, type GearSet, type GearSource } from '~/utils/gearStore'
 import { itemClassOfArt } from '~/utils/itemClasses'
 import { listTradeStats } from '~/utils/tradeStatMatch'
 import { FULL_GEAR } from './gearSets'
@@ -66,6 +66,7 @@ function slowList() {
   return (value: typeof list | null = list) => waiting.splice(0).forEach(resolve => resolve(value))
 }
 const slotsOf = (page: ReturnType<typeof useArmouryPage>) => ({ items: page.worn.value.map(({ place }) => place), wishes: page.wishes.value.map(({ place }) => place) })
+const undoLast = () => messages.at(-1)!.actions![0]!.onClick()
 const settle = () => new Promise(resolve => setTimeout(resolve, 20))
 
 describe('pasting into the armoury', () => {
@@ -302,7 +303,6 @@ describe('adjusting a search', () => {
 })
 
 describe('deciding about an item for a taken slot', () => {
-  const undoLast = () => messages.at(-1)!.actions![0]!.onClick()
   const namesIn = (page: ReturnType<typeof useArmouryPage>) => ({ worn: page.worn.value.map(({ name }) => name), bench: page.benched.value.map(({ name }) => name) })
   const priced = (text: string) => `${text}\n--------\nNote: ~price 10 exalted`
 
@@ -444,6 +444,107 @@ describe('deciding about an item for a taken slot', () => {
     // One comes, one goes.
     page.wear(page.benched.value[0]!)
     expect(page.benched.value).toHaveLength(60)
+  })
+})
+
+describe('editing an item', () => {
+  const changed = (text: string) => text.replace('+91(80-99)', '+97(80-99)')
+  const lifeOf = (source?: GearSource) => source?.kind === 'item' ? source.text.match(/\+\d+(?=\(80-99\))/)?.[0] : undefined
+  /** A page with the belt edited from 91 to 97 life. */
+  async function edited() {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareBelt)
+    page.saveItem(page.selected.value!, changed(GEAR_ITEMS.rareBelt), GEAR_ITEMS.rareBelt)
+    return page
+  }
+
+  it('saves, marks and resets it, each with undo', async () => {
+    const page = await edited()
+    expect(page.selected.value).toMatchObject({ isEdited: true, entry: { source: { original: GEAR_ITEMS.rareBelt } } })
+    expect(messages.at(-1)!.title).toMatch(/itemEdited Invasion Bond/)
+    page.edit(page.selected.value!, { note: 'mine' })
+    page.resetItem(page.selected.value!)
+    expect(page.selected.value).toMatchObject({ isEdited: false, entry: { note: 'mine', source: { kind: 'item', text: GEAR_ITEMS.rareBelt } } })
+    undoLast()
+    expect(lifeOf(page.selected.value!.entry.source)).toBe('+97')
+    messages[1]!.actions![0]!.onClick()
+    expect(page.selected.value).toMatchObject({ isEdited: false, entry: { note: 'mine' } })
+  })
+
+  it('blocks pasting while it is open, and ends with the entry', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareBelt)
+    page.openItem.value = page.selected.value!.entry.id
+    await page.takePasted(GEAR_ITEMS.qualityRing)
+    expect(messages.at(-1)!.title).toBe('armoury.edit.pasteBlocked')
+    expect(slotsOf(page).items).toEqual(['belt'])
+    page.remove(page.selected.value!)
+    expect(page.openItem.value).toBeNull()
+  })
+
+  it('is not offered for a search', async () => {
+    const page = useArmouryPage()
+    await page.take(BELT)
+    page.openItem.value = page.wished.value!.entry.id
+    expect(page.openItem.value).toBeNull()
+  })
+
+  it('overwrites nothing that was changed meanwhile, and offers changes that were not saved', async () => {
+    const page = await edited()
+    const item = page.selected.value!
+    page.saveItem(item, GEAR_ITEMS.normalBelt, GEAR_ITEMS.rareBelt)
+    expect(messages.at(-1)!.title).toBe('armoury.toast.itemChanged')
+    const text = (item.entry.source as { text: string }).text
+    page.dropItem(item, text.replace('+97(', '+80('), text)
+    expect(lifeOf(page.selected.value!.entry.source)).toBe('+97')
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(lifeOf(page.selected.value!.entry.source)).toBe('+80')
+  })
+
+  it('keeps the change of a worn item when the real one is pasted again, unless the visitor takes that', async () => {
+    const page = await edited()
+    await page.take(GEAR_ITEMS.rareBelt)
+    expect(lifeOf(page.selected.value!.entry.source)).toBe('+97')
+    expect(messages.at(-1)).toMatchObject({ description: 'armoury.toast.sameEdited', actions: [{ label: 'armoury.edit.takeCopied' }] })
+    const { id } = page.selected.value!.entry
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(page.selected.value).toMatchObject({ isEdited: false, entry: { id, source: { text: GEAR_ITEMS.rareBelt } } })
+    undoLast()
+    expect(page.selected.value!.isEdited).toBe(true)
+  })
+
+  it('asks which one counts when the edited one lies on the bench, also with a free slot', async () => {
+    for (const other of [undefined, GEAR_ITEMS.normalBelt]) {
+      states.clear()
+      const page = await edited()
+      page.takeOff(page.selected.value!)
+      if (other) await page.take(other)
+      const [lying] = page.benched.value
+      await page.take(GEAR_ITEMS.rareBelt)
+      expect(page.decision.value).toMatchObject({ kind: 'compare', place: 'belt', entry: { id: lying!.entry.id } })
+      expect(page.version.value).toBe('edited')
+      expect(lifeOf(page.decision.value!.entry.source)).toBe('+97')
+      page.dismiss()
+      expect(page.benched.value[0]!.isEdited).toBe(true)
+      await page.take(GEAR_ITEMS.rareBelt)
+      page.decideVersion('copied')
+      expect(page.version.value).toBe('copied')
+      page.decideVersion('edited')
+      page.decideVersion('copied')
+      page.wearDecided()
+      expect(page.selected.value).toMatchObject({ isEdited: false, entry: { id: lying!.entry.id, source: { text: GEAR_ITEMS.rareBelt } } })
+      undoLast()
+      expect(page.benched.value.find(({ entry }) => entry.id === lying!.entry.id)!.isEdited).toBe(true)
+    }
+  })
+
+  it('wears the edited one from the bench as it is', async () => {
+    const page = await edited()
+    page.takeOff(page.selected.value!)
+    page.wear(page.benched.value[0]!)
+    expect(page.selected.value!.isEdited).toBe(true)
+    page.resetItem(page.selected.value!)
+    expect(page.selected.value!.isEdited).toBe(false)
   })
 })
 

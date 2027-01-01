@@ -1566,7 +1566,11 @@
       "benched": "{name} is on the bench",
       "matched": "Rest worked out and saved",
       "restCleared": "Rest and additional maximum cleared",
-      "setAdopted": "{name} taken over"
+      "setAdopted": "{name} taken over",
+      "itemEdited": "Item changed: {name}",
+      "itemReset": "Item reset: {name}",
+      "itemChanged": "Not saved, because the item has changed meanwhile.",
+      "sameEdited": "You edited it here. Your changes stay unless you take the original."
     },
     "unsaved": {
       "short": "Not saved: the browser has no room or does not allow it.",
@@ -1971,6 +1975,58 @@
           "title": "This browser cannot open shared sets",
           "help": "It is too old to unpack the link. Update it or ask for the set as a file."
         }
+      }
+    },
+    "edit": {
+      "open": "Edit item",
+      "title": "Edit item: {name}",
+      "help": "Only changes your entry here, e.g. to see what another value would do. The original stays stored.",
+      "values": "Values of the item",
+      "value": "Value: {name}",
+      "valueOf": "Value {number} of {count}: {name}",
+      "adjusted": "{typed} does not exist with this quality, the next lower value is {value}.",
+      "limited": "Entered {value} instead of {typed}.",
+      "quality": "with {quality}% quality",
+      "add": "Add a modifier",
+      "added": "new",
+      "restore": "Bring back {name}",
+      "affixUnknown": "Prefix or suffix?",
+      "affixOf": "Prefix or suffix: {name}",
+      "save": "Save item",
+      "discard": "Discard changes",
+      "dropped": "Changes of the item “{name}” are not saved",
+      "pasteBlocked": "Not pasted. Close “Edit item” first.",
+      "problems": {
+        "tooLong": "This makes the text of the item too long. Remove a modifier first.",
+        "incomplete": "A new modifier still lacks a value. Enter it or remove the modifier."
+      },
+      "outdated": "Not recalculated, although a modifier for it was changed: {names}.",
+      "outdatedHelp": "If you know the value, enter it in “Edit item” under “Values of the item”.",
+      "names": {
+        "physicalDamage": "Physical damage",
+        "elementalDamage": "Elemental damage",
+        "fireDamage": "Fire damage",
+        "coldDamage": "Cold damage",
+        "lightningDamage": "Lightning damage",
+        "chaosDamage": "Chaos damage",
+        "requirements": "Requirements",
+        "recovery": "Recovery",
+        "duration": "Duration",
+        "charges": "Charges"
+      },
+      "note": "Edited by hand",
+      "changes": "Edited by hand",
+      "foreign": "This item was already edited when you got it. What it looks like in the game is not known here.",
+      "isOther": "changed",
+      "isNew": "added",
+      "isGone": "removed",
+      "reset": "Reset to the original",
+      "takeCopied": "Take the original",
+      "twoVersions": "This item lies edited on the bench. Which version counts?",
+      "versionLabel": "Version of the item",
+      "versions": {
+        "edited": "Edited",
+        "copied": "From the game"
       }
     }
   },
