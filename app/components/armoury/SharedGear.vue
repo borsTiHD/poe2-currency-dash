@@ -42,7 +42,7 @@ const owned = computed(() => [...worn.value.filter(({ isWish }) => !isWish), ...
       :found="found"
       :results="results"
       :loading="!sums && !failed"
-      hide-empty
+      readonly
       @pick="showPicked"
       @open="openSource"
       @update:weapon-set="setWeaponSet"

@@ -4,7 +4,7 @@ import { useGearTexts } from '~/composables/useGearTexts'
 import type { GearSelection, WornItem } from '~/composables/useGearView'
 import { BENCH, JEWELS, type WeaponSet } from '~/utils/gearSlots'
 import type { ReadGear } from '~/utils/gearStats'
-import type { GearNotice } from '~/utils/gearStore'
+import { MAX_GEAR_BENCH, type GearNotice } from '~/utils/gearStore'
 
 /** Everything a set holds: the slots, jewels and the bench, with a search above and what is worth a look below. */
 const props = defineProps<{
@@ -23,8 +23,8 @@ const props = defineProps<{
   results: ReturnType<typeof useArmourySums>['results']['value']
   /** The list of modifiers is still loading. */
   loading: boolean
-  /** Jewels and bench are left out while there are none, instead of saying how to add some. */
-  hideEmpty?: boolean
+  /** Only to look at: jewels and bench are left out while there are none, and nobody needs to know how many fit. */
+  readonly?: boolean
 }>()
 defineEmits<{ 'pick': [selection: GearSelection], 'open': [source: ReadGear], 'update:weaponSet': [set: WeaponSet] }>()
 const query = defineModel<string>('query', { required: true })
@@ -59,7 +59,7 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         @update:weapon-set="$emit('update:weaponSet', $event)"
       />
       <ArmouryEntryList
-        v-if="jewels.length || !hideEmpty"
+        v-if="jewels.length || !readonly"
         :title="t('armoury.jewels')"
         :label="placeName(JEWELS)"
         icon="i-lucide-gem"
@@ -72,11 +72,12 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         @pick="$emit('pick', { jewel: $event })"
       />
       <ArmouryEntryList
-        v-if="benched.length || !hideEmpty"
+        v-if="benched.length || !readonly"
         :title="t('armoury.bench.title')"
         :label="placeName(BENCH)"
         icon="i-lucide-archive"
         :entries="benched"
+        :max="readonly ? undefined : MAX_GEAR_BENCH"
         :empty="t('armoury.bench.empty')"
         :selected="selection && 'bench' in selection ? selection.bench : undefined"
         :flashed="flashed ?? null"

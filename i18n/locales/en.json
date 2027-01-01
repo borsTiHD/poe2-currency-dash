@@ -1419,6 +1419,7 @@
     "gear": "Gear",
     "jewels": "Jewels",
     "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
+    "room": "{count} of {max} items",
     "weaponSet": "Weapon set",
     "weaponSetNumber": "Weapon set {set}",
     "empty": "empty",

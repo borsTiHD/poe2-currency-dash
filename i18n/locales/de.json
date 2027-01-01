@@ -1419,6 +1419,7 @@
     "gear": "Ausrüstung",
     "jewels": "Juwelen",
     "jewelsEmpty": "Noch keine Juwelen. Füge sie einfach ein, so viele du hast.",
+    "room": "{count} von {max} Items",
     "weaponSet": "Waffenset",
     "weaponSetNumber": "Waffenset {set}",
     "empty": "leer",

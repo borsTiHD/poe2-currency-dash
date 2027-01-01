@@ -78,7 +78,7 @@ Different currencies are converted into the currency you compare with on the das
 
 ## Bench
 
-The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**Put on the bench** next to an open item) or kept from an offer. Up to 60 per set. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
+The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**Put on the bench** next to an open item) or kept from an offer. Up to 60 per set; the number next to the headline shows how many there are. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
 
 Click an item there to see it, then:
 
