@@ -22,7 +22,7 @@ import {
   type ItemEditorState,
   type RowSide
 } from './itemEditor'
-import { parseItemText, type ItemModKind, type ParsedItemText } from './itemText'
+import { parseItemText, withoutItemPrice, type ItemModKind, type ParsedItemText } from './itemText'
 import { matchItemMods, type TradeStat } from './tradeStatMatch'
 
 /** Start of the part behind `#`, which the browser never sends to the server. */
@@ -72,7 +72,7 @@ function unescapeText(value: string): string {
 
 /** Text of the pasted item for a link, without the note, which only says what its owner wants for it. */
 export function linkedItemText(state: ItemEditorState | null): string {
-  return state?.item?.source?.replace(/\r/g, '').replace(/^Note:.*$/m, '').trim() ?? ''
+  return withoutItemPrice(state?.item?.source ?? '')
 }
 
 /** Packed item text of a link. */

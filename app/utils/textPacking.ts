@@ -1,12 +1,27 @@
 /** Text in a short form for links: compressed and written with characters that need no escaping. */
 const FORMAT: CompressionFormat = 'deflate-raw'
+/** Every byte is an argument of its own below, and browsers only take so many of them in one call. */
+const CHUNK_BYTES = 0x8000
+
+/** Whether this browser can write and read packed text. */
+export function canPackText(): boolean {
+  try {
+    new CompressionStream(FORMAT)
+    new DecompressionStream(FORMAT)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** Null when the browser cannot compress. */
 export async function packText(text: string): Promise<string | null> {
   try {
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream(FORMAT))
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
-    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    let binary = ''
+    for (let at = 0; at < bytes.length; at += CHUNK_BYTES) binary += String.fromCharCode(...bytes.subarray(at, at + CHUNK_BYTES))
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   } catch {
     return null
   }

@@ -252,6 +252,14 @@ function magicBaseType(name: string, affixes: { prefix?: string, suffix?: string
   return base.trim() || undefined
 }
 
+/** Text of an item without the price somebody asks for it, which is nothing the item itself has. */
+export function withoutItemPrice(text: string): string {
+  const lines = text.replace(/\r/g, '').split('\n').filter(line => !/^\s*note\s*:/i.test(line))
+  // The price has a section of its own, mostly the last one.
+  while (lines.length && (!lines.at(-1)!.trim() || SEPARATOR.test(lines.at(-1)!.trim()))) lines.pop()
+  return lines.join('\n').trim()
+}
+
 /** Reads the English item text the game copies with Ctrl+C. Older and shared texts can lack headers and roll ranges. */
 export function parseItemText(input: string): ItemTextResult {
   const text = input.slice(0, MAX_ITEM_TEXT_LENGTH).replace(/\r/g, '').trim()
