@@ -65,7 +65,7 @@ describe('several wishes of a slot', () => {
     expect(editEntry(set, search.id, { note: 'guide' }).wishes.belt).toEqual([offer, { ...search, note: 'guide' }, other])
     expect(removeEntry(set, search.id).wishes.belt).toEqual([offer, other])
     const worn = wearWish(set, other.id)
-    expect([worn.slots.belt, worn.wishes.belt]).toEqual([other, [offer, search]])
+    expect([worn.slots.belt, worn.wishes.belt, worn.bench]).toEqual([other, [offer, search], [own]])
   })
 
   it('come back to their place with undo, and later ones stay', () => {

@@ -29,8 +29,8 @@ describe('pasting gear', () => {
 
   it('asks when the slot is taken, and does not add the same item twice on its own', () => {
     const set = wear(['belt', GEAR_ITEMS.rareBelt], ['ring1', GEAR_ITEMS.qualityRing], ['main2', GEAR_ITEMS.talisman])
-    expect(planGearPaste(set, GEAR_ITEMS.uniqueBelt)).toMatchObject({ kind: 'compare', slot: 'belt', options: ['belt'], gear: { kind: 'item', text: GEAR_ITEMS.uniqueBelt } })
-    expect(planGearPaste(set, EXAMPLE_ITEMS.ring, 'ring1')).toMatchObject({ kind: 'compare', slot: 'ring1' })
+    expect(planGearPaste(set, GEAR_ITEMS.uniqueBelt)).toMatchObject({ kind: 'compare', place: 'belt', options: ['belt'], gear: { kind: 'item', text: GEAR_ITEMS.uniqueBelt } })
+    expect(planGearPaste(set, EXAMPLE_ITEMS.ring, 'ring1')).toMatchObject({ kind: 'compare', place: 'ring1' })
     expect(planGearPaste(set, GEAR_ITEMS.qualityRing)).toMatchObject({ kind: 'same', place: 'ring1', entryId: set.slots.ring1!.id, free: 'ring2' })
     expect(planGearPaste(set, GEAR_ITEMS.talisman)).toMatchObject({ kind: 'same', place: 'main2', free: 'main1' })
     expect(planGearPaste(set, GEAR_ITEMS.rareBelt)).not.toHaveProperty('free')
@@ -39,9 +39,9 @@ describe('pasting gear', () => {
   it('takes two swords of the same unique, one for each hand', () => {
     const one = wear(['main1', TWIN_SWORDS.first])
     expect(planGearPaste(one, TWIN_SWORDS.second)).toMatchObject({ kind: 'put', place: 'off1' })
-    expect(planGearPaste(one, TWIN_SWORDS.second, 'main1')).toMatchObject({ kind: 'compare', slot: 'main1' })
+    expect(planGearPaste(one, TWIN_SWORDS.second, 'main1')).toMatchObject({ kind: 'compare', place: 'main1' })
     expect(planGearPaste(one, TWIN_SWORDS.first)).toMatchObject({ kind: 'same', place: 'main1', free: 'off1' })
-    expect(planGearPaste(wear(['main1', GEAR_ITEMS.talisman]), TWIN_SWORDS.second)).toMatchObject({ kind: 'compare', slot: 'main1' })
+    expect(planGearPaste(wear(['main1', GEAR_ITEMS.talisman]), TWIN_SWORDS.second)).toMatchObject({ kind: 'compare', place: 'main1' })
     const wish = { ...createGearSet(), wishes: { main1: [{ id: 'w', source: { kind: 'wish' as const, search: '#search' }, addedAt: 1 }] } }
     expect(planGearPaste(wish, TWIN_SWORDS.second)).toMatchObject({ kind: 'put', place: 'main1' })
   })

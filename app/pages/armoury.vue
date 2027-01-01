@@ -3,9 +3,9 @@ import { useArmouryPage, type GearSelection } from '~/composables/useArmouryPage
 import { useArmourySums } from '~/composables/useArmourySums'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useGearTexts } from '~/composables/useGearTexts'
-import { WEAPON_SET_NAMES, weaponSlot, weaponSlotOf, type GearPlace } from '~/utils/gearSlots'
+import { BENCH, JEWELS, weaponSlot, weaponSlotOf, type GearPlace } from '~/utils/gearSlots'
 import type { ReadGear } from '~/utils/gearStats'
-import { placedEntries } from '~/utils/gearStore'
+import { allEntries } from '~/utils/gearStore'
 import { gearKindOf } from '~/utils/itemClasses'
 import type { ItemEditorState } from '~/utils/itemEditor'
 import { parseItemText } from '~/utils/itemText'
@@ -13,11 +13,12 @@ import { priceCheckSearch } from '~/utils/priceCheck'
 import { scrollToElement } from '~/utils/scroll'
 
 const { t } = useI18n()
-const { placeName, setName } = useGearTexts()
+const { placeName, setName, noticeText } = useGearTexts()
 const {
   store, loaded, unsaved, gearSet, worn, wishes, notices,
-  selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
-  decisions, decision, compared, takenSlots, take, takePasted, readingLinks, decidePlace, wearDecided, wishDecided, dismiss, wear, remove, edit,
+  benched, selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
+  decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
+  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wear, takeOff, remove, edit,
   openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
 } = useArmouryPage()
@@ -42,14 +43,12 @@ watch([() => store.value, decision, flashed], () => {
   pasteOpen.value = false
 })
 
-const sets = computed(() => store.value.sets.map(set => ({ id: set.id, name: setName(store.value, set), count: placedEntries(set).length })))
-const jewels = computed(() => worn.value.filter(({ place }) => place === 'jewels'))
+const sets = computed(() => store.value.sets.map(set => ({ id: set.id, name: setName(store.value, set), count: allEntries(set).length })))
+const jewels = computed(() => worn.value.filter(({ place }) => place === JEWELS))
 const noticedSlots = computed(() => notices.value.flatMap(notice => 'slot' in notice ? [notice.slot] : []))
 const noticedJewels = computed(() => notices.value.flatMap(notice => notice.kind === 'jewelLimit' ? notice.entryIds : []))
-const noticeTexts = computed(() => notices.value.map((notice) => {
-  if (notice.kind === 'quiverWithoutBow') return t('armoury.notices.quiverWithoutBow', { set: WEAPON_SET_NAMES[notice.set] })
-  return t('armoury.notices.jewelLimit', { name: notice.name, count: notice.count, limit: notice.limit })
-}))
+/** Everything that was bought; wishes are not. */
+const owned = computed(() => [...worn.value.filter(({ isWish }) => !isWish), ...benched.value].map(({ entry }) => entry))
 
 /** Empty place that is open. */
 const emptyPlace = computed(() => selection.value && 'place' in selection.value && !selected.value && !wished.value ? selection.value.place : null)
@@ -68,6 +67,13 @@ async function show(next: GearSelection) {
   if (shown.value.length && details.value && details.value.getBoundingClientRect().top > window.innerHeight * 0.75) scrollToElement(details.value, 'start')
 }
 
+/** A button that disappears with its panel must not send the keyboard back to the top of the page. */
+watch([decision, () => shown.value.map(({ worn: { entry } }) => entry.id).join()], async () => {
+  if (!details.value?.contains(document.activeElement)) return
+  await nextTick()
+  if (document.activeElement === document.body) details.value?.focus({ preventScroll: true })
+})
+
 /** The wish of a slot is below its item, often out of sight. */
 function showWish() {
   const panel = details.value?.querySelector<HTMLElement>('[data-wish]')
@@ -76,9 +82,9 @@ function showWish() {
 }
 /** Opens an item or wish from the sums, which can be far away from it. */
 async function openSource({ id, place, isWish }: ReadGear) {
-  pick(place === 'jewels' ? { jewel: id } : { place })
+  pick(place === JEWELS ? { jewel: id } : { place })
   await nextTick()
-  if (isWish && place !== 'jewels') showWish()
+  if (isWish && place !== JEWELS) showWish()
   else scrollToElement(details.value, 'start')
 }
 /** The button it came from is gone then, so the new wish gets the focus. */
@@ -88,7 +94,7 @@ async function addWish(place: GearPlace, state: ItemEditorState) {
   showWish()
 }
 
-const STEPS = ['copy', 'paste', 'look', 'wish'] as const
+const STEPS = ['copy', 'paste', 'look', 'offer', 'wish'] as const
 
 useSeoMeta({
   title: () => t('meta.armouryTitle'),
@@ -164,30 +170,44 @@ useSeoMeta({
               @pick="show({ place: $event })"
               @update:weapon-set="setWeaponSet"
             />
-            <ArmouryJewels
-              :jewels="jewels"
-              :selection="marked"
+            <ArmouryEntryList
+              :title="t('armoury.jewels')"
+              :label="placeName(JEWELS)"
+              icon="i-lucide-gem"
+              :entries="jewels"
+              :empty="t('armoury.jewelsEmpty')"
+              :selected="marked && 'jewel' in marked ? marked.jewel : undefined"
               :flashed="flashed"
               :noticed="noticedJewels"
               :found="found"
               @pick="show({ jewel: $event })"
             />
-            <ul
-              v-if="noticeTexts.length"
-              class="space-y-1.5 border-t border-default pt-4 text-sm"
+            <ArmouryEntryList
+              :title="t('armoury.bench.title')"
+              :label="placeName(BENCH)"
+              icon="i-lucide-archive"
+              :entries="benched"
+              :empty="t('armoury.bench.empty')"
+              :selected="marked && 'bench' in marked ? marked.bench : undefined"
+              :flashed="flashed"
+              @pick="show({ bench: $event })"
+            />
+            <ArmouryHints
+              :texts="notices.map(noticeText)"
+              class="border-t border-default pt-4"
+            />
+            <ArmourySpent
+              v-if="loaded"
+              :entries="owned"
+              :league="league"
+              :target-id="typicalTargetId"
+            />
+            <p
+              v-if="!isEmpty"
+              class="layout-hint text-xs leading-5 text-muted"
             >
-              <li
-                v-for="text in noticeTexts"
-                :key="text"
-                class="flex gap-2"
-              >
-                <UIcon
-                  name="i-lucide-triangle-alert"
-                  class="mt-0.5 size-4 shrink-0 text-warning"
-                />
-                {{ text }}
-              </li>
-            </ul>
+              {{ t('armoury.offerHint') }}
+            </p>
             <p class="layout-hint text-xs leading-5 text-muted">
               {{ t('armoury.storage') }}
             </p>
@@ -196,7 +216,10 @@ useSeoMeta({
 
         <div
           ref="details"
-          class="min-w-0 scroll-mt-20 space-y-6 lg:row-span-2"
+          tabindex="-1"
+          role="group"
+          :aria-label="t('armoury.details')"
+          class="min-w-0 focus-visible:outline-none scroll-mt-20 space-y-6 lg:row-span-2"
         >
           <p
             v-if="readingLinks"
@@ -213,20 +236,33 @@ useSeoMeta({
             v-else-if="decision"
             :gear="decision.gear"
             :wish="decision.role === 'wish'"
-            :place="decision.kind === 'compare' ? decision.slot : undefined"
+            :entry="decision.entry"
+            :place="decision.kind === 'compare' ? decision.place : undefined"
             :options="decision.options"
             :worn="compared"
+            :jewels="jewels.filter(({ isWish }) => !isWish)"
+            :other-hand="otherHand"
+            :keeps-hands="decision.keepsHands"
+            :benched="isFromBench"
+            :wished="decidedWish"
+            :before="gearSet"
+            :after="decided"
             :taken="takenSlots"
             :left-out="decision.leftOut"
             :waiting="decisions.length - 1"
+            :league="league"
+            :target-id="typicalTargetId"
             @update:place="decidePlace"
+            @update:jewel="decideJewel"
+            @update:keeps-hands="decideHands"
             @wear="wearDecided"
+            @bench="benchDecided"
             @wish="wishDecided"
             @cancel="dismiss"
           />
           <template v-else>
             <template
-              v-for="{ worn: entry, search, leftOut } in shown"
+              v-for="{ worn: entry, search, target, leftOut } in shown"
               :key="entry.entry.id"
             >
               <ArmouryItemPanel
@@ -235,22 +271,24 @@ useSeoMeta({
                 :searching="openSearch === entry.entry.id"
                 :league="league"
                 :left-out="leftOut"
-                :wish-problem="state => wishProblem(entry.place, state)"
+                :target="target"
+                :wish-problem="state => entry.place === BENCH ? null : wishProblem(entry.place, state)"
                 :data-wish="entry.isWish || undefined"
                 :tabindex="entry.isWish ? -1 : undefined"
                 class="scroll-mt-28 focus-visible:outline-none"
-                :replaces="selected?.name"
                 :words="words"
                 @update:searching="openSearch = $event ? entry.entry.id : null"
                 @edit="edit(entry, $event)"
                 @wear="wear(entry)"
+                @bench="takeOff(entry)"
+                @compare="compareBenched(entry)"
                 @remove="remove(entry)"
                 @save-wish="saveWish(entry, $event)"
                 @drop-wish="dropWish(entry, $event)"
                 @close-left-out="closeLeftOut(entry)"
               >
                 <template
-                  v-if="!entry.isWish"
+                  v-if="!entry.isWish && entry.place !== BENCH"
                   #actions
                 >
                   <UButton

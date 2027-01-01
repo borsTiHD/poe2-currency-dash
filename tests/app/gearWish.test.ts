@@ -88,7 +88,7 @@ describe('slot of a wish', () => {
     expect(wornEntries(both).map(({ place }) => place)).toEqual(['helmet', 'gloves'])
     expect(wishedEntries(both).map(({ place }) => place)).toEqual(['main1', 'helmet', 'gloves'])
     // Only what is there of the same kind has to be asked about.
-    expect(plan(both, search({ category: 'armour.helmet' }))).toMatchObject({ kind: 'compare', slot: 'helmet' })
+    expect(plan(both, search({ category: 'armour.helmet' }))).toMatchObject({ kind: 'compare', place: 'helmet' })
     expect(planGearPaste(both, GEAR_ITEMS.rareBelt)).toMatchObject({ kind: 'put', place: 'belt' })
   })
 
@@ -206,10 +206,9 @@ describe('stored wish', () => {
 describe('wishes in a set', () => {
   const set: GearSet = {
     ...wear(['helmet', wishEntry(HELMET)], ['belt', wishEntry(ANYTHING)], ['jewels', wishEntry(search({ category: 'jewel' }))]),
-    name: 'Endgame',
-    bench: [wishEntry(SWORD)]
+    name: 'Endgame'
   }
-  const sources = (from: GearSet) => [...placedEntries(from).map(({ place, entry }) => [place, entry.source, entry.note, entry.cost]), ...from.bench.map(entry => entry.source)]
+  const sources = (from: GearSet) => placedEntries(from).map(({ place, entry }) => [place, entry.source, entry.note, entry.cost])
 
   it('are stored, copied, saved in a file and loaded again with note and cost', () => {
     const noted = editEntry(set, set.wishes.helmet![0]!.id, { note: 'for the boss', cost: { amount: 3, currency: 'divine' } })
@@ -225,9 +224,10 @@ describe('wishes in a set', () => {
       ['boots', wishEntry(HELMET)], ['gloves', createGearWish('#search&class=nothing')], ['ring1', createGearWish('hello')],
       ['jewels', wishEntry(HELMET)], ['ring2', wishEntry(ANYTHING)]
     )
-    const file = parseArmouryImport(buildArmouryExport([{ ...wrong, bench: [createGearWish('#search&'), wishEntry(SWORD)] }]))!
+    const file = parseArmouryImport(buildArmouryExport([{ ...wrong, bench: [wishEntry(SWORD)] }]))!
     expect(placedEntries(file.sets[0]!).map(({ place }) => place)).toEqual(['ring2'])
-    expect(file.sets[0]!.bench).toHaveLength(1)
+    // The bench is for items the character has.
+    expect(file.sets[0]!.bench).toEqual([])
     expect(file.skipped).toBe(5)
   })
 
@@ -256,10 +256,10 @@ describe('wishes in a set', () => {
     expect(parseArmoury(serializeArmoury(storeOf(wished)))).toEqual(storeOf(wished))
     expect(parseArmouryImport(buildArmouryExport([wished]))!.sets[0]!.wishes.helmet).toMatchObject([{ source: offer.source, note: offer.note }])
     // It is wanted, not there: pasting it again can mean that it was bought.
-    expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet)).toMatchObject({ kind: 'compare', slot: 'helmet', role: 'worn' })
+    expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet)).toMatchObject({ kind: 'compare', place: 'helmet', role: 'worn' })
     expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet, 'helmet', 'wish')).toMatchObject({ kind: 'same', entryId: offer.id, role: 'wish' })
     const worn = wearWish(wished, offer.id)
-    expect([worn.slots.helmet, worn.wishes]).toEqual([offer, {}])
+    expect([worn.slots.helmet, worn.wishes, worn.bench]).toEqual([offer, {}, [own]])
     expect(revertChange(storeOf(worn), storeOf(wished), storeOf(worn))).toEqual(storeOf(wished))
     expect(wearWish(set, set.wishes.helmet![0]!.id)).toBe(set)
   })
