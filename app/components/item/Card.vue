@@ -150,13 +150,20 @@ function valueColor(line: ItemPreviewLine): string {
           <span
             v-if="line.label"
             class="text-item-label"
-          >{{ line.label }}: </span><UIcon
+          >{{ line.label }}: </span><span
+            v-if="line.limit"
+            class="mr-1 font-sans text-[11px] text-item-label"
+          >{{ t(`item.card.limits.${line.limit}`) }}</span><UIcon
             v-if="line.kind === 'rune'"
             :name="SOCKET_ICON"
             class="mr-1.5 size-3 align-[-0.05em] text-item-rune"
             role="img"
             :aria-label="t('item.card.fromSocket')"
           /><span :class="valueColor(line)">{{ line.text }}</span>
+          <span
+            v-if="line.otherLimit"
+            class="ml-0.5 font-sans text-[11px] text-item-label"
+          >({{ t(`item.card.limits.${line.otherLimit.side}`) }} {{ line.otherLimit.value }})</span>
           <span
             v-if="line.sockets && line.sockets <= MAX_SOCKET_ICONS"
             class="ml-1.5 inline-flex gap-1 align-[-0.1em] text-item-rune"

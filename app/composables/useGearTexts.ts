@@ -2,6 +2,7 @@ import { WEAPON_SET_NAMES, weaponSlotOf, type GearPlace } from '~/utils/gearSlot
 import { activeGearSet, type ArmouryStore, type GearCost, type GearSet } from '~/utils/gearStore'
 import type { GearPasteProblem } from '~/utils/gearPaste'
 import { costCurrency } from '~/utils/gearCosts'
+import { editorTitle, type ItemEditorState } from '~/utils/itemEditor'
 
 /** Translated names around the gear of a character. */
 export function useGearTexts() {
@@ -24,9 +25,14 @@ export function useGearTexts() {
   }
 
   function problemText(problem: GearPasteProblem, itemClass = ''): string {
-    if (problem === 'language' || problem === 'unknown') return t(`itemEditor.problems.${problem}`)
-    return t(`armoury.problems.${problem}`, { itemClass })
+    if (problem === 'emptySearch' || problem === 'notGear' || problem === 'jewelsFull') return t(`armoury.problems.${problem}`, { itemClass })
+    return t(`itemEditor.problems.${problem}`)
   }
 
-  return { placeName, setName, costText, problemText }
+  /** Like the title of its card: name, base type or item class. */
+  function wishName(wish: ItemEditorState): string {
+    return editorTitle(wish) || t('armoury.wish.anyItem')
+  }
+
+  return { placeName, setName, costText, problemText, wishName }
 }

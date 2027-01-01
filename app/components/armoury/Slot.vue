@@ -5,9 +5,12 @@ import type { WornItem } from '~/composables/useArmouryPage'
 const props = defineProps<{
   /** Name of the place. */
   label: string
-  /** Shown while it is empty. */
+  /** Shown while it is empty or its content has no picture. */
   icon: string
+  /** The item, or the wish of a slot without one. */
   worn?: WornItem
+  /** Wish next to the item. */
+  wish?: WornItem
   /** Two-handed weapon that needs this hand, too. */
   heldBy?: WornItem
   selected?: boolean
@@ -28,20 +31,26 @@ const FRAMES: Record<WornItem['rarity'], string> = {
   unique: 'border-item-unique/80 bg-item-slot'
 }
 const frame = computed(() => {
-  if (props.worn) return FRAMES[props.worn.rarity]
-  return props.heldBy ? 'border-item-frame/40 bg-black' : 'border-dashed border-item-frame/50 bg-black'
+  // A double line and a bookmark, so it does not take colors to tell a wish from an item.
+  if (props.worn) return [FRAMES[props.worn.rarity], props.worn.isWish ? 'border-4 border-double' : 'border']
+  return props.heldBy ? 'border border-item-frame/40 bg-black' : 'border border-dashed border-item-frame/50 bg-black'
 })
 
+/** A wish for a class has no picture; the icon of the place says more than a neutral one. */
+const pictured = computed(() => props.worn?.isWish && !props.worn.art ? undefined : props.worn ?? props.heldBy)
+
 const description = computed(() => {
-  const content = props.worn?.name ?? (props.heldBy ? t('armoury.heldBy', { name: props.heldBy.name }) : t('armoury.empty'))
-  return [`${props.label}: ${content}`, props.noticed ? t('armoury.noticed') : ''].filter(Boolean).join('. ')
+  const { worn, heldBy } = props
+  const name = worn?.isWish ? t('armoury.wish.named', { name: worn.name }) : worn?.name
+  const content = name ?? (heldBy ? t('armoury.heldBy', { name: heldBy.name }) : t('armoury.empty'))
+  return [`${props.label}: ${content}`, props.wish ? t('armoury.wish.beside', { name: props.wish.name }) : '', props.noticed ? t('armoury.noticed') : ''].filter(Boolean).join('. ')
 })
 </script>
 
 <template>
   <button
     type="button"
-    class="relative flex min-h-0 min-w-0 cursor-pointer items-center justify-center border transition-[border-color,box-shadow] hover:border-item-normal"
+    class="relative flex min-h-0 min-w-0 cursor-pointer items-center justify-center transition-[border-color,box-shadow] hover:border-item-normal"
     :class="[frame, selected ? 'ring-2 ring-primary' : '', flashed ? 'motion-safe:animate-pulse ring-2 ring-item-rare' : '']"
     :aria-label="description"
     :aria-pressed="selected"
@@ -49,25 +58,35 @@ const description = computed(() => {
     @click="$emit('pick')"
   >
     <span
-      v-if="worn || heldBy"
+      v-if="pictured"
       class="absolute inset-0 flex items-center justify-center p-[6%]"
       :class="worn ? '' : 'opacity-30 grayscale'"
     >
       <ItemArt
-        :src="(worn ?? heldBy)!.art"
-        :category="(worn ?? heldBy)!.category"
+        :src="pictured.art"
+        :category="pictured.category"
       />
     </span>
     <UIcon
       v-else
       :name="icon"
-      class="size-[45%] max-h-8 max-w-8 text-item-label/60"
+      class="size-[45%] max-h-8 max-w-8"
+      :class="worn ? 'text-item-normal' : 'text-item-label/60'"
     />
     <span
       v-if="badge"
       class="absolute top-0 left-0 bg-black/70 px-1 font-condensed text-[10px] leading-4 font-semibold text-item-normal"
       aria-hidden="true"
     >{{ badge }}</span>
+    <span
+      v-if="worn?.isWish || wish"
+      class="absolute right-0 bottom-0 flex bg-black/70 p-0.5"
+    >
+      <UIcon
+        name="i-lucide-bookmark"
+        class="size-3 text-item-normal"
+      />
+    </span>
     <UIcon
       v-if="noticed"
       name="i-lucide-triangle-alert"

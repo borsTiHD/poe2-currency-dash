@@ -55,6 +55,55 @@ export function tradeCategoryOf(itemClass: string): string | undefined {
   return Object.hasOwn(TRADE_CATEGORIES, itemClass) ? TRADE_CATEGORIES[itemClass] : undefined
 }
 
+/** Folder of an item's picture -> item class, see `itemArt.json`; the only committed list that tells them for base types. */
+const ART_FOLDERS: Record<string, string> = {
+  'Weapons/OneHandWeapons/Claws': 'Claws',
+  'Weapons/OneHandWeapons/Daggers': 'Daggers',
+  'Weapons/OneHandWeapons/OneHandSwords': 'One Hand Swords',
+  'Weapons/OneHandWeapons/OneHandAxes': 'One Hand Axes',
+  'Weapons/OneHandWeapons/OneHandMaces': 'One Hand Maces',
+  'Weapons/OneHandWeapons/OneHandSpears': 'Spears',
+  'Weapons/OneHandWeapons/Flails': 'Flails',
+  'Weapons/OneHandWeapons/Scepters': 'Sceptres',
+  'Weapons/OneHandWeapons/Wands': 'Wands',
+  'Weapons/TwoHandWeapons/TwoHandSwords': 'Two Hand Swords',
+  'Weapons/TwoHandWeapons/TwoHandAxes': 'Two Hand Axes',
+  'Weapons/TwoHandWeapons/TwoHandMaces': 'Two Hand Maces',
+  'Weapons/TwoHandWeapons/WarStaves': 'Quarterstaves',
+  'Weapons/TwoHandWeapons/Bows': 'Bows',
+  'Weapons/TwoHandWeapons/Crossbows': 'Crossbows',
+  'Weapons/TwoHandWeapons/Staves': 'Staves',
+  'Weapons/TwoHandWeapons/FishingRods': 'Fishing Rods',
+  'Weapons/TwoHandWeapons/Traps': 'Traps',
+  'Offhand/Talismans': 'Talismans',
+  'Offhand/Foci': 'Foci',
+  'Offhand/Shields/Buckler': 'Bucklers',
+  'Offhand/Shields/Crest': 'Crest Shields',
+  'Offhand/Shields/Shield': 'Targes',
+  'Offhand/Shields/Tower': 'Tower Shields',
+  'Armours/Helmets': 'Helmets',
+  'Armours/BodyArmours': 'Body Armours',
+  'Armours/Gloves': 'Gloves',
+  'Armours/Boots': 'Boots',
+  'Quivers': 'Quivers',
+  'Amulets': 'Amulets',
+  'Belts': 'Belts',
+  'Rings': 'Rings',
+  'Jewels': 'Jewels',
+  'Flasks/Basetypes/FlaskLife': 'Life Flasks',
+  'Flasks/Basetypes/FlaskMana': 'Mana Flasks',
+  'Charms': 'Charms',
+  'Maps': 'Waystones',
+  'Currency/PrecursorTablets': 'Tablet',
+  'Relics': 'Relics'
+}
+
+/** Item class of a base type from the path of its picture. */
+export function itemClassOfArt(path: string): string | undefined {
+  const folder = Object.keys(ART_FOLDERS).find(start => path.startsWith(start) && /^(?:\d|\/)/.test(path.slice(start.length)))
+  return folder && ART_FOLDERS[folder]
+}
+
 /** Weapons and armour have local mods: they change the item's own values instead of the character. */
 export function itemSlotKind(itemClass: string): ItemSlotKind {
   const category = tradeCategoryOf(itemClass)

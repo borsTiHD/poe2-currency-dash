@@ -13,15 +13,15 @@ const wear = (...items: Array<[GearPlace, string]>): GearSet => items.reduce((se
 describe('pasting gear', () => {
   it('puts a whole character on without asking', () => {
     let set = createGearSet()
-    const gear = [
+    const texts = [
       EXAMPLE_ITEMS.helmet, EXAMPLE_ITEMS.chest, EXAMPLE_ITEMS.gloves, EXAMPLE_ITEMS.boots, GEAR_ITEMS.rareBelt, GEAR_ITEMS.anointedAmulet,
       GEAR_ITEMS.qualityRing, EXAMPLE_ITEMS.ring, EXAMPLE_ITEMS.sword, GEAR_ITEMS.magicLifeFlask, GEAR_ITEMS.uniqueManaFlask, EXAMPLE_ITEMS.charm,
       GEAR_ITEMS.rareJewel, GEAR_ITEMS.affinityJewel
     ]
-    for (const text of gear) {
-      const plan = planGearPaste(set, text)
+    for (const gear of texts) {
+      const plan = planGearPaste(set, gear)
       if (plan.kind !== 'put') throw new Error(plan.kind)
-      set = putEntry(set, plan.place, createGearEntry(plan.text))
+      set = putEntry(set, plan.place, createGearEntry(gear))
     }
     expect(Object.keys(set.slots).sort()).toEqual(['amulet', 'belt', 'body', 'boots', 'charm1', 'gloves', 'helmet', 'lifeFlask', 'main1', 'manaFlask', 'ring1', 'ring2'])
     expect(set.jewels).toHaveLength(2)
@@ -29,7 +29,7 @@ describe('pasting gear', () => {
 
   it('asks when the slot is taken, and does not add the same item twice on its own', () => {
     const set = wear(['belt', GEAR_ITEMS.rareBelt], ['ring1', GEAR_ITEMS.qualityRing], ['main2', GEAR_ITEMS.talisman])
-    expect(planGearPaste(set, GEAR_ITEMS.uniqueBelt)).toMatchObject({ kind: 'compare', slot: 'belt', options: ['belt'], text: GEAR_ITEMS.uniqueBelt })
+    expect(planGearPaste(set, GEAR_ITEMS.uniqueBelt)).toMatchObject({ kind: 'compare', slot: 'belt', options: ['belt'], gear: { kind: 'item', text: GEAR_ITEMS.uniqueBelt } })
     expect(planGearPaste(set, EXAMPLE_ITEMS.ring, 'ring1')).toMatchObject({ kind: 'compare', slot: 'ring1' })
     expect(planGearPaste(set, GEAR_ITEMS.qualityRing)).toMatchObject({ kind: 'same', place: 'ring1', entryId: set.slots.ring1!.id, free: 'ring2' })
     expect(planGearPaste(set, GEAR_ITEMS.talisman)).toMatchObject({ kind: 'same', place: 'main2', free: 'main1' })
@@ -42,8 +42,8 @@ describe('pasting gear', () => {
     expect(planGearPaste(one, TWIN_SWORDS.second, 'main1')).toMatchObject({ kind: 'compare', slot: 'main1' })
     expect(planGearPaste(one, TWIN_SWORDS.first)).toMatchObject({ kind: 'same', place: 'main1', free: 'off1' })
     expect(planGearPaste(wear(['main1', GEAR_ITEMS.talisman]), TWIN_SWORDS.second)).toMatchObject({ kind: 'compare', slot: 'main1' })
-    const wish = { ...createGearSet(), slots: { main1: { id: 'w', source: { kind: 'wish' as const, search: '#search' }, addedAt: 1 } } }
-    expect(planGearPaste(wish, TWIN_SWORDS.second)).toMatchObject({ kind: 'compare', slot: 'main1' })
+    const wish = { ...createGearSet(), wishes: { main1: [{ id: 'w', source: { kind: 'wish' as const, search: '#search' }, addedAt: 1 }] } }
+    expect(planGearPaste(wish, TWIN_SWORDS.second)).toMatchObject({ kind: 'put', place: 'main1' })
   })
 
   it('puts a second one of the same item into the free slot that was clicked', () => {
@@ -66,7 +66,6 @@ describe('pasting gear', () => {
     const set = createGearSet()
     expect(planGearPaste(set, ' \n ')).toEqual({ kind: 'empty' })
     expect(planGearPaste(set, 'hello')).toEqual({ kind: 'problem', problem: 'unknown' })
-    expect(planGearPaste(set, 'https://www.pathofexile.com/trade2/search/poe2/Standard/abc')).toEqual({ kind: 'problem', problem: 'tradeLink' })
     expect(planGearPaste(set, 'Item Class: Waystones\nRarity: Normal\nWaystone (Tier 15)\n--------\nItem Level: 80')).toEqual({ kind: 'problem', problem: 'notGear', itemClass: 'Waystones' })
     expect(planGearPaste(set, 'Rarity: Normal\nHeavy Belt\n--------\nItem Level: 80')).toEqual({ kind: 'problem', problem: 'unknown' })
     const full = { ...set, jewels: Array.from({ length: MAX_GEAR_JEWELS }, () => createGearEntry('x')) }

@@ -7,6 +7,8 @@ import { charmLayout, FIXED_SLOTS, GEAR_LAYOUT, otherWeaponSlots, WEAPON_SET_NAM
 /** Gear of a character, laid out like in the game. */
 const props = defineProps<{
   worn: WornItem[]
+  /** Wishes of the slots, also of those with an item. */
+  wishes: WornItem[]
   weaponSet: WeaponSet
   selection: GearSelection | null
   /** Id of the entry that lights up. */
@@ -34,13 +36,16 @@ const ICONS: Record<string, string> = {
   charm: 'i-lucide-feather'
 }
 
-const byPlace = computed(() => new Map(props.worn.map(item => [item.place, item])))
+const wishes = computed(() => new Map(props.wishes.map(wish => [wish.place, wish])))
+/** Without an item the wish keeps the slot free for it. */
+const byPlace = computed(() => new Map([...props.wishes, ...props.worn].map(item => [item.place, item])))
 
 interface ShownSlot {
   id: GearSlotId
   area: GearSlotArea
   icon: string
   worn?: WornItem
+  wish?: WornItem
   heldBy?: WornItem
   badge?: string
 }
@@ -48,9 +53,10 @@ interface ShownSlot {
 function shownSlot(id: GearSlotId, area: GearSlotArea, badge?: string): ShownSlot {
   const weapon = weaponSlotOf(id)
   const worn = byPlace.value.get(id)
+  const wish = worn?.isWish ? undefined : wishes.value.get(id)
   const main = weapon?.hand === 'off' && !worn ? byPlace.value.get(weaponSlot('main', weapon.set)) : undefined
-  const heldBy = main?.item && gearKindOf(main.item.itemClass) === 'twoHand' ? main : undefined
-  return { id, area, icon: ICONS[weapon?.hand ?? id.replace(/\d$/, '')]!, worn, heldBy, badge }
+  const heldBy = main && gearKindOf(main.itemClass) === 'twoHand' ? main : undefined
+  return { id, area, icon: ICONS[weapon?.hand ?? id.replace(/\d$/, '')]!, worn, wish, heldBy, badge }
 }
 
 const slots = computed(() => [
@@ -123,7 +129,7 @@ const GRID = 'grid grid-cols-16 gap-1 [--gear-edge:0] @md:grid-cols-20 @md:[--ge
           :style="placed(area)"
           :label="placeName(id)"
           :selected="isSelected(id)"
-          :flashed="Boolean(slot.worn && slot.worn.entry.id === flashed)"
+          :flashed="flashed !== null && [slot.worn, slot.wish].some(shown => shown?.entry.id === flashed)"
           :noticed="noticed.includes(id)"
           @pick="emit('pick', id)"
         />

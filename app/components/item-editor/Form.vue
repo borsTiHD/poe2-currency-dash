@@ -36,6 +36,8 @@ const props = defineProps<{
   blank?: ItemEditorState
   /** The page shows the item card next to the editor from `xl` up. */
   cardOnPage?: boolean
+  /** The search belongs to something the page shows, so it can be changed but not exchanged for another one. */
+  locked?: boolean
 }>()
 const state = defineModel<ItemEditorState | null>({ required: true })
 /** Keys of the rows that are pointed at, here or in the item card. */
@@ -220,6 +222,7 @@ const subtitle = computed(() => {
             :list-date="stats.updatedAt"
           />
           <UButton
+            v-if="!locked"
             color="neutral"
             variant="outline"
             size="xs"
@@ -231,30 +234,12 @@ const subtitle = computed(() => {
         </div>
       </div>
 
-      <UAlert
+      <ItemEditorLeftOut
         v-if="leftOut"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-triangle-alert"
-        :title="t('itemEditor.tradeLink.title')"
-        close
+        :parts="leftOut"
         class="rounded-none"
-        @update:open="leftOut = null"
-      >
-        <template #description>
-          <ul class="space-y-1 break-words">
-            <li v-if="leftOut.unselectedGroups">
-              {{ t('itemEditor.tradeLink.unselectedGroups') }}
-            </li>
-            <li
-              v-for="{ part, names } in leftOut.skipped"
-              :key="part"
-            >
-              {{ t(`itemEditor.tradeLink.parts.${part}`) }}: {{ names.join(' · ') }}
-            </li>
-          </ul>
-        </template>
-      </UAlert>
+        @close="leftOut = null"
+      />
 
       <div class="grid grid-cols-1 gap-4 border-b border-default p-4 sm:grid-cols-2 sm:p-5">
         <UFormField :label="t('itemEditor.itemClass')">

@@ -34,6 +34,9 @@ export function weaponSlotOf(slot: GearSlotId): { hand: WeaponHand, set: WeaponS
 
 /** Jewels lie in the passive tree: a list without places. */
 export const JEWELS = 'jewels'
+
+/** Wishes per slot. They are stored as lists, so a higher number only needs a page that shows them. */
+export const MAX_GEAR_WISHES: number = 1
 export type GearPlace = GearSlotId | typeof JEWELS
 
 const WORN_SLOTS_OF: Record<Exclude<GearKind, 'oneHand' | 'twoHand' | 'offHand' | 'jewel'>, readonly WornSlotId[]> = {
@@ -76,6 +79,11 @@ export function isShownSlot(slot: GearSlotId, isTaken: (slot: GearSlotId) => boo
   return !isCharm || (shownCharmSlots(isTaken) as GearSlotId[]).includes(slot)
 }
 
+/** Every place of the active weapon set, for something that could go anywhere. */
+export function shownPlaces(weaponSet: WeaponSet, isTaken: (slot: GearSlotId) => boolean): GearPlace[] {
+  return [weaponSlot('main', weaponSet), weaponSlot('off', weaponSet), ...FIXED_SLOTS, ...shownCharmSlots(isTaken), JEWELS]
+}
+
 export type GearTarget
   /** Free, the item can go there at once. */
   = { kind: 'free', place: GearPlace }
@@ -86,20 +94,33 @@ export type GearTarget
 interface GearTargetOptions {
   weaponSet: WeaponSet
   isTaken: (slot: GearSlotId) => boolean
+  /** Whether anything is there, also a wish next to a free place; decides which charm slots are shown. */
+  isUsed?: (slot: GearSlotId) => boolean
   /** What is worn there, if that is known. */
   kindIn: (slot: GearSlotId) => GearKind | undefined
   /** Slot that was clicked before; it comes first when the item fits there. */
   picked?: GearSlotId | null
 }
 
+/** Every shown slot an item class fits into, the active weapon set first. */
+export function shownSlotsFor(itemClass: string, { weaponSet, isTaken, isUsed = isTaken }: Pick<GearTargetOptions, 'weaponSet' | 'isTaken' | 'isUsed'>): GearSlotId[] {
+  return gearSlotsFor(itemClass, weaponSet).filter(option => isShownSlot(option, isUsed))
+}
+
+/** The other hand is needed for a two-handed weapon. */
+function isBlocked(slot: GearSlotId, itemClass: string, kindIn: GearTargetOptions['kindIn']): boolean {
+  const weapon = weaponSlotOf(slot)
+  return gearKindOf(itemClass) === 'oneHand' && weapon?.hand === 'off' && kindIn(weaponSlot('main', weapon.set)) === 'twoHand'
+}
+
 /**
  * Where a pasted item goes. Nothing is replaced without asking. A second one-handed weapon joins the first one;
  * every other second weapon could go to several places.
  */
-export function findGearTarget(itemClass: string, { weaponSet, isTaken, kindIn, picked }: GearTargetOptions): GearTarget {
+export function findGearTarget(itemClass: string, { weaponSet, isTaken, isUsed, kindIn, picked }: GearTargetOptions): GearTarget {
   const kind = gearKindOf(itemClass)
   if (kind === 'jewel') return { kind: 'free', place: JEWELS }
-  const options = gearSlotsFor(itemClass, weaponSet).filter(option => isShownSlot(option, isTaken))
+  const options = shownSlotsFor(itemClass, { weaponSet, isTaken, isUsed })
   const [first, second] = options
   if (!first) return { kind: 'notGear' }
   const proposed = () => {
@@ -114,11 +135,19 @@ export function findGearTarget(itemClass: string, { weaponSet, isTaken, kindIn, 
 export function findFreePlace(itemClass: string, options: Omit<GearTargetOptions, 'picked'>): GearPlace | undefined {
   const target = findGearTarget(itemClass, options)
   if (target.kind !== 'taken') return target.kind === 'free' ? target.place : undefined
-  const isBlocked = (slot: GearSlotId) => {
+  return target.options.find(slot => !options.isTaken(slot) && !isBlocked(slot, itemClass, options.kindIn))
+}
+
+/**
+ * Slots a wish could mean when nobody said which one: two rings are worn, and it is for one of them. Empty when there
+ * is only one, or when nothing is worn in any of them, because then one is as good as the other.
+ */
+export function findWishedSlots(itemClass: string, options: Omit<GearTargetOptions, 'picked'> & { isWorn: (slot: GearSlotId) => boolean }): GearSlotId[] {
+  const free = shownSlotsFor(itemClass, options).filter((slot) => {
     const weapon = weaponSlotOf(slot)
-    return gearKindOf(itemClass) === 'oneHand' && weapon?.hand === 'off' && options.kindIn(weaponSlot('main', weapon.set)) === 'twoHand'
-  }
-  return target.options.find(slot => !options.isTaken(slot) && !isBlocked(slot))
+    return !options.isTaken(slot) && (!weapon || weapon.set === options.weaponSet) && !isBlocked(slot, itemClass, options.kindIn)
+  })
+  return free.length > 1 && free.some(options.isWorn) ? free : []
 }
 
 /** Place of a slot in the inventory, in half cells of the game. */

@@ -1,7 +1,7 @@
 import type { ModTierTable } from '~~/shared/utils/modTiers'
 import { STAT_NUMBER, STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { itemClassOf, itemSlotKind } from './itemClasses'
-import { emptyEditor, isActiveRow, modTotals, PROPERTIES, rowLimit, searchedStat, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId } from './itemEditor'
+import { emptyEditor, isActiveRow, modTotals, PROPERTIES, rowLimit, searchedStat, TOTAL_TEXTS, type EditorRowLabel, type ItemEditorRow, type ItemEditorState, type ItemTotalId, type RowSide } from './itemEditor'
 import type { ItemModKind, ItemTextRarity, ParsedItemText } from './itemText'
 import { modLadders, rowLadders, tierClassOf, tierOfValue } from './modTiers'
 import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
@@ -19,6 +19,10 @@ export interface ItemPreviewLine {
   rows?: string[]
   /** Part of the search; everything else is only there because the item has it. */
   active: boolean
+  /** Names the shown value as a limit, see `withLimits`. */
+  limit?: RowSide
+  /** The limit on the other side, which the text does not show. */
+  otherLimit?: { side: RowSide, value: number }
 }
 
 /** The item a search was made from. */
@@ -265,6 +269,24 @@ export function itemAsPreview(pasted: PastedItem, tiers: ModTierTable | null = n
     mods: preview.mods.map(lines => active(skillsFirst(lines))),
     corrupted: preview.corrupted && { ...preview.corrupted, active: true }
   }
+}
+
+/** Card of a search that stands on its own: every line says whether its value is the least or the most that is wanted. */
+export function withLimits(preview: ItemPreview, state: ItemEditorState): ItemPreview {
+  const rows = new Map(state.rows.map(row => [row.key, row]))
+  const limited = (lines: ItemPreviewLine[]) => lines.map((line): ItemPreviewLine => {
+    const row = rows.get(line.rows?.[0] ?? '')
+    if (!row || !line.active) return line
+    const shown: RowSide = row.upperBound ? 'max' : 'min'
+    const side: RowSide = row.upperBound ? 'min' : 'max'
+    const value = rowLimit(row, side, state.looseness)
+    return {
+      ...line,
+      ...(rowLimit(row, shown, state.looseness) === undefined ? {} : { limit: shown }),
+      ...(value === undefined ? {} : { otherLimit: { side, value } })
+    }
+  })
+  return { ...preview, properties: limited(preview.properties), requirements: limited(preview.requirements), mods: preview.mods.map(limited) }
 }
 
 /** All lines of the card in their sections, from top to bottom. */
