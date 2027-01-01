@@ -17,16 +17,20 @@ import {
   MAX_GEAR_JEWELS,
   parseArmoury,
   parseArmouryImport,
+  placedEntries,
   putEntry,
+  removeEntry,
   replaceSet,
   revertChange,
   serializeArmoury,
+  wearWish,
+  wishedEntries,
   wornEntries,
   type ArmouryStore,
   type GearEntry,
   type GearSet
 } from '~/utils/gearStore'
-import { gearWishSearch, MAX_GEAR_SEARCH_LENGTH, readGearWish, withClassOfBase } from '~/utils/gearWish'
+import { blankWish, gearWishSearch, MAX_GEAR_SEARCH_LENGTH, readGearWish, withClassOfBase } from '~/utils/gearWish'
 import { gearKindOf, itemClassOfArt } from '~/utils/itemClasses'
 import { buildEditorQuery, editorFromItem, emptyEditor, LABEL_ROWS, labelRow, statRow, withRowLimits, type ItemEditorState } from '~/utils/itemEditor'
 import { buildItemPreview, previewSections, withLimits } from '~/utils/itemPreview'
@@ -55,10 +59,9 @@ describe('slot of a wish', () => {
   it('comes from the item class, like for an item', () => {
     const set = wear(['ring1', createGearEntry(EXAMPLE_ITEMS.ring)], ['main1', createGearEntry(TWIN_SWORDS.first)])
     expect(plan(set, HELMET)).toMatchObject({ kind: 'put', place: 'helmet', gear: { kind: 'wish' } })
-    expect(plan(set, search({ category: 'accessory.ring' }))).toMatchObject({ kind: 'put', place: 'ring2' })
+    expect(plan(set, search({ category: 'accessory.ring' }), 'ring2')).toMatchObject({ kind: 'put', place: 'ring2' })
     expect(plan(set, search({ category: 'jewel' }))).toMatchObject({ kind: 'put', place: 'jewels' })
     expect(plan(set, search({ category: 'armour.focus' }), 'off3')).toMatchObject({ kind: 'put', place: 'off3' })
-    expect(plan(set, SWORD)).toMatchObject({ kind: 'put', place: 'off1' })
     expect(plan(set, search({ category: 'map.waystone' }))).toEqual({ kind: 'problem', problem: 'notGear', itemClass: 'Waystones' })
     expect(plan(set, emptyEditor())).toEqual({ kind: 'problem', problem: 'emptySearch' })
     // The clicked slot does not fit.
@@ -68,7 +71,7 @@ describe('slot of a wish', () => {
   it('without a class is the clicked one, else the visitor is asked', () => {
     const set = wear(['gloves', createGearEntry(EXAMPLE_ITEMS.gloves)])
     expect(plan(set, ANYTHING, 'amulet')).toMatchObject({ kind: 'put', place: 'amulet' })
-    expect(plan(set, ANYTHING, 'gloves')).toMatchObject({ kind: 'compare', slot: 'gloves' })
+    expect(plan(set, ANYTHING, 'gloves')).toMatchObject({ kind: 'put', place: 'gloves' })
     const asked = plan(set, ANYTHING)
     if (asked.kind !== 'ask') throw new Error(asked.kind)
     expect(asked.options).toEqual(['main1', 'off1', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'lifeFlask', 'manaFlask', 'charm1', 'charm2', 'charm3', 'jewels'])
@@ -76,19 +79,46 @@ describe('slot of a wish', () => {
     expect(plan(full, ANYTHING)).toMatchObject({ kind: 'ask', options: asked.options.filter(place => place !== 'jewels') })
   })
 
-  it('asks before anything is replaced, in both directions', () => {
+  it('is the one of the worn item, which stays there', () => {
     const set = wear(['helmet', createGearEntry(EXAMPLE_ITEMS.helmet)], ['gloves', wishEntry(search({ category: 'armour.gloves' }))], ['main1', wishEntry(SWORD)])
-    expect(plan(set, HELMET)).toMatchObject({ kind: 'compare', slot: 'helmet' })
-    expect(planGearPaste(set, EXAMPLE_ITEMS.gloves)).toMatchObject({ kind: 'compare', slot: 'gloves' })
-    // It can be the wished sword, so it does not just join it.
-    expect(planGearPaste(set, TWIN_SWORDS.first)).toMatchObject({ kind: 'compare', slot: 'main1' })
-    expect(plan(set, search({ category: 'weapon.onesword', rows: [life] }))).toMatchObject({ kind: 'put', place: 'off1' })
+    expect(plan(set, HELMET)).toMatchObject({ kind: 'put', place: 'helmet' })
+    expect(planGearPaste(set, EXAMPLE_ITEMS.gloves)).toMatchObject({ kind: 'put', place: 'gloves' })
+    expect(planGearPaste(set, TWIN_SWORDS.first)).toMatchObject({ kind: 'put', place: 'main1' })
+    const both = putEntry(putEntry(set, 'helmet', wishEntry(HELMET)), 'gloves', createGearEntry(EXAMPLE_ITEMS.gloves))
+    expect(wornEntries(both).map(({ place }) => place)).toEqual(['helmet', 'gloves'])
+    expect(wishedEntries(both).map(({ place }) => place)).toEqual(['main1', 'helmet', 'gloves'])
+    // Only what is there of the same kind has to be asked about.
+    expect(plan(both, search({ category: 'armour.helmet' }))).toMatchObject({ kind: 'compare', slot: 'helmet' })
+    expect(planGearPaste(both, GEAR_ITEMS.rareBelt)).toMatchObject({ kind: 'put', place: 'belt' })
+  })
+
+  it('is asked for when it could mean several items', () => {
+    const ring = search({ category: 'accessory.ring' })
+    const charm = search({ category: 'flask.charm' })
+    // Without an item one is as good as the other.
+    expect(plan(createGearSet(), ring)).toMatchObject({ kind: 'put', place: 'ring1' })
+    expect(plan(createGearSet(), charm)).toMatchObject({ kind: 'put', place: 'charm1' })
+    const worn = wear(['ring1', createGearEntry(EXAMPLE_ITEMS.ring)], ['main1', createGearEntry(TWIN_SWORDS.first)], ['charm2', createGearEntry(EXAMPLE_ITEMS.charm)])
+    expect(plan(worn, ring)).toMatchObject({ kind: 'ask', options: ['ring1', 'ring2'] })
+    expect(plan(worn, ring, 'ring1')).toMatchObject({ kind: 'put', place: 'ring1' })
+    expect(plan(worn, charm)).toMatchObject({ kind: 'ask', options: ['charm1', 'charm2', 'charm3'] })
+    const sword = plan(worn, SWORD)
+    expect(sword).toMatchObject({ kind: 'ask' })
+    expect((sword as { options: string[] }).options.slice(0, 2)).toEqual(['main1', 'off1'])
+    // One of the rings has a wish already, so only the other one is left.
+    expect(plan(putEntry(worn, 'ring1', wishEntry(HELMET)), ring)).toMatchObject({ kind: 'put', place: 'ring2' })
+  })
+
+  it('by hand starts with the class of the slot, where there is only one', () => {
+    expect(['helmet', 'ring2', 'charm3', 'lifeFlask', 'jewels', 'main1', 'off2'].map(place => blankWish(place as GearPlace).category)).toEqual(['armour.helmet', 'accessory.ring', 'flask.charm', 'flask.life', 'jewel', '', ''])
+    expect(blankWish('main1', 'One Hand Swords').category).toBe('weapon.onesword')
+    expect(blankWish('off1', 'Helmets').category).toBe('')
   })
 
   it('finds the same wish again', () => {
     const ring = search({ category: 'accessory.ring', rows: [life] })
     const set = wear(['ring1', wishEntry(ring)], ['belt', wishEntry(ANYTHING)])
-    expect(plan(set, ring)).toMatchObject({ kind: 'same', place: 'ring1', entryId: set.slots.ring1!.id, free: 'ring2' })
+    expect(plan(set, ring)).toMatchObject({ kind: 'same', place: 'ring1', entryId: set.wishes.ring1![0]!.id, free: 'ring2' })
     expect(plan(set, ring, 'ring2')).toMatchObject({ kind: 'put', place: 'ring2' })
     expect(plan(set, ANYTHING)).toMatchObject({ kind: 'same', place: 'belt' })
     expect(plan(set, ANYTHING, 'boots')).toMatchObject({ kind: 'put', place: 'boots' })
@@ -179,10 +209,10 @@ describe('wishes in a set', () => {
     name: 'Endgame',
     bench: [wishEntry(SWORD)]
   }
-  const sources = (from: GearSet) => [...wornEntries(from).map(({ place, entry }) => [place, entry.source, entry.note, entry.cost]), ...from.bench.map(entry => entry.source)]
+  const sources = (from: GearSet) => [...placedEntries(from).map(({ place, entry }) => [place, entry.source, entry.note, entry.cost]), ...from.bench.map(entry => entry.source)]
 
   it('are stored, copied, saved in a file and loaded again with note and cost', () => {
-    const noted = editEntry(set, set.slots.helmet!.id, { note: 'for the boss', cost: { amount: 3, currency: 'divine' } })
+    const noted = editEntry(set, set.wishes.helmet![0]!.id, { note: 'for the boss', cost: { amount: 3, currency: 'divine' } })
     expect(parseArmoury(serializeArmoury(storeOf(noted)))).toEqual(storeOf(noted))
     expect(sources(copyGearSet(noted, 'Copy'))).toEqual(sources(noted))
     const file = parseArmouryImport(buildArmouryExport([noted]))!
@@ -196,24 +226,76 @@ describe('wishes in a set', () => {
       ['jewels', wishEntry(HELMET)], ['ring2', wishEntry(ANYTHING)]
     )
     const file = parseArmouryImport(buildArmouryExport([{ ...wrong, bench: [createGearWish('#search&'), wishEntry(SWORD)] }]))!
-    expect(wornEntries(file.sets[0]!).map(({ place }) => place)).toEqual(['ring2'])
+    expect(placedEntries(file.sets[0]!).map(({ place }) => place)).toEqual(['ring2'])
     expect(file.sets[0]!.bench).toHaveLength(1)
     expect(file.skipped).toBe(5)
   })
 
   it('that were stored in another form do not break the set', () => {
     const raw = { sets: [{ id: 'a', slots: { helmet: { source: { kind: 'wish', search: 5 } }, body: { source: { kind: 'wish', search: 'x' } }, belt: { id: 'b', source: { kind: 'wish', search: gearWishSearch(ANYTHING), text: 'x' }, addedAt: 1 } } }] }
-    expect(parseArmoury(JSON.stringify(raw)).sets[0]!.slots).toEqual({ belt: { id: 'b', source: { kind: 'wish', search: gearWishSearch(ANYTHING) }, addedAt: 1 } })
+    expect(parseArmoury(JSON.stringify(raw)).sets[0]!.wishes).toEqual({ belt: [{ id: 'b', source: { kind: 'wish', search: gearWishSearch(ANYTHING) }, addedAt: 1 }] })
+  })
+
+  it('that took the place of an item before move to their own place', () => {
+    const wish = { ...wishEntry(HELMET), note: 'mine', cost: { amount: 1, currency: 'divine' } }
+    const item = createGearEntry(EXAMPLE_ITEMS.gloves)
+    const { wishes: _, ...old } = { ...createGearSet('Old', 'old'), slots: { helmet: wish, gloves: item } }
+    const store = parseArmoury(JSON.stringify({ version: 1, activeSet: 'old', sets: [old] }))
+    expect(store.sets[0]).toMatchObject({ slots: { gloves: item }, wishes: { helmet: [wish] } })
+    expect(store.sets[0]!.slots).not.toHaveProperty('helmet')
+    expect(parseArmoury(serializeArmoury(store))).toEqual(store)
+    const file = parseArmouryImport(buildArmouryExport([old as unknown as GearSet]))!
+    expect([file.skipped, sources(file.sets[0]!)]).toEqual([0, sources(store.sets[0]!)])
+  })
+
+  it('can be items of somebody else, which are put on once they are bought', () => {
+    const offer = { ...createGearEntry(EXAMPLE_ITEMS.helmet), note: 'seen for 5 divine' }
+    const own = createGearEntry('Item Class: Helmets\nRarity: Normal\nIron Greathelm\n--------\nItem Level: 1')
+    const wished = putEntry(wear(['helmet', own]), 'helmet', offer, 'wish')
+    expect([wished.slots.helmet, wished.wishes.helmet]).toEqual([own, [offer]])
+    expect(parseArmoury(serializeArmoury(storeOf(wished)))).toEqual(storeOf(wished))
+    expect(parseArmouryImport(buildArmouryExport([wished]))!.sets[0]!.wishes.helmet).toMatchObject([{ source: offer.source, note: offer.note }])
+    // It is wanted, not there: pasting it again can mean that it was bought.
+    expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet)).toMatchObject({ kind: 'compare', slot: 'helmet', role: 'worn' })
+    expect(planGearPaste(wished, EXAMPLE_ITEMS.helmet, 'helmet', 'wish')).toMatchObject({ kind: 'same', entryId: offer.id, role: 'wish' })
+    const worn = wearWish(wished, offer.id)
+    expect([worn.slots.helmet, worn.wishes]).toEqual([offer, {}])
+    expect(revertChange(storeOf(worn), storeOf(wished), storeOf(worn))).toEqual(storeOf(wished))
+    expect(wearWish(set, set.wishes.helmet![0]!.id)).toBe(set)
+  })
+
+  it('never get more than there is room for', () => {
+    const [first, second] = [wishEntry(HELMET), wishEntry(ANYTHING)]
+    const replaced = putEntry(putEntry(createGearSet('', 'a'), 'helmet', first), 'helmet', second)
+    expect(replaced.wishes.helmet).toEqual([second])
+    const file = { version: 1, activeSet: 'a', sets: [{ id: 'a', slots: { helmet: first }, wishes: { helmet: [second, wishEntry(SWORD)], boots: 'x', belt: [null, 5] } }] }
+    expect(parseArmoury(JSON.stringify(file)).sets[0]!.wishes).toEqual({ helmet: [second] })
+    // Undo of a removed wish when another one is there by now.
+    const before = storeOf(putEntry(createGearSet('', 'a'), 'helmet', first))
+    const removed = replaceSet(before, removeEntry(before.sets[0]!, first.id))
+    const other = replaceSet(removed, putEntry(removed.sets[0]!, 'helmet', second))
+    expect(revertChange(other, before, removed)).toEqual(other)
+  })
+
+  it('stay when the item of the slot is removed, and undo of one leaves the other alone', () => {
+    const both = putEntry(set, 'helmet', createGearEntry(EXAMPLE_ITEMS.helmet))
+    const without = removeEntry(both, both.slots.helmet!.id)
+    expect(without.wishes).toEqual(both.wishes)
+    const [before, after] = [storeOf(set), storeOf(both)]
+    const noted = replaceSet(after, editEntry(both, both.wishes.helmet![0]!.id, { note: 'later' }))
+    const undone = revertChange(noted, before, after).sets[0]!
+    expect(undone.slots).toEqual({})
+    expect(undone.wishes.helmet).toMatchObject([{ note: 'later' }])
   })
 
   it('can be changed, which undo takes back without touching a later note', () => {
-    const { id } = set.slots.helmet!
+    const { id } = set.wishes.helmet![0]!
     const source = { kind: 'wish' as const, search: gearWishSearch({ ...HELMET, rarity: 'unique' }) }
     const before = storeOf(set)
     const after = replaceSet(before, editEntry(set, id, { source }))
-    expect(after.sets[0]!.slots.helmet).toEqual({ ...set.slots.helmet, source })
+    expect(after.sets[0]!.wishes.helmet).toEqual([{ ...set.wishes.helmet![0], source }])
     const noted = replaceSet(after, editEntry(after.sets[0]!, id, { note: 'later' }))
-    expect(revertChange(noted, before, after).sets[0]!.slots.helmet).toEqual({ ...set.slots.helmet, note: 'later' })
+    expect(revertChange(noted, before, after).sets[0]!.wishes.helmet).toEqual([{ ...set.wishes.helmet![0], note: 'later' }])
   })
 
   it('only fit where their class belongs, without a class everywhere', () => {
@@ -229,7 +311,9 @@ describe('wishes in a set', () => {
     expect(gearNotices(wear(['off1', quiver], ['main1', wishEntry(search({ category: 'weapon.bow' }))]))).toEqual([])
     expect(gearNotices(wear(['off1', quiver], ['main1', wishEntry(ANYTHING)]))).toEqual([])
     expect(gearNotices(wear(['off1', quiver], ['main1', wishEntry(SWORD)]))).toEqual(notice)
-    expect(gearNotices(wear(['off1', wishEntry(search({ category: 'armour.quiver' }))]))).toEqual(notice)
+    expect(gearNotices(wear(['off1', quiver], ['main1', createGearEntry(GEAR_ITEMS.talisman)], ['main1', wishEntry(search({ category: 'weapon.bow' }))]))).toEqual(notice)
+    // Nothing is worn yet.
+    expect(gearNotices(wear(['off1', wishEntry(search({ category: 'armour.quiver' }))]))).toEqual([])
   })
 })
 

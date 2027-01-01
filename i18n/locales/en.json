@@ -1412,7 +1412,7 @@
   },
   "armoury": {
     "title": "Armoury",
-    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself. With the link of a search on GGG Trade you note what is still missing.",
+    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself. For every slot you can note a wish and compare it with your item.",
     "gear": "Gear",
     "jewels": "Jewels",
     "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
@@ -1457,7 +1457,7 @@
       "copy": "Point at an item in the game and press Ctrl+C. The game has to run in English for this.",
       "paste": "Paste it here with Ctrl+V, anywhere on the page. Without a keyboard, use “Paste item”.",
       "look": "Repeat this for every piece. Click a slot to see the item with your note and what it cost.",
-      "wish": "Something is still missing? Paste the long link of a search on GGG Trade, e.g. from a build guide. It becomes a wish and keeps the place until you have the item."
+      "wish": "A piece is missing or should get better? Add a wish to its slot, from the item or by hand, or paste the long link of a search on GGG Trade. It stands next to the item, and you see what is still missing."
     },
     "paste": {
       "button": "Paste item",
@@ -1482,7 +1482,11 @@
       "wear": "Put on",
       "wished": "Wish so far",
       "newWish": "New wish",
-      "enter": "Enter"
+      "enter": "Enter",
+      "takenWish": "{place} already has a wish. Decide which one stays. Your item is not affected.",
+      "wishOption": "{place} (already has a wish)",
+      "freeWish": "{place} has no wish yet.",
+      "asWish": "Note as a wish"
     },
     "cost": {
       "label": "Cost",
@@ -1513,7 +1517,7 @@
       "saveName": "Save",
       "delete": "Delete set",
       "deleteTitle": "Delete {name}?",
-      "deleteHelp": "It has no items. | It has {count} item with its note and cost. | It has {count} items with their notes and costs.",
+      "deleteHelp": "It has no entries. | It has {count} entry with its note and cost. | It has {count} entries (items and wishes) with their notes and costs.",
       "name": "Name of the set",
       "nameHelp": "For example for a second character, or for “Levelling” and “Endgame”. The name can also stay empty.",
       "namePlaceholder": "e.g. Endgame",
@@ -1554,14 +1558,31 @@
     "ask": {
       "title": "Where does this wish belong?",
       "help": "The search does not name an item class. Choose a place here or click a slot.",
-      "waiting": "{count} more wish is waiting. | {count} more wishes are waiting."
+      "waiting": "{count} more wish is waiting. | {count} more wishes are waiting.",
+      "several": "There are several slots for it. Choose one here or click it.",
+      "wrongPlace": "“{name}” does not fit into this slot ({place})."
     },
     "wish": {
       "label": "Wish",
       "named": "{name} (wish)",
       "anyItem": "Any item",
       "note": "Not an item but a search: what you look for needs at least these values.",
-      "notCorrupted": "It must not be corrupted."
+      "notCorrupted": "It must not be corrupted.",
+      "panel": "{place}: Wish",
+      "beside": "It also has a wish: {name}",
+      "start": "What should go here one day? Your item stays as it is.",
+      "startJewel": "Looking for a new jewel? The wish becomes an entry of its own among the jewels.",
+      "startLink": "Or paste the long link of a search on GGG Trade, also from a build guide.",
+      "from": {
+        "item": "From this item",
+        "blank": "By hand",
+        "copied": "Copied item"
+      },
+      "add": "Add a wish",
+      "show": "Show wish",
+      "startEmpty": "What should go here one day? A wish is a search you note for this slot.",
+      "wearInstead": "Put on (replaces {name})",
+      "awaitsItem": "Copy the item in the game with Ctrl+C and paste it here with Ctrl+V or “Paste item”. It becomes the wish and keeps its exact values."
     },
     "search": {
       "open": "Adjust search",
@@ -1575,7 +1596,40 @@
       "pasteBlocked": "Not pasted. Close “Adjust search” first.",
       "needsCondition": "Select at least one condition to save the wish.",
       "wrongPlace": "“{itemClass}” does not fit into this slot ({place}). Open the search on GGG Trade and paste its link here as a new wish.",
-      "dropped": "Changes of the wish “{name}” are not saved"
+      "dropped": "Changes of the wish “{name}” are not saved",
+      "newTitle": "New wish: {name}",
+      "newHelp": "Choose what it should have and save it as a wish. Items you wear do not change."
+    },
+    "check": {
+      "title": "Your item and the wish",
+      "count": "{met} of {count} values met.",
+      "some": "{count} of the totals and modifiers are enough.",
+      "result": {
+        "met": "Your item already fulfils the wish.",
+        "missed": "Your item does not fulfil the wish yet.",
+        "unclear": "Whether your item fulfils the wish is not certain."
+      },
+      "status": {
+        "met": "met",
+        "missed": "not met",
+        "unclear": "not comparable"
+      },
+      "values": "Item: {own} · Wish: {wanted}",
+      "atLeast": "at least {value}",
+      "atMost": "at most {value}",
+      "range": "{min} to {max}",
+      "there": "there",
+      "notThere": "not there",
+      "unknown": "not clear from the item text",
+      "maybe": "maybe {value}",
+      "sureAndMaybe": "{value}, maybe {other}",
+      "traits": {
+        "class": "Item class",
+        "baseType": "Base type",
+        "name": "Name",
+        "rarity": "Rarity",
+        "corrupted": "Corrupted"
+      }
     }
   },
   "mini": {

@@ -60,7 +60,8 @@ describe('stored armoury', () => {
       weaponSet: 3,
       bench: [{ id: 'b', source: { kind: 'item', text: GEAR_ITEMS.rareBelt, original: GEAR_ITEMS.normalBelt }, addedAt: 5 }]
     }
-    set.slots.gloves = { id: 'w', source: { kind: 'wish', search: '#search&class=armour.gloves' }, addedAt: 6 }
+    set.wishes.gloves = [{ id: 'w', source: { kind: 'wish', search: '#search&class=armour.gloves' }, addedAt: 6 }]
+    set.wishes.helmet = [{ id: 'i', source: { kind: 'item', text: EXAMPLE_ITEMS.helmet }, addedAt: 7 }]
     const store = { ...storeOf(createGearSet('Levelling'), set), activeSet: set.id }
     expect(parseArmoury(serializeArmoury(store))).toEqual(store)
   })

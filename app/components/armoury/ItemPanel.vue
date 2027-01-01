@@ -15,10 +15,13 @@ const props = defineProps<{
   league: string
   /** What the link of a wish asked for and is missing here. */
   leftOut?: TradeLinkLeftOut
+  /** Name of the item that goes when a wished item is put on. */
+  replaces?: string
   wishProblem: (state: ItemEditorState) => string | null
 }>()
 const emit = defineEmits<{
   edit: [extras: GearExtras]
+  wear: []
   remove: []
   saveWish: [state: ItemEditorState]
   dropWish: [state: ItemEditorState]
@@ -45,20 +48,33 @@ async function copyItem() {
 </script>
 
 <template>
-  <LayoutPanel :title="placeName(worn.place)">
+  <LayoutPanel :title="worn.isWish ? t('armoury.wish.panel', { place: placeName(worn.place) }) : placeName(worn.place)">
+    <template #actions>
+      <slot name="actions" />
+    </template>
     <ItemEditorLeftOut
       v-if="leftOut"
       :parts="leftOut"
       class="rounded-none"
       @close="emit('closeLeftOut')"
     />
+    <slot />
     <div class="@container p-4 sm:p-5">
       <div class="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_16rem]">
         <ArmouryGearCard
           :source="source"
+          :wish="worn.isWish"
           class="min-w-0 self-start"
         />
         <div class="min-w-0 space-y-5">
+          <UButton
+            v-if="worn.isWish && source.kind === 'item'"
+            icon="i-lucide-check"
+            class="w-full justify-center"
+            @click="emit('wear')"
+          >
+            {{ replaces ? t('armoury.wish.wearInstead', { name: replaces }) : t('armoury.compare.wear') }}
+          </UButton>
           <section
             v-if="search || source.kind === 'item'"
             class="space-y-2"
@@ -74,7 +90,9 @@ async function copyItem() {
                 :name="worn.name"
                 :search="search"
                 :league="league"
-                :wish="source.kind === 'wish'"
+                :kind="source.kind"
+                :label="t('armoury.search.open')"
+                icon="i-lucide-sliders-horizontal"
                 :problem-of="wishProblem"
                 @save="emit('saveWish', $event)"
                 @drop="emit('dropWish', $event)"

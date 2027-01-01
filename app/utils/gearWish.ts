@@ -1,6 +1,7 @@
-import { canSearch, type ItemEditorState } from './itemEditor'
+import { fitsPlace, type GearPlace } from './gearSlots'
+import { canSearch, emptyEditor, type ItemEditorState } from './itemEditor'
 import { editorFromHash, editorToHash, isEditorHash } from './itemEditorLink'
-import { tradeCategoryOf } from './itemClasses'
+import { ITEM_CLASS_OPTIONS, tradeCategoryOf } from './itemClasses'
 
 /** Far more than a search with every condition needs; files can come from anybody. */
 export const MAX_GEAR_SEARCH_LENGTH = 20_000
@@ -28,4 +29,11 @@ export function readGearWish(search: string, list: Parameters<typeof editorFromH
 export function withClassOfBase(state: ItemEditorState, classOf: (baseType: string) => string | undefined): ItemEditorState {
   const category = tradeCategoryOf(classOf(state.baseType.trim()) ?? '')
   return category && category !== state.category ? { ...state, category } : state
+}
+
+/** Start of a wish by hand: the class of the place. Weapons fit several ones, there it is the class of what is worn. */
+export function blankWish(place: GearPlace, wornClass = ''): ItemEditorState {
+  const fitting = ITEM_CLASS_OPTIONS.filter(({ label }) => fitsPlace(label, place))
+  const option = fitting.length === 1 ? fitting[0] : fitting.find(({ label }) => label === wornClass)
+  return { ...emptyEditor(), category: option?.value ?? '' }
 }

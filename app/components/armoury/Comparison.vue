@@ -10,30 +10,37 @@ import type { TradeLinkLeftOut } from '~/utils/tradeLinkImport'
 /** Something new next to what is in its place, or the question where it belongs. */
 const props = defineProps<{
   gear: NewGear
+  /** It becomes the wish of the slot and is not worn. */
+  wish: boolean
   /** Place to compare with, missing while nobody knows it; all places it fits into are in `options`. */
   place?: GearSlotId
   options: GearPlace[]
   /** Missing when the chosen place is free. */
   worn?: WornItem
+  /** Places with something of the same kind: an item and a wish do not replace each other. */
   taken: GearSlotId[]
   /** What the link of a wish asked for and is missing here. */
   leftOut?: TradeLinkLeftOut | null
   /** How many others wait behind it. */
   waiting?: number
 }>()
-const emit = defineEmits<{ 'update:place': [place: GearPlace], 'wear': [cost?: GearCost], 'cancel': [] }>()
+const emit = defineEmits<{ 'update:place': [place: GearPlace], 'wear': [cost?: GearCost], 'wish': [], 'cancel': [] }>()
 
 const { t } = useI18n()
 const { placeName, costText } = useGearTexts()
 
-const isWish = computed(() => props.gear.kind === 'wish')
 const source = computed(() => gearSourceOf(props.gear))
 const title = computed(() => t(props.place ? 'armoury.compare.title' : 'armoury.ask.title'))
-const subtitle = computed(() => props.place
-  ? t(props.worn ? 'armoury.compare.taken' : 'armoury.compare.free', { place: placeName(props.place) })
-  : t('armoury.ask.help'))
+const subtitle = computed(() => {
+  if (!props.place) return t(props.gear.kind === 'wish' && !props.gear.state.category ? 'armoury.ask.help' : 'armoury.ask.several')
+  const key = props.worn ? 'taken' : 'free'
+  return t(`armoury.compare.${props.wish ? `${key}Wish` : key}`, { place: placeName(props.place) })
+})
 function optionLabel(option: GearPlace): string {
-  const isFree = option !== JEWELS && !props.taken.includes(option)
+  const isTaken = option !== JEWELS && props.taken.includes(option)
+  // "Free" would sound as if nothing was worn there.
+  if (props.wish) return isTaken ? t('armoury.compare.wishOption', { place: placeName(option) }) : placeName(option)
+  const isFree = option !== JEWELS && !isTaken
   return isFree ? t('armoury.compare.freeOption', { place: placeName(option) }) : placeName(option)
 }
 
@@ -52,7 +59,7 @@ async function show() {
   scrollToElement(panel.value)
 }
 onMounted(show)
-watch(() => props.gear, show)
+watch([() => props.gear, () => props.wish], show)
 </script>
 
 <template>
@@ -95,13 +102,22 @@ watch(() => props.gear, show)
         </div>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <UButton
               v-if="place"
               icon="i-lucide-check"
               @click="emit('wear', takesPrice ? offered : undefined)"
             >
-              {{ t(worn ? 'armoury.compare.replace' : isWish ? 'armoury.compare.enter' : 'armoury.compare.wear') }}
+              {{ t(worn ? 'armoury.compare.replace' : wish ? 'armoury.compare.enter' : 'armoury.compare.wear') }}
+            </UButton>
+            <UButton
+              v-if="place && worn && !wish"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-bookmark-plus"
+              @click="emit('wish')"
+            >
+              {{ t('armoury.compare.asWish') }}
             </UButton>
             <UButton
               color="neutral"
@@ -133,7 +149,10 @@ watch(() => props.gear, show)
             <h3 class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
               {{ t(worn.isWish ? 'armoury.compare.wished' : 'armoury.compare.worn') }}
             </h3>
-            <ArmouryGearCard :source="worn.entry.source" />
+            <ArmouryGearCard
+              :source="worn.entry.source"
+              :wish="worn.isWish"
+            />
             <p
               v-if="worn.entry.cost"
               class="text-xs text-muted"
@@ -143,9 +162,12 @@ watch(() => props.gear, show)
           </section>
           <section class="min-w-0 space-y-2">
             <h3 class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-              {{ t(isWish ? 'armoury.compare.newWish' : 'armoury.compare.new') }}
+              {{ t(wish ? 'armoury.compare.newWish' : 'armoury.compare.new') }}
             </h3>
-            <ArmouryGearCard :source="source" />
+            <ArmouryGearCard
+              :source="source"
+              :wish="wish"
+            />
           </section>
         </div>
       </div>

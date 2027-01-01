@@ -53,51 +53,72 @@ function slowList() {
   load.mockImplementation(() => new Promise(resolve => waiting.push(resolve)))
   return (value: typeof list | null = list) => waiting.splice(0).forEach(resolve => resolve(value))
 }
+const slotsOf = (page: ReturnType<typeof useArmouryPage>) => ({ items: page.worn.value.map(({ place }) => place), wishes: page.wishes.value.map(({ place }) => place) })
 const settle = () => new Promise(resolve => setTimeout(resolve, 20))
 
 describe('pasting into the armoury', () => {
   it('loses nothing when links and items come in quick succession while the list still loads', async () => {
     const finish = slowList()
     const page = useArmouryPage()
-    const kinds = () => Object.fromEntries(page.worn.value.map(({ place, isWish }) => [place, isWish]))
     const pastes = [BELT, GEAR_ITEMS.qualityRing, searchLink({ filters: { type_filters: { filters: { category: { option: 'armour.boots' } } } } }), EXAMPLE_ITEMS.helmet].map(page.take)
     await settle()
     // Items never wait for the list.
-    expect(kinds()).toEqual({ ring1: false, helmet: false })
+    expect(slotsOf(page)).toEqual({ items: ['helmet', 'ring1'], wishes: [] })
     expect(page.readingLinks.value).toBe(2)
     finish()
     expect(await Promise.all(pastes)).toEqual([null, null, null, null])
-    expect(kinds()).toEqual({ ring1: false, helmet: false, belt: true, boots: true })
+    expect(slotsOf(page)).toEqual({ items: ['helmet', 'ring1'], wishes: ['boots', 'belt'] })
     expect(page.readingLinks.value).toBe(0)
   })
 
-  it('asks when an item took the slot before the link was read', async () => {
-    const finish = slowList()
+  it('keeps the item and the wish of a slot, whatever comes first', async () => {
+    for (const texts of [[BELT, GEAR_ITEMS.rareBelt], [GEAR_ITEMS.rareBelt, BELT]]) {
+      states.clear()
+      const page = useArmouryPage()
+      for (const text of texts) expect(await page.take(text)).toBeNull()
+      expect(page.decision.value).toBeNull()
+      expect(page.shown.value.map(({ worn }) => [worn.place, worn.isWish, worn.name])).toEqual([['belt', false, 'Invasion Bond'], ['belt', true, 'Heavy Belt']])
+    }
+  })
+
+  it('asks before a wish replaces the wish of the slot, and undo brings it back', async () => {
     const page = useArmouryPage()
-    const link = page.take(BELT)
-    await page.take(GEAR_ITEMS.rareBelt)
-    await settle()
-    finish()
-    await link
-    expect(page.worn.value.map(({ place, isWish }) => [place, isWish])).toEqual([['belt', false]])
+    for (const text of [GEAR_ITEMS.rareBelt, BELT, searchLink({ type: 'Ornate Belt', ...LIFE })]) await page.take(text)
     expect(page.decision.value).toMatchObject({ kind: 'compare', slot: 'belt', gear: { kind: 'wish' } })
+    expect(page.compared.value).toMatchObject({ isWish: true, name: 'Heavy Belt' })
+    expect(page.takenSlots.value).toEqual(['belt'])
     page.wearDecided()
-    expect(page.worn.value[0]).toMatchObject({ place: 'belt', isWish: true, name: 'Heavy Belt' })
-    expect(page.decision.value).toBeNull()
+    expect(page.wished.value).toMatchObject({ name: 'Ornate Belt' })
+    expect(page.selected.value).toMatchObject({ name: 'Invasion Bond' })
     messages.at(-1)!.actions![0]!.onClick()
-    expect(page.worn.value[0]).toMatchObject({ isWish: false })
+    expect(page.wished.value).toMatchObject({ name: 'Heavy Belt' })
+  })
+
+  it('asks for which ring a wish is, and only takes a slot it fits into', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.qualityRing)
+    await page.take(EXAMPLE_ITEMS.ring)
+    await page.take(searchLink({ filters: { type_filters: { filters: { category: { option: 'accessory.ring' } } } } }))
+    expect(page.decision.value).toMatchObject({ kind: 'ask', options: ['ring1', 'ring2'] })
+    page.pick({ place: 'helmet' })
+    expect(messages.at(-1)!.title).toMatch(/ask\.wrongPlace/)
+    page.pick({ place: 'ring2' })
+    expect(slotsOf(page)).toEqual({ items: ['ring1', 'ring2'], wishes: ['ring2'] })
+    expect(page.decision.value).toBeNull()
   })
 
   it('keeps the question about an item when a slower link has one, too', async () => {
     const finish = slowList()
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareBelt)
-    const links = [ANYTHING, BELT].map(page.take)
+    await page.take(GEAR_ITEMS.normalBelt)
+    page.wearDecided()
+    const links = [ANYTHING, searchLink(LIFE).replace('80', '90')].map(page.take)
     await page.take(GEAR_ITEMS.uniqueBelt)
     await settle()
     finish()
     await Promise.all(links)
-    expect(page.decisions.value.map(({ kind, gear }) => `${kind} ${gear.kind}`)).toEqual(['compare item', 'ask wish', 'compare wish'])
+    expect(page.decisions.value.map(({ kind, gear }) => `${kind} ${gear.kind}`)).toEqual(['compare item', 'ask wish', 'ask wish'])
   })
 
   it('keeps every wish that still needs a decision', async () => {
@@ -113,9 +134,10 @@ describe('pasting into the armoury', () => {
     page.dismiss()
     // A click on a slot answers the question.
     page.pick({ place: 'amulet' })
-    expect(page.worn.value.map(({ place }) => place)).toEqual(['belt', 'amulet'])
-    page.pick({ place: 'belt' })
-    expect(page.decision.value).toMatchObject({ kind: 'compare', slot: 'belt' })
+    expect(slotsOf(page)).toEqual({ items: ['belt'], wishes: ['amulet'] })
+    // The place of the other wish is taken, the one of the item is not.
+    page.pick({ place: 'amulet' })
+    expect(page.decision.value).toMatchObject({ kind: 'compare', slot: 'amulet' })
     page.dismiss()
     expect(page.decision.value).toBeNull()
   })
@@ -129,16 +151,16 @@ describe('pasting into the armoury', () => {
     await settle()
     finish()
     await link
-    expect(page.worn.value.map(({ place, isWish }) => [place, isWish])).toEqual([['ring1', false], ['ring2', true]])
+    expect(slotsOf(page)).toEqual({ items: ['ring1'], wishes: ['ring2'] })
   })
 
   it('names what is missing at the wish, and what is wrong with a link', async () => {
     const page = useArmouryPage()
     expect(await page.take(BELT)).toBeNull()
-    expect(page.leftOut.value).toMatchObject({ skipped: [{ part: 'trade' }] })
+    expect(page.shown.value[0]!.leftOut).toMatchObject({ skipped: [{ part: 'trade' }] })
     expect(messages.at(-1)!.description).toBe('armoury.toast.leftOut')
-    page.closeLeftOut()
-    expect(page.leftOut.value).toBeUndefined()
+    page.closeLeftOut(page.wished.value!)
+    expect(page.shown.value[0]!.leftOut).toBeUndefined()
     expect(await page.take('https://www.pathofexile.com/trade2/search/poe2/Standard/J6vKbGYiE')).toEqual({ text: 'itemEditor.problems.savedSearch' })
     const price = searchLink({ filters: { trade_filters: { filters: { price: { max: 5 } } } } })
     expect((await page.take(price))!.text).toMatch(/^armoury\.problems\.emptySearch.*parts\.trade: price/)
@@ -155,7 +177,7 @@ describe('adjusting a search', () => {
   it('blocks pasting and ends with the entry', async () => {
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareBelt)
-    page.searching.value = true
+    page.openSearch.value = page.selected.value!.entry.id
     await page.takePasted(GEAR_ITEMS.qualityRing)
     await page.takePasted(ANYTHING)
     expect(page.worn.value).toHaveLength(1)
@@ -163,21 +185,91 @@ describe('adjusting a search', () => {
     expect(messages.filter(({ title }) => title === 'armoury.search.pasteBlocked')).toHaveLength(2)
     page.remove(page.selected.value!)
     await nextTick()
-    expect(page.searching.value).toBe(false)
+    expect(page.openSearch.value).toBeNull()
+  })
+
+  it('makes a wish from the worn item or by hand, and leaves the item as it is', async () => {
+    const page = useArmouryPage()
+    await page.take(EXAMPLE_ITEMS.boots)
+    expect(page.wishPlace.value).toBe('boots')
+    expect(page.wishStarts.value.blank).toMatchObject({ category: 'armour.boots', rows: [] })
+    page.openSearch.value = 'item'
+    const before = page.selected.value
+    const start = page.wishStarts.value.item!
+    page.createWish('boots', { ...start, rows: start.rows.map(row => row.label === 'life' ? { ...row, min: 170 } : row) })
+    await nextTick()
+    expect(page.selected.value).toEqual(before)
+    expect(page.wished.value).toMatchObject({ isWish: true, name: 'Boots' })
+    expect(JSON.stringify(page.wished.value!.entry)).not.toContain('Armageddon')
+    expect(page.openSearch.value).toBeNull()
+    expect(page.wishPlace.value).toBeNull()
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(slotsOf(page)).toEqual({ items: ['boots'], wishes: [] })
+
+    page.pick({ place: 'helmet' })
+    expect(Object.keys(page.wishStarts.value)).toEqual(['blank'])
+    page.createWish('helmet', page.wishStarts.value.blank!)
+    expect(page.wished.value).toMatchObject({ place: 'helmet', name: 'Helmets' })
+  })
+
+  it('adds a wish for a jewel as an entry of its own', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareJewel)
+    expect(page.wishPlace.value).toBe('jewels')
+    page.createWish('jewels', page.wishStarts.value.item!)
+    expect(page.worn.value.map(({ place, isWish }) => [place, isWish])).toEqual([['jewels', false], ['jewels', true]])
+    expect(page.selected.value!.isWish).toBe(true)
+    expect(page.wishPlace.value).toBeNull()
+  })
+
+  it('takes a copied item as the wish when asked to, and puts it on later', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareBelt)
+    page.awaitsWish.value = true
+    await page.take(GEAR_ITEMS.uniqueBelt)
+    expect(page.awaitsWish.value).toBe(false)
+    expect(page.wished.value).toMatchObject({ isWish: true, name: 'Ryslatha\'s Coil', item: { rarity: 'unique' } })
+    expect(page.selected.value).toMatchObject({ isWish: false, name: 'Invasion Bond' })
+    // Without asking for it, the next item is meant to be worn; the question can still make it the wish.
+    await page.take(GEAR_ITEMS.normalBelt)
+    expect(page.decision.value).toMatchObject({ kind: 'compare', role: 'worn' })
+    page.wishDecided()
+    expect(page.decision.value).toMatchObject({ kind: 'compare', role: 'wish' })
+    expect(page.compared.value).toMatchObject({ isWish: true, name: 'Ryslatha\'s Coil' })
+    page.wearDecided()
+    expect(page.wished.value).toMatchObject({ name: 'Heavy Belt' })
+    page.wear(page.wished.value!)
+    expect(page.shown.value.map(({ worn }) => [worn.name, worn.isWish])).toEqual([['Heavy Belt', false]])
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(page.shown.value.map(({ worn }) => [worn.name, worn.isWish])).toEqual([['Invasion Bond', false], ['Heavy Belt', true]])
+  })
+
+  it('offers changes that were closed without saving, but only for the same set', async () => {
+    const page = useArmouryPage()
+    page.pick({ place: 'boots' })
+    const blank = page.wishStarts.value.blank!
+    page.dropNewWish('boots', blank)
+    const late = messages.at(-1)!.actions![0]!
+    page.createSet('Other')
+    late.onClick()
+    expect(page.wishes.value).toEqual([])
+    page.dropNewWish('boots', blank)
+    messages.at(-1)!.actions![0]!.onClick()
+    expect(slotsOf(page).wishes).toEqual(['boots'])
   })
 
   it('saves a wish with undo, unless it no longer fits the slot', async () => {
     const page = useArmouryPage()
     await page.take(BELT)
-    const belt = page.selected.value!
-    const search = page.search.value!
-    expect(page.wishProblem(search)).toBeNull()
-    expect(page.wishProblem({ ...search, baseType: '', category: 'armour.boots' })).toMatch(/wrongPlace/)
-    expect(page.wishProblem({ ...search, baseType: 'Prismatic Ring' })).toMatch(/wrongPlace/)
-    expect(page.wishProblem({ ...search, baseType: '', category: '', rows: [] })).toMatch(/needsCondition/)
+    const belt = page.wished.value!
+    const search = page.shown.value[0]!.search!
+    expect(page.wishProblem('belt', search)).toBeNull()
+    expect(page.wishProblem('belt', { ...search, baseType: '', category: 'armour.boots' })).toMatch(/wrongPlace/)
+    expect(page.wishProblem('belt', { ...search, baseType: 'Prismatic Ring' })).toMatch(/wrongPlace/)
+    expect(page.wishProblem('belt', { ...search, baseType: '', category: '', rows: [] })).toMatch(/needsCondition/)
     page.saveWish(belt, { ...search, baseType: 'Double Belt' })
-    expect(page.selected.value).toMatchObject({ name: 'Double Belt', entry: { id: belt.entry.id } })
+    expect(page.wished.value).toMatchObject({ name: 'Double Belt', entry: { id: belt.entry.id } })
     messages.at(-1)!.actions![0]!.onClick()
-    expect(page.selected.value).toMatchObject({ name: 'Heavy Belt' })
+    expect(page.wished.value).toMatchObject({ name: 'Heavy Belt' })
   })
 })

@@ -42,8 +42,8 @@ describe('pasting gear', () => {
     expect(planGearPaste(one, TWIN_SWORDS.second, 'main1')).toMatchObject({ kind: 'compare', slot: 'main1' })
     expect(planGearPaste(one, TWIN_SWORDS.first)).toMatchObject({ kind: 'same', place: 'main1', free: 'off1' })
     expect(planGearPaste(wear(['main1', GEAR_ITEMS.talisman]), TWIN_SWORDS.second)).toMatchObject({ kind: 'compare', slot: 'main1' })
-    const wish = { ...createGearSet(), slots: { main1: { id: 'w', source: { kind: 'wish' as const, search: '#search' }, addedAt: 1 } } }
-    expect(planGearPaste(wish, TWIN_SWORDS.second)).toMatchObject({ kind: 'compare', slot: 'main1' })
+    const wish = { ...createGearSet(), wishes: { main1: [{ id: 'w', source: { kind: 'wish' as const, search: '#search' }, addedAt: 1 }] } }
+    expect(planGearPaste(wish, TWIN_SWORDS.second)).toMatchObject({ kind: 'put', place: 'main1' })
   })
 
   it('puts a second one of the same item into the free slot that was clicked', () => {

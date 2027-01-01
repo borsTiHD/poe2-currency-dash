@@ -7,7 +7,10 @@ const props = defineProps<{
   label: string
   /** Shown while it is empty or its content has no picture. */
   icon: string
+  /** The item, or the wish of a slot without one. */
   worn?: WornItem
+  /** Wish next to the item. */
+  wish?: WornItem
   /** Two-handed weapon that needs this hand, too. */
   heldBy?: WornItem
   selected?: boolean
@@ -40,7 +43,7 @@ const description = computed(() => {
   const { worn, heldBy } = props
   const name = worn?.isWish ? t('armoury.wish.named', { name: worn.name }) : worn?.name
   const content = name ?? (heldBy ? t('armoury.heldBy', { name: heldBy.name }) : t('armoury.empty'))
-  return [`${props.label}: ${content}`, props.noticed ? t('armoury.noticed') : ''].filter(Boolean).join('. ')
+  return [`${props.label}: ${content}`, props.wish ? t('armoury.wish.beside', { name: props.wish.name }) : '', props.noticed ? t('armoury.noticed') : ''].filter(Boolean).join('. ')
 })
 </script>
 
@@ -76,7 +79,7 @@ const description = computed(() => {
       aria-hidden="true"
     >{{ badge }}</span>
     <span
-      v-if="worn?.isWish"
+      v-if="worn?.isWish || wish"
       class="absolute right-0 bottom-0 flex bg-black/70 p-0.5"
     >
       <UIcon

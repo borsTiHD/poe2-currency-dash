@@ -7,7 +7,11 @@ import { itemAsPreview } from '~/utils/itemPreview'
 import type { GearSource } from '~/utils/gearStore'
 
 /** Card of an entry: the item itself, or what a wish asks for. */
-const props = defineProps<{ source: GearSource }>()
+const props = defineProps<{
+  source: GearSource
+  /** An item somebody else has; the search of a wish is one anyway. */
+  wish?: boolean
+}>()
 
 const { t } = useI18n()
 const { data: tiers, load: loadTiers } = useModTiers()
@@ -19,19 +23,28 @@ onMounted(() => {
 
 const { search, loaded, failed, load } = useGearSearch(() => props.source)
 const copied = useCopiedItem(() => props.source.kind === 'item' ? props.source.text : undefined)
+const isWish = computed(() => props.wish || props.source.kind === 'wish')
 const item = computed(() => copied.value && itemAsPreview(copied.value, tiers.value))
 </script>
 
 <template>
+  <ArmouryWishFrame v-if="isWish && (item || search)">
+    <ItemCard
+      v-if="copied && item"
+      :item="item"
+      :art="artOf(item)"
+      :category="tradeCategoryOf(copied.item.itemClass) ?? ''"
+    />
+    <ArmouryWishCard
+      v-else-if="search"
+      :state="search"
+    />
+  </ArmouryWishFrame>
   <ItemCard
-    v-if="copied && item"
+    v-else-if="copied && item"
     :item="item"
     :art="artOf(item)"
     :category="tradeCategoryOf(copied.item.itemClass) ?? ''"
-  />
-  <ArmouryWishCard
-    v-else-if="source.kind === 'wish' && search"
-    :state="search"
   />
   <UAlert
     v-else-if="loaded"

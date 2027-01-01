@@ -1412,7 +1412,7 @@
   },
   "armoury": {
     "title": "Rüstungskammer",
-    "subtitle": "Die ganze Ausrüstung deines Charakters auf einer Seite. Kopiere ein Item im Spiel mit Strg+C und füge es hier irgendwo mit Strg+V ein, es landet von selbst im richtigen Slot. Mit dem Link einer Suche auf GGG Trade merkst du vor, was noch fehlt.",
+    "subtitle": "Die ganze Ausrüstung deines Charakters auf einer Seite. Kopiere ein Item im Spiel mit Strg+C und füge es hier irgendwo mit Strg+V ein, es landet von selbst im richtigen Slot. Zu jedem Slot kannst du dir einen Wunsch merken und ihn mit deinem Item vergleichen.",
     "gear": "Ausrüstung",
     "jewels": "Juwelen",
     "jewelsEmpty": "Noch keine Juwelen. Füge sie einfach ein, so viele du hast.",
@@ -1457,7 +1457,7 @@
       "copy": "Zeige im Spiel auf ein Item und drücke Strg+C. Das Spiel muss dafür auf Englisch laufen.",
       "paste": "Füge es hier mit Strg+V ein, egal wo auf der Seite. Ohne Tastatur geht es über „Item einfügen“.",
       "look": "Wiederhole das für jedes Teil. Ein Klick auf einen Slot zeigt das Item mit deiner Notiz und den Kosten.",
-      "wish": "Etwas fehlt noch? Füge den langen Link einer Suche auf GGG Trade ein, z. B. aus einem Build-Guide. Er wird zum Wunsch und hält den Platz frei, bis du das Item hast."
+      "wish": "Ein Teil fehlt noch oder soll besser werden? Lege im Slot einen Wunsch an, aus dem Item oder von Hand, oder füge den langen Link einer Suche auf GGG Trade ein. Er steht neben dem Item, und du siehst, was noch fehlt."
     },
     "paste": {
       "button": "Item einfügen",
@@ -1482,7 +1482,11 @@
       "wear": "Anziehen",
       "wished": "Wunsch bisher",
       "newWish": "Neuer Wunsch",
-      "enter": "Eintragen"
+      "enter": "Eintragen",
+      "takenWish": "Für {place} gibt es schon einen Wunsch. Entscheide, welcher bleibt. Dein Item ist davon nicht betroffen.",
+      "wishOption": "{place} (hat schon einen Wunsch)",
+      "freeWish": "Für {place} gibt es noch keinen Wunsch.",
+      "asWish": "Als Wunsch merken"
     },
     "cost": {
       "label": "Kosten",
@@ -1513,7 +1517,7 @@
       "saveName": "Speichern",
       "delete": "Set löschen",
       "deleteTitle": "{name} löschen?",
-      "deleteHelp": "Darin sind keine Items. | Darin ist {count} Item mit Notiz und Kosten. | Darin sind {count} Items mit Notizen und Kosten.",
+      "deleteHelp": "Darin ist nichts eingetragen. | Darin ist {count} Eintrag mit Notiz und Kosten. | Darin sind {count} Einträge (Items und Wünsche) mit Notizen und Kosten.",
       "name": "Name des Sets",
       "nameHelp": "Zum Beispiel für einen zweiten Charakter oder für „Leveln“ und „Endgame“. Der Name kann auch leer bleiben.",
       "namePlaceholder": "z. B. Endgame",
@@ -1554,14 +1558,31 @@
     "ask": {
       "title": "Wohin gehört dieser Wunsch?",
       "help": "Die Suche nennt keine Item-Klasse. Wähle hier einen Platz oder klicke auf einen Slot.",
-      "waiting": "Danach wartet noch {count} Wunsch. | Danach warten noch {count} Wünsche."
+      "waiting": "Danach wartet noch {count} Wunsch. | Danach warten noch {count} Wünsche.",
+      "several": "Dafür gibt es mehrere Slots. Wähle hier einen aus oder klicke darauf.",
+      "wrongPlace": "„{name}“ passt nicht in diesen Slot ({place})."
     },
     "wish": {
       "label": "Wunsch",
       "named": "{name} (Wunsch)",
       "anyItem": "Beliebiges Item",
       "note": "Kein Item, sondern eine Suche: Das Gesuchte muss mindestens diese Werte haben.",
-      "notCorrupted": "Es darf nicht verdorben sein."
+      "notCorrupted": "Es darf nicht verdorben sein.",
+      "panel": "{place}: Wunsch",
+      "beside": "Dazu ein Wunsch: {name}",
+      "start": "Was soll hier einmal hin? Dein Item bleibt dabei, wie es ist.",
+      "startJewel": "Suchst du ein neues Juwel? Der Wunsch wird ein eigener Eintrag bei den Juwelen.",
+      "startLink": "Oder füge den langen Link einer Suche auf GGG Trade ein, auch aus einem Build-Guide.",
+      "from": {
+        "item": "Aus diesem Item",
+        "blank": "Von Hand",
+        "copied": "Kopiertes Item"
+      },
+      "add": "Wunsch anlegen",
+      "show": "Zum Wunsch",
+      "startEmpty": "Was soll hier einmal hin? Ein Wunsch ist eine Suche, die du dir für diesen Slot merkst.",
+      "wearInstead": "Anziehen (ersetzt {name})",
+      "awaitsItem": "Kopiere das Item im Spiel mit Strg+C und füge es hier mit Strg+V oder über „Item einfügen“ ein. Es wird zum Wunsch und behält seine genauen Werte."
     },
     "search": {
       "open": "Suche anpassen",
@@ -1575,7 +1596,40 @@
       "pasteBlocked": "Nicht eingefügt. Schließe zuerst „Suche anpassen“.",
       "needsCondition": "Wähle mindestens eine Bedingung aus, dann lässt sich der Wunsch speichern.",
       "wrongPlace": "„{itemClass}“ passt nicht in diesen Slot ({place}). Öffne die Suche auf GGG Trade und füge ihren Link hier als neuen Wunsch ein.",
-      "dropped": "Änderungen am Wunsch „{name}“ nicht gespeichert"
+      "dropped": "Änderungen am Wunsch „{name}“ nicht gespeichert",
+      "newTitle": "Neuer Wunsch: {name}",
+      "newHelp": "Wähle aus, was das Gesuchte haben soll, und speichere es als Wunsch. Getragene Items ändern sich dadurch nicht."
+    },
+    "check": {
+      "title": "Dein Item und der Wunsch",
+      "count": "{met} von {count} Werten erfüllt.",
+      "some": "Von den Gesamtwerten und Modifikatoren reichen {count}.",
+      "result": {
+        "met": "Dein Item erfüllt den Wunsch schon.",
+        "missed": "Dein Item erfüllt den Wunsch noch nicht.",
+        "unclear": "Ob dein Item den Wunsch erfüllt, lässt sich nicht sicher sagen."
+      },
+      "status": {
+        "met": "erfüllt",
+        "missed": "nicht erfüllt",
+        "unclear": "nicht vergleichbar"
+      },
+      "values": "Item: {own} · Wunsch: {wanted}",
+      "atLeast": "mindestens {value}",
+      "atMost": "höchstens {value}",
+      "range": "{min} bis {max}",
+      "there": "vorhanden",
+      "notThere": "nicht vorhanden",
+      "unknown": "im Item-Text nicht eindeutig",
+      "maybe": "vielleicht {value}",
+      "sureAndMaybe": "{value}, vielleicht {other}",
+      "traits": {
+        "class": "Item-Klasse",
+        "baseType": "Basistyp",
+        "name": "Name",
+        "rarity": "Seltenheit",
+        "corrupted": "Verderbt"
+      }
     }
   },
   "mini": {

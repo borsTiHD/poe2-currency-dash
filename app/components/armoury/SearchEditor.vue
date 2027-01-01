@@ -6,20 +6,23 @@ import { priceCheckSearch } from '~/utils/priceCheck'
 
 /**
  * Button and side panel to adjust the search for an entry. For an item the changes only last while it is open,
- * a wish is a search itself and can keep them.
+ * a wish is a search itself and can keep them, and a new one is made from it.
  */
 const props = defineProps<{
-  /** Name of the entry. */
+  kind: 'item' | 'wish' | 'new'
+  /** Name of the entry, or the place of a new wish. */
   name: string
   search: ItemEditorState
   league: string
-  wish?: boolean
-  /** Why a changed wish cannot be kept. */
+  /** Of the button. */
+  label: string
+  icon: string
+  /** Why a wish cannot be kept like this. */
   problemOf?: (state: ItemEditorState) => string | null
 }>()
 const emit = defineEmits<{
   save: [state: ItemEditorState]
-  /** Closed with changes of a wish that could have been saved. */
+  /** Closed with changes that could have been saved. */
   drop: [state: ItemEditorState]
 }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -36,17 +39,18 @@ const state = computed<ItemEditorState | null>({
 })
 const changed = computed(() => draft.value !== null && editorToHash(draft.value) !== editorToHash(props.search))
 const adjusted = computed(() => priceCheckSearch(state.value))
-const problem = computed(() => props.wish && changed.value && state.value ? props.problemOf?.(state.value) ?? null : null)
+const isSavable = computed(() => props.kind === 'new' || (props.kind === 'wish' && changed.value))
+const problem = computed(() => isSavable.value && state.value ? props.problemOf?.(state.value) ?? null : null)
 
 /** Thrown away when it is opened again, so the content does not jump back while the panel closes. */
 watch(open, (isOpen) => {
   if (isOpen) draft.value = null
-  else if (props.wish && changed.value && !problem.value && draft.value) emit('drop', draft.value)
+  else if (isSavable.value && changed.value && !problem.value && draft.value) emit('drop', draft.value)
 })
 
 function save() {
-  if (!draft.value || problem.value) return
-  const next = draft.value
+  const next = state.value
+  if (!next || !isSavable.value || problem.value) return
   draft.value = null
   open.value = false
   emit('save', next)
@@ -62,17 +66,17 @@ async function openPriceCheck() {
 <template>
   <USlideover
     v-model:open="open"
-    :title="t('armoury.search.title', { name })"
-    :description="t(wish ? 'armoury.search.wishHelp' : 'armoury.search.itemHelp')"
+    :title="t(kind === 'new' ? 'armoury.search.newTitle' : 'armoury.search.title', { name })"
+    :description="t(`armoury.search.${kind}Help`)"
     :ui="{ content: 'max-w-none sm:max-w-2xl', header: 'shrink-0 py-3', body: 'p-0 sm:p-0', footer: 'block space-y-3 p-4 sm:px-5' }"
   >
     <UButton
       color="neutral"
       variant="outline"
-      icon="i-lucide-sliders-horizontal"
+      :icon="icon"
       class="w-full justify-center"
     >
-      {{ t('armoury.search.open') }}
+      {{ label }}
     </UButton>
 
     <template #body>
@@ -109,9 +113,9 @@ async function openPriceCheck() {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <UButton
-          v-if="wish"
+          v-if="kind !== 'item'"
           icon="i-lucide-save"
-          :disabled="!changed || Boolean(problem)"
+          :disabled="!isSavable || Boolean(problem)"
           @click="save"
         >
           {{ t('armoury.search.save') }}

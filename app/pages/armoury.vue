@@ -2,9 +2,10 @@
 import { useArmouryPage, type GearSelection } from '~/composables/useArmouryPage'
 import { useDashboardSettings } from '~/composables/useDashboardSettings'
 import { useGearTexts } from '~/composables/useGearTexts'
-import { WEAPON_SET_NAMES, weaponSlot, weaponSlotOf, type GearSlotId } from '~/utils/gearSlots'
-import { wornEntries } from '~/utils/gearStore'
+import { WEAPON_SET_NAMES, weaponSlot, weaponSlotOf, type GearPlace } from '~/utils/gearSlots'
+import { placedEntries } from '~/utils/gearStore'
 import { gearKindOf } from '~/utils/itemClasses'
+import type { ItemEditorState } from '~/utils/itemEditor'
 import { parseItemText } from '~/utils/itemText'
 import { priceCheckSearch } from '~/utils/priceCheck'
 import { scrollToElement } from '~/utils/scroll'
@@ -12,10 +13,10 @@ import { scrollToElement } from '~/utils/scroll'
 const { t } = useI18n()
 const { placeName, setName } = useGearTexts()
 const {
-  store, loaded, unsaved, gearSet, worn, notices,
-  selection, selected, marked, flashed, pick, setWeaponSet,
-  decisions, decision, compared, take, takePasted, readingLinks, decidePlace, wearDecided, dismiss, remove, edit,
-  search, searching, wishProblem, saveWish, offerToSaveWish, leftOut, closeLeftOut,
+  store, loaded, unsaved, gearSet, worn, wishes, notices,
+  selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
+  decisions, decision, compared, takenSlots, take, takePasted, readingLinks, decidePlace, wearDecided, wishDecided, dismiss, wear, remove, edit,
+  openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, exportSet, exportAll, importFile
 } = useArmouryPage()
 
@@ -35,9 +36,8 @@ watch([() => store.value, decision, flashed], () => {
   pasteOpen.value = false
 })
 
-const sets = computed(() => store.value.sets.map(set => ({ id: set.id, name: setName(store.value, set), count: wornEntries(set).length })))
+const sets = computed(() => store.value.sets.map(set => ({ id: set.id, name: setName(store.value, set), count: placedEntries(set).length })))
 const jewels = computed(() => worn.value.filter(({ place }) => place === 'jewels'))
-const takenSlots = computed(() => Object.keys(gearSet.value.slots) as GearSlotId[])
 const noticedSlots = computed(() => notices.value.flatMap(notice => 'slot' in notice ? [notice.slot] : []))
 const noticedJewels = computed(() => notices.value.flatMap(notice => notice.kind === 'jewelLimit' ? notice.entryIds : []))
 const noticeTexts = computed(() => notices.value.map((notice) => {
@@ -46,12 +46,12 @@ const noticeTexts = computed(() => notices.value.map((notice) => {
 }))
 
 /** Empty place that is open. */
-const emptyPlace = computed(() => selection.value && 'place' in selection.value && !selected.value ? selection.value.place : null)
+const emptyPlace = computed(() => selection.value && 'place' in selection.value && !selected.value && !wished.value ? selection.value.place : null)
 /** A two-handed weapon needs the other hand, too. */
 const heldBy = computed(() => {
   const weapon = emptyPlace.value && weaponSlotOf(emptyPlace.value)
   if (!weapon || weapon.hand !== 'off') return undefined
-  const main = worn.value.find(({ place }) => place === weaponSlot('main', weapon.set))
+  const main = [...worn.value, ...wishes.value].find(({ place }) => place === weaponSlot('main', weapon.set))
   return main && gearKindOf(main.itemClass) === 'twoHand' ? main.name : undefined
 })
 /** On small screens the item opens far below the gear, where nobody would see it. */
@@ -59,7 +59,20 @@ const details = useTemplateRef('details')
 async function show(next: GearSelection) {
   pick(next)
   await nextTick()
-  if (selected.value && details.value && details.value.getBoundingClientRect().top > window.innerHeight * 0.75) scrollToElement(details.value, 'start')
+  if (shown.value.length && details.value && details.value.getBoundingClientRect().top > window.innerHeight * 0.75) scrollToElement(details.value, 'start')
+}
+
+/** The wish of a slot is below its item, often out of sight. */
+function showWish() {
+  const panel = details.value?.querySelector<HTMLElement>('[data-wish]')
+  panel?.focus({ preventScroll: true })
+  scrollToElement(panel, 'start')
+}
+/** The button it came from is gone then, so the new wish gets the focus. */
+async function addWish(place: GearPlace, state: ItemEditorState) {
+  createWish(place, state)
+  await nextTick()
+  showWish()
 }
 
 const STEPS = ['copy', 'paste', 'look', 'wish'] as const
@@ -124,6 +137,7 @@ useSeoMeta({
           <div class="space-y-5 p-3 sm:p-5">
             <ArmouryInventory
               :worn="worn"
+              :wishes="wishes"
               :weapon-set="gearSet.weaponSet"
               :selection="marked"
               :flashed="flashed"
@@ -178,6 +192,7 @@ useSeoMeta({
           <ArmouryComparison
             v-else-if="decision"
             :gear="decision.gear"
+            :wish="decision.role === 'wish'"
             :place="decision.kind === 'compare' ? decision.slot : undefined"
             :options="decision.options"
             :worn="compared"
@@ -186,55 +201,102 @@ useSeoMeta({
             :waiting="decisions.length - 1"
             @update:place="decidePlace"
             @wear="wearDecided"
+            @wish="wishDecided"
             @cancel="dismiss"
           />
-          <template v-else-if="selected">
-            <ArmouryItemPanel
-              :key="selected.entry.id"
-              v-model:searching="searching"
-              :worn="selected"
-              :search="search"
+          <template v-else>
+            <template
+              v-for="{ worn: entry, search, leftOut } in shown"
+              :key="entry.entry.id"
+            >
+              <ArmouryItemPanel
+                :worn="entry"
+                :search="search"
+                :searching="openSearch === entry.entry.id"
+                :league="league"
+                :left-out="leftOut"
+                :wish-problem="state => wishProblem(entry.place, state)"
+                :data-wish="entry.isWish || undefined"
+                :tabindex="entry.isWish ? -1 : undefined"
+                class="scroll-mt-28 focus-visible:outline-none"
+                :replaces="selected?.name"
+                @update:searching="openSearch = $event ? entry.entry.id : null"
+                @edit="edit(entry, $event)"
+                @wear="wear(entry)"
+                @remove="remove(entry)"
+                @save-wish="saveWish(entry, $event)"
+                @drop-wish="dropWish(entry, $event)"
+                @close-left-out="closeLeftOut(entry)"
+              >
+                <template
+                  v-if="!entry.isWish"
+                  #actions
+                >
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                    :icon="wished ? 'i-lucide-bookmark' : 'i-lucide-bookmark-plus'"
+                    @click="showWish"
+                  >
+                    {{ t(wished ? 'armoury.wish.show' : 'armoury.wish.add') }}
+                  </UButton>
+                </template>
+                <ArmouryWishCheck
+                  v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
+                  :text="selected.entry.source.text"
+                  :search="search"
+                  :exact="entry.entry.source.kind === 'item'"
+                />
+              </ArmouryItemPanel>
+              <ItemKnownPrices
+                :league="league"
+                :search="priceCheckSearch(search)"
+                :target-id="typicalTargetId"
+              />
+            </template>
+            <LayoutPanel
+              v-if="!shown.length"
+              :title="emptyPlace ? placeName(emptyPlace) : t('armoury.start.title')"
+            >
+              <div class="space-y-4 p-4 sm:p-5">
+                <template v-if="emptyPlace">
+                  <p class="text-sm">
+                    {{ heldBy ? t('armoury.heldBy', { name: heldBy }) : t('armoury.emptyPlace') }}
+                  </p>
+                  <p class="text-sm text-muted">
+                    {{ t('armoury.emptyPlaceHelp') }}
+                  </p>
+                </template>
+                <ol
+                  v-else
+                  class="list-decimal space-y-2 pl-5 text-sm leading-6 marker:text-primary"
+                >
+                  <li
+                    v-for="step in STEPS"
+                    :key="step"
+                  >
+                    {{ t(`armoury.start.${step}`) }}
+                  </li>
+                </ol>
+              </div>
+            </LayoutPanel>
+            <ArmouryWishStart
+              v-if="wishPlace"
+              v-model:open="openSearch"
+              v-model:awaits-item="awaitsWish"
+              :place="wishPlace"
+              :is-worn="Boolean(selected)"
+              :starts="wishStarts"
               :league="league"
-              :left-out="leftOut"
-              :wish-problem="wishProblem"
-              @edit="edit(selected, $event)"
-              @remove="remove(selected)"
-              @save-wish="saveWish(selected, $event)"
-              @drop-wish="offerToSaveWish(selected, $event)"
-              @close-left-out="closeLeftOut"
-            />
-            <ItemKnownPrices
-              :league="league"
-              :search="priceCheckSearch(search)"
-              :target-id="typicalTargetId"
+              :wish-problem="state => wishProblem(wishPlace!, state)"
+              data-wish
+              tabindex="-1"
+              class="scroll-mt-28 focus-visible:outline-none"
+              @create="addWish(wishPlace, $event)"
+              @drop="dropNewWish(wishPlace, $event)"
             />
           </template>
-          <LayoutPanel
-            v-else
-            :title="emptyPlace ? placeName(emptyPlace) : t('armoury.start.title')"
-          >
-            <div class="space-y-4 p-4 sm:p-5">
-              <template v-if="emptyPlace">
-                <p class="text-sm">
-                  {{ heldBy ? t('armoury.heldBy', { name: heldBy }) : t('armoury.emptyPlace') }}
-                </p>
-                <p class="text-sm text-muted">
-                  {{ t('armoury.emptyPlaceHelp') }}
-                </p>
-              </template>
-              <ol
-                v-else
-                class="list-decimal space-y-2 pl-5 text-sm leading-6 marker:text-primary"
-              >
-                <li
-                  v-for="step in STEPS"
-                  :key="step"
-                >
-                  {{ t(`armoury.start.${step}`) }}
-                </li>
-              </ol>
-            </div>
-          </LayoutPanel>
         </div>
       </div>
     </UContainer>
