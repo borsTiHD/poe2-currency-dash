@@ -1872,7 +1872,7 @@
       "title": "Match with the game",
       "check": "Check that everything is the same as in the game: {stage}, weapon set {set}, the bonuses above and the gear here.",
       "open": "Open the character window in the game. No flask and no charm may be active.",
-      "type": "It shows e.g. 76% (88%). The number in brackets matters. The one in front only tells the maximum when it is lower.",
+      "type": "It shows e.g. 75% (94%). The number in brackets matters. The one in front only tells the maximum when it is lower.",
       "shown": "in front",
       "total": "in brackets",
       "shownFor": "{name}: number in front of the brackets",

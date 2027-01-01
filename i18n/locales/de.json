@@ -1872,7 +1872,7 @@
       "title": "Mit dem Spiel abgleichen",
       "check": "Prüfe, ob alles zum Spiel passt: {stage}, Waffenset {set}, die Boni oben und die Ausrüstung hier.",
       "open": "Öffne im Spiel das Charakterfenster. Kein Fläschchen und kein Charm darf gerade wirken.",
-      "type": "Dort steht z. B. 76% (88%). Wichtig ist die Zahl in Klammern. Die Zahl davor verrät nur das Maximum, wenn sie niedriger ist.",
+      "type": "Dort steht z. B. 75% (94%). Wichtig ist die Zahl in Klammern. Die Zahl davor verrät nur das Maximum, wenn sie niedriger ist.",
       "shown": "davor",
       "total": "in Klammern",
       "shownFor": "{name}: Zahl vor der Klammer",

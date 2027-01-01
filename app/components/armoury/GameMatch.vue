@@ -86,14 +86,14 @@ function match() {
             :model-value="row.shown"
             :label="t('armoury.match.shownFor', { name: resistanceName(row.resistance) })"
             :invalid="isWrong(row)"
-            placeholder="76"
+            placeholder="75"
             @update:model-value="type(row.resistance, 'shown', $event)"
           />
           <ArmouryPercentField
             :model-value="row.total"
             :label="t('armoury.match.totalFor', { name: resistanceName(row.resistance) })"
             :invalid="isWrong(row) || missesTotal(row)"
-            placeholder="(88)"
+            placeholder="(94)"
             @update:model-value="type(row.resistance, 'total', $event)"
           />
         </template>

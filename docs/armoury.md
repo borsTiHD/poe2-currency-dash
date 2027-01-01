@@ -207,7 +207,7 @@ These rules are for version 1.0, checked on January 1, 2027. GGG does not list t
 
 1. Check that progress, weapon set, bonuses and the gear on the page are the same as in the game.
 2. Open the character window in the game while no flask and no charm is active.
-3. Choose **Match with the game** and type in the numbers. The game shows e.g. `76% (88%)`: the one in brackets matters. The one in front only tells your maximum when it is lower.
+3. Choose **Match with the game** and type in the numbers. The game shows e.g. `75% (94%)`: the one in brackets matters. The one in front only tells your maximum when it is lower.
 
 The page subtracts gear and bonuses, adds the penalty back and stores only the rest. So the result stays right when you swap an item or your progress changes. Match again when your passive tree changes. If you change a bonus afterwards, the page asks whether the rest still fits. You can also type in the rest by hand, or only some of the resistances.
 
