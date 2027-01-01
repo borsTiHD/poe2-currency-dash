@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import statFile from '~~/shared/data/tradeStats.json'
-import { buildTradeStatIndex } from '~~/shared/utils/tradeStats'
 import { findGearStats, findInGear, gearPreview, gearQueryWords, markFound } from '~/utils/gearSearch'
 import type { GearPlace, WeaponSet } from '~/utils/gearSlots'
 import {
@@ -21,18 +19,11 @@ import { createGearEntry, createGearSet, createGearWish, putEntry, type GearSet 
 import { gearWishSearch } from '~/utils/gearWish'
 import { emptyEditor, labelRow, statRow, withRowLimits, type EditorRowGroup, type EditorRowLabel, type ItemEditorRow, type ItemEditorState } from '~/utils/itemEditor'
 import type { ItemModKind } from '~/utils/itemText'
-import { listTradeStats } from '~/utils/tradeStatMatch'
 import de from '~~/i18n/locales/de.json'
+import { FULL_GEAR as FULL, gearOf as gear, STAT_LIST as list } from './gearSets'
 import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
-const list = { index: buildTradeStatIndex(statFile), stats: listTradeStats(statFile) }
-
-type Placed = Partial<Record<Exclude<GearPlace, 'jewels'>, string>> & { jewels?: string[] }
-function gear({ jewels = [], ...slots }: Placed, set: GearSet = createGearSet()): GearSet {
-  const placed = Object.entries(slots).reduce((current, [place, text]) => putEntry(current, place as GearPlace, createGearEntry(text)), set)
-  return jewels.reduce((current, text) => putEntry(current, 'jewels', createGearEntry(text)), placed)
-}
 const wishItem = (set: GearSet, place: GearPlace, text: string) => putEntry(set, place, createGearEntry(text), 'wish')
 const wishSearch = (set: GearSet, place: GearPlace, state: Partial<ItemEditorState>) => putEntry(set, place, createGearWish(gearWishSearch({ ...emptyEditor(), ...state, rows: (state.rows ?? []).map((row, at) => row.group === 'mod' ? { ...row, key: `mod.${at}` } : row) })))
 const limit = (group: EditorRowGroup, label: EditorRowLabel, min?: number, max?: number) => withRowLimits(labelRow(group, label), min, max, 100)
@@ -47,27 +38,6 @@ const valueOf = (stats: GearStats, label: GearStatLabel) => gearStatOf(stats, la
 const valuesOf = (stats: GearStats, ...labels: GearStatLabel[]) => Object.fromEntries(labels.map(label => [label, valueOf(stats, label)]))
 const partsOf = (stat?: GearStat) => stat?.parts.map(({ source, values }) => `${source.place} ${values.join('-')}`)
 const textStat = (stats: GearStats, text: string, group = 'gear') => stats.stats.find(stat => stat.statText === text && stat.group === group)
-
-/** A whole character of the copied items, with three weapon sets. */
-const FULL = gear({
-  helmet: EXAMPLE_ITEMS.helmet,
-  body: EXAMPLE_ITEMS.chest,
-  gloves: EXAMPLE_ITEMS.gloves,
-  boots: EXAMPLE_ITEMS.boots,
-  belt: GEAR_ITEMS.uniqueBelt,
-  amulet: GEAR_ITEMS.anointedAmulet,
-  ring1: GEAR_ITEMS.qualityRing,
-  ring2: EXAMPLE_ITEMS.ring,
-  lifeFlask: GEAR_ITEMS.magicLifeFlask,
-  manaFlask: GEAR_ITEMS.uniqueManaFlask,
-  charm1: EXAMPLE_ITEMS.charm,
-  main1: EXAMPLE_ITEMS.sword,
-  main2: TWIN_SWORDS.first,
-  off2: TWIN_SWORDS.second,
-  main3: GEAR_ITEMS.talisman,
-  off3: GEAR_ITEMS.castFocus,
-  jewels: [GEAR_ITEMS.corruptedJewel, GEAR_ITEMS.affinityJewel, GEAR_ITEMS.rareJewel]
-})
 
 describe('sums of the gear', () => {
   const stats = sums(FULL)

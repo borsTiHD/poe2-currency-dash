@@ -91,6 +91,9 @@ export type GearStatLabel = ItemPropertyId | Exclude<ItemTotalId, 'energyShield'
 /** Why values of several items stay next to each other: they only count under a condition, multiply or belong to one item. */
 export type GearStatScope = 'condition' | 'multiplier' | 'radius' | 'item'
 
+/** A wish only says how much something is at least or at most. */
+export type ValueLimit = 'min' | 'max'
+
 /** What one item or wish contributes. */
 export interface GearStatPart {
   source: ReadGear
@@ -98,8 +101,7 @@ export interface GearStatPart {
   text?: string
   /** One per number of the stat, empty when it has none or a wish does not say how much. */
   values: number[]
-  /** A wish only says how much it is at least or at most. */
-  limit?: 'min' | 'max'
+  limit?: ValueLimit
 }
 
 export interface GearStat {
@@ -115,7 +117,7 @@ export interface GearStat {
   text?: string
   /** The sum, `null` when the parts are only listed: see `scope` and the limits of wishes. */
   values: number[] | null
-  limit?: 'min' | 'max'
+  limit?: ValueLimit
   scope?: GearStatScope
   percent: boolean
   decimals: number
@@ -372,6 +374,13 @@ export function gearStatOf({ stats }: GearStats, label: GearStatLabel): GearStat
 }
 
 // Comparing sums
+
+/** What `b - a` says: at least 90 instead of exactly 80 is at least 10 more; two limits only say something when they point apart. */
+export function limitOfDifference(a?: ValueLimit, b?: ValueLimit): ValueLimit | 'open' | undefined {
+  const turned = a && (a === 'min' ? 'max' : 'min')
+  if (turned && b) return turned === b ? b : 'open'
+  return turned ?? b
+}
 
 /** One stat in several sums, in their order; missing where nothing has it. */
 export interface GearStatComparison {
