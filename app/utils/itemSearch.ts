@@ -5,18 +5,28 @@ export interface SearchableItem {
 
 const NO_MATCH = 4
 
+/** Words of a query in lower case. */
+export function searchWords(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+/** Whether every word is somewhere in the text, also inside of another word. */
+export function hasEveryWord(text: string, words: string[]): boolean {
+  const lower = text.toLowerCase()
+  return words.every(word => lower.includes(word))
+}
+
 function rank(item: SearchableItem, term: string, words: string[]): number {
   const label = item.label.toLowerCase()
   if (label.startsWith(term)) return 0
   if (label.includes(` ${term}`)) return 1
-  if (words.every(word => label.includes(word))) return 2
-  const text = `${label} ${item.description?.toLowerCase() ?? ''}`
-  return words.every(word => text.includes(word)) ? 3 : NO_MATCH
+  if (hasEveryWord(label, words)) return 2
+  return hasEveryWord(`${label} ${item.description ?? ''}`, words) ? 3 : NO_MATCH
 }
 
 /** Items matching every word of the query: names starting with it first, matches in the description last. */
 export function searchItems<T extends SearchableItem>(items: T[], query: string): T[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = searchWords(query)
   if (!words.length) return items
   const term = words.join(' ')
   return items
@@ -33,7 +43,7 @@ export interface TextPart {
 
 /** Splits a text at the words of the query, so the matches can be marked. */
 export function highlightParts(text: string, query: string): TextPart[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = searchWords(query)
   const lower = text.toLowerCase()
   if (!words.length || lower.length !== text.length) return [{ text, match: false }]
   const marked = new Array<boolean>(text.length).fill(false)

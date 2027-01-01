@@ -9,6 +9,8 @@ import type { MatchedMod, ModMatchResult } from './tradeStatMatch'
 export interface ItemPreviewLine {
   /** Name in front of the text, for values of the item. */
   label?: string
+  /** What the value or total is called in the editor (`itemEditor.filters.<value>`). */
+  value?: EditorRowLabel
   text: string
   kind?: ItemModKind
   /** Tier of the shown value, 1 = best; missing when unknown or not certain. */
@@ -19,6 +21,8 @@ export interface ItemPreviewLine {
   rows?: string[]
   /** Part of the search; everything else is only there because the item has it. */
   active: boolean
+  /** Found by the search of the visitor. */
+  found?: boolean
   /** Names the shown value as a limit, see `withLimits`. */
   limit?: RowSide
   /** The limit on the other side, which the text does not show. */
@@ -45,10 +49,12 @@ export interface ItemPreview {
   /** Mods in the sections of the game: enchantments, runes, implicits, the rest. */
   mods: ItemPreviewLine[][]
   corrupted?: ItemPreviewLine
+  /** The title was found by the search of the visitor. */
+  titleFound?: boolean
 }
 
 /** The card is worded like the game, which this app reads in English only. */
-const VALUE_NAMES: Partial<Record<EditorRowLabel, string>> = {
+export const VALUE_NAMES: Partial<Record<EditorRowLabel, string>> = {
   quality: 'Quality',
   ar: 'Armour',
   ev: 'Evasion Rating',
@@ -100,7 +106,7 @@ function withValues(mod: MatchedMod, change: (value: number, at: number) => numb
 }
 
 /** A mod of the stat list, which leaves out the plus sign and marks local mods. */
-function listedText(row: ItemEditorRow, looseness: number): string {
+export function listedText(row: ItemEditorRow, looseness: number): string {
   const text = (row.text ?? '').replace(STAT_SCOPE_SUFFIX, '')
   const value = weakest(row, looseness)
   if (value === undefined) return text
@@ -200,7 +206,7 @@ function itemValues(state: ItemEditorState, item?: ParsedItemText): { properties
     const value = active ? weakest(row!, state.looseness) : own
     if (value === undefined && !active) return []
     const text = value === undefined ? ANY_VALUE : String(round(value, decimals))
-    return [{ label: VALUE_NAMES[label], text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active, ...(row ? { rows: [row.key] } : {}), ...(label === 'sockets' && value !== undefined ? { sockets: value } : {}) }]
+    return [{ label: VALUE_NAMES[label], value: label, text: `${label === 'quality' ? '+' : ''}${text}${percent ? '%' : ''}`, active, ...(row ? { rows: [row.key] } : {}), ...(label === 'sockets' && value !== undefined ? { sockets: value } : {}) }]
   }
   return {
     properties: [
@@ -229,7 +235,7 @@ export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, ti
     if (row.group === 'mod') lines.push({ kind: row.origin ?? 'explicit', text: listedText(row, state.looseness), tier, rows: [row.key], active: true })
     if (row.group === 'total') {
       const value = weakest(row, state.looseness)
-      lines.push({ kind: 'explicit', text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), tier, rows: [row.key], active: true })
+      lines.push({ kind: 'explicit', value: row.label, text: TOTAL_TEXTS[row.label as ItemTotalId].replace('#', value === undefined ? ANY_VALUE : String(value)), tier, rows: [row.key], active: true })
     }
   }
 
@@ -250,7 +256,7 @@ export function buildItemPreview(state: ItemEditorState, pasted?: PastedItem, ti
 }
 
 /** Skills without a level look like a description to the stat list. */
-const SKILL_LINE = /^Grants Skill: /i
+export const SKILL_LINE = /^Grants Skill: /i
 
 /** The item itself, without a search: every line counts, with the values the game shows and the tiers they have. */
 export function itemAsPreview(pasted: PastedItem, tiers: ModTierTable | null = null): ItemPreview {

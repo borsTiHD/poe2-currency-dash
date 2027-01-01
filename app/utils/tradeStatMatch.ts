@@ -58,6 +58,13 @@ export interface MatchedMod {
   inverted: boolean
 }
 
+/** Every value on its own, in the order of `statText`: `Adds 8 to 14 Cold Damage` has two. */
+export function modValues({ text, rolls, value, inverted }: MatchedMod): number[] {
+  const numbers = (text.match(STAT_NUMBER) ?? []).filter((_, at) => rolls[at]).map(Number)
+  if (!numbers.length) return value === undefined ? [] : [value]
+  return inverted ? numbers.map(number => -Math.abs(number)) : numbers
+}
+
 export interface UnmatchedMod {
   kind: ItemModKind
   text: string

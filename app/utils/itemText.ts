@@ -29,6 +29,17 @@ export interface ItemTextProperties {
   elementalDps?: number
 }
 
+export const ITEM_REQUIREMENTS = ['level', 'strength', 'dexterity', 'intelligence'] as const
+export type ItemRequirement = typeof ITEM_REQUIREMENTS[number]
+
+/** What the character needs for the item. */
+export interface ItemTextRequirement {
+  requirement: ItemRequirement
+  value: number
+  /** The character who copied the text did not have it at that time. */
+  unmet: boolean
+}
+
 /** What the seller asks for, from the line `Note: ~b/o 10 exalted`. */
 export interface ItemTextPrice {
   amount: number
@@ -49,6 +60,8 @@ export interface ParsedItemText {
   quality?: number
   /** As in the text, e.g. `Level 65, 121 Str`. */
   requires?: string
+  /** The same, one by one. */
+  requirements: ItemTextRequirement[]
   sockets: number
   corrupted: boolean
   unidentified: boolean
@@ -84,6 +97,9 @@ const FLASK_STATE = /^Currently has /i
 const AUGMENTED = / \(augmented\)/g
 /** Price of a trade tab (`~price`) or of the item itself (`~b/o`); fractions are allowed: `1/3 divine`. */
 const NOTE_PRICE = /^~(?:b\/o|price)\s+(\d+(?:[.,]\d+)?)(?:\/(\d+(?:[.,]\d+)?))?\s+([a-z][a-z'-]{0,39})$/i
+/** One part of `Level 61, 86 (unmet) Int`. */
+const REQUIREMENT = /(Level\s+)?(\d+)((?:\s*\([^)]*\))*)\s*(Str|Dex|Int)?/gi
+const REQUIRED_ATTRIBUTES: Record<string, ItemRequirement> = { str: 'strength', dex: 'dexterity', int: 'intelligence' }
 const NAME_PREFIX = /^(?:Superior|Exceptional)\s+/
 const FLAG_LINES = new Set(['mirrored', 'split', 'sanctified', 'unmodifiable', 'fractured item', 'desecrated item'])
 const RARITIES: ItemTextRarity[] = ['normal', 'magic', 'rare', 'unique']
@@ -141,6 +157,13 @@ function readPrice(note: string): ItemTextPrice | undefined {
   return Number.isFinite(price) && price > 0 ? { amount: price, currency: match[3]!.toLowerCase() } : undefined
 }
 
+function readRequirements(value: string): ItemTextRequirement[] {
+  return Array.from(value.matchAll(REQUIREMENT)).flatMap(([, level, amount, marks, attribute]) => {
+    const requirement = level ? 'level' : REQUIRED_ATTRIBUTES[attribute?.toLowerCase() ?? '']
+    return requirement ? [{ requirement, value: Number(amount), unmet: /\bunmet\b/i.test(marks ?? '') }] : []
+  })
+}
+
 interface RawProperties {
   physical: number
   elemental: number
@@ -166,8 +189,10 @@ function readProperty(line: string, item: ParsedItemText, damage: RawProperties)
   else if (key === 'physical damage') damage.physical += averageDamage(value)
   else if (/^(?:elemental|fire|cold|lightning) damage$/.test(key)) damage.elemental += averageDamage(value)
   else if (key === 'item level') item.itemLevel = number
-  else if (key === 'requires') item.requires = value.replace(/\s*\([^)]*\)/g, '').trim() || undefined
-  else if (key === 'sockets') item.sockets = value.split(/\s+/).filter(Boolean).length
+  else if (key === 'requires') {
+    item.requires = value.replace(/\s*\([^)]*\)/g, '').trim() || undefined
+    item.requirements = readRequirements(value)
+  } else if (key === 'sockets') item.sockets = value.split(/\s+/).filter(Boolean).length
   else if (key === 'limited to') item.limit = number
   else if (key === 'note') item.price = readPrice(value)
   else return /^(?:requirements|level|str|dex|int|strength|dexterity|intelligence|chaos damage|stack size|radius)$/.test(key)
@@ -242,6 +267,7 @@ export function parseItemText(input: string): ItemTextResult {
   const item: ParsedItemText = {
     itemClass: head.find(line => /^Item Class:/i.test(line))?.replace(/^Item Class:\s*/i, '') ?? '',
     rarity: RARITIES.find(rarity => rarity === rarityText) ?? 'other',
+    requirements: [],
     sockets: 0,
     corrupted: false,
     unidentified: false,
