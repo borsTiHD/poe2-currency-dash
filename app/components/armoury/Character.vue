@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
-import { bonusResistances, cleanCharacter, countBonuses, hasBonus, knownRest, MAXIMUM_RANGE, REST_RANGE, stageOf, withBonus, type GearCharacter } from '~/utils/gearCharacter'
+import { bonusResistances, cleanCharacter, hasBonus, knownRest, MAXIMUM_RANGE, REST_RANGE, stageOf, withBonus, type GearCharacter } from '~/utils/gearCharacter'
 import type { WeaponSet } from '~/utils/gearSlots'
 import {
   RESISTANCE_BONUSES,
@@ -38,18 +38,12 @@ const isMatching = defineModel<boolean>('matching', { required: true })
 
 const { t } = useI18n()
 const { labelName } = useGearStatTexts()
-const { resistanceName, givesText, stageText } = useResistanceTexts()
+const { resistanceName, givesText, stageText, characterText } = useResistanceTexts()
 
 const stage = computed(() => stageOf(props.character))
 const stageOptions = RESISTANCE_STAGES.map(({ id }) => id)
 const known = computed(() => knownRest(props.character))
 const hasRest = computed(() => known.value.length > 0 || Object.keys(props.character?.maximum ?? {}).length > 0)
-const summary = computed(() => [
-  stageText(stage.value),
-  t('armoury.character.bonusCount', { count: countBonuses(props.character) }, countBonuses(props.character)),
-  t(`armoury.character.restState.${!known.value.length ? 'none' : known.value.length < RESISTANCES.length ? 'some' : 'all'}`)
-].join(' · '))
-
 /** The rest was worked out with other bonuses, so it may count one of them twice now. */
 const fitting = ref(bonusResistances(props.character))
 const isRestInDoubt = computed(() => {
@@ -115,7 +109,7 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
   <LayoutDisclosure
     v-model:open="isOpen"
     :title="t('armoury.character.title')"
-    :summary="summary"
+    :summary="characterText(character)"
   >
     <div class="space-y-6 border-l border-accented pl-3 text-sm sm:pl-4">
       <section class="space-y-2">

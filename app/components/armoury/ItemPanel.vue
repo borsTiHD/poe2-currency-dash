@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { useGearTexts } from '~/composables/useGearTexts'
-import type { WornItem } from '~/composables/useArmouryPage'
+import type { WornItem } from '~/composables/useGearView'
 import { BENCH, type GearPlace } from '~/utils/gearSlots'
-import { copyText } from '~/utils/clipboard'
 import { cleanCost, type GearExtras } from '~/utils/gearStore'
 import type { ItemEditorState } from '~/utils/itemEditor'
-import { priceCheckSearch } from '~/utils/priceCheck'
 import type { TradeLinkLeftOut } from '~/utils/tradeLinkImport'
 
 /** An entry with its searches and what the visitor noted about it. */
@@ -38,21 +36,12 @@ const emit = defineEmits<{
 const searching = defineModel<boolean>('searching', { required: true })
 
 const { t } = useI18n()
-const toast = useToast()
 const { placeName, costText } = useGearTexts()
 
 /** Price of the item text. On own items it can also be the own asking price, so it is only a suggestion. */
 const offered = computed(() => props.worn.entry.cost ? undefined : cleanCost(props.worn.item?.price))
 const source = computed(() => props.worn.entry.source)
 const isBenched = computed(() => props.worn.place === BENCH)
-
-async function copyItem() {
-  if (source.value.kind !== 'item') return
-  const copied = await copyText(source.value.text)
-  toast.add(copied
-    ? { title: t('armoury.copied'), color: 'success', icon: 'i-lucide-check' }
-    : { title: t('item.gameSearch.copyFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
-}
 </script>
 
 <template>
@@ -98,47 +87,25 @@ async function copyItem() {
               {{ target.replaces ? t('armoury.wish.wearInstead', { name: target.replaces }) : isBenched ? t('armoury.bench.wearAt', { place: placeName(target.place) }) : t('armoury.compare.wear') }}
             </UButton>
           </div>
-          <section
-            v-if="search || source.kind === 'item'"
-            class="space-y-2"
-            :aria-label="t('item.tradeLink.title')"
+          <ArmouryItemActions
+            :source="source"
+            :search="search"
+            :league="league"
           >
-            <template v-if="search">
-              <ItemTradeButton
-                :league="league"
-                :search="priceCheckSearch(search)"
-              />
-              <ArmourySearchEditor
-                v-model:open="searching"
-                :name="worn.name"
-                :search="search"
-                :league="league"
-                :kind="!worn.isWish ? 'item' : source.kind === 'item' ? 'wishedItem' : 'wish'"
-                :label="t('armoury.search.open')"
-                icon="i-lucide-sliders-horizontal"
-                :problem-of="wishProblem"
-                @save="emit('saveWish', $event)"
-                @drop="emit('dropWish', $event)"
-              />
-              <ItemGameSearch :state="search" />
-            </template>
-            <UButton
-              v-if="source.kind === 'item'"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-clipboard-copy"
-              class="w-full justify-center"
-              @click="copyItem"
-            >
-              {{ t('armoury.copy') }}
-            </UButton>
-            <p
+            <ArmourySearchEditor
               v-if="search"
-              class="text-xs leading-5 text-muted"
-            >
-              {{ t('armoury.search.disclaimer') }}
-            </p>
-          </section>
+              v-model:open="searching"
+              :name="worn.name"
+              :search="search"
+              :league="league"
+              :kind="!worn.isWish ? 'item' : source.kind === 'item' ? 'wishedItem' : 'wish'"
+              :label="t('armoury.search.open')"
+              icon="i-lucide-sliders-horizontal"
+              :problem-of="wishProblem"
+              @save="emit('saveWish', $event)"
+              @drop="emit('dropWish', $event)"
+            />
+          </ArmouryItemActions>
           <div class="space-y-1.5">
             <ArmouryCostField
               :model-value="worn.entry.cost"

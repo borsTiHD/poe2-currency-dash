@@ -188,7 +188,7 @@ function parseGearSets(value: unknown): GearSet[] {
   return (Array.isArray(value) ? value : []).slice(0, MAX_GEAR_SETS).flatMap(set => parseGearSet(set, used) ?? [])
 }
 
-function parseJson(text: string | null): Record<string, unknown> | null {
+export function parseJson(text: string | null): Record<string, unknown> | null {
   try {
     const parsed: unknown = text ? JSON.parse(text) : null
     return isRecord(parsed) ? parsed : null
@@ -501,9 +501,19 @@ export function revertChange(current: ArmouryStore, before: ArmouryStore, after:
   return { ...current, sets, activeSet: sets.find(set => set.id === wanted)?.id ?? sets[0]!.id }
 }
 
-// Files
+// Files and links
 
-export function buildArmouryExport(sets: GearSet[]): string {
+/** An entry outside of this browser: ids and times only mean something here. */
+export type GivenGearEntry = Omit<GearEntry, 'id' | 'addedAt'> & Partial<Pick<GearEntry, 'id' | 'addedAt'>>
+/** A set for somebody else, read with `readGivenSets`. Whatever is empty can be missing. */
+export interface GivenGearSet extends Partial<Omit<GearSet, 'slots' | 'wishes' | 'jewels' | 'bench'>> {
+  slots?: Partial<Record<GearSlotId, GivenGearEntry>>
+  wishes?: Partial<Record<GearSlotId, GivenGearEntry[]>>
+  jewels?: GivenGearEntry[]
+  bench?: GivenGearEntry[]
+}
+
+export function buildArmouryExport(sets: GivenGearSet[]): string {
   return JSON.stringify({ format: EXPORT_FORMAT, version: 1, sets }, null, 2)
 }
 
@@ -514,20 +524,28 @@ const countEntries = (value: unknown): number => {
   return entriesIn(value.slots) + entriesIn(value.wishes) + lengthOf(value.jewels) + lengthOf(value.bench)
 }
 
-/** Sets of an export file with new ids, so they never replace own ones. `skipped` = items that could not be taken over. */
-export function parseArmouryImport(text: string): { sets: GearSet[], skipped: number } | null {
-  const file = parseJson(text)
-  if (file?.format !== EXPORT_FORMAT || !Array.isArray(file.sets)) return null
-  const sets = parseGearSets(file.sets).map(set => copyGearSet({
+/**
+ * Sets of a file or a link, which can come from anybody. They get new ids, so they never replace own ones.
+ * `skipped` = entries that could not be taken over.
+ */
+export function readGivenSets(given: unknown[]): { sets: GearSet[], skipped: number } {
+  const sets = parseGearSets(given).map(set => copyGearSet({
     ...set,
     slots: Object.fromEntries(Object.entries(set.slots).filter(([slot, entry]) => fitsGearPlace(entry.source, slot as GearSlotId))),
     wishes: mapWishes(set.wishes, (entries, slot) => entries.filter(entry => fitsGearPlace(entry.source, slot))),
     jewels: set.jewels.filter(entry => fitsGearPlace(entry.source, JEWELS)),
     bench: set.bench.filter(({ source }) => gearKindOf(gearClassOf(source) ?? ''))
   }, set.name))
-  if (!sets.length) return null
   const sum = (list: unknown[]) => list.reduce<number>((total, set) => total + countEntries(set), 0)
-  return { sets, skipped: sum(file.sets) - sum(sets) }
+  return { sets, skipped: sum(given) - sum(sets) }
+}
+
+/** Sets of an export file; `null` for any other file. */
+export function parseArmouryImport(text: string): { sets: GearSet[], skipped: number } | null {
+  const file = parseJson(text)
+  if (file?.format !== EXPORT_FORMAT || !Array.isArray(file.sets)) return null
+  const found = readGivenSets(file.sets)
+  return found.sets.length ? found : null
 }
 
 // What to look at; nothing of it is forbidden

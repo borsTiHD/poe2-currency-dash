@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import type { TypicalCurrencyId } from '~~/shared/utils/typicalCurrencies'
+import { useArmourySums } from '~/composables/useArmourySums'
+import { useGearDetails } from '~/composables/useGearDetails'
+import { useGearTexts } from '~/composables/useGearTexts'
+import { useGearView } from '~/composables/useGearView'
+import type { GearSet } from '~/utils/gearStore'
+import { priceCheckSearch } from '~/utils/priceCheck'
+
+/** Somebody else's set to look at. What the visitor switches here only lasts while it is open. */
+const props = defineProps<{ set: GearSet, league: string, targetId: TypicalCurrencyId }>()
+
+const { t } = useI18n()
+const { placeName } = useGearTexts()
+
+const weaponSet = ref(props.set.weaponSet)
+const gearSet = computed<GearSet>(() => ({ ...props.set, weaponSet: weaponSet.value }))
+const { worn, wishes, benched, notices, selection, selected, wished, entries, show, setWeaponSet } = useGearView(() => gearSet.value, (next) => {
+  weaponSet.value = next
+})
+const {
+  isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornSums, handsConflict, weaponSets, query, words, found, results
+} = useArmourySums(() => gearSet.value)
+const { details, showPicked, showWish, openSource } = useGearDetails(show, () => entries.value.length > 0)
+
+/** Everything that was bought; wishes are not. */
+const owned = computed(() => [...worn.value.filter(({ isWish }) => !isWish), ...benched.value].map(({ entry }) => entry))
+</script>
+
+<template>
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+    <ArmouryGearPanel
+      v-model:query="query"
+      :title="t('armoury.gear')"
+      :worn="worn"
+      :wishes="wishes"
+      :benched="benched"
+      :weapon-set="weaponSet"
+      :selection="selection"
+      :notices="notices"
+      :searchable="!isEmpty"
+      :found="found"
+      :results="results"
+      :loading="!sums && !failed"
+      hide-empty
+      @pick="showPicked"
+      @open="openSource"
+      @update:weapon-set="setWeaponSet"
+    >
+      <ArmourySpent
+        :entries="owned"
+        :league="league"
+        :target-id="targetId"
+      />
+    </ArmouryGearPanel>
+
+    <div
+      ref="details"
+      tabindex="-1"
+      role="group"
+      :aria-label="t('armoury.details')"
+      class="min-w-0 focus-visible:outline-none scroll-mt-20 space-y-6 lg:row-span-2"
+    >
+      <template
+        v-for="{ worn: entry, search } in entries"
+        :key="entry.entry.id"
+      >
+        <ArmourySharedItem
+          :worn="entry"
+          :search="search"
+          :league="league"
+          :words="words"
+          :data-wish="entry.isWish || undefined"
+          :tabindex="entry.isWish ? -1 : undefined"
+          class="scroll-mt-28 focus-visible:outline-none"
+        >
+          <template
+            v-if="entry === selected && wished"
+            #actions
+          >
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="xs"
+              icon="i-lucide-bookmark"
+              @click="showWish"
+            >
+              {{ t('armoury.wish.show') }}
+            </UButton>
+          </template>
+          <ArmouryWishCheck
+            v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
+            :text="selected.entry.source.text"
+            :search="search"
+            :exact="entry.entry.source.kind === 'item'"
+          />
+        </ArmourySharedItem>
+        <ItemKnownPrices
+          :league="league"
+          :search="priceCheckSearch(search)"
+          :target-id="targetId"
+        />
+      </template>
+      <LayoutPanel
+        v-if="!entries.length"
+        :title="selection && 'place' in selection ? placeName(selection.place) : t('armoury.details')"
+      >
+        <p class="p-4 text-sm sm:p-5">
+          {{ t('armoury.emptyPlace') }}
+        </p>
+      </LayoutPanel>
+    </div>
+
+    <ArmouryGearValues
+      v-if="!isEmpty"
+      v-model:with-wishes="withWishes"
+      :set-id="set.id"
+      :character="set.character"
+      :weapon-set="weaponSet"
+      :counted="counted"
+      :sums="sums"
+      :worn-sums="wornSums"
+      :sets="weaponSets"
+      :has-wishes="hasWishes"
+      :hands-conflict="handsConflict"
+      :failed="failed"
+      :league="league"
+      readonly
+      @open="openSource"
+      @retry="load"
+    />
+  </div>
+</template>

@@ -5,13 +5,23 @@ function copyWithSelection(text: string): boolean {
   field.style.position = 'fixed'
   field.style.opacity = '0'
   const focused = document.activeElement
+  // An open dialog takes the focus back from the field at once, so the text is given here and not by the selection.
+  let given = false
+  const give = (event: ClipboardEvent) => {
+    if (!event.clipboardData) return
+    event.clipboardData.setData('text/plain', text)
+    event.preventDefault()
+    given = true
+  }
+  document.addEventListener('copy', give, { capture: true, once: true })
   document.body.append(field)
   field.select()
   try {
-    return document.execCommand('copy')
+    return document.execCommand('copy') && given
   } catch {
     return false
   } finally {
+    document.removeEventListener('copy', give, { capture: true })
     field.remove()
     if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
   }

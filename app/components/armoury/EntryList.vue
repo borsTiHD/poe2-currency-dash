@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WornItem } from '~/composables/useArmouryPage'
+import type { WornItem } from '~/composables/useGearView'
 
 /** Entries without a place of their own in the inventory: jewels and the bench. */
 defineProps<{

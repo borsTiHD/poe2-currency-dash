@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGearSearch } from '~/composables/useGearSearch'
 import { useGearTexts } from '~/composables/useGearTexts'
-import type { WornItem } from '~/composables/useArmouryPage'
+import type { WornItem } from '~/composables/useGearView'
 import type { NewGear } from '~/utils/gearPaste'
 import { JEWELS, type GearPlace, type GearSlotId } from '~/utils/gearSlots'
 import { cleanCost, MAX_GEAR_JEWELS, type GearCost, type GearEntry, type GearSet } from '~/utils/gearStore'

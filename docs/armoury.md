@@ -2,7 +2,7 @@
 
 The armoury (`/armoury`) shows the whole gear of a character on one page, laid out like in the game: gear, flasks, charms, jewels and the three weapon sets. You copy the items in the game yourself, the app does not read your character.
 
-Your items never leave the browser. The server only delivers the page, the pictures and the prices.
+Your items stay in your browser unless you [share a set](#sharing-a-set) yourself. The server never gets them, it only delivers the page, the pictures and the prices.
 
 ## Adding items
 
@@ -276,6 +276,31 @@ After every change a message with **Undo** stays for ten seconds; only the two l
 
 Up to 20 sets, e.g. one per character or one for levelling. The menu next to the selection creates, copies, renames and deletes them.
 
+## Sharing a set
+
+**Share set** in the same menu makes a link that contains the whole set. Whoever opens it sees your gear with its cards, sums and resistances. There is no upload and no short link: everything is in the part of the address behind `#`, which browsers never send to the server. So the link works as long as this site does, and **nobody can take it back or change it later**. Whoever has it can read everything in it.
+
+Before you copy it, the page lists what is inside:
+
+| Always | Only when you switch it on |
+|---|---|
+| Name of the set, worn items of all weapon sets, jewels, wishes, open weapon set, settings of the [character](#character) | Notes, costs, bench |
+
+Without **Costs and prices** the price of a listing (`Note: ~price ...`) is removed from the item texts, too. The switches start off every time. A set with nothing but a bench cannot be shared.
+
+**How long is the link?** The page shows it. For a full set of 16 items in three weapon sets, 3 jewels, 3 wishes and a character it measured about 6,500 characters, with notes, costs and two items on the bench about 6,900. A single item is about 700. Messages on Discord hold 2,000 characters, so a full set does not fit there. **Save as a file** gives you the same content as a JSON file to attach; it is opened with **Load from a file** in the menu. The file option there (**Save set as a file**) is your own backup and always contains everything.
+
+Very large sets with a full bench of long items can exceed what a link may hold (1 million characters), and very old browsers cannot pack one. The page says so and offers the file.
+
+### Opening a shared set
+
+A link opens the set only to look at, marked as **View only**. You can click items, switch the weapon set, count the wishes, search in it and open searches on GGG Trade. Nothing of it is stored, and your own sets stay as they are. Pasting an item does nothing there, the page tells you why. Only the league at the top is your usual setting for the whole site.
+
+- **Take over as a new set** adds it to your sets, with **Undo**. It never replaces one of yours. With 20 sets you have to delete one first.
+- **Back to my sets** removes the link from the address. The back button of the browser shows the shared set again.
+
+If a link is cut off, damaged, too long or from a newer version of the site, the page says which of these it is. Every part of a link is checked like a file: entries that cannot be read are left out, and the page says how many.
+
 ## Notices
 
 They only point something out and never block anything:
@@ -285,6 +310,6 @@ They only point something out and never block anything:
 
 ## Storage and files
 
-The sets are stored in this browser only (`localStorage`, key `poe2-dashboard:armoury:v1`). They are gone when you delete the browser data, and the page warns you when the browser could not save. Save them as a file now and then.
+The sets are stored in this browser only (`localStorage`, key `poe2-dashboard:armoury:v1`). They are gone when you delete the browser data, and the page warns you when the browser could not save. Save them as a file now and then. To show a set to somebody else, use [a link](#sharing-a-set).
 
 The menu saves one set or all sets as a JSON file. Loading a file adds its sets to yours and never replaces any; a name that is taken gets a number. Entries that cannot be read or lie in the wrong slot are left out, and the page says how many. That includes wishes whose search is broken or too long, and everything on the bench that is not an item for a character.

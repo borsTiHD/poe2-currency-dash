@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WornItem } from '~/composables/useArmouryPage'
+import type { WornItem } from '~/composables/useGearView'
 
 /** One place for an item. */
 const props = defineProps<{
