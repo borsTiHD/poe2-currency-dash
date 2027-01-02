@@ -132,7 +132,7 @@ Some things cannot be judged from the item text. They are **not comparable** and
 
 ## Values of the gear
 
-Below the slots the page adds up what you wear: gear, jewels and the weapon set that is open. Every value opens to show which item gives how much; a click on the item goes to its slot.
+Below the gear the page adds up what you wear: gear, jewels and the weapon set that is open. The values stand in four blocks: defence, damage, resistances, and attributes with everything else. Every value opens to show which item gives how much; a click on the item goes to its slot.
 
 **These are only the values on your items.** Passive tree, quests and skills are missing, and increases like "5% increased maximum Life" or "41% increased Armour from Equipped Body Armour" are listed, but not applied. The character window of the game therefore shows other numbers.
 
@@ -150,7 +150,7 @@ Lines the page does not recognize, unidentified items and items it cannot read a
 
 ### With wishes
 
-The switch **with wishes** shows what your gear would give with them: in every slot with a wish, the wish counts instead of the item. Wished jewels are added to your jewels, because they do not replace a certain one.
+The switch **with wishes** in the [character bar](#the-character-bar) shows what your gear would give with them: in every slot with a wish, the wish counts instead of the item. Wished jewels are added to your jewels, because they do not replace a certain one.
 
 - A wished item counts with its exact values.
 - A search counts with its minimums, and every sum with such a part says "at least". An upper limit alone adds nothing.
@@ -161,9 +161,18 @@ The switch **with wishes** shows what your gear would give with them: in every s
 
 **Compare weapon sets** puts the sets you use next to each other, each with the rest of your gear, and only shows the values that differ. The button appears with at least two sets.
 
+## The character bar
+
+As soon as there is an item, the bar **Character** at the top of the page shows what matters most at a glance:
+
+- The four [resistances](#resistances), each with what is missing up to the maximum or what is over it
+- The highest level and attributes your items [need](#requirements), with what your gear gives
+
+It also names the weapon set that counts. **Details** opens the calculation, everything that is left out, what other weapon sets are missing, and the items behind the requirements. The number of notes next to it tells you that there is something to read. **Set up character** opens a side panel with everything that is on no item, see [Character](#character).
+
 ## Resistances
 
-The page works out what the character window of the game shows: fire, cold, lightning and chaos with everything you wear, your bonuses and the penalty of your area. Each part has its own column:
+The page works out what the character window of the game shows: fire, cold, lightning and chaos with everything you wear, your bonuses and the penalty of your area. In the **Details** each part has its own column:
 
 **Total = gear + bonus + rest − penalty**
 
@@ -176,7 +185,7 @@ The page works out what the character window of the game shows: fire, cold, ligh
 
 ### Character
 
-The section **Character** is closed at first and sums up its settings in one line. They belong to the set, so they are part of its copies and files.
+**Set up character** opens the settings in a side panel. Changes apply at once, and the resistances at the bottom of the panel follow. The bar sums up the settings in one line. They belong to the set, so they are part of its copies and files.
 
 **Progress** sets the penalty. Act 1 to 6 and the endgame can be chosen, the endgame is the default:
 
@@ -210,13 +219,13 @@ These rules are for version 1.0, checked on January 1, 2027. GGG does not list t
 
 1. Check that progress, weapon set, bonuses and the gear on the page are the same as in the game.
 2. Open the character window in the game while no flask and no charm is active.
-3. Choose **Match with the game** and type in the numbers. The game shows e.g. `75% (94%)`: the one in brackets matters. The one in front only tells your maximum when it is lower.
+3. Choose **Copy values from the game** in the character bar and type in the numbers. They are also part of **Set up character**. The game shows e.g. `75% (94%)`: the one in brackets matters. The one in front only tells your maximum when it is lower.
 
-The page subtracts gear and bonuses, adds the penalty back and stores only the rest. So the result stays right when you swap an item or your progress changes. Match again when your passive tree changes. If you change a bonus afterwards, the page asks whether the rest still fits. You can also type in the rest by hand, or only some of the resistances.
+The page subtracts gear and bonuses, adds the penalty back and stores only the rest. So the result stays right when you swap an item or your progress changes. Match again when your passive tree changes. If you change a bonus afterwards, the page asks whether the rest still fits. You can also match only some of the resistances, or type in the rest by hand at **Passive tree and everything else**.
 
 ### What does not count
 
-Everything that is not certain is named below the table instead of being added or left out silently:
+Everything that is not certain is named next to the calculation in the **Details** instead of being added or left out silently:
 
 - Modifiers with a condition, e.g. "+10% to Fire Resistance while on Low Life"
 - Flasks, charms and modifiers that work in the radius of a jewel
@@ -233,7 +242,7 @@ The [comparison](#comparing-before-you-swap) warns when a swap lowers a resistan
 
 ### Topping up
 
-When fire, cold or lightning is below the maximum, **Top up missing resistances** shows:
+When fire, cold or lightning is below the maximum, **Top up missing resistances** in the **Details** shows:
 
 - **Free suffixes:** magic and rare items with room for a resistance that is missing and not on them yet.
 - **Low tiers:** a missing resistance at least three tiers below the best one the item level allows.
@@ -244,9 +253,9 @@ Corrupted, mirrored and sanctified items are left out, and so are fractured modi
 
 ## Requirements
 
-Below the values the page shows the highest level and attributes your items need, which item it is, and what your gear gives of that attribute, with the tattoos you chose at [Character](#character) next to it. It never says whether that is enough: class and passive tree give attributes, too, and the page knows neither.
+The [character bar](#the-character-bar) shows the highest level and attributes your items need and what your gear gives of that attribute, with the tattoos you chose at [Character](#character) next to it. Its **Details** name the items that need it. It never says whether that is enough: class and passive tree give attributes, too, and the page knows neither.
 
-Other weapon sets that need more are named, because a skill can change to them at any time. If the game marked a requirement as not met when you copied the item, the page says that, too. Searches have no requirements.
+Other weapon sets that need more are named there, because a skill can change to them at any time. If the game marked a requirement as not met when you copied the item, the page says that, too. Searches have no requirements.
 
 ## Searching in the gear
 

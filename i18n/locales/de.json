@@ -1687,6 +1687,12 @@
       "setsEqual": "Die Waffensets unterscheiden sich in keinem Wert.",
       "value": "Wert",
       "activeSet": "aktiv",
+      "blocks": {
+        "defence": "Verteidigung",
+        "damage": "Schaden",
+        "resistance": "Resistenzen",
+        "other": "Attribute und Sonstiges"
+      },
       "mods": "Weitere Modifikatoren",
       "modsHelp": "Gleiche Modifikatoren mehrerer Items sind zusammengezählt. Der Text ist wie im Spiel englisch.",
       "flasks": "Fläschchen und Charms",
@@ -1831,7 +1837,7 @@
       "drop": "{name} fällt von {from} auf {to}, {missing} unter dem Maximum.",
       "dropPartial": "Ohne Passivbaum gerechnet.",
       "notes": {
-        "fixed": "{name}: „{text}“ legt den Wert fest ({names}), egal was sonst dazukommt. Die Rechnung oben gilt dafür nicht.",
+        "fixed": "{name}: „{text}“ legt den Wert fest ({names}), egal was sonst dazukommt. Die Rechnung hier gilt dafür nicht.",
         "condition": "{name}: „{text}“ hängt von etwas ab.",
         "radius": "{name}: „{text}“ wirkt auf Fertigkeiten im Umkreis des Juwels.",
         "flask": "{name}: „{text}“ wirkt nur beim Benutzen.",
@@ -1847,7 +1853,7 @@
         "formula": "Gesamt = Ausrüstung + Boni + Rest − Abzug. In Klammern steht der Wert ohne Obergrenze, wie im Charakterfenster.",
         "penalty": "Gebiete ziehen Feuer, Kälte und Blitz etwas ab: nichts in Akt 1, 60 im Endgame. Chaos bleibt verschont. Das Spiel nennt diesen Abzug nirgends, deshalb steht er hier als eigene Spalte.",
         "maximum": "Das Maximum ist 75, Ausrüstung und Passivbaum können es erhöhen, höchstens auf 90.",
-        "left": "Modifikatoren mit Bedingung, Fläschchen und Charms zählen nicht. Was fehlt, steht unter der Tabelle.",
+        "left": "Modifikatoren mit Bedingung, Fläschchen und Charms zählen nicht. Was fehlt, steht darüber bei den Hinweisen.",
         "checked": "GGG nennt die Stufen nicht in den Patch Notes. Sie stammen aus Path of Building und mehreren Guides, die übereinstimmen (geprüft am 1. Januar 2027)."
       },
       "withoutTreeShared": "Das Spiel zeigt deshalb andere Werte.",
@@ -1855,6 +1861,11 @@
     },
     "character": {
       "title": "Charakter",
+      "edit": "Charakter einstellen",
+      "editHelp": "Alles, was nicht auf den Items steht. Änderungen gelten sofort für dieses Set.",
+      "fromGame": "Werte aus dem Spiel übernehmen",
+      "details": "Details",
+      "hints": "{count} Hinweis | {count} Hinweise",
       "stage": "{name} ({penalty})",
       "stages": {
         "act1": "Akt 1",
@@ -1879,7 +1890,7 @@
       "trial": "Prüfung für {resistance}",
       "trialOpen": "noch nicht",
       "rest": "Passivbaum und Sonstiges",
-      "restHelp": "Alles, was weder auf Items noch oben bei den Boni steht. Am einfachsten findet es die Seite selbst heraus.",
+      "restHelp": "Alles, was weder auf Items noch oben bei den Boni steht. Am einfachsten rechnet es die Seite aus den Werten deines Charakterfensters aus.",
       "moreMaximum": "Mehr Max.",
       "restFor": "Rest für {name} in Prozent",
       "maximumFor": "Zusätzliches Maximum für {name} in Prozent",
@@ -1889,8 +1900,8 @@
       "restFits": "Rest stimmt noch"
     },
     "match": {
-      "title": "Mit dem Spiel abgleichen",
-      "check": "Prüfe, ob alles zum Spiel passt: {stage}, Waffenset {set}, die Boni oben und die Ausrüstung hier.",
+      "title": "Aus deinem Charakterfenster",
+      "check": "Prüfe, ob alles zum Spiel passt: {stage}, Waffenset {set}, die dauerhaften Boni weiter unten und die Ausrüstung hier.",
       "open": "Öffne im Spiel das Charakterfenster. Kein Fläschchen und kein Charm darf gerade wirken.",
       "type": "Dort steht z. B. 75% (94%). Wichtig ist die Zahl in Klammern. Die Zahl davor verrät nur das Maximum, wenn sie niedriger ist.",
       "shown": "davor",

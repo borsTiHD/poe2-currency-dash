@@ -170,8 +170,28 @@ useSeoMeta({
         :actions="[{ label: t('armoury.sets.exportAll'), icon: 'i-lucide-download', color: 'neutral', variant: 'outline', onClick: exportAll }]"
       />
 
-      <!-- On small screens the open item stays next to the slots and the sums come last. -->
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+      <ArmouryCharacterBar
+        v-if="loaded && !isEmpty"
+        :key="gearSet.id"
+        v-model:with-wishes="withWishes"
+        :character="gearSet.character"
+        :weapon-set="gearSet.weaponSet"
+        :counted="counted"
+        :sums="sums"
+        :worn-sums="wornSums"
+        :sets="weaponSets"
+        :has-wishes="hasWishes"
+        :hands-conflict="handsConflict"
+        :failed="sumsFailed"
+        :league="league"
+        @open="openSource"
+        @retry="loadSums"
+        @change="setCharacter"
+        @match="matchCharacter(wornSums!, $event)"
+        @clear="clearRest"
+      />
+
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
         <ArmouryGearPanel
           v-model:query="query"
           :title="t('armoury.gear')"
@@ -208,7 +228,7 @@ useSeoMeta({
           tabindex="-1"
           role="group"
           :aria-label="t('armoury.details')"
-          class="min-w-0 focus-visible:outline-none scroll-mt-20 space-y-6 lg:row-span-2"
+          class="min-w-0 focus-visible:outline-none scroll-mt-20 space-y-6"
         >
           <p
             v-if="readingLinks"
@@ -363,28 +383,17 @@ useSeoMeta({
             />
           </template>
         </div>
-
-        <ArmouryGearValues
-          v-if="loaded && !isEmpty"
-          v-model:with-wishes="withWishes"
-          :set-id="gearSet.id"
-          :character="gearSet.character"
-          :weapon-set="gearSet.weaponSet"
-          :counted="counted"
-          :sums="sums"
-          :worn-sums="wornSums"
-          :sets="weaponSets"
-          :has-wishes="hasWishes"
-          :hands-conflict="handsConflict"
-          :failed="sumsFailed"
-          :league="league"
-          @open="openSource"
-          @retry="loadSums"
-          @change="setCharacter"
-          @match="matchCharacter(wornSums!, $event)"
-          @clear="clearRest"
-        />
       </div>
+
+      <ArmourySums
+        v-if="loaded && !isEmpty && sums"
+        :sums="sums"
+        :weapon-set="gearSet.weaponSet"
+        :sets="weaponSets"
+        :with-wishes="withWishes"
+        :hands-conflict="handsConflict"
+        @open="openSource"
+      />
     </UContainer>
   </div>
 </template>

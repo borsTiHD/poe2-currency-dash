@@ -1,7 +1,8 @@
 import { useGearTexts } from '~/composables/useGearTexts'
 import { gearItemName } from '~/utils/gearPaste'
 import type { GearStatDelta } from '~/utils/gearCompare'
-import type { GearStat, GearStatGap, GearStatPart, ReadGear } from '~/utils/gearStats'
+import { bonusAttribute, type GearCharacter } from '~/utils/gearCharacter'
+import { gearStatOf, type GearStat, type GearStatGap, type GearStatPart, type GearStats, type ReadGear } from '~/utils/gearStats'
 import type { EditorRowLabel } from '~/utils/itemEditor'
 import type { ItemRequirement } from '~/utils/itemText'
 
@@ -11,6 +12,12 @@ export function useGearStatTexts() {
   const { placeName, wishName } = useGearTexts()
 
   const labelName = (label: EditorRowLabel) => t(`itemEditor.filters.${label}`)
+
+  /** `Feuerresistenz gesamt (Total fire resistance)` as name and English wording, which is missing in English. */
+  const labelParts = (label: EditorRowLabel) => {
+    const [, name = '', english] = labelName(label).match(/^(.*?)(?: (\(.*\)))?$/) ?? []
+    return { name, english }
+  }
 
   const needName = (requirement: ItemRequirement) => requirement === 'level' ? t('armoury.needs.level') : labelName(requirement)
 
@@ -35,6 +42,15 @@ export function useGearStatTexts() {
     if (stat.values || stat.parts.length === 1) return valueText(stat, { ...stat, limit: stat.limit ?? stat.parts[0]!.limit }, isShort)
     const parts = stat.parts.some(({ values }) => values.length) ? stat.parts : stat.parts.slice(0, 1)
     return parts.map(part => valueText(stat, part, isShort)).join(' · ')
+  }
+
+  /** What the gear gives of an attribute, with the tattoos of the character; a level comes from nowhere else. */
+  function givenText(requirement: ItemRequirement, sums: GearStats, character?: GearCharacter): string | undefined {
+    if (requirement === 'level') return undefined
+    const stat = gearStatOf(sums, requirement)
+    const gear = stat?.values ? t('armoury.needs.given', { value: valueText(stat, stat) }) : t('armoury.needs.givenNothing')
+    const tattoo = bonusAttribute(character, requirement)
+    return tattoo ? t('armoury.needs.withTattoo', { gear, value: tattoo.toLocaleString(locale.value) }) : gear
   }
 
   /** How much more or less it is. */
@@ -66,5 +82,5 @@ export function useGearStatTexts() {
     return t(`armoury.sums.gaps.${gap.kind}`, { name })
   }
 
-  return { labelName, needName, statName, valueText, statValue, statCell, deltaText, entryName, sourceName, gapText }
+  return { labelName, labelParts, needName, givenText, statName, valueText, statValue, statCell, deltaText, entryName, sourceName, gapText }
 }

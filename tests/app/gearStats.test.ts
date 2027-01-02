@@ -6,9 +6,11 @@ import {
   compareGearStats,
   countedGear,
   gearNeeds,
+  gearStatBlocks,
   gearStatOf,
   hasHandsConflict,
   readGearSet,
+  reportGearNeeds,
   unmetNeeds,
   usedWeaponSets,
   type GearStat,
@@ -137,6 +139,22 @@ describe('sums of the gear', () => {
   })
 })
 
+describe('blocks of the values', () => {
+  it('has every named value of the gear once, and nothing else', () => {
+    const total = sums(FULL)
+    const blocks = gearStatBlocks(total)
+    expect(blocks.map(({ block }) => block)).toEqual(['defence', 'damage', 'resistance', 'other'])
+    const keys = blocks.flatMap(({ stats }) => stats.map(({ key }) => key))
+    expect(keys.toSorted()).toEqual(total.stats.filter(({ group, label }) => group === 'gear' && label).map(({ key }) => key).toSorted())
+    expect(blocks[2]!.stats.map(({ label }) => label)).toEqual(['fireResistance', 'coldResistance', 'lightningResistance', 'elementalResistance', 'chaosResistance'])
+  })
+
+  it('leaves out empty blocks', () => {
+    expect(gearStatBlocks(sums(gear({ belt: GEAR_ITEMS.normalBelt })))).toEqual([])
+    expect(gearStatBlocks({ stats: [], gaps: [] })).toEqual([])
+  })
+})
+
 describe('weapon sets', () => {
   it('counts the weapons of one set only', () => {
     expect(valueOf(sums(FULL, 2), 'dexterity')).toBe(14 + 15 + 12)
@@ -240,6 +258,17 @@ describe('requirements', () => {
 
   it('only tells what the text says was not met', () => {
     expect(unmetNeeds(readGearSet(FULL, list)).map(({ requirement, value, sources }) => [requirement, value, sources[0]!.place])).toEqual([['intelligence', 91, 'off3']])
+  })
+
+  it('names what only the other weapon sets need more', () => {
+    const sources = readGearSet(FULL, list)
+    const sets = ([1, 3] as const).map(set => ({ set, gear: countedGear(sources, set) }))
+    const report = (weaponSet: WeaponSet) => reportGearNeeds(countedGear(sources, weaponSet), weaponSet, sets)
+    expect(report(1).needs).toEqual(gearNeeds(countedGear(sources, 1)))
+    expect(report(1).others.map(({ set, need }) => [set, need.requirement, need.value])).toEqual([[3, 'level', 77], [3, 'intelligence', 91]])
+    expect(report(3).others).toEqual([])
+    // Also from a set that is not open, but only once.
+    expect(report(1).unmet).toHaveLength(1)
   })
 })
 

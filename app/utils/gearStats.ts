@@ -142,10 +142,15 @@ export interface GearStats {
 
 /** Values of weapons and shields: two weapons do not add up. */
 const SINGLE_PROPERTIES = new Set<ItemPropertyId>(['pdps', 'edps', 'crit', 'aps', 'reload_time', 'block'])
-const LABEL_ORDER: readonly GearStatLabel[] = [
-  'life', 'mana', 'ar', 'ev', 'es', 'ward', 'block', 'fireResistance', 'coldResistance', 'lightningResistance', 'elementalResistance', 'chaosResistance',
-  'pdps', 'edps', 'crit', 'aps', 'reload_time', 'movementSpeed', 'strength', 'dexterity', 'intelligence', 'allAttributes', 'spirit'
-]
+/** Values that belong together, in the order they are shown. */
+const LABEL_BLOCKS = {
+  defence: ['life', 'mana', 'ar', 'ev', 'es', 'ward', 'block'],
+  damage: ['pdps', 'edps', 'crit', 'aps', 'reload_time'],
+  resistance: ['fireResistance', 'coldResistance', 'lightningResistance', 'elementalResistance', 'chaosResistance'],
+  other: ['strength', 'dexterity', 'intelligence', 'allAttributes', 'movementSpeed', 'spirit']
+} as const satisfies Record<string, readonly GearStatLabel[]>
+export type GearStatBlock = keyof typeof LABEL_BLOCKS
+const LABEL_ORDER: readonly GearStatLabel[] = Object.values(LABEL_BLOCKS).flat()
 const ELEMENTS = ['fireResistance', 'coldResistance', 'lightningResistance'] as const
 /** Values an item can also give without having them itself, like the energy shield of an amulet. */
 const FLAT_VALUES: Record<string, GearStatLabel[]> = {
@@ -373,6 +378,14 @@ export function gearStatOf({ stats }: GearStats, label: GearStatLabel): GearStat
   return stats.find(stat => stat.label === label)
 }
 
+/** The named values of the gear in their blocks; empty ones are left out. */
+export function gearStatBlocks({ stats }: GearStats): Array<{ block: GearStatBlock, stats: GearStat[] }> {
+  return (Object.entries(LABEL_BLOCKS) as Array<[GearStatBlock, readonly GearStatLabel[]]>).flatMap(([block, labels]) => {
+    const own = labels.flatMap(label => stats.filter(stat => stat.group === 'gear' && stat.label === label))
+    return own.length ? [{ block, stats: own }] : []
+  })
+}
+
 // Comparing sums
 
 /** What `b - a` says: at least 90 instead of exactly 80 is at least 10 more; two limits only say something when they point apart. */
@@ -438,4 +451,24 @@ export function unmetNeeds(sources: ReadGear[]): GearNeed[] {
 /** Items whose line `Requires` is there but says nothing known. */
 export function unreadNeeds(sources: ReadGear[]): ReadGear[] {
   return sources.filter(({ pasted }) => pasted?.item.requires && !pasted.item.requirements.length)
+}
+
+export interface GearNeedReport {
+  needs: GearNeed[]
+  /** What other weapon sets need more; a skill can change to them at any time. */
+  others: Array<{ set: WeaponSet, need: GearNeed }>
+  unmet: GearNeed[]
+  unread: ReadGear[]
+}
+
+export function reportGearNeeds(counted: ReadGear[], weaponSet: WeaponSet, sets: Array<{ set: WeaponSet, gear: ReadGear[] }>): GearNeedReport {
+  const needs = gearNeeds(counted)
+  const all = [...new Map([...counted, ...sets.flatMap(({ gear }) => gear)].map(source => [source.id, source])).values()]
+  const highest = ({ requirement }: GearNeed) => needs.find(need => need.requirement === requirement)?.value ?? 0
+  return {
+    needs,
+    others: sets.filter(({ set }) => set !== weaponSet).flatMap(({ set, gear }) => gearNeeds(gear).filter(need => need.value > highest(need)).map(need => ({ set, need }))),
+    unmet: unmetNeeds(all),
+    unread: unreadNeeds(all)
+  }
 }
