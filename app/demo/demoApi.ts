@@ -34,7 +34,7 @@ import {
 } from '~~/shared/utils/demoHistory'
 import { demoArbitrage } from './demoArbitrage'
 import { DemoApiError } from './errors'
-import { demoRateLimits, demoServerInfo } from './demoServerInfo'
+import { demoRateLimits, demoServerInfo, demoUpdateStatus } from './demoServerInfo'
 import { demoTrackedItems, demoTrackedItemsExchange } from './demoTrade'
 import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
@@ -235,6 +235,8 @@ export async function handleDemoApiRequest(route: string, query: URLSearchParams
       return await demoTrackedItems()
     case 'server-info':
       return await demoServerInfo(context.appVersion)
+    case 'server-info/update':
+      return demoUpdateStatus(context.appVersion)
     case 'server-info/rate-limits':
       return demoRateLimits(seed)
     default:

@@ -195,6 +195,9 @@ services:
       POE2_SERVER_INFO_ENABLED: "true"
       # [optional] "admin" limits the server info to admins of one of the logins below. Default "public".
       # POE2_SERVER_INFO_ACCESS: "admin"
+      # [optional] The server info compares the running version with the latest release on GitHub (at most one request
+      # every 6 hours, only while somebody opens the page). "false" = GitHub is never asked. Default "true".
+      # POE2_UPDATE_CHECK_ENABLED: "true"
 
       # [optional] Login without an OIDC provider, only for private use (own computer, home network). At least 12
       # characters (openssl rand -hex 16). Opens the admin area (/admin). Ignored while OIDC settings are present.

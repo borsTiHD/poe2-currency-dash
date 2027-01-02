@@ -131,6 +131,10 @@ describe('demo build api', () => {
     expect(status.trade.cooldownUntil).toBeGreaterThan(status.generatedAt)
   })
 
+  it('is always up to date', async () => {
+    expect(await handleDemoApiRequest('server-info/update', new URLSearchParams(), CTX)).toMatchObject({ state: 'current', latest: { version: '1.2.3' } })
+  })
+
   it('reports plausible server info with diagnostics, retry queue and timelines', async () => {
     const info = await handleDemoApiRequest('server-info', new URLSearchParams(), CTX) as ServerInfoResponse
     expect(info.version).toBe('1.2.3')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AuthSessionResponse, AppConfigResponse, ServerInfoResponse } from '~~/shared/types/poe'
+import type { AuthSessionResponse, AppConfigResponse, ServerInfoResponse, UpdateStatusResponse } from '~~/shared/types/poe'
 import { hasRole } from '~~/shared/utils/authRole'
 import { formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import type { ServerInfoTabItem } from '~/components/server-info/Tabs.vue'
@@ -43,6 +43,8 @@ const { data: info, pending, error, refresh } = useFetch<ServerInfoResponse>('/a
   key: 'server-info'
 })
 const rateLimits = useServerRateLimits()
+// On its own, so the page never waits for GitHub; without an answer it just says nothing about updates.
+const { data: update } = useFetch<UpdateStatusResponse>('/api/server-info/update', { key: 'server-update', server: false })
 const loginRequired = computed(() => isLoginRequiredError(error.value) || isLoginRequiredError(rateLimits.error.value))
 const { refreshSession } = useAuthSession()
 watch(loginRequired, (required) => {
@@ -238,6 +240,7 @@ useSeoMeta({
           v-if="activeTab === 'overview'"
           :info="info"
           :rate-limits="rateLimits"
+          :update="update ?? null"
           :now-ms="nowMs"
           @select="activeTab = $event"
         />
