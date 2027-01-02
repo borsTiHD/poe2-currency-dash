@@ -17,7 +17,7 @@ const { placeName, setName } = useGearTexts()
 const {
   store, loaded, unsaved, gearSet, worn, wishes, notices,
   benched, selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
-  decisions, decision, compared, decided, otherHand, origin, decidedWish, takenSlots, take, takePasted, readingLinks,
+  decisions, decision, compared, decided, otherHand, origin, takeOver, decidedEntry, decideTakeOver, decidedWish, takenSlots, take, takePasted, readingLinks,
   decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareUnworn, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
   version, decideVersion, openItem, saveItem, dropItem, resetItem,
   openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
@@ -253,7 +253,8 @@ useSeoMeta({
             v-else-if="decision"
             :gear="decision.gear"
             :wish="decision.role === 'wish'"
-            :entry="decision.entry"
+            :entry="decidedEntry ?? decision.entry"
+            :take-over="takeOver"
             :place="decision.kind === 'compare' ? decision.place : undefined"
             :options="decision.options"
             :worn="compared"
@@ -274,6 +275,7 @@ useSeoMeta({
             @update:jewel="decideJewel"
             @update:keeps-hands="decideHands"
             @update:version="decideVersion"
+            @update:take-over="decideTakeOver"
             @wear="wearDecided"
             @bench="benchDecided"
             @wish="wishDecided"

@@ -1,5 +1,5 @@
 import { findFreePlace, findGearTarget, findWishedSlots, JEWELS, shownPlaces, shownSlotsFor, type GearPlace, type GearSlotId, type GearTarget } from './gearSlots'
-import { findSameEntry, gearClassOf, hasJewelRoom, rivalEntry, roleOf, type GearEntry, type GearRole, type GearSet, type GearSource } from './gearStore'
+import { findSameEntry, gearClassOf, hasJewelRoom, isFormerVersion, rivalEntry, roleOf, wornEntries, type GearEntry, type GearRole, type GearSet, type GearSource } from './gearStore'
 import { gearWishSearch } from './gearWish'
 import { gearKindOf, itemClassOf } from './itemClasses'
 import { canSearch, type ItemEditorState } from './itemEditor'
@@ -76,6 +76,12 @@ export function planGear(set: GearSet, gear: NewGear, pick?: GearPick | null, ro
   if (same && !(target.kind === 'free' && target.place === picked)) {
     const free = findFreePlace(itemClass, state)
     return { kind: 'same', place: same.place, entryId: same.entry.id, ...(free && hasRoom(free) ? { free } : {}), gear, role }
+  }
+  // So does one that only changed in the game: it goes where it is, and not into the next free place.
+  const former = role === 'worn' ? wornEntries(set).find(({ entry }) => isFormerVersion(entry.source, gearSourceOf(gear))) : undefined
+  if (former && !(target.kind === 'free' && target.place === picked)) {
+    const jewel = former.place === JEWELS
+    return { kind: 'compare', place: former.place, ...(jewel ? { jewel: former.entry.id } : {}), options: jewel ? [JEWELS] : shownSlotsFor(itemClass, state), gear, role }
   }
   if (target.kind === 'ask') return { kind: 'ask', options: places, gear, role }
   if (target.kind === 'taken') return { kind: 'compare', place: target.slot, options: target.options, gear, role }

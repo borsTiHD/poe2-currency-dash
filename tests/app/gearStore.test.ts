@@ -12,6 +12,7 @@ import {
   findSameEntry,
   freeSetName,
   gearNotices,
+  isFormerVersion,
   MAX_GEAR_JEWELS,
   MAX_GEAR_NAME_LENGTH,
   MAX_GEAR_NOTE_LENGTH,
@@ -28,7 +29,7 @@ import {
   type GearSet
 } from '~/utils/gearStore'
 import type { GearPlace } from '~/utils/gearSlots'
-import { GEAR_ITEMS } from './gearTexts'
+import { GEAR_ITEMS, TWIN_SWORDS } from './gearTexts'
 import { EXAMPLE_ITEMS } from './itemTexts'
 
 const entry = createGearEntry
@@ -139,6 +140,35 @@ describe('gear set', () => {
     const edited = editEntry(FULL, id, { note: 'x', cost: { amount: 1, currency: 'aug' } })
     expect(edited.jewels[1]).toMatchObject({ note: 'x', cost: { amount: 1, currency: 'aug' } })
     expect(editEntry(edited, id, { note: undefined }).jewels[1]).toEqual({ ...FULL.jewels[1], cost: { amount: 1, currency: 'aug' } })
+  })
+})
+
+describe('an item that changed in the game', () => {
+  const source = (text: string) => createGearEntry(text).source
+  const isFormer = (before: string, now: string) => isFormerVersion(source(before), source(now))
+
+  it('is known in spite of runes, quality and corruption', () => {
+    const { boots } = EXAMPLE_ITEMS
+    const rune = boots.replace(/Drop Blood Ground.*\n.*\(rune\)/, '+12% to Fire Resistance (rune)')
+    expect(rune).not.toBe(boots)
+    expect(isFormer(boots, rune)).toBe(true)
+    expect(isFormer(boots.replace('\n--------\nCorrupted', '').replace('+20%', '+5%').replace('Evasion Rating: 416', 'Evasion Rating: 380'), boots)).toBe(true)
+    // A crafted rare one keeps its name.
+    expect(isFormer(boots, boots.replace('+6(6-10)% to Lightning', '+9(6-10)% to Lightning'))).toBe(true)
+    const belt = GEAR_ITEMS.uniqueBelt
+    expect(isFormer(belt, `${belt}\n--------\nCorrupted`)).toBe(true)
+    expect(isFormer(GEAR_ITEMS.magicLifeFlask, GEAR_ITEMS.magicLifeFlask.replace('+20%', '+10%'))).toBe(true)
+  })
+
+  it('is not mixed up with another one, or with itself', () => {
+    const { boots } = EXAMPLE_ITEMS
+    expect(isFormer(boots, boots)).toBe(false)
+    expect(isFormer(boots, `${boots}\n--------\nNote: ~price 1 divine`)).toBe(false)
+    expect(isFormer(boots, boots.replace('Armageddon Hoof', 'Doom Hoof'))).toBe(false)
+    expect(isFormer(boots, boots.replace('Item Level: 82', 'Item Level: 81'))).toBe(false)
+    expect(isFormer(TWIN_SWORDS.first, TWIN_SWORDS.second)).toBe(false)
+    expect(isFormer(GEAR_ITEMS.uniqueBelt, GEAR_ITEMS.uniqueBelt.replace('+92(80-100)', '+93(80-100)'))).toBe(false)
+    expect(isFormer(GEAR_ITEMS.normalBelt, GEAR_ITEMS.normalBelt.replace(/Item Level: .*/, '$&\n--------\nCorrupted'))).toBe(false)
   })
 })
 

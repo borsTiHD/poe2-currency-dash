@@ -582,6 +582,90 @@ describe('deciding about an item for a taken slot', () => {
   })
 })
 
+describe('pasting an item again that changed in the game', () => {
+  const { boots } = EXAMPLE_ITEMS
+  const changed = boots.replace(/Drop Blood Ground.*\n.*\(rune\)/, '+12% to Fire Resistance (rune)')
+  const extras = { note: 'from the market', cost: { amount: 5, currency: 'divine' } }
+  const contentOf = (entry?: { source: unknown, note?: string, cost?: unknown }) => entry && [(entry.source as { text: string }).text, entry.note, entry.cost]
+  async function wearing(text: string) {
+    const page = useArmouryPage()
+    await page.take(text)
+    page.edit(page.worn.value[0]!, extras)
+    return page
+  }
+
+  it('keeps note and cost and replaces the former version, with undo', async () => {
+    const page = await wearing(boots)
+    const before = page.gearSet.value
+    await page.take(changed)
+    expect(page.takeOver.value).toMatchObject({ same: true, isOn: true })
+    expect(page.decidedEntry.value).toMatchObject(extras)
+    expect(page.decided.value!.bench).toEqual([])
+    page.wearDecided()
+    expect(contentOf(page.gearSet.value.slots.boots)).toEqual([changed, extras.note, extras.cost])
+    expect(page.gearSet.value.bench).toEqual([])
+    expect(messages.at(-1)!.title).toMatch(/updated/)
+    undoLast()
+    expect(page.gearSet.value).toEqual(before)
+  })
+
+  it('is a new item when the visitor says so', async () => {
+    const page = await wearing(boots)
+    await page.take(changed)
+    page.decideTakeOver(false)
+    page.wearDecided()
+    expect(contentOf(page.gearSet.value.slots.boots)).toEqual([changed, undefined, undefined])
+    expect(page.gearSet.value.bench.map(contentOf)).toEqual([[boots, extras.note, extras.cost]])
+  })
+
+  it('goes where the former version is, not into a free place', async () => {
+    const page = await wearing(EXAMPLE_ITEMS.ring)
+    await page.take(`${EXAMPLE_ITEMS.ring}\n--------\nMirrored`)
+    expect(page.marked.value).toEqual({ place: 'ring1' })
+    page.wearDecided()
+    expect([slotsOf(page).items, page.gearSet.value.slots.ring1]).toMatchObject([['ring1'], extras])
+  })
+
+  it('keeps the place of a jewel among the others', async () => {
+    const page = await wearing(GEAR_ITEMS.rareJewel)
+    await page.take(GEAR_ITEMS.affinityJewel)
+    const other = page.gearSet.value.jewels[1]!
+    await page.take(`${GEAR_ITEMS.rareJewel}\n--------\nMirrored`)
+    page.wearDecided()
+    expect(page.gearSet.value.jewels).toMatchObject([extras, { id: other.id }])
+    expect(page.gearSet.value.bench).toEqual([])
+  })
+
+  it('finds the former version on the bench, too', async () => {
+    const page = await wearing(boots)
+    page.takeOff(page.worn.value[0]!)
+    await page.take(changed)
+    expect(page.takeOver.value).toMatchObject({ same: true, isOn: true })
+    page.benchDecided()
+    expect([slotsOf(page).items, page.gearSet.value.bench.map(contentOf)]).toEqual([[], [[changed, extras.note, extras.cost]]])
+  })
+
+  it('does not drop what was edited here unless asked to', async () => {
+    const page = await wearing(boots)
+    page.saveItem(page.worn.value[0]!, boots.replace('+150(140-159)', '+155(140-159)'), boots)
+    await page.take(changed)
+    expect(page.takeOver.value).toMatchObject({ same: true, isOn: false })
+  })
+
+  it('offers note and cost of any other item it replaces, and the old one keeps them', async () => {
+    const page = await wearing(GEAR_ITEMS.rareBelt)
+    await page.take(GEAR_ITEMS.uniqueBelt)
+    expect(page.takeOver.value).toMatchObject({ same: false, isOn: false })
+    page.decideTakeOver(true)
+    page.wearDecided()
+    expect(page.gearSet.value.slots.belt).toMatchObject(extras)
+    expect(page.gearSet.value.bench).toMatchObject([extras])
+    // Something from the bench has its own.
+    page.compareUnworn(page.benched.value[0]!)
+    expect(page.takeOver.value).toBeUndefined()
+  })
+})
+
 describe('editing an item', () => {
   const changed = (text: string) => text.replace('+91(80-99)', '+97(80-99)')
   const lifeOf = (source?: GearSource) => source?.kind === 'item' ? source.text.match(/\+\d+(?=\(80-99\))/)?.[0] : undefined

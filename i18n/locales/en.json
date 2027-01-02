@@ -1574,7 +1574,16 @@
       "setsLeftOut": "{count} not loaded, because there is only room for {max} sets.",
       "itemsLeftOut": "{count} entry could not be read or was in the wrong slot and is missing. | {count} entries could not be read or were in the wrong slot and are missing."
     },
+    "takeOver": {
+      "same": "{name} is the same item as before, only changed",
+      "sameKeeps": "The new version replaces the old one and keeps note and cost. The old one does not go to the bench.",
+      "sameHelp": "The new version replaces the old one. The old one does not go to the bench.",
+      "both": "Take over note and cost of {name}",
+      "note": "Take over the note of {name}",
+      "cost": "Take over the cost of {name}"
+    },
     "toast": {
+      "updated": "{name} updated ({place})",
       "added": "{name} put on ({place})",
       "replaced": "{name} replaces {old} ({place})",
       "same": "{name} is already there ({place})",
