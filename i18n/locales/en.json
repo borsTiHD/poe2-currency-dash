@@ -1465,6 +1465,13 @@
       "wish": "A piece is missing or should get better? Add a wish to its slot: from your item, by hand, as a copied item or with the long link of a search on GGG Trade. It stands next to the item, and you see what is still missing.",
       "offer": "Before you buy: copy the offer in the seller's hideout or at the NPC the same way and paste it here. If the slot is taken, you see both items, the differences and the costs before anything changes."
     },
+    "example": {
+      "title": "Example set",
+      "subtitle": "A finished character to look at and click through. Your own sets stay as they are. Nothing of it is stored unless you take it over.",
+      "hint": "Want to see a finished set first?",
+      "open": "View example set",
+      "pasteBlocked": "Not pasted, because the example set is open here. Go back to your sets or take it over."
+    },
     "paste": {
       "button": "Paste item",
       "title": "Paste item or trade link",
@@ -1973,7 +1980,7 @@
       "titleNamed": "Shared set: {name}",
       "badge": "View only",
       "subtitle": "This set comes from a link and is not one of yours. You can look at it and search in it. Nothing of it is stored unless you take it over.",
-      "subtitleProblem": "A set from a link should be here. Your own sets are unchanged.",
+      "subtitleProblem": "A set should be here. Your own sets are unchanged.",
       "adopt": "Take over as a new set",
       "back": "Back to my sets",
       "full": "No room to take it over: you already have {max} sets. Delete one of yours first.",
@@ -1996,6 +2003,10 @@
         "unsupported": {
           "title": "This browser cannot open shared sets",
           "help": "It is too old to unpack the link. Update it or ask for the set as a file."
+        },
+        "notLoaded": {
+          "title": "The example set could not be loaded",
+          "help": "Check your connection and reload the page."
         }
       }
     },
