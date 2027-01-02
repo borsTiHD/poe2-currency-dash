@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
-import type { GearStats, ReadGear } from '~/utils/gearStats'
+import { gearStatBlocks, type GearStats, type ReadGear } from '~/utils/gearStats'
 
 /** What the gear gives together, and what is missing in these sums. */
 const props = defineProps<{
@@ -9,20 +9,20 @@ const props = defineProps<{
   weaponSet: WeaponSet
   /** Weapon sets with something in them. */
   sets: Array<{ set: WeaponSet, sums: GearStats }>
-  hasWishes: boolean
+  /** Every wish counts instead of the item in its slot. */
+  withWishes: boolean
   /** A two-handed weapon and something in the other hand are both counted. */
   handsConflict: boolean
 }>()
 defineEmits<{ open: [source: ReadGear] }>()
-/** Every wish counts instead of the item in its slot. */
-const withWishes = defineModel<boolean>('withWishes', { required: true })
 
 const { t } = useI18n()
 const { gapText } = useGearStatTexts()
 
-const gear = computed(() => props.sums.stats.filter(({ group }) => group === 'gear'))
-const values = computed(() => gear.value.filter(({ label }) => label))
-const mods = computed(() => gear.value.filter(({ label }) => !label))
+const blocks = computed(() => gearStatBlocks(props.sums))
+/** No column stays empty on wide screens. */
+const columns = computed(() => ['', '', 'sm:grid-cols-2', 'sm:grid-cols-2 lg:grid-cols-3', 'sm:grid-cols-2 xl:grid-cols-4'][blocks.value.length])
+const mods = computed(() => props.sums.stats.filter(({ group, label }) => group === 'gear' && !label))
 const flasks = computed(() => props.sums.stats.filter(({ group }) => group === 'flask'))
 
 const comparesSets = ref(false)
@@ -36,40 +36,37 @@ const gaps = computed(() => [...(props.handsConflict ? [t('armoury.sums.gaps.han
   <LayoutPanel
     :title="t('armoury.sums.title')"
     :subtitle="t('armoury.sums.subtitle')"
+    header-class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between"
   >
+    <template
+      v-if="canCompare"
+      #actions
+    >
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-columns-3"
+        class="shrink-0"
+        :aria-expanded="comparesSets"
+        :aria-controls="setsId"
+        @click="comparesSets = !comparesSets"
+      >
+        {{ t(comparesSets ? 'armoury.sums.hideSets' : 'armoury.sums.compareSets') }}
+      </UButton>
+    </template>
+
     <div class="space-y-5 p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <p
-          class="text-sm"
-          role="status"
-        >
-          {{ t(withWishes ? 'armoury.sums.countsWishes' : 'armoury.sums.countsWorn', { set: WEAPON_SET_NAMES[weaponSet] }) }}
-        </p>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <USwitch
-            v-if="hasWishes"
-            v-model="withWishes"
-            size="sm"
-            :label="t('armoury.sums.withWishes')"
-          />
-          <UButton
-            v-if="canCompare"
-            color="neutral"
-            variant="outline"
-            size="xs"
-            icon="i-lucide-columns-3"
-            :aria-expanded="comparesSets"
-            :aria-controls="setsId"
-            @click="comparesSets = !comparesSets"
-          >
-            {{ t(comparesSets ? 'armoury.sums.hideSets' : 'armoury.sums.compareSets') }}
-          </UButton>
-        </div>
-      </div>
+      <p
+        class="text-sm"
+        role="status"
+      >
+        {{ t(withWishes ? 'armoury.sums.countsWishes' : 'armoury.sums.countsWorn', { set: WEAPON_SET_NAMES[weaponSet] }) }}
+      </p>
 
       <div
         v-if="comparesSets && canCompare"
         :id="setsId"
+        class="max-w-3xl"
       >
         <ArmouryWeaponSets
           :sets="sets"
@@ -79,11 +76,29 @@ const gaps = computed(() => [...(props.handsConflict ? [t('armoury.sums.gaps.han
 
       <ArmouryGapList :texts="gaps" />
 
-      <ArmouryStatList
-        v-if="values.length"
-        :stats="values"
-        @open="$emit('open', $event)"
-      />
+      <div
+        v-if="blocks.length"
+        class="grid gap-x-8 gap-y-5"
+        :class="columns"
+      >
+        <section
+          v-for="{ block, stats } in blocks"
+          :key="block"
+          class="min-w-0 space-y-2"
+        >
+          <h3 class="font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
+            {{ t(`armoury.sums.blocks.${block}`) }}
+          </h3>
+          <ul class="border-y border-default py-1">
+            <ArmouryStatRow
+              v-for="stat in stats"
+              :key="stat.key"
+              :stat="stat"
+              @open="$emit('open', $event)"
+            />
+          </ul>
+        </section>
+      </div>
       <div
         v-if="mods.length || flasks.length"
         class="space-y-2"

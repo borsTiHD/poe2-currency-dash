@@ -7,12 +7,12 @@ const props = defineProps<{ stat: GearStat }>()
 defineEmits<{ open: [source: ReadGear] }>()
 
 const { t } = useI18n()
-const { labelName, statValue, valueText, sourceName } = useGearStatTexts()
+const { labelParts, statValue, valueText, sourceName } = useGearStatTexts()
 const isOpen = ref(false)
 const id = useId()
 
-/** `Feuerresistenz gesamt (Total fire resistance)`: the English wording is there, but steps back. */
-const name = computed(() => props.stat.label && labelName(props.stat.label).match(/^(.*?)(?: (\(.*\)))?$/)!.slice(1))
+/** The English wording is there, but steps back. */
+const name = computed(() => props.stat.label && labelParts(props.stat.label))
 /** A line with its sum says the value already. */
 const sentence = computed(() => props.stat.text)
 const scope = computed(() => props.stat.label || props.stat.group === 'flask' ? undefined : props.stat.scope)
@@ -30,10 +30,10 @@ const scope = computed(() => props.stat.label || props.stat.group === 'flask' ? 
       <ItemEditorThemeIcon :theme="stat.theme" />
       <span class="min-w-0 flex-1">
         <span class="break-words whitespace-pre-line">
-          <template v-if="name">{{ name[0] }} <span
-            v-if="name[1]"
+          <template v-if="name">{{ name.name }} <span
+            v-if="name.english"
             class="text-xs text-muted"
-          >{{ name[1] }}</span></template>
+          >{{ name.english }}</span></template>
           <template v-else>
             <span
               v-if="sentence && stat.limit"

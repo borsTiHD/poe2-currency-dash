@@ -25,93 +25,10 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
 </script>
 
 <template>
-  <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start">
-    <ArmouryGearPanel
-      v-model:query="query"
-      :title="t('armoury.gear')"
-      :worn="worn"
-      :wishes="wishes"
-      :benched="benched"
-      :weapon-set="weaponSet"
-      :selection="selection"
-      :notices="notices"
-      :searchable="!isEmpty"
-      :found="found"
-      :results="results"
-      :loading="!sums && !failed"
-      readonly
-      @pick="showPicked"
-      @open="openSource"
-      @update:weapon-set="setWeaponSet"
-    >
-      <ArmourySpent
-        :worn="worn"
-        :benched="benched"
-        :league="league"
-        :target-id="targetId"
-      />
-    </ArmouryGearPanel>
-
-    <div
-      ref="details"
-      tabindex="-1"
-      role="group"
-      :aria-label="t('armoury.details')"
-      class="min-w-0 focus-visible:outline-none scroll-mt-20 space-y-6 lg:row-span-2"
-    >
-      <template
-        v-for="{ worn: entry, search } in entries"
-        :key="entry.entry.id"
-      >
-        <ArmourySharedItem
-          :worn="entry"
-          :search="search"
-          :league="league"
-          :words="words"
-          :data-wish="entry.isWish || undefined"
-          :tabindex="entry.isWish ? -1 : undefined"
-          class="scroll-mt-28 focus-visible:outline-none"
-        >
-          <template
-            v-if="entry === selected && wished"
-            #actions
-          >
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-bookmark"
-              @click="showWish"
-            >
-              {{ t('armoury.wish.show') }}
-            </UButton>
-          </template>
-          <ArmouryWishCheck
-            v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
-            :text="selected.entry.source.text"
-            :search="search"
-            :exact="entry.entry.source.kind === 'item'"
-          />
-        </ArmourySharedItem>
-        <ItemKnownPrices
-          :league="league"
-          :search="priceCheckSearch(search)"
-          :target-id="targetId"
-        />
-      </template>
-      <LayoutPanel
-        v-if="!entries.length"
-        :title="selection && 'place' in selection ? placeName(selection.place) : t('armoury.details')"
-      >
-        <p class="p-4 text-sm sm:p-5">
-          {{ t('armoury.emptyPlace') }}
-        </p>
-      </LayoutPanel>
-    </div>
-
-    <ArmouryGearValues
+  <div class="space-y-6">
+    <ArmouryCharacterBar
       v-if="!isEmpty"
       v-model:with-wishes="withWishes"
-      :set-id="set.id"
       :character="set.character"
       :weapon-set="weaponSet"
       :counted="counted"
@@ -125,6 +42,100 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
       readonly
       @open="openSource"
       @retry="load"
+    />
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+      <ArmouryGearPanel
+        v-model:query="query"
+        :title="t('armoury.gear')"
+        :worn="worn"
+        :wishes="wishes"
+        :benched="benched"
+        :weapon-set="weaponSet"
+        :selection="selection"
+        :notices="notices"
+        :searchable="!isEmpty"
+        :found="found"
+        :results="results"
+        :loading="!sums && !failed"
+        readonly
+        @pick="showPicked"
+        @open="openSource"
+        @update:weapon-set="setWeaponSet"
+      >
+        <ArmourySpent
+          :worn="worn"
+          :benched="benched"
+          :league="league"
+          :target-id="targetId"
+        />
+      </ArmouryGearPanel>
+
+      <div
+        ref="details"
+        tabindex="-1"
+        role="group"
+        :aria-label="t('armoury.details')"
+        class="min-w-0 focus-visible:outline-none scroll-mt-20 space-y-6"
+      >
+        <template
+          v-for="{ worn: entry, search } in entries"
+          :key="entry.entry.id"
+        >
+          <ArmourySharedItem
+            :worn="entry"
+            :search="search"
+            :league="league"
+            :words="words"
+            :data-wish="entry.isWish || undefined"
+            :tabindex="entry.isWish ? -1 : undefined"
+            class="scroll-mt-28 focus-visible:outline-none"
+          >
+            <template
+              v-if="entry === selected && wished"
+              #actions
+            >
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-bookmark"
+                @click="showWish"
+              >
+                {{ t('armoury.wish.show') }}
+              </UButton>
+            </template>
+            <ArmouryWishCheck
+              v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
+              :text="selected.entry.source.text"
+              :search="search"
+              :exact="entry.entry.source.kind === 'item'"
+            />
+          </ArmourySharedItem>
+          <ItemKnownPrices
+            :league="league"
+            :search="priceCheckSearch(search)"
+            :target-id="targetId"
+          />
+        </template>
+        <LayoutPanel
+          v-if="!entries.length"
+          :title="selection && 'place' in selection ? placeName(selection.place) : t('armoury.details')"
+        >
+          <p class="p-4 text-sm sm:p-5">
+            {{ t('armoury.emptyPlace') }}
+          </p>
+        </LayoutPanel>
+      </div>
+    </div>
+
+    <ArmourySums
+      v-if="!isEmpty && sums"
+      :sums="sums"
+      :weapon-set="weaponSet"
+      :sets="weaponSets"
+      :with-wishes="withWishes"
+      :hands-conflict="handsConflict"
+      @open="openSource"
     />
   </div>
 </template>

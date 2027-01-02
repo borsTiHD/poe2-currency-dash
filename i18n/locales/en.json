@@ -1687,6 +1687,12 @@
       "setsEqual": "The weapon sets do not differ in any value.",
       "value": "Value",
       "activeSet": "active",
+      "blocks": {
+        "defence": "Defence",
+        "damage": "Damage",
+        "resistance": "Resistances",
+        "other": "Attributes and others"
+      },
       "mods": "Other modifiers",
       "modsHelp": "The same modifier on several items is added up.",
       "flasks": "Flasks and charms",
@@ -1831,7 +1837,7 @@
       "drop": "{name} falls from {from} to {to}, {missing} below the maximum.",
       "dropPartial": "Calculated without the passive tree.",
       "notes": {
-        "fixed": "{name}: “{text}” sets the value ({names}), whatever else there is. The calculation above does not hold for it.",
+        "fixed": "{name}: “{text}” sets the value ({names}), whatever else there is. The calculation here does not hold for it.",
         "condition": "{name}: “{text}” depends on something.",
         "radius": "{name}: “{text}” works on passives in the radius of the jewel.",
         "flask": "{name}: “{text}” only works while it is used.",
@@ -1847,7 +1853,7 @@
         "formula": "Total = gear + bonus + rest − penalty. The number in brackets is the value without the maximum, like in the character window.",
         "penalty": "Areas take something away from fire, cold and lightning: nothing in act 1, 60 in the endgame. Chaos is spared. The game names this penalty nowhere, so it has a column of its own here.",
         "maximum": "The maximum is 75. Gear and passive tree can raise it, up to 90.",
-        "left": "Modifiers with a condition, flasks and charms do not count. What is left out is named below the table.",
+        "left": "Modifiers with a condition, flasks and charms do not count. What is left out is named in the notes above.",
         "checked": "GGG does not list the steps in the patch notes. They come from Path of Building and several guides that agree (checked on January 1, 2027)."
       },
       "withoutTreeShared": "The game therefore shows other values.",
@@ -1855,6 +1861,11 @@
     },
     "character": {
       "title": "Character",
+      "edit": "Set up character",
+      "editHelp": "Everything that is not on the items. Changes apply to this set at once.",
+      "fromGame": "Copy values from the game",
+      "details": "Details",
+      "hints": "{count} note | {count} notes",
       "stage": "{name} ({penalty})",
       "stages": {
         "act1": "Act 1",
@@ -1879,7 +1890,7 @@
       "trial": "Trial for {resistance}",
       "trialOpen": "not yet",
       "rest": "Passive tree and everything else",
-      "restHelp": "Everything that is neither on your items nor among the bonuses above. The easiest way is to let the page find out.",
+      "restHelp": "Everything that is neither on your items nor among the bonuses above. The easiest way is to let the page work it out from your character window.",
       "moreMaximum": "More max",
       "restFor": "Rest for {name} in percent",
       "maximumFor": "Additional maximum for {name} in percent",
@@ -1889,8 +1900,8 @@
       "restFits": "Rest still fits"
     },
     "match": {
-      "title": "Match with the game",
-      "check": "Check that everything is the same as in the game: {stage}, weapon set {set}, the bonuses above and the gear here.",
+      "title": "From your character window",
+      "check": "Check that everything is the same as in the game: {stage}, weapon set {set}, the permanent bonuses further down and the gear here.",
       "open": "Open the character window in the game. No flask and no charm may be active.",
       "type": "It shows e.g. 75% (94%). The number in brackets matters. The one in front only tells the maximum when it is lower.",
       "shown": "in front",

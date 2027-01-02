@@ -11,20 +11,23 @@ const props = defineProps<{
   rows: ResistanceRow[]
   stage: string
   weaponSet: WeaponSet
+  /** The cursor starts in the first field. */
+  autofocus?: boolean
 }>()
-const emit = defineEmits<{ match: [readings: ResistanceReadings], cancel: [] }>()
+const emit = defineEmits<{ match: [readings: ResistanceReadings] }>()
 /** What was typed in so far. */
 const typed = defineModel<Partial<Record<Resistance, Partial<ResistanceReading>>>>({ required: true })
 
 const { t } = useI18n()
 const { resistanceName } = useResistanceTexts()
-const id = useId()
 
 const form = useTemplateRef('form')
-onMounted(() => {
+function focus() {
   form.value?.querySelector('input')?.focus({ preventScroll: true })
   scrollToElement(form.value)
-})
+}
+onMounted(() => props.autofocus && focus())
+defineExpose({ focus })
 
 /** Nothing can be worked out from a value an item sets on its own. */
 const rows = computed(() => props.rows.map(({ resistance, isFixed }) => ({ resistance, isFixed, ...typed.value[resistance] })))
@@ -47,16 +50,10 @@ function match() {
 <template>
   <form
     ref="form"
-    class="space-y-3 border border-accented p-3"
-    :aria-labelledby="id"
+    class="space-y-3"
+    :aria-label="t('armoury.match.title')"
     @submit.prevent="match"
   >
-    <h5
-      :id="id"
-      class="text-sm font-medium text-highlighted"
-    >
-      {{ t('armoury.match.title') }}
-    </h5>
     <ol class="list-decimal space-y-1 pl-5 text-xs leading-5 marker:text-primary">
       <li>{{ t('armoury.match.check', { stage, set: WEAPON_SET_NAMES[weaponSet] }) }}</li>
       <li>{{ t('armoury.match.open') }}</li>
@@ -106,23 +103,12 @@ function match() {
     >
       {{ problem || t('armoury.match.keeps') }}
     </p>
-    <div class="flex flex-wrap gap-2">
-      <UButton
-        type="submit"
-        size="sm"
-        icon="i-lucide-check"
-        :disabled="!canMatch"
-      >
-        {{ t('armoury.match.apply') }}
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        @click="emit('cancel')"
-      >
-        {{ t('common.cancel') }}
-      </UButton>
-    </div>
+    <UButton
+      type="submit"
+      icon="i-lucide-check"
+      :disabled="!canMatch"
+    >
+      {{ t('armoury.match.apply') }}
+    </UButton>
   </form>
 </template>

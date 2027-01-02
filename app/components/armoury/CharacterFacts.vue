@@ -9,7 +9,7 @@ const props = defineProps<{ character?: GearCharacter }>()
 
 const { t } = useI18n()
 const { labelName } = useGearStatTexts()
-const { givesText, characterText } = useResistanceTexts()
+const { givesText, bonusText } = useResistanceTexts()
 
 const facts = computed(() => [
   ...RESISTANCE_BONUSES.filter(({ id }) => hasBonus(props.character, id)).map(({ id, gives, stage, name }) => ({
@@ -26,8 +26,8 @@ const facts = computed(() => [
 
 <template>
   <LayoutDisclosure
-    :title="t('armoury.character.title')"
-    :summary="characterText(character)"
+    :title="t('armoury.character.bonuses')"
+    :summary="bonusText(character)"
   >
     <dl
       v-if="facts.length"

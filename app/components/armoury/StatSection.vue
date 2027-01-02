@@ -21,6 +21,7 @@ defineEmits<{ open: [source: ReadGear] }>()
       </p>
       <ArmouryStatList
         :stats="stats"
+        wide
         @open="$emit('open', $event)"
       />
     </div>
