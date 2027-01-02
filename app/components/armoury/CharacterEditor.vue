@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
-import { bonusResistances, cleanCharacter, hasBonus, knownRest, MAXIMUM_RANGE, REST_RANGE, stageOf, withBonus, type GearCharacter } from '~/utils/gearCharacter'
+import type { GameReadings, TypedReadings } from '~/utils/gearAttributes'
+import { ATTRIBUTE_RANGE, bonusAttribute, bonusResistances, cleanCharacter, hasBonus, knownAttributes, knownRest, LEVEL_RANGE, MAXIMUM_RANGE, REST_RANGE, stageOf, withBonus, type GearCharacter } from '~/utils/gearCharacter'
 import type { WeaponSet } from '~/utils/gearSlots'
+import type { ReadGear } from '~/utils/gearStats'
+import { ITEM_ATTRIBUTES, type ItemAttribute } from '~/utils/itemText'
 import {
   RESISTANCE_BONUSES,
   RESISTANCE_STAGES,
@@ -17,13 +20,14 @@ import {
   type ResistanceTrialId,
   type TrialReward
 } from '~/utils/resistanceRules'
-import type { ResistanceReadings, ResistanceRow } from '~/utils/resistances'
+import type { ResistanceRow } from '~/utils/resistances'
 
-/** Button and side panel for progress, permanent bonuses and the passive tree: everything about the resistances that is on no item. */
+/** Button and side panel for progress, permanent bonuses and the passive tree: everything about the character that is on no item. */
 const props = defineProps<{
   character?: GearCharacter
   /** With the gear that is worn, without wishes: what the game is compared with. */
   worn: ResistanceRow[]
+  wornGear: ReadGear[]
   /** As the page shows them, to see what a change does. */
   rows: ResistanceRow[]
   weaponSet: WeaponSet
@@ -32,28 +36,33 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   change: [character: GearCharacter | undefined]
-  match: [readings: ResistanceReadings]
-  /** Forgets what was entered for the passive tree. */
+  match: [readings: GameReadings]
+  /** Forgets everything that was entered from the game. */
   clear: []
 }>()
 const isOpen = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
-const { labelName } = useGearStatTexts()
+const { labelName, labelParts } = useGearStatTexts()
 const { resistanceName, givesText, stageText, bonusText, restText } = useResistanceTexts()
 
 const stage = computed(() => stageOf(props.character))
 const stageOptions = RESISTANCE_STAGES.map(({ id }) => id)
-const known = computed(() => knownRest(props.character))
-const hasRest = computed(() => known.value.length > 0 || Object.keys(props.character?.maximum ?? {}).length > 0)
+const known = computed(() => [...knownRest(props.character), ...knownAttributes(props.character)])
+/** Resistances and attributes from bonuses and tattoos. */
+const givenBy = (character?: GearCharacter) => ({
+  ...bonusResistances(character),
+  ...Object.fromEntries(ITEM_ATTRIBUTES.map(attribute => [attribute, bonusAttribute(character, attribute)])) as Record<ItemAttribute, number>
+})
+const hasRest = computed(() => known.value.length > 0 || props.character?.level !== undefined || Object.keys(props.character?.maximum ?? {}).length > 0)
 /** The rest was worked out with other bonuses, so it may count one of them twice now. */
-const fitting = ref(bonusResistances(props.character))
+const fitting = ref(givenBy(props.character))
 const isRestInDoubt = computed(() => {
-  const now = bonusResistances(props.character)
-  return known.value.some(resistance => now[resistance] !== fitting.value[resistance])
+  const now = givenBy(props.character)
+  return known.value.some(name => now[name] !== fitting.value[name])
 })
 function confirmRest(character = props.character) {
-  fitting.value = bonusResistances(character)
+  fitting.value = givenBy(character)
 }
 const setBonus = (id: ResistanceBonusId, isOn: boolean) => emit('change', withBonus(props.character, id, isOn))
 /** Bonuses that come with the progress are new, so the rest does not contain them. */
@@ -84,8 +93,17 @@ function setValue(field: 'rest' | 'maximum', resistance: Resistance, value: numb
   emit('change', cleanCharacter({ ...props.character, [field]: { ...props.character?.[field], [resistance]: value } }))
 }
 
-const typed = ref<Partial<Record<Resistance, { total?: number, shown?: number }>>>({})
-function match(readings: ResistanceReadings) {
+function setLevel(level: number | undefined) {
+  if (level !== props.character?.level) emit('change', cleanCharacter({ ...props.character, level }))
+}
+function setAttribute(attribute: ItemAttribute, value: number | undefined) {
+  if (value === props.character?.attributes?.[attribute]) return
+  confirmRest()
+  emit('change', cleanCharacter({ ...props.character, attributes: { ...props.character?.attributes, [attribute]: value } }))
+}
+
+const typed = ref<TypedReadings>({})
+function match(readings: GameReadings) {
   confirmRest()
   typed.value = {}
   emit('match', readings)
@@ -138,6 +156,8 @@ const gameForm = useTemplateRef('gameForm')
             ref="gameForm"
             v-model="typed"
             :rows="worn"
+            :worn="wornGear"
+            :character="character"
             :stage="stageText(stage)"
             :weapon-set="weaponSet"
             :autofocus="startsWithGame"
@@ -229,14 +249,14 @@ const gameForm = useTemplateRef('gameForm')
                   :key="resistance"
                 >
                   <span>{{ resistanceName(resistance) }}</span>
-                  <ArmouryPercentField
+                  <ArmouryWholeNumberField
                     :model-value="character?.rest?.[resistance]"
                     :label="t('armoury.character.restFor', { name: resistanceName(resistance) })"
                     v-bind="REST_RANGE"
                     placeholder="–"
                     @update:model-value="setValue('rest', resistance, $event)"
                   />
-                  <ArmouryPercentField
+                  <ArmouryWholeNumberField
                     :model-value="character?.maximum?.[resistance]"
                     :label="t('armoury.character.maximumFor', { name: resistanceName(resistance) })"
                     v-bind="MAXIMUM_RANGE"
@@ -244,6 +264,28 @@ const gameForm = useTemplateRef('gameForm')
                     @update:model-value="setValue('maximum', resistance, $event)"
                   />
                 </template>
+                <template
+                  v-for="attribute in ITEM_ATTRIBUTES"
+                  :key="attribute"
+                >
+                  <span>{{ labelParts(attribute).name }}</span>
+                  <ArmouryWholeNumberField
+                    :model-value="character?.attributes?.[attribute]"
+                    :label="t('armoury.character.attributeFor', { name: labelParts(attribute).name })"
+                    v-bind="ATTRIBUTE_RANGE"
+                    placeholder="–"
+                    @update:model-value="setAttribute(attribute, $event)"
+                  />
+                  <span />
+                </template>
+                <span>{{ t('armoury.needs.level') }}</span>
+                <ArmouryWholeNumberField
+                  :model-value="character?.level"
+                  :label="t('armoury.needs.level')"
+                  v-bind="LEVEL_RANGE"
+                  placeholder="–"
+                  @update:model-value="setLevel"
+                />
               </div>
               <UButton
                 v-if="hasRest"

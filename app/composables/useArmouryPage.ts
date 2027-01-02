@@ -9,7 +9,8 @@ import { cleanCharacter, type GearCharacter } from '~/utils/gearCharacter'
 import { gearItemName, gearSourceOf, newGearWish, planBenched, planGear, planGearPaste, type GearPaste, type GearPick, type NewGear } from '~/utils/gearPaste'
 import { sharedGearSet, type ShareOptions } from '~/utils/gearShare'
 import { BENCH, fitsPlace, GEAR_SLOT_IDS, JEWELS, type GearPlace, type GearSlotId } from '~/utils/gearSlots'
-import type { GearStats } from '~/utils/gearStats'
+import { matchGame, type GameReadings } from '~/utils/gearAttributes'
+import type { ReadGear } from '~/utils/gearStats'
 import {
   addSets,
   benchEntry,
@@ -56,7 +57,6 @@ import { blankWish, gearWishSearch, withClassOfBase } from '~/utils/gearWish'
 import { itemClassOf } from '~/utils/itemClasses'
 import { canSearch, type ItemEditorState } from '~/utils/itemEditor'
 import { MAX_ITEM_TEXT_LENGTH, parseItemText } from '~/utils/itemText'
-import { matchWithGame, type ResistanceReadings } from '~/utils/resistances'
 import { editorFromTradeQuery, isTradeLink, leftOutOf, readTradeLink, type TradeLinkLeftOut } from '~/utils/tradeLinkImport'
 
 /** Something new that waits for the visitor's decision. */
@@ -623,11 +623,11 @@ export function useArmouryPage() {
     return change(current => replaceSet(current, withCharacter(gearSet.value, character)))
   }
   /** Keeps what the gear and the bonuses do not explain. */
-  function matchCharacter(sums: GearStats, readings: ResistanceReadings) {
-    announce(t('armoury.toast.matched'), setCharacter(matchWithGame(sums, gearSet.value.character, readings)))
+  function matchCharacter(worn: ReadGear[], readings: GameReadings) {
+    announce(t('armoury.toast.matched'), setCharacter(matchGame(worn, gearSet.value.character, readings).character))
   }
   function clearRest() {
-    announce(t('armoury.toast.restCleared'), setCharacter(cleanCharacter({ ...gearSet.value.character, rest: undefined, maximum: undefined })))
+    announce(t('armoury.toast.restCleared'), setCharacter(cleanCharacter({ ...gearSet.value.character, rest: undefined, maximum: undefined, level: undefined, attributes: undefined })))
   }
 
   // Sets

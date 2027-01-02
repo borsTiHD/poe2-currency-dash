@@ -1,5 +1,5 @@
 import { isRecord } from '~~/shared/utils/values'
-import type { ItemAttribute } from './itemText'
+import { ITEM_ATTRIBUTES, type ItemAttribute } from './itemText'
 import {
   DEFAULT_STAGE,
   RESISTANCE_BONUSES,
@@ -29,11 +29,16 @@ export interface GearCharacter {
   rest?: Partial<Record<Resistance, number>>
   /** The same for the maximum, on top of the gear. */
   maximum?: Partial<Record<Resistance, number>>
+  level?: number
+  /** Attributes from class, passive tree and everything else, without gear and tattoos. Missing is not zero here either. */
+  attributes?: Partial<Record<ItemAttribute, number>>
 }
 
 /** Far more than a character can have; files can come from anybody. */
 export const REST_RANGE = { min: -300, max: 500 } as const
 export const MAXIMUM_RANGE = { min: -75, max: 75 } as const
+export const LEVEL_RANGE = { min: 1, max: 100 } as const
+export const ATTRIBUTE_RANGE = { min: -1000, max: 5000 } as const
 
 /** Known keys whose value can be used; nothing when there are none. */
 function pickValues<Key extends string, Value>(value: unknown, keys: readonly Key[], read: (entry: unknown) => Value | undefined): Partial<Record<Key, Value>> | undefined {
@@ -57,7 +62,9 @@ export function cleanCharacter(value: unknown): GearCharacter | undefined {
     bonuses: pickValues(value.bonuses, RESISTANCE_BONUSES.map(({ id }) => id), readOne([true, false])),
     trials: pickValues(value.trials, RESISTANCE_TRIALS.map(({ id }) => id), readOne(TRIAL_REWARDS)),
     rest: pickValues(value.rest, RESISTANCES, readNumber(REST_RANGE)),
-    maximum: pickValues(value.maximum, RESISTANCES, entry => readNumber(MAXIMUM_RANGE)(entry) || undefined)
+    maximum: pickValues(value.maximum, RESISTANCES, entry => readNumber(MAXIMUM_RANGE)(entry) || undefined),
+    level: readNumber(LEVEL_RANGE)(value.level),
+    attributes: pickValues(value.attributes, ITEM_ATTRIBUTES, readNumber(ATTRIBUTE_RANGE))
   }
   const known = Object.entries(fields).filter(([, field]) => field !== undefined)
   return known.length ? Object.fromEntries(known) : undefined
@@ -117,6 +124,9 @@ export function countBonuses(character?: GearCharacter): number {
 /** Resistances the visitor has told the rest of. */
 export const knownRest = (character?: GearCharacter): Resistance[] => RESISTANCES.filter(resistance => character?.rest?.[resistance] !== undefined)
 
+/** Attributes the visitor has told the rest of. */
+export const knownAttributes = (character?: GearCharacter): ItemAttribute[] => ITEM_ATTRIBUTES.filter(attribute => character?.attributes?.[attribute] !== undefined)
+
 // Undo
 
 function revertValues<Value extends object>(current: Value | undefined, before: Value | undefined, after: Value | undefined): Value | undefined {
@@ -132,6 +142,8 @@ export function revertCharacter(current?: GearCharacter, before?: GearCharacter,
     bonuses: revertValues(current?.bonuses, before?.bonuses, after?.bonuses),
     trials: revertValues(current?.trials, before?.trials, after?.trials),
     rest: revertValues(current?.rest, before?.rest, after?.rest),
-    maximum: revertValues(current?.maximum, before?.maximum, after?.maximum)
+    maximum: revertValues(current?.maximum, before?.maximum, after?.maximum),
+    level: before?.level === after?.level ? current?.level : before?.level,
+    attributes: revertValues(current?.attributes, before?.attributes, after?.attributes)
   })
 }

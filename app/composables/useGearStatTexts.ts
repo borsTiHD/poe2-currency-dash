@@ -1,8 +1,8 @@
 import { useGearTexts } from '~/composables/useGearTexts'
 import { gearItemName } from '~/utils/gearPaste'
 import type { GearStatDelta } from '~/utils/gearCompare'
-import { bonusAttribute, type GearCharacter } from '~/utils/gearCharacter'
-import { gearStatOf, type GearStat, type GearStatGap, type GearStatPart, type GearStats, type ReadGear } from '~/utils/gearStats'
+import type { AttributeNote, RequirementRow } from '~/utils/gearAttributes'
+import type { GearStat, GearStatGap, GearStatPart, ReadGear } from '~/utils/gearStats'
 import type { EditorRowLabel } from '~/utils/itemEditor'
 import type { ItemRequirement } from '~/utils/itemText'
 
@@ -44,14 +44,30 @@ export function useGearStatTexts() {
     return parts.map(part => valueText(stat, part, isShort)).join(' · ')
   }
 
-  /** What the gear gives of an attribute, with the tattoos of the character; a level comes from nowhere else. */
-  function givenText(requirement: ItemRequirement, sums: GearStats, character?: GearCharacter): string | undefined {
+  const wholeText = (value: number, limit?: 'min') => limit ? withSign(value.toLocaleString(locale.value), limit) : value.toLocaleString(locale.value)
+
+  /** Where an attribute comes from; a level has no parts. */
+  function givenText({ requirement, gear, limit, bonus, rest }: RequirementRow): string | undefined {
     if (requirement === 'level') return undefined
-    const stat = gearStatOf(sums, requirement)
-    const gear = stat?.values ? t('armoury.needs.given', { value: valueText(stat, stat) }) : t('armoury.needs.givenNothing')
-    const tattoo = bonusAttribute(character, requirement)
-    return tattoo ? t('armoury.needs.withTattoo', { gear, value: tattoo.toLocaleString(locale.value) }) : gear
+    return [
+      gear || limit ? t('armoury.needs.given', { value: wholeText(gear, limit) }) : t('armoury.needs.givenNothing'),
+      ...(bonus ? [t('armoury.needs.tattoo', { value: wholeText(bonus) })] : []),
+      ...(rest === undefined ? [] : [t('armoury.needs.rest', { value: wholeText(rest) })])
+    ].join(', ')
   }
+
+  /** What the items need of it, next to what the character has. */
+  function needText({ need, state, missing }: RequirementRow): { text: string, class?: string } {
+    if (need === undefined) return { text: t('armoury.needs.noNeed') }
+    const value = wholeText(need)
+    if (missing) return { text: t('armoury.needs.missing', { value, missing: wholeText(missing) }), class: 'text-error' }
+    return state === 'unclear' ? { text: t('armoury.needs.unclear', { value }), class: 'text-warning' } : { text: t('armoury.needs.needed', { value }) }
+  }
+
+  /** A line that makes level and attributes uncertain. */
+  const attributeNoteText = ({ kind, attributes, part }: AttributeNote) => t(`armoury.needs.notes.${kind}`, {
+    name: sourceName(part.source), text: part.text ?? '', names: attributes.map(attribute => labelParts(attribute).name).join(', ')
+  })
 
   /** How much more or less it is. */
   function deltaText(stat: GearStat, { values, limit }: GearStatDelta): string {
@@ -82,5 +98,5 @@ export function useGearStatTexts() {
     return t(`armoury.sums.gaps.${gap.kind}`, { name })
   }
 
-  return { labelName, labelParts, needName, givenText, statName, valueText, statValue, statCell, deltaText, entryName, sourceName, gapText }
+  return { labelName, labelParts, needName, wholeText, givenText, needText, attributeNoteText, statName, valueText, statValue, statCell, deltaText, entryName, sourceName, gapText }
 }

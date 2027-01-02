@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Whole percent, also below zero; empty is not the same as zero. */
+/** Whole number, also below zero; empty is not the same as zero. */
 defineProps<{
   label: string
   min?: number

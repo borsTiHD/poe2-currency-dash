@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
+import type { AttributeNote, RequirementReport } from '~/utils/gearAttributes'
 import type { GearCharacter } from '~/utils/gearCharacter'
 import type { WeaponSet } from '~/utils/gearSlots'
 import type { GearNeedReport, GearStats, ReadGear } from '~/utils/gearStats'
@@ -14,8 +15,12 @@ const props = defineProps<{
   sums: GearStats
   report: ResistanceReport
   needs: GearNeedReport
+  requirements: RequirementReport
+  /** The same for every weapon set in use. */
+  setRequirements: Array<{ set: WeaponSet, report: RequirementReport }>
+  /** Lines that leave the attributes open. */
+  attributeNotes: AttributeNote[]
   weaponSet: WeaponSet
-  sets: Array<{ set: WeaponSet, sums: GearStats }>
   /** What is lower with other weapon sets. */
   otherSets: string[]
   /** What the resistances leave out. */
@@ -91,11 +96,11 @@ const HEADLINE = 'font-medium text-highlighted'
 
     <div class="min-w-0 space-y-6">
       <ArmouryNeeds
-        :character="character"
         :counted="counted"
         :report="needs"
-        :sums="sums"
-        :sets="sets"
+        :requirements="requirements"
+        :sets="setRequirements"
+        :notes="attributeNotes"
         @open="$emit('open', $event)"
       />
       <section v-if="outlook.length">

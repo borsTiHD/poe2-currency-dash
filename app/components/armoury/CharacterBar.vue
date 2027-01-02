@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
-import { knownRest, type GearCharacter } from '~/utils/gearCharacter'
+import { buildRequirements, requirementRow, type GameReadings } from '~/utils/gearAttributes'
+import { knownAttributes, knownRest, type GearCharacter } from '~/utils/gearCharacter'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
-import { reportGearNeeds, type GearStats, type ReadGear } from '~/utils/gearStats'
-import { ITEM_REQUIREMENTS } from '~/utils/itemText'
+import { buildGearStats, reportGearNeeds, type GearStats, type ReadGear } from '~/utils/gearStats'
+import type { ItemRequirement } from '~/utils/itemText'
 import { RESISTANCES } from '~/utils/resistanceRules'
-import { buildResistances, rowOf, type ResistanceReadings } from '~/utils/resistances'
+import { buildResistances, rowOf } from '~/utils/resistances'
 
 /** What matters most about the character at a glance: resistances and requirements, with the details below and the settings next to it. */
 const props = defineProps<{
@@ -17,7 +18,7 @@ const props = defineProps<{
   /** `null` while the list of modifiers is missing. */
   sums: GearStats | null
   /** Without wishes, which nobody sees in the character window of the game. */
-  wornSums: GearStats | null
+  wornGear: ReadGear[]
   /** Weapon sets with something in them. */
   sets: Array<{ set: WeaponSet, gear: ReadGear[], sums: GearStats }>
   hasWishes: boolean
@@ -33,19 +34,29 @@ const emit = defineEmits<{
   open: [source: ReadGear]
   retry: []
   change: [character: GearCharacter | undefined]
-  match: [readings: ResistanceReadings]
+  match: [readings: GameReadings]
   clear: []
 }>()
 /** Every wish counts instead of the item in its slot, here and in the values of the gear. */
 const withWishes = defineModel<boolean>('withWishes', { required: true })
 
 const { t, locale } = useI18n()
-const { labelParts, givenText, gapText } = useGearStatTexts()
+const { labelParts, gapText } = useGearStatTexts()
 const { resistanceName, characterText, noteText } = useResistanceTexts()
 
 const report = computed(() => props.sums && buildResistances(props.sums, props.character))
-const worn = computed(() => props.wornSums && buildResistances(props.wornSums, props.character))
-const needs = computed(() => reportGearNeeds(props.counted, props.weaponSet, props.sets))
+const worn = computed(() => props.sums && buildResistances(buildGearStats(props.wornGear), props.character))
+const requirements = computed(() => buildRequirements(props.counted, props.character))
+const setRequirements = computed(() => props.sets.map(({ set, gear }) => ({ set, report: buildRequirements(gear, props.character) })))
+/** Once a value is known, neither what the game said when an item was copied matters, nor a weapon set it is enough for. */
+const needs = computed(() => {
+  const report = reportGearNeeds(props.counted, props.weaponSet, props.sets)
+  const isEnough = (set: WeaponSet, requirement: ItemRequirement) => setRequirements.value.some(entry => entry.set === set && requirementRow(entry.report, requirement).state === 'met')
+  return { ...report, others: report.others.filter(({ set, need }) => !isEnough(set, need.requirement)), unmet: report.unmet.filter(({ requirement }) => requirementRow(requirements.value, requirement).have === undefined) }
+})
+const missesOwn = computed(() => !props.readonly && requirements.value.rows.some(({ need, have }) => need !== undefined && have === undefined))
+/** Lines that leave the attributes open only matter to those who have told them. */
+const attributeNotes = computed(() => knownAttributes(props.character).length ? requirements.value.notes : [])
 
 /** Nothing is missing for a value an item sets on its own. */
 const unknown = computed(() => {
@@ -53,17 +64,14 @@ const unknown = computed(() => {
   return RESISTANCES.filter(resistance => !known.includes(resistance) && !(worn.value && rowOf(worn.value, resistance).isFixed))
 })
 
-const needFacts = computed(() => ITEM_REQUIREMENTS.map(requirement => ({
-  key: requirement,
-  label: requirement === 'level' ? t('armoury.needs.level') : labelParts(requirement).name,
-  value: needs.value.needs.find(need => need.requirement === requirement)?.value.toLocaleString(locale.value) ?? '–',
-  note: props.sums ? givenText(requirement, props.sums, props.character) : undefined
-})))
-
 /** What is only too low with another weapon set, which a skill can change to at any time. */
 const otherSets = computed(() => props.sets.filter(({ set }) => set !== props.weaponSet).flatMap(({ set, sums }) => {
   const short = buildResistances(sums, props.character).rows.filter(({ resistance, missing, isFixed }) => !isFixed && report.value && missing > rowOf(report.value, resistance).missing)
-  const values = short.map(({ resistance, missing }) => `${resistanceName(resistance)} ${missing.toLocaleString(locale.value)}`).join(', ')
+  const needed = setRequirements.value.find(entry => entry.set === set)?.report.rows.filter(({ requirement, missing }) => missing > requirementRow(requirements.value, requirement).missing) ?? []
+  const values = [
+    ...short.map(({ resistance, missing }) => ({ name: resistanceName(resistance), missing })),
+    ...needed.map(({ requirement, missing }) => ({ name: requirement === 'level' ? t('armoury.needs.level') : labelParts(requirement).name, missing }))
+  ].map(({ name, missing }) => `${name} ${missing.toLocaleString(locale.value)}`).join(', ')
   return values ? [t('armoury.resistances.otherSet', { set: WEAPON_SET_NAMES[set], values })] : []
 }))
 const left = computed(() => [
@@ -76,7 +84,7 @@ const left = computed(() => [
 const isOpen = ref(false)
 const detailsId = useId()
 /** What nobody would notice while the details are closed. */
-const hintCount = computed(() => otherSets.value.length + left.value.length + needs.value.others.length + needs.value.unmet.length + needs.value.unread.length)
+const hintCount = computed(() => otherSets.value.length + left.value.length + needs.value.others.length + needs.value.unmet.length + needs.value.unread.length + attributeNotes.value.length + Math.min(1, requirements.value.unusable.length))
 
 const isEditing = ref(false)
 /** The settings start at the values of the game. */
@@ -111,6 +119,7 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
           :starts-with-game="startsWithGame"
           :character="character"
           :worn="worn.rows"
+          :worn-gear="wornGear"
           :rows="report.rows"
           :weapon-set="weaponSet"
           @change="emit('change', $event)"
@@ -129,20 +138,25 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
       </section>
       <section class="min-w-0 space-y-2 lg:border-l lg:border-default lg:pl-8">
         <h3 :class="CAPTION">
-          {{ t('armoury.needs.title') }}
+          {{ t('armoury.needs.values') }}
         </h3>
-        <ArmouryFactTiles :facts="needFacts" />
+        <ArmouryAttributeTiles :rows="requirements.rows" />
       </section>
     </div>
 
     <div
-      v-if="unknown.length"
+      v-if="unknown.length || missesOwn"
       class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-l-2 border-primary pl-3 text-sm sm:mx-5"
     >
-      <p class="min-w-0">
-        <strong class="font-medium text-highlighted">{{ unknown.length === RESISTANCES.length ? t('armoury.resistances.withoutTree') : t('armoury.resistances.withoutTreeFor', { names: unknown.map(resistanceName).join(', ') }) }}</strong>
-        {{ t(readonly ? 'armoury.resistances.withoutTreeShared' : 'armoury.resistances.withoutTreeHelp') }}
-      </p>
+      <div class="min-w-0 space-y-1">
+        <p v-if="unknown.length">
+          <strong class="font-medium text-highlighted">{{ unknown.length === RESISTANCES.length ? t('armoury.resistances.withoutTree') : t('armoury.resistances.withoutTreeFor', { names: unknown.map(resistanceName).join(', ') }) }}</strong>
+          {{ t(readonly ? 'armoury.resistances.withoutTreeShared' : 'armoury.resistances.withoutTreeHelp') }}
+        </p>
+        <p v-if="missesOwn">
+          {{ t('armoury.needs.enter') }}
+        </p>
+      </div>
       <UButton
         v-if="!readonly"
         icon="i-lucide-scan-eye"
@@ -188,8 +202,10 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
         :sums="sums"
         :report="report"
         :needs="needs"
+        :requirements="requirements"
+        :set-requirements="setRequirements"
+        :attribute-notes="attributeNotes"
         :weapon-set="weaponSet"
-        :sets="sets"
         :other-sets="otherSets"
         :left="left"
         :is-partial="unknown.length > 0"

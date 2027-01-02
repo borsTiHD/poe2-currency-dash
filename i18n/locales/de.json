@@ -1575,7 +1575,7 @@
       "priceTaken": "Kosten aus dem Item-Text übernommen: {price}.",
       "benched": "{name} liegt in der Ablage",
       "matched": "Rest ausgerechnet und gespeichert",
-      "restCleared": "Rest und zusätzliches Maximum geleert",
+      "restCleared": "Eingetragene Werte geleert",
       "setAdopted": "{name} übernommen",
       "itemEdited": "Item geändert: {name}",
       "itemReset": "Item zurückgesetzt: {name}",
@@ -1736,7 +1736,22 @@
       "unmet": "{what} {value} war beim Kopieren nicht erfüllt.",
       "unread": "{name}: Anforderung nicht lesbar: {text}",
       "searches": "Wünsche, die eine Suche sind, nennen keine Anforderungen.",
-      "withTattoo": "{gear}, Tattoo {value}"
+      "values": "Level und Attribute",
+      "subtitleKnown": "Gerechnet mit den Werten aus dem Charakterfenster. Skill- und Support-Gems haben eigene Anforderungen, die hier fehlen. Prozente aus dem Passivbaum kennt die Seite nicht, nach einem Tausch kann ein Attribut deshalb um wenige Punkte abweichen.",
+      "tattoo": "Tattoo {value}",
+      "rest": "Rest {value}",
+      "have": "Du hast {value}",
+      "neededShort": "nötig",
+      "needed": "{value} nötig",
+      "noNeed": "nichts nötig",
+      "missing": "{missing} fehlen, {value} nötig",
+      "unclear": "{value} nötig, ungewiss",
+      "enter": "Trage Level und Attribute ein, dann prüft die Seite, ob sie für deine Items reichen.",
+      "excluded": "Es reicht nicht für: {names}. Die Attribute darauf zählen hier deshalb nicht mit, in den Werten der Ausrüstung schon.",
+      "notes": {
+        "gives": "{name}: „{text}“ ändert {names}, wie viel das ausmacht, steht nicht fest.",
+        "needs": "{name}: „{text}“ ändert, was Items verlangen ({names}). Ob es reicht, bleibt dafür offen."
+      }
     },
     "finder": {
       "label": "Ausrüstung durchsuchen",
@@ -1901,16 +1916,18 @@
       "moreMaximum": "Mehr Max.",
       "restFor": "Rest für {name} in Prozent",
       "maximumFor": "Zusätzliches Maximum für {name} in Prozent",
-      "clearRest": "Rest und zusätzliches Maximum leeren",
+      "clearRest": "Alle eingetragenen Werte leeren",
       "restInDoubt": "Der Rest stammt noch von vor dieser Änderung. Hattest du den Bonus beim Abgleich schon, zählt er jetzt falsch. Dann gleiche neu ab.",
       "matchAgain": "Neu abgleichen",
-      "restFits": "Rest stimmt noch"
+      "restFits": "Rest stimmt noch",
+      "level": "Level {level}",
+      "attributeFor": "Rest für {name}"
     },
     "match": {
       "title": "Aus deinem Charakterfenster",
       "check": "Prüfe, ob alles zum Spiel passt: {stage}, Waffenset {set}, die dauerhaften Boni weiter unten und die Ausrüstung hier.",
       "open": "Öffne im Spiel das Charakterfenster. Kein Fläschchen und kein Charm darf gerade wirken.",
-      "type": "Dort steht z. B. 75% (94%). Wichtig ist die Zahl in Klammern. Die Zahl davor verrät nur das Maximum, wenn sie niedriger ist.",
+      "type": "Trage ein, was du wissen willst, alle Felder sind freiwillig. Bei Resistenzen steht dort z. B. 75% (94%). Wichtig ist die Zahl in Klammern. Die Zahl davor verrät nur das Maximum, wenn sie niedriger ist.",
       "shown": "davor",
       "total": "in Klammern",
       "shownFor": "{name}: Zahl vor der Klammer",
@@ -1919,7 +1936,13 @@
       "wrong": "Die Zahl davor ist nie höher als die in Klammern und nie höher als {max}.",
       "missesTotal": "Es fehlt noch die Zahl in Klammern.",
       "keeps": "Gespeichert wird nur der Rest, den Ausrüstung und Boni nicht erklären. So stimmt das Ergebnis auch nach einem Tausch.",
-      "apply": "Rest ausrechnen"
+      "apply": "Rest ausrechnen",
+      "red": "Ist im Spiel ein Item rot, fehlen seine Werte im Charakterfenster. Die Seite erkennt das nur, wenn du auch Level und Attribute einträgst.",
+      "ownFor": "{name} im Charakterfenster",
+      "unusable": "Dafür reichen diese Werte nicht: {names}. Im Spiel zählt das gerade nicht, deshalb bleibt es beim Ausrechnen außen vor.",
+      "carried": "Mit den eigenen Attributen würde es reichen: {names}. Die Seite zählt es danach mit und zeigt deshalb mehr als das Spiel.",
+      "low": "Ohne Ausrüstung bliebe zu wenig übrig: {values}. Jede Klasse startet mit mindestens {min}. Prüfe die Zahlen und ob die Ausrüstung hier dieselbe ist wie im Spiel.",
+      "applyAnyway": "Trotzdem ausrechnen"
     },
     "topUps": {
       "title": "Fehlende Resistenzen aufstocken",

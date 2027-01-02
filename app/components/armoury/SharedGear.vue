@@ -19,7 +19,7 @@ const { worn, wishes, benched, notices, selection, selected, wished, entries, sh
   weaponSet.value = next
 })
 const {
-  isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornSums, handsConflict, weaponSets, query, words, found, results
+  isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 const { details, showPicked, showWish, openSource } = useGearDetails(show, () => entries.value.length > 0)
 </script>
@@ -33,7 +33,7 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
       :weapon-set="weaponSet"
       :counted="counted"
       :sums="sums"
-      :worn-sums="wornSums"
+      :worn-gear="wornGear"
       :sets="weaponSets"
       :has-wishes="hasWishes"
       :hands-conflict="handsConflict"
