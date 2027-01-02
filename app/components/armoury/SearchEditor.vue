@@ -18,6 +18,8 @@ const props = defineProps<{
   /** Of the button. */
   label: string
   icon: string
+  /** Shows only the icon; the label is its tooltip then. */
+  compact?: boolean
   /** Why a wish cannot be kept like this. */
   problemOf?: (state: ItemEditorState) => string | null
 }>()
@@ -30,6 +32,13 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const { editorLink } = useEditorLink()
+
+const TITLES = {
+  item: 'armoury.search.title',
+  wish: 'armoury.search.wishTitle',
+  wishedItem: 'armoury.search.wishTitle',
+  new: 'armoury.search.newTitle'
+} as const
 
 const draft = ref<ItemEditorState | null>(null)
 const state = computed<ItemEditorState | null>({
@@ -67,18 +76,23 @@ async function openPriceCheck() {
 <template>
   <USlideover
     v-model:open="open"
-    :title="t(kind === 'new' ? 'armoury.search.newTitle' : 'armoury.search.title', { name })"
+    :title="t(TITLES[kind], { name })"
     :description="t(`armoury.search.${kind}Help`)"
     :ui="{ content: 'max-w-none sm:max-w-2xl', header: 'shrink-0 py-3', body: 'p-0 sm:p-0', footer: 'block space-y-3 p-4 sm:px-5' }"
   >
-    <UButton
-      color="neutral"
-      variant="outline"
-      :icon="icon"
-      class="w-full justify-center"
+    <UTooltip
+      :text="label"
+      :disabled="!compact"
     >
-      {{ label }}
-    </UButton>
+      <UButton
+        color="neutral"
+        variant="outline"
+        :icon="icon"
+        :label="compact ? undefined : label"
+        :aria-label="compact ? label : undefined"
+        :class="compact ? 'shrink-0' : 'w-full justify-center'"
+      />
+    </UTooltip>
 
     <template #body>
       <ItemEditorForm

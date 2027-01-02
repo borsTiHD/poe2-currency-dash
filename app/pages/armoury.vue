@@ -20,7 +20,7 @@ const {
   decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
   decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
   version, decideVersion, openItem, saveItem, dropItem, resetItem,
-  openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
+  openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
 } = useArmouryPage()
 
@@ -69,11 +69,18 @@ const heldBy = computed(() => {
 const { details, showPicked, showWish, openSource } = useGearDetails(pick, () => shown.value.length > 0)
 
 /** A button that disappears with its panel must not send the keyboard back to the top of the page. */
-watch([decision, () => shown.value.map(({ worn: { entry } }) => entry.id).join()], async () => {
+watch([decision, wishPlace, () => shown.value.map(({ worn: { entry } }) => entry.id).join()], async () => {
   if (!details.value?.contains(document.activeElement)) return
   await nextTick()
   if (document.activeElement === document.body) details.value?.focus({ preventScroll: true })
 })
+
+/** Goes to the wish of the open slot, or to the ways to one. */
+async function toWish() {
+  if (!wished.value) startWish()
+  await nextTick()
+  showWish()
+}
 
 /** The button it came from is gone then, so the new wish gets the focus. */
 async function addWish(place: GearPlace, state: ItemEditorState) {
@@ -284,9 +291,8 @@ useSeoMeta({
                   <UButton
                     color="neutral"
                     variant="outline"
-                    size="xs"
                     :icon="wished ? 'i-lucide-bookmark' : 'i-lucide-bookmark-plus'"
-                    @click="showWish"
+                    @click="toWish"
                   >
                     {{ t(wished ? 'armoury.wish.show' : 'armoury.wish.add') }}
                   </UButton>
@@ -353,6 +359,7 @@ useSeoMeta({
               class="scroll-mt-28 focus-visible:outline-none"
               @create="addWish(wishPlace, $event)"
               @drop="dropNewWish(wishPlace, $event)"
+              @close="closeWishStart"
             />
           </template>
         </div>

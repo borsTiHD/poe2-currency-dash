@@ -4,7 +4,7 @@ import { useItemTextEdit } from '~/composables/useItemTextEdit'
 import type { ItemSource } from '~/utils/gearStore'
 
 /**
- * Button and side panel to change the item itself: its values and its mods. The search for it has a panel of its own,
+ * Small button and side panel to change the item itself: its values and its mods. The search for it has a panel of its own,
  * `ArmourySearchEditor`.
  */
 const props = defineProps<{
@@ -52,14 +52,14 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
     :description="t('armoury.edit.help')"
     :ui="{ content: 'max-w-none sm:max-w-2xl', header: 'shrink-0 py-3', footer: 'block space-y-3 p-4 sm:px-5' }"
   >
-    <UButton
-      color="neutral"
-      variant="outline"
-      icon="i-lucide-pencil"
-      class="w-full justify-center"
-    >
-      {{ t('armoury.edit.open') }}
-    </UButton>
+    <UTooltip :text="t('armoury.edit.open')">
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-pencil"
+        :aria-label="t('armoury.edit.open')"
+      />
+    </UTooltip>
 
     <template #body>
       <div

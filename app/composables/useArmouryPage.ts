@@ -98,12 +98,27 @@ export function useArmouryPage() {
 
   /** Clicked by the visitor and not just opened after pasting: then the next item goes there first. */
   const isPicked = ref(false)
-  /** The next item becomes the wish of the open slot, e.g. one a seller has. */
-  const awaitsWish = ref(false)
+  /** Item whose slot is about to get a wish; an empty slot offers the ways to one anyway. */
+  const wishedFor = ref<string | null>(null)
+  const awaited = ref(false)
+  /** The next item becomes the wish of the open slot, e.g. one a seller has. Only while the ways to a wish are in sight. */
+  const awaitsWish = computed({
+    get: () => awaited.value && wishPlace.value !== null,
+    set: (awaits: boolean) => {
+      awaited.value = awaits
+    }
+  })
+  function startWish() {
+    wishedFor.value = selected.value?.entry.id ?? null
+  }
+  function closeWishStart() {
+    wishedFor.value = null
+    awaitsWish.value = false
+  }
   function open(next: GearSelection, picked = false) {
     show(next)
     isPicked.value = picked
-    awaitsWish.value = false
+    closeWishStart()
   }
 
   function pick(next: GearSelection) {
@@ -485,9 +500,10 @@ export function useArmouryPage() {
   /** What is open, with everything the page knows about it. */
   const shown = computed(() => entries.value.map(entry => ({ ...entry, target: targetOf(entry.worn), leftOut: leftOuts.value[entry.worn.entry.id] })))
 
-  /** Place a wish can be added to: an open slot without one, or the jewels while one of them is open. */
+  /** Place the ways to a wish are open for: an empty slot, or what an open item was asked to get one for. Jewels have no slot. */
   const wishPlace = computed<GearPlace | null>(() => {
     if (!selection.value || 'bench' in selection.value || wished.value) return null
+    if (selected.value && selected.value.entry.id !== wishedFor.value) return null
     if ('place' in selection.value) return selection.value.place
     return selected.value?.isWish ? null : JEWELS
   })
@@ -612,7 +628,7 @@ export function useArmouryPage() {
     decisions.value = []
     chosen.value = null
     isPicked.value = false
-    awaitsWish.value = false
+    closeWishStart()
     if (store.value.activeSet !== id) change(current => ({ ...current, activeSet: id }))
   }
 
@@ -620,7 +636,7 @@ export function useArmouryPage() {
     decisions.value = []
     chosen.value = null
     isPicked.value = false
-    awaitsWish.value = false
+    closeWishStart()
     const done = change(edit)
     announce(title(store.value), done, options)
   }
@@ -705,7 +721,7 @@ export function useArmouryPage() {
     decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
     decidePlace, decideJewel, decideHands, version, decideVersion, wearDecided, benchDecided, wishDecided, dismiss,
     compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
-    openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
+    openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
     openItem, saveItem, dropItem, resetItem,
     isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
   }

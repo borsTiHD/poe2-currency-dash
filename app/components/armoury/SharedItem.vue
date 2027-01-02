@@ -20,7 +20,13 @@ const price = computed(() => cleanCost(props.worn.item?.price))
 <template>
   <LayoutPanel :title="worn.isWish ? t('armoury.wish.panel', { place: placeName(worn.place) }) : placeName(worn.place)">
     <template #actions>
-      <slot name="actions" />
+      <div class="flex flex-wrap items-center gap-2">
+        <slot name="actions" />
+        <ArmouryItemMenu
+          :source="worn.entry.source"
+          :search="search"
+        />
+      </div>
     </template>
     <slot />
     <div class="@container p-4 sm:p-5">
@@ -32,8 +38,8 @@ const price = computed(() => cleanCost(props.worn.item?.price))
           class="min-w-0 self-start"
         />
         <div class="min-w-0 space-y-5">
-          <ArmouryItemActions
-            :source="worn.entry.source"
+          <ArmouryItemTrade
+            v-if="search"
             :search="search"
             :league="league"
           />

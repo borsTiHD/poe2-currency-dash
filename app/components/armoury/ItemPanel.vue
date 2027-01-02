@@ -50,12 +50,28 @@ const { placeName, costText } = useGearTexts()
 const offered = computed(() => props.worn.entry.cost ? undefined : cleanCost(props.worn.item?.price))
 const source = computed(() => props.worn.entry.source)
 const isBenched = computed(() => props.worn.place === BENCH)
+/** Then the comparison is the main thing to do. */
+const comparable = computed(() => isBenched.value && Boolean(props.target))
 </script>
 
 <template>
   <LayoutPanel :title="worn.isWish ? t('armoury.wish.panel', { place: placeName(worn.place) }) : placeName(worn.place)">
     <template #actions>
-      <slot name="actions" />
+      <div class="flex flex-wrap items-center gap-2">
+        <slot name="actions" />
+        <ArmouryItemTextEditor
+          v-if="source.kind === 'item' && worn.item"
+          v-model:open="editing"
+          :source="source"
+          :name="worn.name"
+          @save="(text, before) => emit('saveItem', text, before)"
+          @drop="(text, before) => emit('dropItem', text, before)"
+        />
+        <ArmouryItemMenu
+          :source="source"
+          :search="search"
+        />
+      </div>
     </template>
     <ItemEditorLeftOut
       v-if="leftOut"
@@ -74,68 +90,55 @@ const isBenched = computed(() => props.worn.place === BENCH)
         />
         <div class="min-w-0 space-y-5">
           <div
-            v-if="target"
+            v-if="comparable || search"
             class="space-y-2"
           >
             <UButton
-              v-if="isBenched"
+              v-if="comparable"
+              size="lg"
               icon="i-lucide-scale"
               class="w-full justify-center"
               @click="emit('compare')"
             >
               {{ t('armoury.bench.compare') }}
             </UButton>
-            <UButton
-              :color="isBenched ? 'neutral' : 'primary'"
-              :variant="isBenched ? 'outline' : 'solid'"
-              icon="i-lucide-check"
-              class="w-full justify-center"
-              @click="emit('wear')"
-            >
-              {{ target.replaces ? t('armoury.wish.wearInstead', { name: target.replaces }) : isBenched ? t('armoury.bench.wearAt', { place: placeName(target.place) }) : t('armoury.compare.wear') }}
-            </UButton>
-            <UButton
-              v-if="isBenched && target.place !== JEWELS"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-bookmark-plus"
-              class="w-full justify-center"
-              @click="emit('wish')"
-            >
-              {{ t('armoury.bench.wishAt', { place: placeName(target.place) }) }}
-            </UButton>
-          </div>
-          <ArmouryItemChanges
-            v-if="worn.isEdited && source.kind === 'item'"
-            :source="source"
-            @reset="emit('resetItem')"
-          />
-          <ArmouryItemActions
-            :source="source"
-            :search="search"
-            :league="league"
-          >
-            <ArmourySearchEditor
+            <ArmouryItemTrade
               v-if="search"
+              :search="search"
+              :league="league"
+              :secondary="comparable"
+            >
+              <ArmourySearchEditor
+                v-if="!worn.isWish"
+                v-model:open="searching"
+                kind="item"
+                :name="worn.name"
+                :search="search"
+                :league="league"
+                :label="t('armoury.search.open')"
+                icon="i-lucide-sliders-horizontal"
+                compact
+              />
+            </ArmouryItemTrade>
+            <!-- What is changed here can be kept, so it is more than a detail of the button above. -->
+            <ArmourySearchEditor
+              v-if="search && worn.isWish"
               v-model:open="searching"
+              :kind="source.kind === 'item' ? 'wishedItem' : 'wish'"
               :name="worn.name"
               :search="search"
               :league="league"
-              :kind="!worn.isWish ? 'item' : source.kind === 'item' ? 'wishedItem' : 'wish'"
-              :label="t('armoury.search.open')"
+              :label="t('armoury.search.openWish')"
               icon="i-lucide-sliders-horizontal"
               :problem-of="wishProblem"
               @save="emit('saveWish', $event)"
               @drop="emit('dropWish', $event)"
             />
-          </ArmouryItemActions>
-          <ArmouryItemTextEditor
-            v-if="source.kind === 'item' && worn.item"
-            v-model:open="editing"
+          </div>
+          <ArmouryItemChanges
+            v-if="worn.isEdited && source.kind === 'item'"
             :source="source"
-            :name="worn.name"
-            @save="(text, before) => emit('saveItem', text, before)"
-            @drop="(text, before) => emit('dropItem', text, before)"
+            @reset="emit('resetItem')"
           />
           <div class="space-y-1.5">
             <ArmouryCostField
@@ -159,11 +162,31 @@ const isBenched = computed(() => props.worn.place === BENCH)
           />
           <div class="flex flex-wrap gap-2">
             <UButton
+              v-if="target"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-check"
+              class="w-full justify-center"
+              @click="emit('wear')"
+            >
+              {{ target.replaces ? t('armoury.wish.wearInstead', { name: target.replaces }) : isBenched ? t('armoury.bench.wearAt', { place: placeName(target.place) }) : t('armoury.compare.wear') }}
+            </UButton>
+            <UButton
+              v-if="target && isBenched && target.place !== JEWELS"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-bookmark-plus"
+              class="w-full justify-center"
+              @click="emit('wish')"
+            >
+              {{ t('armoury.bench.wishAt', { place: placeName(target.place) }) }}
+            </UButton>
+            <UButton
               v-if="source.kind === 'item' && !isBenched"
               color="neutral"
               variant="outline"
-              size="sm"
               icon="i-lucide-archive"
+              class="flex-1 justify-center"
               @click="emit('bench')"
             >
               {{ t('armoury.bench.put') }}
@@ -171,8 +194,8 @@ const isBenched = computed(() => props.worn.place === BENCH)
             <UButton
               color="error"
               variant="outline"
-              size="sm"
               icon="i-lucide-trash-2"
+              class="flex-1 justify-center"
               @click="emit('remove')"
             >
               {{ t('armoury.remove') }}

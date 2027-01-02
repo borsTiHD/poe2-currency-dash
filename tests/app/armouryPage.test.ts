@@ -201,6 +201,7 @@ describe('adjusting a search', () => {
   it('makes a wish from the worn item or by hand, and leaves the item as it is', async () => {
     const page = useArmouryPage()
     await page.take(EXAMPLE_ITEMS.boots)
+    page.startWish()
     expect(page.wishPlace.value).toBe('boots')
     expect(page.wishStarts.value.blank).toMatchObject({ category: 'armour.boots', rows: [] })
     page.openSearch.value = 'item'
@@ -222,9 +223,30 @@ describe('adjusting a search', () => {
     expect(page.wished.value).toMatchObject({ place: 'helmet', name: 'Helmets' })
   })
 
+  it('offers the ways to a wish next to an item only when asked, and only waits for one while they are in sight', async () => {
+    const page = useArmouryPage()
+    await page.take(EXAMPLE_ITEMS.boots)
+    expect(page.wishPlace.value).toBeNull()
+    expect(page.wishStarts.value).toEqual({})
+    page.startWish()
+    page.awaitsWish.value = true
+    page.closeWishStart()
+    expect([page.wishPlace.value, page.awaitsWish.value]).toEqual([null, false])
+
+    page.startWish()
+    page.awaitsWish.value = true
+    page.pick({ place: 'helmet' })
+    expect([page.wishPlace.value, page.awaitsWish.value]).toEqual(['helmet', false])
+    page.pick({ place: 'boots' })
+    expect(page.wishPlace.value).toBeNull()
+    await page.take(GEAR_ITEMS.rareBelt)
+    expect(slotsOf(page)).toEqual({ items: ['boots', 'belt'], wishes: [] })
+  })
+
   it('adds a wish for a jewel as an entry of its own', async () => {
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareJewel)
+    page.startWish()
     expect(page.wishPlace.value).toBe('jewels')
     page.createWish('jewels', page.wishStarts.value.item!)
     expect(page.worn.value.map(({ place, isWish }) => [place, isWish])).toEqual([['jewels', false], ['jewels', true]])
@@ -235,6 +257,7 @@ describe('adjusting a search', () => {
   it('takes a copied item as the wish when asked to, and puts it on later', async () => {
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareBelt)
+    page.startWish()
     page.awaitsWish.value = true
     await page.take(GEAR_ITEMS.uniqueBelt)
     expect(page.awaitsWish.value).toBe(false)

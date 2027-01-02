@@ -36,7 +36,7 @@ An item for a taken slot opens the comparison: both cards, what they cost, and b
 You choose one of these answers:
 
 - **Put on** swaps. The old item goes to the bench with its note and cost.
-- **Put on the bench** keeps the new item without wearing it.
+- **To the bench** keeps the new item without wearing it.
 - **Note as a wish** makes it the wish of the slot. Not for jewels.
 - **Discard** changes nothing.
 
@@ -78,13 +78,13 @@ Different currencies are converted into the currency you compare with on the das
 
 ## Bench
 
-The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**Put on the bench** next to an open item) or kept from an offer. Up to 60 per set; the number next to the headline shows how many there are. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
+The bench below the jewels holds the items of a set that you have and do not wear: what you swapped, took off (**To the bench** next to an open item) or kept from an offer. Up to 60 per set; the number next to the headline shows how many there are. When it is full, the page refuses a swap that would need more room, so nothing gets lost.
 
 Click an item there to see it, then:
 
 - **Compare with what I wear** opens the comparison again.
 - **Put on** swaps at once. The button names the item that goes.
-- **Note as a wish** makes it the [wish](#wishes) of its slot, also from the comparison. It leaves the bench for that and keeps its note and cost; **Put on the bench** at the wish brings it back. Not for jewels.
+- **Note as a wish** makes it the [wish](#wishes) of its slot, also from the comparison. It leaves the bench for that and keeps its note and cost; **To the bench** at the wish brings it back. Not for jewels.
 - Notes, costs, searches and **Remove** work like for worn items.
 
 Copying an item again that lies on the bench never adds it twice. If its text has another price by then, the comparison offers it. Items on the bench do not count in the sums, and the search in the gear does not look there. They are part of copies and files of the set.
@@ -98,7 +98,7 @@ Every slot can have a **wish** next to the item you wear: what should go there o
 - **A search.** Its values are the least the item must have ("at least"), an upper limit is named as well.
 - **A certain item**, e.g. one a seller has, with its exact values.
 
-Click a slot and choose **Add a wish**. There are four ways:
+Click a slot and choose **Add a wish**; an empty slot shows the ways at once. There are four:
 
 - **From this item** opens the editor of the price check with the values of your item. Change them and save. The item itself stays as it is.
 - **By hand** opens the empty editor with the item class of the slot, also for an empty slot. Weapon slots fit several classes; there the class of the worn weapon is used, or you choose one.
@@ -256,20 +256,24 @@ What fits keeps its color and gets a magnifier, everything else steps back. The 
 
 ## Searching on GGG Trade
 
-Every item and wish has these actions:
+Every item and wish can be searched for:
 
 - **Search on GGG Trade** opens the prepared search on the official site, in the league chosen at the top. Nothing is sent before you click, and never through this server. The search of an item is the same as in the [price check](trade.md#price-check).
-- **Copy search for the game** copies a text for the search field of vendors and stash, see [Search in the game](trade.md#search-in-the-game).
-- **Copy item text** (items only, also wished ones) gives you the text from the game again.
-- **Adjust search** opens the editor of the price check in a side panel. For an item the changes only last while the panel is open, the item itself never changes; to change that, use [Edit item](#editing-an-item). For a wish you can keep them with **Save wish**; the class has to fit the slot. A wished item becomes a search that way, the panel tells you before. If you close the panel without saving, a message still offers it for a moment. From there the search can also be opened in the price check.
+- **Adjust search**, the small button right next to it, opens the editor of the price check in a side panel. The changes only last while the panel is open, the item itself never changes; to change that, use [Edit item](#editing-an-item).
+- **Adjust wish** takes its place at a wish, because there you can keep the changes with **Save wish**; the class has to fit the slot. A wished item becomes a search that way, the panel tells you before. If you close the panel without saving, a message still offers it for a moment.
 
-While the side panel is open, nothing you paste goes into the armoury; the page tells you.
+From the side panel the search can also be opened in the price check. While it is open, nothing you paste goes into the armoury; the page tells you.
+
+The menu **⋯** at the top of the panel has the texts for the game:
+
+- **Copy item text** (items only, also wished ones) gives you the text from the game again.
+- **Search text for the game** opens a window with a text for the search field of vendors and stash, how long it is and what it cannot search the same way, see [Search in the game](trade.md#search-in-the-game).
 
 Prices this server knows, e.g. of a unique, are shown below the item.
 
 ## Editing an item
 
-**Edit item** next to an open item changes your entry, e.g. to see what a better roll or another modifier would do for your sums and resistances. It works for worn items, jewels, the bench and wished items. A search has no values of its own, it keeps **Adjust search**. The item in the game stays as it is, of course.
+**Edit item**, the pencil at the top of an open item, changes your entry, e.g. to see what a better roll or another modifier would do for your sums and resistances. It works for worn items, jewels, the bench and wished items. A search has no values of its own, it has **Adjust wish** instead. The item in the game stays as it is, of course.
 
 In the side panel you can:
 
