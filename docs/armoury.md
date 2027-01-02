@@ -29,6 +29,8 @@ If the slot is taken, the page [compares both items](#comparing-before-you-swap)
 
 If you paste an item that is already there, the page shows you where it is. In case you really own two of them, the message offers to enter it once more in the next free slot. Clicking a free slot before pasting does the same. If you [edited](#editing-an-item) the item here, your changes stay until you decide otherwise.
 
+If the item has [changed in the game](#the-same-item-with-changes) since, e.g. it has another rune, the page recognizes it and offers to update it.
+
 Three charm slots are always shown. Once they are taken, another free one appears, up to six. How many a character really has depends on several things: a quest in act 2 gives one for good, the belt and some other items add more. The page cannot know all of them, so it does not check the number.
 
 ## Comparing before you swap
@@ -43,6 +45,18 @@ You choose one of these answers:
 - **To the bench** keeps the new item without wearing it.
 - **Note as a wish** makes it the wish of the slot. A jewel goes to the wished jewels.
 - **Discard** changes nothing.
+
+### The same item with changes
+
+You put another rune into your boots, corrupted them or raised their quality? Copy them again. The page recognizes the item, also on the bench, and compares it with its former version, wherever that is.
+
+The checkbox **... is the same item as before, only changed** is on then: the new version replaces the old one and keeps its note and cost, and nothing goes to the bench. Switch it off if it really is another item. If you [edited](#editing-an-item) the old one here, it is off at first, because your changes would be gone with it.
+
+- **Rare items** are recognized by name, base type and item level, so also after crafting.
+- **Magic and unique items** need the same prefixes, suffixes and unique modifiers, too, because others have the same name.
+- **Normal items** have nothing to recognize them by.
+
+For any other item that takes the place of one with a note or a cost, a checkbox offers to **take over** both. It is off at first, and the old item keeps them on the bench.
 
 ### Only the item or the whole gear
 

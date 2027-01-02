@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ItemVersion } from '~/composables/useArmouryPage'
+import type { ItemVersion, TakeOver } from '~/composables/useArmouryPage'
 import { useGearSearch } from '~/composables/useGearSearch'
 import { useGearTexts } from '~/composables/useGearTexts'
 import type { WornItem } from '~/composables/useGearView'
@@ -12,6 +12,8 @@ import type { TradeLinkLeftOut } from '~/utils/tradeLinkImport'
 /** Something new next to what is in its place, or the question where it belongs. */
 const props = defineProps<{
   gear: NewGear
+  /** Note and cost it can have from another entry. */
+  takeOver?: TakeOver
   /** The entry it becomes, or already is. */
   entry: GearEntry
   /** It becomes the wish of the slot and is not worn. */
@@ -51,6 +53,7 @@ const emit = defineEmits<{
   'update:jewel': [jewel?: string]
   'update:keepsHands': [keepsHands: boolean]
   'update:version': [version: ItemVersion]
+  'update:takeOver': [takesOver: boolean]
   'wear': [cost?: GearCost]
   'bench': [cost?: GearCost]
   'wish': []
@@ -96,6 +99,17 @@ const offered = computed(() => {
 })
 /** A wrong cost is easily removed, a forgotten price is gone. Only a cost that is already noted is never replaced unasked. */
 const takesPrice = ref(!props.entry.cost)
+watch(() => !props.entry.cost, (isMissing) => {
+  takesPrice.value = isMissing
+})
+const takeOverTexts = computed(() => {
+  if (!props.takeOver) return undefined
+  const { same, name, from: { note, cost } } = props.takeOver
+  const what = note && cost ? 'both' : note ? 'note' : cost ? 'cost' : undefined
+  return same
+    ? { label: t('armoury.takeOver.same', { name }), help: t(`armoury.takeOver.${what ? 'sameKeeps' : 'sameHelp'}`) }
+    : { label: t(`armoury.takeOver.${what ?? 'both'}`, { name }), help: [cost ? costText(cost) : '', note].filter(Boolean).join(' · ') }
+})
 const showsLeftOut = ref(true)
 const panel = useTemplateRef<HTMLElement>('panel')
 
@@ -186,6 +200,15 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
             @update:model-value="emit('update:keepsHands', $event === true)"
           />
         </div>
+
+        <UCheckbox
+          v-if="takeOver && takeOverTexts"
+          :model-value="takeOver.isOn"
+          :label="takeOverTexts.label"
+          :description="takeOverTexts.help"
+          :ui="{ description: 'line-clamp-3 break-words' }"
+          @update:model-value="emit('update:takeOver', $event === true)"
+        />
 
         <!-- The cards are long when they are below each other. -->
         <UButton

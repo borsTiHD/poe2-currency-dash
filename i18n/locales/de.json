@@ -1574,7 +1574,16 @@
       "setsLeftOut": "{count} nicht geladen, weil höchstens {max} Sets Platz haben.",
       "itemsLeftOut": "{count} Eintrag war nicht lesbar oder lag im falschen Slot und fehlt. | {count} Einträge waren nicht lesbar oder lagen im falschen Slot und fehlen."
     },
+    "takeOver": {
+      "same": "{name} ist dasselbe Item wie vorher, nur verändert",
+      "sameKeeps": "Die neue Fassung ersetzt die alte und behält Notiz und Kosten. Die alte kommt nicht in die Ablage.",
+      "sameHelp": "Die neue Fassung ersetzt die alte. Die alte kommt nicht in die Ablage.",
+      "both": "Notiz und Kosten von {name} übernehmen",
+      "note": "Notiz von {name} übernehmen",
+      "cost": "Kosten von {name} übernehmen"
+    },
     "toast": {
+      "updated": "{name} aktualisiert ({place})",
       "added": "{name} angezogen ({place})",
       "replaced": "{name} ersetzt {old} ({place})",
       "same": "{name} ist schon eingetragen ({place})",

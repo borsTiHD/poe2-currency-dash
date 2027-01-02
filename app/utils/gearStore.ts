@@ -5,7 +5,7 @@ import { MAX_GEAR_SEARCH_LENGTH, readGearWish } from './gearWish'
 import { createId } from './id'
 import { gearKindOf, itemClassOf, needsBothHands } from './itemClasses'
 import { isEditorHash } from './itemEditorLink'
-import { MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextPrice } from './itemText'
+import { AFFIX_KINDS, MAX_ITEM_TEXT_LENGTH, parseItemText, type ItemTextPrice } from './itemText'
 import { restoreOriginal } from './itemTextEdit'
 import { normalizeAmount } from './portfolio'
 
@@ -305,6 +305,26 @@ export function isItemBefore(source: GearSource, text: string): boolean {
   return itemIdentity(source.original) === identity && itemIdentity(source.text) !== identity
 }
 
+/** What tells an item of its kind from others and no rune, quality, enchantment or corruption changes. */
+function lastingIdentity(text: string): string | undefined {
+  const result = parseItemText(text)
+  if (!result.ok) return undefined
+  const { itemClass, rarity, name, magicName, baseType, itemLevel, mods } = result.item
+  if (rarity === 'rare') return name && JSON.stringify([itemClass, rarity, name, baseType, itemLevel])
+  // Others share their names, so their modifiers have to be the same, too.
+  const affixes = mods.filter(({ kind }) => AFFIX_KINDS.has(kind)).map(({ lines }) => lines.join('\n').replace(/\([^)]*\)/g, '')).sort()
+  return (rarity === 'magic' || rarity === 'unique') && affixes.length
+    ? JSON.stringify([itemClass, rarity, name ?? magicName, baseType, itemLevel, affixes])
+    : undefined
+}
+
+/** Whether this is the same item before something about it changed in the game, e.g. a rune. */
+export function isFormerVersion(former: GearSource, now: GearSource): boolean {
+  if (former.kind !== 'item' || now.kind !== 'item' || sourceIdentity(former) === sourceIdentity(now) || isItemBefore(former, now.text)) return false
+  const identity = lastingIdentity(now.text)
+  return identity !== undefined && [former.original ?? former.text, former.text].some(text => lastingIdentity(text) === identity)
+}
+
 /** Where the set already has this item or wish. An item that is wanted can be put on as well, e.g. once it is bought. */
 export function findSameEntry(set: GearSet, source: GearSource, role = roleOf(source)): PlacedEntry | undefined {
   return findSource(role === 'wish' ? wishedEntries(set) : wornEntries(set), ({ entry }) => entry.source, source)
@@ -381,6 +401,11 @@ export function wishEntry(set: GearSet, place: GearPlace, entry: GearEntry): Gea
 export function benchEntry(set: GearSet, entry: GearEntry): GearSet {
   const rest = removeEntry(set, entry.id)
   return { ...rest, bench: [entry, ...rest.bench] }
+}
+
+/** Note and cost of another entry, where this one has none. */
+export function withExtrasOf(entry: GearEntry, { note, cost }: GearExtras): GearEntry {
+  return withExtras(entry, { note: entry.note ?? note, cost: entry.cost ?? cost })
 }
 
 /** Nothing may fall off the bench, so such a change must not be made. */

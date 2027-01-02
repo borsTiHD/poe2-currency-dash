@@ -28,6 +28,8 @@ import {
   fitsGearPlace,
   freeSetName,
   isBenchOverfull,
+  isEditedItem,
+  isFormerVersion,
   isItemBefore,
   isJewelsOverfull,
   MAX_GEAR_BENCH,
@@ -40,7 +42,9 @@ import {
   wearEntry,
   wishedEntries,
   wishEntry,
+  wornEntries,
   withCharacter,
+  withExtrasOf,
   withItemText,
   withOriginalText,
   type ArmouryStore,
@@ -66,11 +70,18 @@ type OpenDecision = Extract<GearPaste, { kind: 'compare' | 'ask' }> & Pick<WearT
   entry: GearEntry
   /** The item was edited here and then copied again in the game: the visitor says which one counts. */
   versions?: Record<ItemVersion, GearSource>
+  /** Entry with the same item before it changed in the game, e.g. with another rune. */
+  formerId?: string
+  /** Answer of the visitor whether note and cost come along; until then it is the default. */
+  takesOver?: boolean
   leftOut?: TradeLinkLeftOut | null
 }
 
 /** An item as it was edited here, or as it was just copied in the game. */
 export type ItemVersion = 'edited' | 'copied'
+
+/** Note and cost a pasted item can take over. `same` = they are its own, and its former version goes. */
+export interface TakeOver { from: GearEntry, name: string, same: boolean, isOn: boolean }
 
 /** Starts of a wish without a link: from the item in its place, or by hand. */
 export type WishStart = 'item' | 'blank'
@@ -198,11 +209,25 @@ export function useArmouryPage() {
     if (!place || !role) return undefined
     return place === JEWELS ? worn.value.find(({ entry }) => entry.id === jewel) : rivalOf(place, role)
   })
+  const takeOver = computed<TakeOver | undefined>(() => {
+    const current = inQuestion.value
+    if (!current || current.role === 'wish') return undefined
+    const former = allEntries(gearSet.value).find(({ id }) => id === current.formerId)
+    // What is edited here would be gone with the former version, so that is never the default.
+    if (former) return { from: former, name: nameOf(current.gear), same: true, isOn: current.takesOver ?? !isEditedItem(former.source) }
+    const from = origin.value ? undefined : compared.value
+    return from && (from.entry.note || from.entry.cost) ? { from: from.entry, name: from.name, same: false, isOn: current.takesOver ?? false } : undefined
+  })
+  const formerVersion = computed(() => takeOver.value?.same && takeOver.value.isOn ? takeOver.value.from : null)
+  /** The entry in question with everything it takes over. */
+  const decidedEntry = computed(() => decision.value && takeOver.value?.isOn ? withExtrasOf(decision.value.entry, takeOver.value.from) : decision.value?.entry)
+  /** The same item is never there twice. */
+  const withoutFormer = (set: GearSet, former: GearEntry | null) => former ? removeEntry(set, former.id) : set
   /** The set as it will be, so the comparison shows exactly what the answer does. */
   const decided = computed(() => {
     const current = inQuestion.value
     if (!current) return null
-    return current.role === 'wish' ? wishEntry(gearSet.value, current.place, current.entry) : wearEntry(gearSet.value, current.entry, current)
+    return current.role === 'wish' ? wishEntry(gearSet.value, current.place, current.entry) : withoutFormer(wearEntry(gearSet.value, decidedEntry.value!, current), formerVersion.value)
   })
   /** Item of the other hand that cannot stay next to a two-handed weapon, unless the visitor says it can. */
   const otherHand = computed(() => {
@@ -258,6 +283,10 @@ export function useArmouryPage() {
     return gear.kind === 'item' && isItemBefore(source, gear.text) ? { edited: source, copied: { kind: 'item', text: gear.text } } : undefined
   }
 
+  /** The same item as it was before, worn or on the bench. */
+  const formerOf = ({ id, source }: GearEntry) => [...wornEntries(gearSet.value).map(({ entry }) => entry), ...gearSet.value.bench]
+    .find(entry => entry.id !== id && isFormerVersion(entry.source, source))?.id
+
   /** Why a changed set has no room for everything; nothing is thrown away for it. */
   function roomProblem(next: GearSet): string | null {
     if (isBenchOverfull(next)) return t('armoury.bench.full', { max: MAX_GEAR_BENCH })
@@ -286,9 +315,9 @@ export function useArmouryPage() {
   }
 
   /** Puts an item on, wherever it comes from; what has to go lies on the bench then. `false` when there is no room for that. */
-  function wearNow(entry: GearEntry, name: string, target: WearTarget, note = ''): boolean {
-    const gone = displacedEntries(gearSet.value, entry.source, target).map(nameOfWorn)
-    const next = wearEntry(gearSet.value, entry, target)
+  function wearNow(entry: GearEntry, name: string, target: WearTarget, { note = '', former = null }: { note?: string, former?: GearEntry | null } = {}): boolean {
+    const gone = displacedEntries(gearSet.value, entry.source, target).filter(({ id }) => id !== former?.id).map(nameOfWorn)
+    const next = withoutFormer(wearEntry(gearSet.value, entry, target), former)
     const problem = roomProblem(next)
     if (problem) {
       warn(problem, 'armoury-no-room')
@@ -298,18 +327,18 @@ export function useArmouryPage() {
     open(selectionOf(target.place, entry.id))
     const names = { name, place: placeName(target.place), old: gone.join(', ') }
     const notes = [gone.length ? t('armoury.toast.toBench', { names: names.old }, gone.length) : '', note].filter(Boolean).join(' ')
-    announce(t(gone.length ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done, { description: notes || undefined })
+    announce(t(gone.length ? 'armoury.toast.replaced' : former ? 'armoury.toast.updated' : 'armoury.toast.added', names), done, { description: notes || undefined })
     return true
   }
 
   /** Puts a pasted item into a free place. The price of its listing becomes the cost like in the comparison, unless one is noted already. */
   function wearPasted(entry: GearEntry, gear: NewGear, place: GearPlace) {
     const price = gear.kind === 'item' && !entry.cost ? cleanCost(gear.item.price) : undefined
-    wearNow(withCost(entry, price), nameOf(gear), { place }, price && t('armoury.toast.priceTaken', { price: costText(price) }))
+    wearNow(withCost(entry, price), nameOf(gear), { place }, { note: price && t('armoury.toast.priceTaken', { price: costText(price) }) })
   }
 
-  function layOnBench(entry: GearEntry, name: string): boolean {
-    const next = benchEntry(gearSet.value, entry)
+  function layOnBench(entry: GearEntry, name: string, former: GearEntry | null = null): boolean {
+    const next = withoutFormer(benchEntry(gearSet.value, entry), former)
     const problem = roomProblem(next)
     if (problem) {
       warn(problem, 'armoury-no-room')
@@ -363,8 +392,9 @@ export function useArmouryPage() {
       }
       const entry = entryFor(plan.gear, plan.role)
       const versions = versionsOf(entry, plan.gear)
-      const benchedPlan = versions && planBenched(gearSet.value, entry, plan.place === JEWELS ? null : plan.place)
-      if (benchedPlan?.kind === 'compare') ask({ ...benchedPlan, gear: plan.gear, entry, versions })
+      const formerId = formerOf(entry)
+      const benchedPlan = versions || formerId ? planBenched(gearSet.value, entry, plan.place === JEWELS ? null : plan.place) : undefined
+      if (benchedPlan?.kind === 'compare') ask({ ...benchedPlan, gear: plan.gear, entry, versions, formerId })
       else wearPasted(entry, plan.gear, plan.place)
     } else if (plan.kind === 'same') {
       if (plan.gear.kind === 'item' && decision.value?.gear.kind === 'item') dismiss()
@@ -373,7 +403,7 @@ export function useArmouryPage() {
       announceSame(plan)
     } else {
       const entry = entryFor(plan.gear, plan.role)
-      ask({ ...plan, entry, versions: versionsOf(entry, plan.gear), leftOut: missing })
+      ask({ ...plan, entry, versions: versionsOf(entry, plan.gear), formerId: plan.role === 'worn' ? formerOf(entry) : undefined, leftOut: missing })
     }
     return null
   }
@@ -446,6 +476,9 @@ export function useArmouryPage() {
   function decideJewel(jewel?: string) {
     if (inQuestion.value?.place === JEWELS) decideNext({ ...inQuestion.value, jewel })
   }
+  function decideTakeOver(takesOver: boolean) {
+    if (inQuestion.value) decideNext({ ...inQuestion.value, takesOver })
+  }
   function decideHands(keepsHands: boolean) {
     if (inQuestion.value) decideNext({ ...inQuestion.value, keepsHands })
   }
@@ -471,14 +504,14 @@ export function useArmouryPage() {
     if (!current) return
     if (current.role === 'wish') {
       if (putWish(current.place, current.gear, { entry: current.entry, missing: current.leftOut })) dismiss()
-    } else if (wearNow(withCost(current.entry, cost), nameOf(current.gear), current)) dismiss()
+    } else if (wearNow(withCost(decidedEntry.value!, cost), nameOf(current.gear), current, { former: formerVersion.value })) dismiss()
   }
 
   /** The new item is kept, but not worn. */
   function benchDecided(cost?: GearCost) {
     const current = inQuestion.value
     if (!current || current.role === 'wish' || origin.value === 'bench') return
-    if (layOnBench(withCost(current.entry, cost), nameOf(current.gear))) dismiss()
+    if (layOnBench(withCost(decidedEntry.value!, cost), nameOf(current.gear), formerVersion.value)) dismiss()
   }
 
   /** Something from the bench, or a wished jewel, next to what is worn there now. */
@@ -733,7 +766,7 @@ export function useArmouryPage() {
   return {
     store, loaded, unsaved, gearSet, worn, wishes, benched, notices,
     selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
-    decisions, decision, compared, decided, otherHand, origin, decidedWish, takenSlots, take, takePasted, readingLinks,
+    decisions, decision, compared, decided, otherHand, origin, takeOver, decidedEntry, decideTakeOver, decidedWish, takenSlots, take, takePasted, readingLinks,
     decidePlace, decideJewel, decideHands, version, decideVersion, wearDecided, benchDecided, wishDecided, dismiss,
     compareUnworn, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
     openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
