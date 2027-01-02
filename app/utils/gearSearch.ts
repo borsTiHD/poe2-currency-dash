@@ -1,5 +1,5 @@
 import { tradeStatKey } from '~~/shared/utils/tradeStats'
-import { gearLabelsOf, type GearStat, type ReadGear } from './gearStats'
+import { gearLabelsOf, type GearStat, type ReadEntry } from './gearStats'
 import { TOTAL_TEXTS, type EditorRowLabel, type ItemTotalId } from './itemEditor'
 import { buildItemPreview, itemAsPreview, VALUE_NAMES, withLimits, type ItemPreview, type ItemPreviewLine } from './itemPreview'
 import { hasEveryWord, searchWords } from './itemSearch'
@@ -11,8 +11,8 @@ const MIN_GEAR_QUERY_LENGTH = 2
 type NameOf = (label: EditorRowLabel) => string
 
 /** What the search found on one item or wish. */
-export interface GearHit {
-  source: ReadGear
+export interface GearHit<Source extends ReadEntry> {
+  source: Source
   lines: string[]
 }
 
@@ -57,12 +57,12 @@ export function markFound(preview: ItemPreview, words: string[], nameOf: NameOf)
 }
 
 /** The card a search looks at, the same as the page shows. */
-export function gearPreview({ pasted, search }: Pick<ReadGear, 'pasted' | 'search'>): ItemPreview | null {
+export function gearPreview({ pasted, search }: Pick<ReadEntry, 'pasted' | 'search'>): ItemPreview | null {
   if (pasted) return itemAsPreview(pasted)
   return search ? withLimits(buildItemPreview(search), search) : null
 }
 
-export function findInGear(sources: ReadGear[], words: string[], nameOf: NameOf): GearHit[] {
+export function findInGear<Source extends ReadEntry>(sources: Source[], words: string[], nameOf: NameOf): Array<GearHit<Source>> {
   return sources.flatMap((source) => {
     const preview = gearPreview(source)
     if (!preview) return []

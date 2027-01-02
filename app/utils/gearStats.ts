@@ -27,23 +27,31 @@ import { matchItemMods, modValues, type MatchedMod, type TradeStat } from './tra
 
 // Reading the entries of a set
 
-/** An item or a wish of a set, read once for sums, requirements and search. */
-export interface ReadGear {
+/** What an entry holds, wherever it is. */
+export interface ReadEntry {
   id: string
-  place: GearPlace
-  isWish: boolean
   /** An item, also a wished one. Missing like `search` when the entry cannot be read. */
   pasted?: PastedItem
   /** What a wish asks for. */
   search?: ItemEditorState
 }
 
+/** An item or a wish of a set, read once for sums, requirements and search. */
+export interface ReadGear extends ReadEntry {
+  place: GearPlace
+  isWish: boolean
+}
+
 export interface GearStatList { index: TradeStatIndex, stats: TradeStat[] }
 
-export function readGear(place: GearPlace, { id, source }: GearEntry, isWish: boolean, list: GearStatList): ReadGear {
-  if (source.kind === 'wish') return { id, place, isWish: true, search: readGearWish(source.search, list) ?? undefined }
+export function readEntry({ id, source }: GearEntry, list: GearStatList): ReadEntry {
+  if (source.kind === 'wish') return { id, search: readGearWish(source.search, list) ?? undefined }
   const result = parseItemText(source.text)
-  return { id, place, isWish, pasted: result.ok ? { item: result.item, mods: matchItemMods(result.item, list.index) } : undefined }
+  return { id, pasted: result.ok ? { item: result.item, mods: matchItemMods(result.item, list.index) } : undefined }
+}
+
+export function readGear(place: GearPlace, entry: GearEntry, isWish: boolean, list: GearStatList): ReadGear {
+  return { ...readEntry(entry, list), place, isWish: isWish || entry.source.kind === 'wish' }
 }
 
 /** Everything that is worn or wished for, of all weapon sets. */

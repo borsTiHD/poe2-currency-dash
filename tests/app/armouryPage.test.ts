@@ -20,6 +20,7 @@ const states = new Map<string, Ref<unknown>>()
 vi.stubGlobal('computed', computed)
 const { usePersistedState } = await import('~/composables/usePersistedState')
 const { useArmouryPage } = await import('~/composables/useArmouryPage')
+const { useArmourySums } = await import('~/composables/useArmourySums')
 const { useGearView } = await import('~/composables/useGearView')
 const { useSharedSet } = await import('~/composables/useSharedSet')
 /** Everything that was written to the storage of the browser. */
@@ -579,6 +580,35 @@ describe('deciding about an item for a taken slot', () => {
     // One comes, one goes.
     page.wear(page.benched.value[0]!)
     expect(page.benched.value).toHaveLength(60)
+  })
+})
+
+describe('searching with a bench', () => {
+  const searching = (bench: string[], worn: string[] = []) => {
+    const entries = (texts: string[], name: string) => texts.map((text, at) => ({ id: `${name}${at}`, source: { kind: 'item' as const, text }, addedAt: 0 }))
+    const set: GearSet = { ...FULL_GEAR, slots: {}, wishes: {}, jewels: entries(worn, 'jewel'), bench: entries(bench, 'bench') }
+    return useArmourySums(() => set)
+  }
+
+  it('finds items of the bench by type, name and modifier, apart from what counts', () => {
+    const gear = searching([EXAMPLE_ITEMS.boots, GEAR_ITEMS.rareBelt], [GEAR_ITEMS.rareJewel])
+    const sums = JSON.stringify(gear.sums.value)
+    expect([gear.found.value, gear.results.value]).toEqual([null, null])
+    for (const query of ['boots', 'armageddon', 'movement speed']) {
+      gear.query.value = query
+      expect([query, [...gear.found.value!], gear.results.value]).toMatchObject([query, ['bench0'], { count: 0, elsewhere: [], benched: 1, stats: [] }])
+    }
+    gear.query.value = 'nothing like this'
+    expect([gear.found.value!.size, gear.results.value!.benched]).toEqual([0, 0])
+    expect(JSON.stringify(gear.sums.value)).toBe(sums)
+  })
+
+  it('works when everything lies on the bench', () => {
+    const gear = searching([EXAMPLE_ITEMS.boots])
+    expect([gear.isEmpty.value, gear.isSearchable.value, load.mock.calls.length]).toEqual([true, true, 1])
+    gear.query.value = 'cold res'
+    expect([...gear.found.value!]).toEqual(['bench0'])
+    expect(searching([]).isSearchable.value).toBe(false)
   })
 })
 

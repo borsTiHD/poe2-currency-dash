@@ -313,7 +313,11 @@ An item that is only enough with its own attributes can be used. Its panel says 
 
 The field above the slots finds values, modifiers, names and item types, e.g. `fire res`, `life` or `ring`. All words have to fit one line. `fire res` also finds "to all Elemental Resistances". With the German page, the German names of the values work as well (`feuerres`); the modifiers themselves are always English, and English words have to match from their start.
 
-What fits keeps its color and gets a magnifier, everything else steps back. The lines that fit are marked on the card, too. Below the field you see how many items fit and what they give together. Matches in other weapon sets and in wishes that do not count right now are named there. Esc clears the search.
+What fits keeps its color and gets a magnifier, everything else steps back. The lines that fit are marked on the card, too. Below the field you see how many items fit and what they give together. Matches in other weapon sets and in wishes that do not count right now are named there.
+
+The [bench](#bench) is searched, too: what fits is marked there in the same way, and the line below the field says how many items of the bench fit. They are never part of the sums. So with a full bench, `boots` or `cold res` shows at a glance what you still have for a slot.
+
+Esc clears the search.
 
 ## Searching on GGG Trade
 

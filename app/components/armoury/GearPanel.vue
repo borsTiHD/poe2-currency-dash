@@ -114,6 +114,7 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         :empty="t('armoury.bench.empty')"
         :selected="selection && 'bench' in selection ? selection.bench : undefined"
         :flashed="flashed ?? null"
+        :found="found"
         @pick="$emit('pick', { bench: $event })"
       />
       <ArmouryHints
