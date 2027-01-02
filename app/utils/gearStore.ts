@@ -1,6 +1,6 @@
 import { isRecord } from '~~/shared/utils/values'
 import { cleanCharacter, revertCharacter, type GearCharacter } from './gearCharacter'
-import { BENCH, GEAR_SLOT_IDS, JEWELS, MAX_GEAR_WISHES, fitsPlace, isWeaponSet, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
+import { BENCH, GEAR_PLACES, GEAR_SLOT_IDS, JEWELS, MAX_GEAR_WISHES, fitsPlace, isWeaponSet, weaponSlot, weaponSlotOf, type GearPlace, type GearSlotId, type WeaponSet } from './gearSlots'
 import { MAX_GEAR_SEARCH_LENGTH, readGearWish } from './gearWish'
 import { createId } from './id'
 import { gearKindOf, itemClassOf, needsBothHands } from './itemClasses'
@@ -55,7 +55,7 @@ export interface GearEntry {
 }
 
 export type GearSlots = Partial<Record<GearSlotId, GearEntry>>
-export type GearWishes = Partial<Record<GearSlotId, GearEntry[]>>
+export type GearWishes = Partial<Record<GearPlace, GearEntry[]>>
 /** What an entry is for its slot; both have their own place there. */
 export type GearRole = 'worn' | 'wish'
 
@@ -67,9 +67,9 @@ export interface GearSet {
   weaponSet: WeaponSet
   /** Items that are worn, never wishes. */
   slots: GearSlots
-  /** What is wanted for a slot one day, next to what is worn there: searches, or items somebody else has. */
+  /** What is wanted for a place one day, next to what is worn there: searches, or items somebody else has. Those for jewels replace no certain one. */
   wishes: GearWishes
-  /** Without places, so wishes are entries among them. */
+  /** Worn ones, without places of their own. */
   jewels: GearEntry[]
   /** Items the character has and does not wear at the moment, the latest first. Never searches. */
   bench: GearEntry[]
@@ -175,30 +175,34 @@ function parseEntries(value: unknown, max: number, used: Set<string>): GearEntry
 }
 
 /** Slots without entries are left out, so equal sets look the same. */
-function wishesOf(entriesOf: (slot: GearSlotId) => GearEntry[]): GearWishes {
-  return Object.fromEntries(GEAR_SLOT_IDS.flatMap((slot) => {
-    const entries = entriesOf(slot)
-    return entries.length ? [[slot, entries]] : []
+function wishesOf(entriesOf: (place: GearPlace) => GearEntry[]): GearWishes {
+  return Object.fromEntries(GEAR_PLACES.flatMap((place) => {
+    const entries = entriesOf(place)
+    return entries.length ? [[place, entries]] : []
   }))
 }
-const mapWishes = (wishes: GearWishes, edit: (entries: GearEntry[], slot: GearSlotId) => GearEntry[]): GearWishes => wishesOf(slot => edit(wishes[slot] ?? [], slot))
+const mapWishes = (wishes: GearWishes, edit: (entries: GearEntry[], place: GearPlace) => GearEntry[]): GearWishes => wishesOf(place => edit(wishes[place] ?? [], place))
+const maxWishes = (place: GearPlace) => place === JEWELS ? MAX_GEAR_JEWELS : MAX_GEAR_WISHES
 
 /** Every field is checked and unusable ones are left out, because files and links come from anybody. */
 function parseGearSet(value: unknown, usedSets: Set<string>): GearSet | null {
   if (!isRecord(value)) return null
   const used = new Set<string>()
-  const read = (given: unknown, slot: GearSlotId): unknown => isRecord(given) && Object.hasOwn(given, slot) ? given[slot] : undefined
+  const read = (given: unknown, slot: GearPlace): unknown => isRecord(given) && Object.hasOwn(given, slot) ? given[slot] : undefined
   const slots: GearSlots = {}
-  // At first a wish took the place of the item.
-  const moved: GearSlots = {}
+  // At first a wish took the place of the item, and those for jewels were among them.
+  const moved: GearWishes = {}
   for (const slot of GEAR_SLOT_IDS) {
     const entry = parseEntry(read(value.slots, slot), used)
-    if (entry) (entry.source.kind === 'wish' ? moved : slots)[slot] = entry
+    if (entry?.source.kind === 'wish') moved[slot] = [entry]
+    else if (entry) slots[slot] = entry
   }
-  const wishes = wishesOf((slot) => {
-    const entries = parseEntries([read(value.wishes, slot)].flat(), MAX_GEAR_WISHES, used)
-    return [...entries, ...(moved[slot] ? [moved[slot]] : [])].slice(0, MAX_GEAR_WISHES)
-  })
+  const jewels = parseEntries(value.jewels, MAX_GEAR_JEWELS, used)
+  moved[JEWELS] = jewels.filter(({ source }) => source.kind === 'wish')
+  const wishes = wishesOf(place => [
+    ...parseEntries([read(value.wishes, place)].flat(), maxWishes(place), used),
+    ...moved[place] ?? []
+  ].slice(0, maxWishes(place)))
   const character = cleanCharacter(value.character)
   return {
     id: takeId(value.id, usedSets),
@@ -206,7 +210,7 @@ function parseGearSet(value: unknown, usedSets: Set<string>): GearSet | null {
     weaponSet: isWeaponSet(value.weaponSet) ? value.weaponSet : 1,
     slots,
     wishes,
-    jewels: parseEntries(value.jewels, MAX_GEAR_JEWELS, used),
+    jewels: jewels.filter(({ source }) => source.kind === 'item'),
     bench: parseEntries(value.bench, MAX_GEAR_BENCH, used).filter(({ source }) => source.kind === 'item'),
     ...(character ? { character } : {})
   }
@@ -246,15 +250,15 @@ export function activeGearSet(store: ArmouryStore): GearSet {
 
 export interface PlacedEntry { place: GearPlace, entry: GearEntry }
 
-/** Everything that is worn, in the order of the slots, and the list of jewels, which can contain wishes. */
+/** Everything that is worn: in the order of the slots, then the jewels. */
 export function wornEntries(set: GearSet): PlacedEntry[] {
   const worn = GEAR_SLOT_IDS.flatMap(place => set.slots[place] ? [{ place, entry: set.slots[place] }] : [])
   return [...worn, ...set.jewels.map(entry => ({ place: JEWELS, entry } as const))]
 }
 
-/** What is wanted for the slots, in their order. */
+/** What is wanted: for the slots in their order, then jewels. */
 export function wishedEntries(set: GearSet): PlacedEntry[] {
-  return GEAR_SLOT_IDS.flatMap(place => (set.wishes[place] ?? []).map(entry => ({ place, entry })))
+  return GEAR_PLACES.flatMap(place => (set.wishes[place] ?? []).map(entry => ({ place, entry })))
 }
 
 /** Items and wishes of every place; not the bench. */
@@ -303,8 +307,7 @@ export function isItemBefore(source: GearSource, text: string): boolean {
 
 /** Where the set already has this item or wish. An item that is wanted can be put on as well, e.g. once it is bought. */
 export function findSameEntry(set: GearSet, source: GearSource, role = roleOf(source)): PlacedEntry | undefined {
-  const jewels = role === 'wish' ? wornEntries(set).filter(({ place }) => place === JEWELS) : []
-  return findSource([...(role === 'wish' ? wishedEntries(set) : wornEntries(set)), ...jewels], ({ entry }) => entry.source, source)
+  return findSource(role === 'wish' ? wishedEntries(set) : wornEntries(set), ({ entry }) => entry.source, source)
 }
 
 /** The same item among those that are not worn. */
@@ -342,12 +345,13 @@ export function displacedEntries(set: GearSet, source: GearSource, { place, jewe
 
 const mapSlots = (slots: GearSlots, edit: (entry: GearEntry) => GearEntry): GearSlots => Object.fromEntries(Object.entries(slots).map(([slot, entry]) => [slot, edit(entry)]))
 
-/** Replaces what is there in this role: an item never touches the wish of the slot, and the other way round. */
+/** Replaces what is there in this role: an item never touches the wish of the slot, and the other way round. Jewels are one more. */
 export function putEntry(set: GearSet, place: GearPlace, entry: GearEntry, role = roleOf(entry.source)): GearSet {
-  if (place === JEWELS) return { ...set, jewels: [...set.jewels, entry] }
-  return role === 'wish'
-    ? { ...set, wishes: { ...set.wishes, [place]: [...set.wishes[place] ?? [], entry].slice(-MAX_GEAR_WISHES) } }
-    : { ...set, slots: { ...set.slots, [place]: entry } }
+  if (role === 'wish') {
+    const wishes = [...set.wishes[place] ?? [], entry]
+    return { ...set, wishes: { ...set.wishes, [place]: place === JEWELS ? wishes : wishes.slice(-MAX_GEAR_WISHES) } }
+  }
+  return place === JEWELS ? { ...set, jewels: [...set.jewels, entry] } : { ...set, slots: { ...set.slots, [place]: entry } }
 }
 
 /** Puts an item on, also one from the bench or a wish, with its note and cost. What has to go lies on the bench then. */
@@ -381,6 +385,12 @@ export function benchEntry(set: GearSet, entry: GearEntry): GearSet {
 
 /** Nothing may fall off the bench, so such a change must not be made. */
 export const isBenchOverfull = (set: GearSet): boolean => set.bench.length > MAX_GEAR_BENCH
+
+const jewelsIn = (set: GearSet, role: GearRole) => (role === 'wish' ? set.wishes[JEWELS] ?? [] : set.jewels).length
+/** Worn and wished jewels do not take room from each other. */
+export const hasJewelRoom = (set: GearSet, role: GearRole): boolean => jewelsIn(set, role) < MAX_GEAR_JEWELS
+/** The same as for the bench. */
+export const isJewelsOverfull = (set: GearSet): boolean => (['worn', 'wish'] as const).some(role => jewelsIn(set, role) > MAX_GEAR_JEWELS)
 
 export function removeEntry(set: GearSet, id: string): GearSet {
   return {
@@ -529,13 +539,13 @@ function revertSet(current: GearSet, before: GearSet, after: GearSet): GearSet {
       const entry = revertSlot(slot)
       return entry ? [[slot, latest(entry)]] : []
     })),
-    wishes: mapWishes(current.wishes, (entries, slot) => revertEntries(entries, before.wishes[slot] ?? [], after.wishes[slot] ?? [])),
+    wishes: mapWishes(current.wishes, (entries, place) => revertEntries(entries, before.wishes[place] ?? [], after.wishes[place] ?? [])),
     jewels: revertEntries(current.jewels, before.jewels, after.jewels),
     bench: revertEntries(current.bench, before.bench, after.bench)
   }, revertCharacter(current.character, before.character, after.character))
   const isPossible = [...moved].every(id => now.get(id) === changed.get(id))
     && GEAR_SLOT_IDS.every(slot => isFree(slot) && (next.wishes[slot]?.length ?? 0) <= MAX_GEAR_WISHES)
-    && next.jewels.length <= MAX_GEAR_JEWELS && !isBenchOverfull(next)
+    && !isJewelsOverfull(next) && !isBenchOverfull(next)
   return isPossible ? next : current
 }
 
@@ -560,7 +570,7 @@ export type GivenGearEntry = Omit<GearEntry, 'id' | 'addedAt'> & Partial<Pick<Ge
 /** A set for somebody else, read with `readGivenSets`. Whatever is empty can be missing. */
 export interface GivenGearSet extends Partial<Omit<GearSet, 'slots' | 'wishes' | 'jewels' | 'bench'>> {
   slots?: Partial<Record<GearSlotId, GivenGearEntry>>
-  wishes?: Partial<Record<GearSlotId, GivenGearEntry[]>>
+  wishes?: Partial<Record<GearPlace, GivenGearEntry[]>>
   jewels?: GivenGearEntry[]
   bench?: GivenGearEntry[]
 }
@@ -584,7 +594,7 @@ export function readGivenSets(given: unknown[]): { sets: GearSet[], skipped: num
   const sets = parseGearSets(given).map(set => copyGearSet({
     ...set,
     slots: Object.fromEntries(Object.entries(set.slots).filter(([slot, entry]) => fitsGearPlace(entry.source, slot as GearSlotId))),
-    wishes: mapWishes(set.wishes, (entries, slot) => entries.filter(entry => fitsGearPlace(entry.source, slot))),
+    wishes: mapWishes(set.wishes, (entries, place) => entries.filter(entry => fitsGearPlace(entry.source, place))),
     jewels: set.jewels.filter(entry => fitsGearPlace(entry.source, JEWELS)),
     bench: set.bench.filter(({ source }) => gearKindOf(gearClassOf(source) ?? ''))
   }, set.name))

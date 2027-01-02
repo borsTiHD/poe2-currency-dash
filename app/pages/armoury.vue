@@ -17,8 +17,8 @@ const { placeName, setName } = useGearTexts()
 const {
   store, loaded, unsaved, gearSet, worn, wishes, notices,
   benched, selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
-  decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
-  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
+  decisions, decision, compared, decided, otherHand, origin, decidedWish, takenSlots, take, takePasted, readingLinks,
+  decidePlace, decideJewel, decideHands, wearDecided, benchDecided, wishDecided, dismiss, compareUnworn, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
   version, decideVersion, openItem, saveItem, dropItem, resetItem,
   openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
   isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
@@ -55,7 +55,7 @@ watch(link, () => {
 })
 
 const sets = computed(() => store.value.sets.map(set => ({ id: set.id, name: setName(store.value, set), count: allEntries(set).length })))
-const wornJewels = computed(() => worn.value.filter(({ place, isWish }) => place === JEWELS && !isWish))
+const wornJewels = computed(() => worn.value.filter(({ place }) => place === JEWELS))
 
 /** Empty place that is open. */
 const emptyPlace = computed(() => selection.value && 'place' in selection.value && !selected.value && !wished.value ? selection.value.place : null)
@@ -205,6 +205,7 @@ useSeoMeta({
           :wishes="wishes"
           :benched="benched"
           :weapon-set="gearSet.weaponSet"
+          :with-wishes="withWishes"
           :selection="marked"
           :notices="notices"
           :flashed="flashed"
@@ -260,7 +261,7 @@ useSeoMeta({
             :other-hand="otherHand"
             :keeps-hands="decision.keepsHands"
             :version="version"
-            :benched="isFromBench"
+            :origin="origin"
             :wished="decidedWish"
             :before="gearSet"
             :after="decided"
@@ -301,7 +302,7 @@ useSeoMeta({
                 @edit="edit(entry, $event)"
                 @wear="wear(entry)"
                 @bench="takeOff(entry)"
-                @compare="compareBenched(entry)"
+                @compare="compareUnworn(entry)"
                 @wish="wishBenched(entry)"
                 @remove="remove(entry)"
                 @save-wish="saveWish(entry, $event)"
@@ -334,6 +335,11 @@ useSeoMeta({
                   :text="selected.entry.source.text"
                   :search="search"
                   :exact="entry.entry.source.kind === 'item'"
+                />
+                <ArmouryJewelCheck
+                  v-if="entry.isWish && entry.place === JEWELS && entry.entry.source.kind === 'wish' && search"
+                  :search="search"
+                  :jewels="wornJewels"
                 />
               </ArmouryItemPanel>
               <ItemKnownPrices

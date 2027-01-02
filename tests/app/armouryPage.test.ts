@@ -249,7 +249,7 @@ describe('adjusting a search', () => {
     page.startWish()
     expect(page.wishPlace.value).toBe('jewels')
     page.createWish('jewels', page.wishStarts.value.item!)
-    expect(page.worn.value.map(({ place, isWish }) => [place, isWish])).toEqual([['jewels', false], ['jewels', true]])
+    expect(slotsOf(page)).toEqual({ items: ['jewels'], wishes: ['jewels'] })
     expect(page.selected.value!.isWish).toBe(true)
     expect(page.wishPlace.value).toBeNull()
   })
@@ -380,8 +380,8 @@ describe('deciding about an item for a taken slot', () => {
     for (const text of [GEAR_ITEMS.rareBelt, GEAR_ITEMS.normalBelt]) await page.take(text)
     page.benchDecided()
     const [lying] = page.benched.value
-    page.compareBenched(lying!)
-    expect(page.isFromBench.value).toBe(true)
+    page.compareUnworn(lying!)
+    expect(page.origin.value).toBe('bench')
     expect(page.marked.value).toEqual({ place: 'belt' })
     // Not a second one of it.
     page.benchDecided()
@@ -403,7 +403,7 @@ describe('deciding about an item for a taken slot', () => {
     const { id } = page.benched.value[0]!.entry
     const wishOf = () => page.wishes.value.map(({ name, entry }) => [name, entry.id, entry.cost?.amount])
     // From the comparison with what is worn.
-    page.compareBenched(page.benched.value[0]!)
+    page.compareUnworn(page.benched.value[0]!)
     page.wishDecided()
     expect(page.decision.value).toBeNull()
     expect([namesIn(page), wishOf()]).toEqual([{ worn: ['Invasion Bond'], bench: [] }, [['Heavy Belt', id, 10]]])
@@ -498,6 +498,57 @@ describe('deciding about an item for a taken slot', () => {
     page.wearDecided()
     expect(page.worn.value).toHaveLength(2)
     expect(namesIn(page).bench).toEqual([second!.name])
+  })
+
+  it('moves a jewel between bench and wishes, where none replaces another', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareJewel)
+    await page.take(GEAR_ITEMS.affinityJewel)
+    for (const jewel of [...page.worn.value]) {
+      page.takeOff(jewel)
+      page.wishBenched(page.benched.value[0]!)
+    }
+    const ids = page.wishes.value.map(({ entry }) => entry.id)
+    expect([slotsOf(page), page.benched.value]).toEqual([{ items: [], wishes: ['jewels', 'jewels'] }, []])
+    // The last one is open and can go back.
+    expect(page.selected.value).toMatchObject({ isWish: true, entry: { id: ids[1] } })
+    page.takeOff(page.selected.value!)
+    expect([page.wishes.value, page.benched.value].map(list => list.map(({ entry }) => entry.id))).toEqual([[ids[0]], [ids[1]]])
+    undoLast()
+    expect(page.wishes.value.map(({ entry }) => entry.id)).toEqual(ids)
+  })
+
+  it('compares a wished jewel with a chosen worn one and swaps them', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareJewel)
+    await page.take(GEAR_ITEMS.affinityJewel)
+    const [first, second] = page.worn.value
+    page.startWish()
+    page.awaitsWish.value = true
+    await page.take(GEAR_ITEMS.corruptedJewel)
+    const wish = page.wishes.value[0]!
+    expect([wish.entry.source.kind, page.worn.value.length]).toEqual(['item', 2])
+
+    page.compareUnworn(wish)
+    expect([page.origin.value, page.compared.value, page.decidedWish.value]).toEqual(['wish', undefined, undefined])
+    page.dismiss()
+    expect(page.selected.value?.entry.id).toBe(wish.entry.id)
+
+    page.compareUnworn(wish)
+    page.decideJewel(second!.entry.id)
+    expect(page.compared.value?.entry.id).toBe(second!.entry.id)
+    page.wearDecided()
+    expect(page.worn.value.map(({ entry }) => entry.id)).toEqual([first!.entry.id, wish.entry.id])
+    expect([page.wishes.value.length, namesIn(page).bench]).toEqual([0, [second!.name]])
+  })
+
+  it('notes a pasted jewel as a wish from its comparison', async () => {
+    const page = useArmouryPage()
+    await page.take(GEAR_ITEMS.rareJewel)
+    page.pick({ jewel: page.worn.value[0]!.entry.id })
+    await page.take(GEAR_ITEMS.affinityJewel)
+    page.wishDecided()
+    expect([page.decision.value, slotsOf(page)]).toEqual([null, { items: ['jewels'], wishes: ['jewels'] }])
   })
 
   it('names the wish of the slot for the new item', async () => {

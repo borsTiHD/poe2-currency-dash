@@ -1,5 +1,5 @@
 import type { GearCharacter } from './gearCharacter'
-import { GEAR_SLOT_IDS } from './gearSlots'
+import { GEAR_PLACES, GEAR_SLOT_IDS } from './gearSlots'
 import { allEntries, isEditedItem, MAX_GEAR_FILE_BYTES, parseJson, placedEntries, readGivenSets, wishedEntries, type GearEntry, type GearSet, type GivenGearEntry, type GivenGearSet } from './gearStore'
 import { SET_HASH } from './hashData'
 import { parseItemText, withoutItemPrice } from './itemText'
@@ -38,7 +38,7 @@ function sharedEntry({ source, note, cost }: GearEntry, { notes, costs }: ShareO
 export function sharedGearSet(set: GearSet, options: ShareOptions): GivenGearSet {
   const entry = (given: GearEntry) => sharedEntry(given, options)
   const slots = GEAR_SLOT_IDS.flatMap(slot => set.slots[slot] ? [[slot, entry(set.slots[slot])]] : [])
-  const wishes = GEAR_SLOT_IDS.flatMap(slot => set.wishes[slot]?.length ? [[slot, set.wishes[slot].map(entry)]] : [])
+  const wishes = GEAR_PLACES.flatMap(place => set.wishes[place]?.length ? [[place, set.wishes[place].map(entry)]] : [])
   return {
     ...(set.name ? { name: set.name } : {}),
     weaponSet: set.weaponSet,
@@ -55,7 +55,7 @@ export interface ShareSummary {
   /** Items in the slots, of all weapon sets. */
   worn: number
   jewels: number
-  /** Of the slots and among the jewels. */
+  /** For slots and jewels. */
   wishes: number
   character?: GearCharacter
   /** What the options would add, whether they are on or not. Notes and costs only count entries that are shared. */
@@ -71,12 +71,11 @@ export function summarizeShare(set: GearSet, { bench }: Pick<ShareOptions, 'benc
     const result = source.kind === 'item' ? parseItemText(source.text) : undefined
     return Boolean(result?.ok && result.item.price)
   }
-  const wishedJewels = set.jewels.filter(({ source }) => source.kind === 'wish').length
   return {
     name: set.name,
     worn: Object.values(set.slots).length,
-    jewels: set.jewels.length - wishedJewels,
-    wishes: wishedEntries(set).length + wishedJewels,
+    jewels: set.jewels.length,
+    wishes: wishedEntries(set).length,
     character: set.character,
     notes: entries.filter(({ note }) => note).length,
     costs: entries.filter(entry => entry.cost || hasPrice(entry)).length,

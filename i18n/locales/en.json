@@ -1435,6 +1435,9 @@
     "gear": "Gear",
     "jewels": "Jewels",
     "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
+    "wishedJewels": "Wished jewels",
+    "wishedJewelsCounted": "Counted on top of your jewels",
+    "wishedJewelsNotCounted": "Only counted with the switch “with wishes”",
     "room": "{count} of {max} items",
     "weaponSet": "Weapon set",
     "weaponSetNumber": "Weapon set {set}",
@@ -1624,7 +1627,7 @@
       "panel": "{place}: Wish",
       "beside": "It also has a wish: {name}",
       "start": "What should go here one day? Your item stays as it is.",
-      "startJewel": "Looking for a new jewel? The wish becomes an entry of its own among the jewels.",
+      "startJewel": "Looking for a new jewel? The wish goes to your wished jewels and replaces none of the others.",
       "startLink": "Or paste the long link of a search on GGG Trade. The page cannot read links to other sites, e.g. to a build guide.",
       "from": {
         "item": "From this item",
@@ -1636,6 +1639,7 @@
       "close": "Close without a wish",
       "startEmpty": "What should go here one day? Note a search or a certain item, e.g. one a seller has.",
       "wearInstead": "Put on (replaces {name})",
+      "leave": "Leave as a wish",
       "awaitsItem": "Copy the item in the game with Ctrl+C and paste it here with Ctrl+V or “Paste item”. It becomes the wish and keeps its exact values."
     },
     "search": {
@@ -1659,6 +1663,8 @@
     },
     "check": {
       "title": "Item and wish",
+      "jewelLabel": "Compare with a worn jewel",
+      "noJewel": "None",
       "count": "{met} of {count} values met.",
       "some": "{count} of the totals and modifiers are enough.",
       "result": {
@@ -1700,7 +1706,7 @@
       "loading": "Loading the list of modifiers …",
       "empty": "These items have nothing that can be added up.",
       "countsWorn": "Counts weapon set {set} and everything else that is worn.",
-      "countsWishes": "Counts weapon set {set} with the wishes. In every slot with a wish, the wish counts instead of the item.",
+      "countsWishes": "Counts weapon set {set} with the wishes. In every slot with a wish, the wish counts instead of the item. Wished jewels are added.",
       "withWishes": "with wishes",
       "compareSets": "Compare weapon sets",
       "hideSets": "Close comparison",

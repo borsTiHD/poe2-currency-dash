@@ -65,7 +65,6 @@ const buttons = computed(() => BUTTONS.flatMap(button => props.starts[button.sta
           @drop="emit('drop', $event)"
         />
         <UButton
-          v-if="place !== 'jewels'"
           :color="awaitsItem ? 'primary' : 'neutral'"
           :variant="awaitsItem ? 'solid' : 'outline'"
           icon="i-lucide-clipboard-paste"

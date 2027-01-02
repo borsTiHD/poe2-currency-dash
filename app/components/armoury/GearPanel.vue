@@ -9,11 +9,13 @@ import { MAX_GEAR_BENCH, type GearNotice } from '~/utils/gearStore'
 /** Everything a set holds: the slots, jewels and the bench, with a search above and what is worth a look below. */
 const props = defineProps<{
   title: string
-  /** Worn items and all jewels. */
+  /** Worn items and jewels. */
   worn: WornItem[]
   wishes: WornItem[]
   benched: WornItem[]
   weaponSet: WeaponSet
+  /** Whether the sums count the wishes at the moment. */
+  withWishes: boolean
   selection: GearSelection | null
   notices: GearNotice[]
   /** Ids of the items the character cannot use. */
@@ -35,6 +37,8 @@ const { t } = useI18n()
 const { placeName, noticeText } = useGearTexts()
 
 const jewels = computed(() => props.worn.filter(({ place }) => place === JEWELS))
+/** Apart from the others, as they only count with the wishes and replace none of them. */
+const wishedJewels = computed(() => props.wishes.filter(({ place }) => place === JEWELS))
 const noticedSlots = computed(() => props.notices.flatMap(notice => 'slot' in notice ? [notice.slot] : []))
 const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind === 'jewelLimit' ? notice.entryIds : []))
 </script>
@@ -84,6 +88,19 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         :flashed="flashed ?? null"
         :unusable="unusable"
         :noticed="noticedJewels"
+        :found="found"
+        @pick="$emit('pick', { jewel: $event })"
+      />
+      <ArmouryEntryList
+        v-if="wishedJewels.length"
+        :title="t('armoury.wishedJewels')"
+        :label="placeName(JEWELS)"
+        icon="i-lucide-gem"
+        :entries="wishedJewels"
+        :note="t(withWishes ? 'armoury.wishedJewelsCounted' : 'armoury.wishedJewelsNotCounted')"
+        :selected="selection && 'jewel' in selection ? selection.jewel : undefined"
+        :flashed="flashed ?? null"
+        :unusable="unusable"
         :found="found"
         @pick="$emit('pick', { jewel: $event })"
       />

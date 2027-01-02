@@ -155,7 +155,7 @@ describe('undo of a swap', () => {
         // From the bench, a slot or another wish.
         const entry = entries[random(entries.length)]!
         const [place, other] = placesOf[added.get(entry.id)!]!
-        if (place !== JEWELS) set = wishEntry(set, other && random(2) ? other : place!, entry)
+        set = wishEntry(set, other && random(2) ? other : place!, entry)
       } else if (action === 3 && changes.length) {
         const [from, to] = changes[Math.max(0, changes.length - 1 - random(6))]!
         set = undo(set, from, to)

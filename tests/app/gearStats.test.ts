@@ -242,6 +242,13 @@ describe('sums with wishes', () => {
     expect([wished?.values, wished?.limit, wished?.text]).toEqual([[22], 'min', '22% increased Critical Damage Bonus'])
   })
 
+  it('adds a wished jewel that is an item with its exact values, and never to what is worn', () => {
+    const set = putEntry(gear({ jewels: [GEAR_ITEMS.rareJewel] }), 'jewels', createGearEntry(GEAR_ITEMS.rareJewel), 'wish')
+    expect(textStat(sums(set), '#% increased Critical Damage Bonus')?.values).toEqual([12])
+    const wished = textStat(sums(set, 1, true), '#% increased Critical Damage Bonus')
+    expect([wished?.values, wished?.limit]).toEqual([[24], undefined])
+  })
+
   it('tells when a wished two-handed weapon would need the other hand', () => {
     const set = wishItem(gear({ main1: TWIN_SWORDS.first, off1: GEAR_ITEMS.crestShield }), 'main1', EXAMPLE_ITEMS.sword)
     const all = readGearSet(set, list)

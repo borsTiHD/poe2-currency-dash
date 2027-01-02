@@ -12,7 +12,7 @@ import type { TradeLinkLeftOut } from '~/utils/tradeLinkImport'
 /** Something new next to what is in its place, or the question where it belongs. */
 const props = defineProps<{
   gear: NewGear
-  /** The entry it becomes, or already is on the bench. */
+  /** The entry it becomes, or already is. */
   entry: GearEntry
   /** It becomes the wish of the slot and is not worn. */
   wish: boolean
@@ -29,8 +29,8 @@ const props = defineProps<{
   keepsHands?: boolean
   /** The item was edited here and then copied again: which of both it is now. */
   version?: ItemVersion
-  /** It lies on the bench already. */
-  benched: boolean
+  /** Where it is already, missing for a new one. */
+  origin?: 'bench' | 'wish'
   /** Wish of the slot, which the new item may fulfil. */
   wished?: WornItem
   /** The set as it is, and as it will be when the item is put on. */
@@ -67,7 +67,7 @@ const subtitle = computed(() => {
   if (!props.place) return t(props.gear.kind === 'wish' && !props.gear.state.category ? 'armoury.ask.help' : 'armoury.ask.several')
   if (props.place === JEWELS) return t('armoury.compare.jewel')
   const key = props.worn ? 'taken' : 'free'
-  return t(`armoury.compare.${props.wish ? `${key}Wish` : props.worn && props.benched ? 'benched' : key}`, { place: placeName(props.place) })
+  return t(`armoury.compare.${props.wish ? `${key}Wish` : props.worn && props.origin === 'bench' ? 'benched' : key}`, { place: placeName(props.place) })
 })
 function optionLabel(option: GearPlace): string {
   const isTaken = option !== JEWELS && props.taken.includes(option)
@@ -209,7 +209,7 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
               {{ t(!wish ? 'armoury.compare.wear' : worn ? 'armoury.compare.replace' : 'armoury.compare.enter') }}
             </UButton>
             <UButton
-              v-if="place && !wish && !benched"
+              v-if="place && !wish && origin !== 'bench'"
               color="neutral"
               variant="outline"
               icon="i-lucide-archive"
@@ -218,7 +218,7 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
               {{ t('armoury.bench.put') }}
             </UButton>
             <UButton
-              v-if="place && place !== JEWELS && !wish"
+              v-if="place && !wish && origin !== 'wish'"
               color="neutral"
               variant="outline"
               icon="i-lucide-bookmark-plus"
@@ -231,7 +231,7 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
               variant="outline"
               @click="emit('cancel')"
             >
-              {{ t(wish ? 'common.cancel' : benched ? 'armoury.bench.leave' : 'armoury.compare.discard') }}
+              {{ t(wish ? 'common.cancel' : origin ? `armoury.${origin}.leave` : 'armoury.compare.discard') }}
             </UButton>
           </div>
           <UCheckbox

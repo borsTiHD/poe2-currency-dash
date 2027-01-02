@@ -38,6 +38,7 @@ export const JEWELS = 'jewels'
 /** Wishes per slot. They are stored as lists, so a higher number only needs a page that shows them. */
 export const MAX_GEAR_WISHES: number = 1
 export type GearPlace = GearSlotId | typeof JEWELS
+export const GEAR_PLACES: readonly GearPlace[] = [...GEAR_SLOT_IDS, JEWELS]
 
 /** Items of a set that are not worn at the moment; no place to put something on. */
 export const BENCH = 'bench'
