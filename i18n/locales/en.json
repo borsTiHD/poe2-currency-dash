@@ -1565,6 +1565,7 @@
       "wishedItemChanged": "The wish {name} is a search now",
       "leftOut": "Not everything in the link was taken over. What is missing is listed at the wish.",
       "toBench": "{names} is on the bench now. | {names} are on the bench now.",
+      "priceTaken": "Cost taken from the item text: {price}.",
       "benched": "{name} is on the bench",
       "matched": "Rest worked out and saved",
       "restCleared": "Rest and additional maximum cleared",

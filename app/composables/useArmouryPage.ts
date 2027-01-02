@@ -19,6 +19,7 @@ import {
   createGearSet,
   createGearWish,
   allEntries,
+  cleanCost,
   deleteSet,
   displacedEntries,
   editEntry,
@@ -86,7 +87,7 @@ export function useArmouryPage() {
   const { t } = useI18n()
   const toast = useToast()
   const { store, loaded, unsaved, gearSet, change } = useArmoury()
-  const { placeName, setName, problemText, wishName } = useGearTexts()
+  const { placeName, setName, costText, problemText, wishName } = useGearTexts()
   const leftOutTexts = useLeftOutTexts()
   const { load: loadStats } = useTradeStats()
   const { load: loadArt, classOfBase } = useItemArt()
@@ -276,7 +277,7 @@ export function useArmouryPage() {
   }
 
   /** Puts an item on, wherever it comes from; what has to go lies on the bench then. `false` when there is no room for that. */
-  function wearNow(entry: GearEntry, name: string, target: WearTarget): boolean {
+  function wearNow(entry: GearEntry, name: string, target: WearTarget, note = ''): boolean {
     const gone = displacedEntries(gearSet.value, entry.source, target).map(nameOfWorn)
     const next = wearEntry(gearSet.value, entry, target)
     const problem = roomProblem(next)
@@ -287,8 +288,15 @@ export function useArmouryPage() {
     const done = change(current => replaceSet(current, next))
     open(selectionOf(target.place, entry.id))
     const names = { name, place: placeName(target.place), old: gone.join(', ') }
-    announce(t(gone.length ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done, gone.length ? { description: t('armoury.toast.toBench', { names: names.old }, gone.length) } : {})
+    const notes = [gone.length ? t('armoury.toast.toBench', { names: names.old }, gone.length) : '', note].filter(Boolean).join(' ')
+    announce(t(gone.length ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done, { description: notes || undefined })
     return true
+  }
+
+  /** Puts a pasted item into a free place. The price of its listing becomes the cost like in the comparison, unless one is noted already. */
+  function wearPasted(entry: GearEntry, gear: NewGear, place: GearPlace) {
+    const price = gear.kind === 'item' && !entry.cost ? cleanCost(gear.item.price) : undefined
+    wearNow(withCost(entry, price), nameOf(gear), { place }, price && t('armoury.toast.priceTaken', { price: costText(price) }))
   }
 
   function layOnBench(entry: GearEntry, name: string): boolean {
@@ -312,7 +320,7 @@ export function useArmouryPage() {
       const now = planGear(gearSet.value, gear, null, role)
       if (free && now.kind === 'same' && now.free === free) {
         if (role === 'wish') putWish(free, gear)
-        else wearNow(entryFor(gear, role), nameOf(gear), { place: free })
+        else wearPasted(entryFor(gear, role), gear, free)
       } else warn(t('armoury.toast.sameChanged'))
     }
     const takeCopied = () => {
@@ -348,7 +356,7 @@ export function useArmouryPage() {
       const versions = versionsOf(entry, plan.gear)
       const benchedPlan = versions && planBenched(gearSet.value, entry, plan.place === JEWELS ? null : plan.place)
       if (benchedPlan?.kind === 'compare') ask({ ...benchedPlan, gear: plan.gear, entry, versions })
-      else wearNow(entry, nameOf(plan.gear), { place: plan.place })
+      else wearPasted(entry, plan.gear, plan.place)
     } else if (plan.kind === 'same') {
       if (plan.gear.kind === 'item' && decision.value?.gear.kind === 'item') dismiss()
       open(selectionOf(plan.place, plan.entryId))

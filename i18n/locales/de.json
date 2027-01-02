@@ -1565,6 +1565,7 @@
       "wishedItemChanged": "Der Wunsch {name} ist jetzt eine Suche",
       "leftOut": "Nicht alles aus dem Link wurde übernommen. Was fehlt, steht beim Wunsch.",
       "toBench": "{names} liegt jetzt in der Ablage. | {names} liegen jetzt in der Ablage.",
+      "priceTaken": "Kosten aus dem Item-Text übernommen: {price}.",
       "benched": "{name} liegt in der Ablage",
       "matched": "Rest ausgerechnet und gespeichert",
       "restCleared": "Rest und zusätzliches Maximum geleert",

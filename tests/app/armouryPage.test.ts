@@ -326,6 +326,23 @@ describe('deciding about an item for a taken slot', () => {
   const namesIn = (page: ReturnType<typeof useArmouryPage>) => ({ worn: page.worn.value.map(({ name }) => name), bench: page.benched.value.map(({ name }) => name) })
   const priced = (text: string) => `${text}\n--------\nNote: ~price 10 exalted`
 
+  it('enters the price of a pasted item as its cost in a free slot, but never over a noted one', async () => {
+    const page = useArmouryPage()
+    await page.take(priced(GEAR_ITEMS.normalBelt))
+    expect(page.selected.value!.entry.cost).toEqual({ amount: 10, currency: 'exalted' })
+    expect(messages.at(-1)!.description).toMatch(/^armoury\.toast\.priceTaken 10 × Exalted Orb/)
+
+    page.edit(page.selected.value!, { cost: { amount: 2, currency: 'divine' } })
+    page.takeOff(page.selected.value!)
+    await page.take(priced(GEAR_ITEMS.normalBelt))
+    expect(page.selected.value).toMatchObject({ place: 'belt', entry: { cost: { amount: 2, currency: 'divine' } } })
+    expect(messages.at(-1)!.description).toBeUndefined()
+
+    page.pick({ place: 'boots' })
+    await page.take(EXAMPLE_ITEMS.boots)
+    expect(page.selected.value!.entry.cost).toBeUndefined()
+  })
+
   it('shows the set as it will be, and lays the old item on the bench', async () => {
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareBelt)
