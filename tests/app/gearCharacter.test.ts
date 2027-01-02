@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bonusAttribute, bonusResistances, cleanCharacter, countBonuses, hasBonus, MAXIMUM_RANGE, REST_RANGE, withBonus, type GearCharacter } from '~/utils/gearCharacter'
+import { ATTRIBUTE_RANGE, bonusAttribute, bonusResistances, cleanCharacter, countBonuses, hasBonus, LEVEL_RANGE, MAXIMUM_RANGE, REST_RANGE, withBonus, type GearCharacter } from '~/utils/gearCharacter'
 import { activeGearSet, addSets, buildArmouryExport, copyGearSet, createGearEntry, createGearSet, emptyArmoury, parseArmoury, parseArmouryImport, putEntry, replaceSet, revertChange, serializeArmoury, withCharacter, type ArmouryStore, type GearSet } from '~/utils/gearStore'
 import { GEAR_ITEMS } from './gearTexts'
 
@@ -8,7 +8,9 @@ const CHARACTER: GearCharacter = {
   bonuses: { blackjaw: false, vorana: true },
   trials: { fireTrial: 'attribute', coldTrial: 'resistance' },
   rest: { fire: 12, chaos: 0, cold: -4 },
-  maximum: { lightning: 1 }
+  maximum: { lightning: 1 },
+  level: 92,
+  attributes: { strength: 114, intelligence: 0 }
 }
 const storeOf = (...sets: GearSet[]): ArmouryStore => ({ version: 1, activeSet: sets[0]!.id, sets })
 const setOf = (character?: GearCharacter) => withCharacter(putEntry(createGearSet('Endgame'), 'ring1', createGearEntry(GEAR_ITEMS.qualityRing)), character)
@@ -38,14 +40,18 @@ describe('settings of the character', () => {
       trials: { fireTrial: 'gold', lightningTrial: 'attribute', __proto__: { coldTrial: 'attribute' } },
       rest: { fire: 1e9, cold: -1e9, lightning: '12', chaos: NaN, physical: 3 },
       maximum: { fire: 1e9, cold: -1e9, lightning: 0, chaos: 1.4 },
+      level: 1e9,
+      attributes: { strength: 1e9, dexterity: '12', intelligence: -1e9, all: 3 },
       more: 'x'
     })).toEqual({
       bonuses: { garukhan: false },
       trials: { lightningTrial: 'attribute' },
       rest: { fire: REST_RANGE.max, cold: REST_RANGE.min },
-      maximum: { fire: MAXIMUM_RANGE.max, cold: MAXIMUM_RANGE.min, chaos: 1 }
+      maximum: { fire: MAXIMUM_RANGE.max, cold: MAXIMUM_RANGE.min, chaos: 1 },
+      level: LEVEL_RANGE.max,
+      attributes: { strength: ATTRIBUTE_RANGE.max, intelligence: ATTRIBUTE_RANGE.min }
     })
-    for (const value of [undefined, null, 'act1', [], {}, { stage: 'endgame' }, { rest: [], bonuses: null }]) expect(cleanCharacter(value)).toBeUndefined()
+    for (const value of [undefined, null, 'act1', [], {}, { stage: 'endgame' }, { rest: [], bonuses: null }, { level: '92', attributes: [] }]) expect(cleanCharacter(value)).toBeUndefined()
   })
 
   it('keep a switch of the visitor through every stage and follow the progress otherwise', () => {
@@ -73,6 +79,15 @@ describe('undo', () => {
     expect(activeGearSet(revertChange(later, before, matched)).character).toEqual({ stage: 'act6', trials: { fireTrial: 'resistance' }, rest: { fire: 5, chaos: 3 } })
     expect(activeGearSet(revertChange(matched, before, matched)).character).toEqual({ rest: { fire: 5 } })
     expect(activeGearSet(revertChange(edit(before), before, edit(before))).character).toEqual({ rest: { fire: 5 } })
+  })
+
+  it('takes back level and attributes one by one', () => {
+    const before = storeOf(setOf({ level: 90, attributes: { strength: 5 } }))
+    const matched = edit(before, { level: 92, attributes: { strength: 20, dexterity: 7 } })
+    const later = edit(matched, { level: 93, attributes: { strength: 20, dexterity: 7, intelligence: 3 } })
+    expect(activeGearSet(revertChange(later, before, matched)).character).toEqual({ level: 90, attributes: { strength: 5, intelligence: 3 } })
+    const typed = edit(before, { level: 90, attributes: { strength: 6 } })
+    expect(activeGearSet(revertChange(edit(typed, { level: 91, attributes: { strength: 6 } }), before, typed)).character).toEqual({ level: 91, attributes: { strength: 5 } })
   })
 
   it('of an item leaves the character alone', () => {

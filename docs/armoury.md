@@ -170,7 +170,7 @@ The switch **with wishes** in the [character bar](#the-character-bar) shows what
 As soon as there is an item, the bar **Character** at the top of the page shows what matters most at a glance:
 
 - The four [resistances](#resistances), each with what is missing up to the maximum or what is over it
-- The highest level and attributes your items [need](#requirements), with what your gear gives
+- Your level and attributes with what your items [need](#requirements), or only the needs until you enter your values
 
 It also names the weapon set that counts. **Details** opens the calculation, everything that is left out, what other weapon sets are missing, and the items behind the requirements. The number of notes next to it tells you that there is something to read. **Set up character** opens a side panel with everything that is on no item, see [Character](#character).
 
@@ -215,7 +215,7 @@ Chaos has no penalty. The penalty depends on the area you are in: in the town of
 | Act 4, Halls of the Dead, three trials | each +5% fire, cold or lightning, or +5 Strength, Intelligence or Dexterity |
 | Endgame, Vorana's Boon | +5% fire, cold and lightning |
 
-The bonuses of act 1 to 3 are suggested by your progress until you switch one yourself. The trials and Vorana's Boon start off. The passive tree in the game shows which bonuses you really have. Attributes from the trials are named at the [requirements](#requirements).
+The bonuses of act 1 to 3 are suggested by your progress until you switch one yourself. The trials and Vorana's Boon start off. The passive tree in the game shows which bonuses you really have. Attributes from the trials count for your [attributes](#requirements).
 
 These rules are for version 1.0, checked on January 1, 2027. GGG does not list the steps of the penalty in the patch notes; they come from Path of Building and several guides that agree.
 
@@ -223,9 +223,13 @@ These rules are for version 1.0, checked on January 1, 2027. GGG does not list t
 
 1. Check that progress, weapon set, bonuses and the gear on the page are the same as in the game.
 2. Open the character window in the game while no flask and no charm is active.
-3. Choose **Copy values from the game** in the character bar and type in the numbers. They are also part of **Set up character**. The game shows e.g. `75% (94%)`: the one in brackets matters. The one in front only tells your maximum when it is lower.
+3. Choose **Copy values from the game** in the character bar and type in the numbers. They are also part of **Set up character**. The game shows e.g. `75% (94%)`: the one in brackets matters. The one in front only tells your maximum when it is lower. Level and attributes are in the same form. Every field is optional.
 
-The page subtracts gear and bonuses, adds the penalty back and stores only the rest. So the result stays right when you swap an item or your progress changes. Match again when your passive tree changes. If you change a bonus afterwards, the page asks whether the rest still fits. You can also match only some of the resistances, or type in the rest by hand at **Passive tree and everything else**.
+The page subtracts gear and bonuses, adds the penalty back and stores only the rest. So the result stays right when you swap an item or your progress changes. Match again when your passive tree changes. If you change a bonus afterwards, the page asks whether the rest still fits. You can also match only some of the values, or change the rest by hand at **Passive tree and everything else**.
+
+**If an item is red in the game,** the character window leaves out everything on it. The page notices that when you enter level and attributes, too: what you typed in is not enough for the item then. It names the item and leaves it out when it works out the rest, also for the resistances. If you only enter resistances, the page cannot notice it.
+
+Every class starts with at least 7 of each attribute. If less than that is left without the gear, the page asks you to check the numbers and the gear before you store them.
 
 ### What does not count
 
@@ -257,9 +261,21 @@ Corrupted, mirrored and sanctified items are left out, and so are fractured modi
 
 ## Requirements
 
-The [character bar](#the-character-bar) shows the highest level and attributes your items need and what your gear gives of that attribute, with the tattoos you chose at [Character](#character) next to it. Its **Details** name the items that need it. It never says whether that is enough: class and passive tree give attributes, too, and the page knows neither.
+Until you enter your values, the [character bar](#the-character-bar) shows the highest level and attributes your items need and what your gear gives. It does not say whether that is enough, because class and passive tree give attributes, too.
 
-Other weapon sets that need more are named there, because a skill can change to them at any time. If the game marked a requirement as not met when you copied the item, the page says that, too. Searches have no requirements.
+Enter level and attributes from the character window, see [Matching with the game](#matching-with-the-game), and the bar shows what you have, e.g. 144 with "121 needed" or "8 missing" below it:
+
+**Attribute = gear + tattoos + rest**
+
+- **Rest** is what gear and tattoos do not explain: class, passive tree and everything else. Only the rest is stored, so the value follows when you swap an item. The page does not know percentages from the passive tree, so it can be off by a few points then.
+- An item that is worn counts with its own attributes, like in the game. If it is still not enough, its attributes do not count, and other items can fall with it. The **Details** name these items. The [values of the gear](#values-of-the-gear) and the resistances go on counting them.
+- Every weapon set is checked on its own. What is missing with another one is named in the **Details**.
+- The bar says "uncertain" when something changes attributes or requirements by an amount the page cannot tell, e.g. "10% increased Strength", "Equipment has no Attribute Requirements", two weapons that both need two hands, an unidentified item, or a wish that only names minimums.
+- Skill and support gems have requirements of their own, which the page does not know.
+
+The **Details** also name the items with the highest requirements.
+
+Other weapon sets that need more are named there, because a skill can change to them at any time, unless your values are enough for them. If the game marked a requirement as not met when you copied the item, the page says that, too, as long as you have not entered the value. Searches have no requirements.
 
 ## Searching in the gear
 

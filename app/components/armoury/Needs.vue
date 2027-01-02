@@ -1,28 +1,37 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
-import type { GearCharacter } from '~/utils/gearCharacter'
+import { requirementRow, type AttributeNote, type RequirementReport } from '~/utils/gearAttributes'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
-import type { GearNeed, GearNeedReport, GearStats, ReadGear } from '~/utils/gearStats'
+import type { GearNeed, GearNeedReport, ReadGear } from '~/utils/gearStats'
+import type { ItemRequirement } from '~/utils/itemText'
 
-/** What the items need next to what they give. It never says whether that is enough: the page knows neither class nor passive tree. */
+/** What the items need, by which of them, and where the attributes come from. Whether it is enough is only known with the values of the game. */
 const props = defineProps<{
-  /** Its tattoos can give attributes, too. */
-  character?: GearCharacter
   counted: ReadGear[]
   report: GearNeedReport
-  sums: GearStats
-  sets: Array<{ set: WeaponSet, sums: GearStats }>
+  requirements: RequirementReport
+  sets: Array<{ set: WeaponSet, report: RequirementReport }>
+  /** Lines that leave the attributes open. */
+  notes: AttributeNote[]
 }>()
 defineEmits<{ open: [source: ReadGear] }>()
 
-const { t, locale } = useI18n()
-const { needName, givenText, sourceName } = useGearStatTexts()
+const { t } = useI18n()
+const { needName, wholeText, givenText, attributeNoteText, sourceName } = useGearStatTexts()
 
-const numberText = (value: number) => value.toLocaleString(locale.value)
+/** What the character has, as far as it is known, and where it comes from. */
+function ownText(report: RequirementReport, requirement: ItemRequirement): string | undefined {
+  const row = requirementRow(report, requirement)
+  const given = givenText(row)
+  if (row.have === undefined) return given
+  const have = t('armoury.needs.have', { value: wholeText(row.have, row.limit) })
+  return given ? `${have}: ${given}` : have
+}
+const isKnown = computed(() => props.requirements.rows.some(({ have }) => have !== undefined))
 const others = computed(() => props.report.others.map(({ set, need }) => ({
   set,
   need,
-  given: givenText(need.requirement, props.sets.find(entry => entry.set === set)?.sums ?? props.sums, props.character)
+  given: ownText(props.sets.find(entry => entry.set === set)?.report ?? props.requirements, need.requirement)
 })))
 const hasSearches = computed(() => props.counted.some(({ search }) => search))
 const itemsOf = ({ sources }: GearNeed) => sources.map(source => ({ source, name: sourceName(source) }))
@@ -36,7 +45,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
         {{ t('armoury.needs.title') }}
       </h3>
       <p class="text-xs leading-5 text-muted">
-        {{ t('armoury.needs.subtitle') }}
+        {{ t(isKnown ? 'armoury.needs.subtitleKnown' : 'armoury.needs.subtitle') }}
       </p>
     </div>
     <dl
@@ -50,7 +59,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
       >
         <dt>{{ needName(need.requirement) }}</dt>
         <dd class="text-right font-semibold text-highlighted tabular-nums">
-          {{ numberText(need.value) }}
+          {{ wholeText(need.value) }}
         </dd>
         <dd class="text-xs leading-5 text-muted">
           <button
@@ -65,7 +74,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
           </button>
         </dd>
         <dd class="text-right text-xs leading-5 text-muted">
-          {{ givenText(need.requirement, sums, character) }}
+          {{ ownText(requirements, need.requirement) }}
         </dd>
       </div>
     </dl>
@@ -76,14 +85,23 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
       {{ t('armoury.needs.none') }}
     </p>
     <ul
-      v-if="others.length || report.unmet.length || report.unread.length || hasSearches"
+      v-if="others.length || requirements.unusable.length || notes.length || report.unmet.length || report.unread.length || hasSearches"
       class="space-y-1.5 text-xs leading-5"
     >
+      <li v-if="requirements.unusable.length">
+        {{ t('armoury.needs.excluded', { names: requirements.unusable.map(sourceName).join(', ') }) }}
+      </li>
+      <li
+        v-for="(note, index) in notes"
+        :key="index"
+      >
+        {{ attributeNoteText(note) }}
+      </li>
       <li
         v-for="{ set, need, given } in others"
         :key="`${set}.${need.requirement}`"
       >
-        {{ t('armoury.needs.otherSet', { set: WEAPON_SET_NAMES[set], what: needName(need.requirement), value: numberText(need.value), names: itemsOf(need).map(({ name }) => name).join(', ') }) }}
+        {{ t('armoury.needs.otherSet', { set: WEAPON_SET_NAMES[set], what: needName(need.requirement), value: wholeText(need.value), names: itemsOf(need).map(({ name }) => name).join(', ') }) }}
         <template v-if="given">
           {{ given }}.
         </template>
@@ -98,7 +116,7 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
           @click="$emit('open', need.sources[0]!)"
         >
           {{ sourceName(need.sources[0]!) }}
-        </button>: {{ t('armoury.needs.unmet', { what: needName(need.requirement), value: numberText(need.value) }) }}
+        </button>: {{ t('armoury.needs.unmet', { what: needName(need.requirement), value: wholeText(need.value) }) }}
       </li>
       <li
         v-for="source in report.unread"

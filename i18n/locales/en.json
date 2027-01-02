@@ -1575,7 +1575,7 @@
       "priceTaken": "Cost taken from the item text: {price}.",
       "benched": "{name} is on the bench",
       "matched": "Rest worked out and saved",
-      "restCleared": "Rest and additional maximum cleared",
+      "restCleared": "Values cleared",
       "setAdopted": "{name} taken over",
       "itemEdited": "Item changed: {name}",
       "itemReset": "Item reset: {name}",
@@ -1736,7 +1736,22 @@
       "unmet": "{what} {value} was not met when it was copied.",
       "unread": "{name}: requirement not readable: {text}",
       "searches": "Wishes that are a search do not name requirements.",
-      "withTattoo": "{gear}, tattoo {value}"
+      "values": "Level and attributes",
+      "subtitleKnown": "Calculated with the values of the character window. Skill and support gems have requirements of their own, which are missing here. The page does not know percentages from the passive tree, so an attribute can be off by a few points after a swap.",
+      "tattoo": "tattoo {value}",
+      "rest": "rest {value}",
+      "have": "You have {value}",
+      "neededShort": "needed",
+      "needed": "{value} needed",
+      "noNeed": "none needed",
+      "missing": "{missing} missing, {value} needed",
+      "unclear": "{value} needed, uncertain",
+      "enter": "Enter level and attributes, and the page checks whether they are enough for your items.",
+      "excluded": "Not enough for: {names}. The attributes on it therefore do not count here, but they do in the values of the gear.",
+      "notes": {
+        "gives": "{name}: “{text}” changes {names}, but not by an amount the page can tell.",
+        "needs": "{name}: “{text}” changes what items need ({names}). Whether it is enough stays open."
+      }
     },
     "finder": {
       "label": "Search the gear",
@@ -1901,16 +1916,18 @@
       "moreMaximum": "More max",
       "restFor": "Rest for {name} in percent",
       "maximumFor": "Additional maximum for {name} in percent",
-      "clearRest": "Clear rest and additional maximum",
+      "clearRest": "Clear all values entered",
       "restInDoubt": "The rest is still from before this change. If you already had the bonus when you matched, it is counted wrong now. Match again in that case.",
       "matchAgain": "Match again",
-      "restFits": "Rest still fits"
+      "restFits": "Rest still fits",
+      "level": "Level {level}",
+      "attributeFor": "Rest for {name}"
     },
     "match": {
       "title": "From your character window",
       "check": "Check that everything is the same as in the game: {stage}, weapon set {set}, the permanent bonuses further down and the gear here.",
       "open": "Open the character window in the game. No flask and no charm may be active.",
-      "type": "It shows e.g. 75% (94%). The number in brackets matters. The one in front only tells the maximum when it is lower.",
+      "type": "Type in what you want to know, every field is optional. Resistances look like 75% (94%): the number in brackets matters. The one in front only tells the maximum when it is lower.",
       "shown": "in front",
       "total": "in brackets",
       "shownFor": "{name}: number in front of the brackets",
@@ -1919,7 +1936,13 @@
       "wrong": "The number in front is never higher than the one in brackets and never higher than {max}.",
       "missesTotal": "The number in brackets is still missing.",
       "keeps": "Only the rest that gear and bonuses do not explain is stored. So the result stays right after a swap.",
-      "apply": "Work out the rest"
+      "apply": "Work out the rest",
+      "red": "If an item is red in the game, its values are missing in the character window. The page only notices that when you enter level and attributes, too.",
+      "ownFor": "{name} in the character window",
+      "unusable": "These values are not enough for: {names}. The game does not count it at the moment, so it is left out here.",
+      "carried": "It would be enough with its own attributes: {names}. The page counts it afterwards and therefore shows more than the game.",
+      "low": "Too little would be left without the gear: {values}. Every class starts with at least {min}. Check the numbers and whether the gear here is the same as in the game.",
+      "applyAnyway": "Work it out anyway"
     },
     "topUps": {
       "title": "Top up missing resistances",

@@ -1,8 +1,9 @@
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
-import { countBonuses, knownRest, penaltyOf, stageOf, type GearCharacter } from '~/utils/gearCharacter'
+import { countBonuses, knownAttributes, knownRest, penaltyOf, stageOf, type GearCharacter } from '~/utils/gearCharacter'
 import { WEAPON_SET_NAMES } from '~/utils/gearSlots'
 import type { ResistanceDrop } from '~/utils/gearCompare'
 import { limitOfDifference } from '~/utils/gearStats'
+import { ITEM_ATTRIBUTES } from '~/utils/itemText'
 import type { ResistanceStageId, Resistance } from '~/utils/resistanceRules'
 import { RESISTANCES } from '~/utils/resistanceRules'
 import type { ResistanceNote, ResistanceRow } from '~/utils/resistances'
@@ -39,12 +40,12 @@ export function useResistanceTexts() {
 
   const bonusText = (character?: GearCharacter) => t('armoury.character.bonusCount', { count: countBonuses(character) }, countBonuses(character))
   function restText(character?: GearCharacter): string {
-    const known = knownRest(character).length
-    return t(`armoury.character.restState.${!known ? 'none' : known < RESISTANCES.length ? 'some' : 'all'}`)
+    const known = knownRest(character).length + knownAttributes(character).length
+    return t(`armoury.character.restState.${!known ? 'none' : known < RESISTANCES.length + ITEM_ATTRIBUTES.length ? 'some' : 'all'}`)
   }
 
   /** The settings of a character in one line. */
-  const characterText = (character?: GearCharacter) => [stageText(stageOf(character)), bonusText(character), restText(character)].join(' · ')
+  const characterText = (character?: GearCharacter) => [...(character?.level ? [t('armoury.character.level', { level: character.level })] : []), stageText(stageOf(character)), bonusText(character), restText(character)].join(' · ')
 
   function dropText({ resistance, from, to, missing, isPartial, set }: ResistanceDrop): string {
     const what = t('armoury.resistances.drop', { name: resistanceName(resistance), from: from.toLocaleString(locale.value), to: percentText(to), missing: missing.toLocaleString(locale.value) })

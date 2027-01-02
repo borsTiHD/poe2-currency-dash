@@ -25,7 +25,7 @@ const {
 } = useArmouryPage()
 
 const {
-  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, wornSums, handsConflict, weaponSets, query, words, found, results
+  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 
 /** Shared with the price check, which the trade links come from. */
@@ -178,7 +178,7 @@ useSeoMeta({
         :weapon-set="gearSet.weaponSet"
         :counted="counted"
         :sums="sums"
-        :worn-sums="wornSums"
+        :worn-gear="wornGear"
         :sets="weaponSets"
         :has-wishes="hasWishes"
         :hands-conflict="handsConflict"
@@ -187,7 +187,7 @@ useSeoMeta({
         @open="openSource"
         @retry="loadSums"
         @change="setCharacter"
-        @match="matchCharacter(wornSums!, $event)"
+        @match="matchCharacter(wornGear, $event)"
         @clear="clearRest"
       />
 
