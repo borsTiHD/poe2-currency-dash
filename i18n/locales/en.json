@@ -367,6 +367,7 @@
   },
   "detail": {
     "openTrade": "Open on GGG Trade",
+    "openWiki": "Open in the PoE2 Wiki",
     "backToMarket": "Back to market",
     "notFoundTitle": "Currency not found",
     "notFoundDescription": "“{id}” is not part of the loaded {type} list for {league}.",
@@ -2829,7 +2830,8 @@
       "gold": "Gold fees",
       "goldHow": "fixed table, maintained by hand with updates of the app",
       "goldUpdated": "with new versions",
-      "recorded": "This server records: {types} in {leagues}, every {interval}."
+      "recorded": "This server records: {types} in {leagues}, every {interval}.",
+      "wiki": "The wiki the item pages link to is an independent community project. No prices or texts of this app come from it."
     },
     "price": {
       "title": "How a price is made",

@@ -4,6 +4,7 @@ import { useCurrencyDetail } from '~/composables/useCurrencyDetail'
 import { useGggItemExchange } from '~/composables/usePoeApi'
 import type { ExchangeType, GggItemExchangePartner } from '~~/shared/types/poe'
 import { isUniqueItemType } from '~~/shared/types/constants'
+import { itemWikiUrl } from '~/utils/itemWiki'
 import { DATA_INFO_NAV_LINK } from '~/utils/navigation'
 import { priceConversion } from '~~/shared/utils/priceOrigin'
 import { TYPICAL_CURRENCY_ID_SET } from '~~/shared/utils/typicalCurrencies'
@@ -81,6 +82,7 @@ const originText = computed(() => {
 })
 const directText = computed(() => conversion.value ? conversionDirect(conversion.value, conversionContext.value) : null)
 const coinName = computed(() => currencyLine.value?.name ?? currencyId.value)
+const wikiUrl = computed(() => itemWikiUrl(type.value, currencyLine.value?.name))
 const typeLabel = computed(() => t(`categories.${type.value}`))
 const rangeLabel = computed(() => range.value === 'all' ? t('common.allTime') : range.value)
 const hasPair = computed(() => Boolean(currencyLine.value && targetLine.value))
@@ -186,6 +188,17 @@ const metricLabel = 'font-condensed text-[11px] font-semibold tracking-[0.12em] 
                 color="neutral"
                 variant="outline"
                 :label="t('detail.openTrade')"
+              />
+              <UButton
+                v-if="wikiUrl"
+                :to="wikiUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                icon="i-lucide-book-open"
+                size="xs"
+                color="neutral"
+                variant="outline"
+                :label="t('detail.openWiki')"
               />
             </div>
           </div>

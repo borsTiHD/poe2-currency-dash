@@ -7,6 +7,8 @@ import {
   GOLD_FEE_SOURCE_PAGE_URL,
   TRACKED_ITEMS_SOURCE_NAME,
   TRACKED_ITEMS_SOURCE_URL,
+  WIKI_NAME,
+  WIKI_URL,
   formatSnapshotIntervalLabel
 } from '~~/shared/types/constants'
 import { GGG_PRICE_MIN_TURNOVER } from '~~/shared/utils/gggPrices'
@@ -182,6 +184,14 @@ useSeoMeta({
           </ul>
           <p v-if="!demoBuild && recording.info.value.types.length">
             {{ t('dataInfo.sources.recorded', recording.summary.value) }}
+          </p>
+          <p>
+            {{ t('dataInfo.sources.wiki') }}
+            <NuxtLink
+              :to="WIKI_URL"
+              target="_blank"
+              :class="linkClass"
+            >{{ WIKI_NAME }}</NuxtLink>
           </p>
         </section>
 
