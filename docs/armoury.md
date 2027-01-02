@@ -119,7 +119,7 @@ For links:
 - What the link asks for and the editor does not know (e.g. a price limit) is named next to the wish until you close the page. It is not part of the wish.
 - Only long links that contain the whole search work. Short links only name a number of a search stored at GGG, and the page never asks GGG for it.
 
-A slot with an item and a wish has a small bookmark in its corner. Without an item, the slot shows the wish itself, with a double frame. Wishes for jewels are entries of their own in the list of jewels and do not belong to a certain jewel.
+A slot with an item and a wish has a small bookmark in its corner. Without an item, the slot shows the wish itself, with a double frame. Wishes for jewels do not belong to a certain jewel. They stand in a list of their own, **Wished jewels**, below the others, and next to its headline you see whether they [count](#with-wishes) at the moment.
 
 Notes, costs, undo, copies of a set and files work like with items.
 

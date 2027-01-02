@@ -14,6 +14,8 @@ const props = defineProps<{
   wishes: WornItem[]
   benched: WornItem[]
   weaponSet: WeaponSet
+  /** Whether the sums count the wishes at the moment. */
+  withWishes: boolean
   selection: GearSelection | null
   notices: GearNotice[]
   /** Ids of the items the character cannot use. */
@@ -34,7 +36,9 @@ const query = defineModel<string>('query', { required: true })
 const { t } = useI18n()
 const { placeName, noticeText } = useGearTexts()
 
-const jewels = computed(() => props.worn.filter(({ place }) => place === JEWELS))
+const jewels = computed(() => props.worn.filter(({ place, isWish }) => place === JEWELS && !isWish))
+/** Apart from the others, as they only count with the wishes and replace none of them. */
+const wishedJewels = computed(() => props.worn.filter(({ place, isWish }) => place === JEWELS && isWish))
 const noticedSlots = computed(() => props.notices.flatMap(notice => 'slot' in notice ? [notice.slot] : []))
 const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind === 'jewelLimit' ? notice.entryIds : []))
 </script>
@@ -84,6 +88,19 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         :flashed="flashed ?? null"
         :unusable="unusable"
         :noticed="noticedJewels"
+        :found="found"
+        @pick="$emit('pick', { jewel: $event })"
+      />
+      <ArmouryEntryList
+        v-if="wishedJewels.length"
+        :title="t('armoury.wishedJewels')"
+        :label="placeName(JEWELS)"
+        icon="i-lucide-gem"
+        :entries="wishedJewels"
+        :note="t(withWishes ? 'armoury.wishedJewelsCounted' : 'armoury.wishedJewelsNotCounted')"
+        :selected="selection && 'jewel' in selection ? selection.jewel : undefined"
+        :flashed="flashed ?? null"
+        :unusable="unusable"
         :found="found"
         @pick="$emit('pick', { jewel: $event })"
       />

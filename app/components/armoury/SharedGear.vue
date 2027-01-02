@@ -54,6 +54,7 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
         :wishes="wishes"
         :benched="benched"
         :weapon-set="weaponSet"
+        :with-wishes="withWishes"
         :selection="selection"
         :notices="notices"
         :unusable="unusableIds"

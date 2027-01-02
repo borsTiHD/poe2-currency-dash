@@ -10,8 +10,10 @@ defineProps<{
   entries: WornItem[]
   /** How many there can be, when that is worth knowing. */
   max?: number
+  /** What holds for all of them, next to the headline. */
+  note?: string
   /** Said while there are none. */
-  empty: string
+  empty?: string
   selected?: string
   flashed: string | null
   /** Ids of the items the character cannot use. */
@@ -38,6 +40,12 @@ const { t } = useI18n()
       >
         {{ t('armoury.room', { count: entries.length, max }) }}
       </p>
+      <p
+        v-if="note"
+        class="text-xs text-muted"
+      >
+        {{ note }}
+      </p>
     </div>
     <div
       v-if="entries.length"
@@ -59,7 +67,7 @@ const { t } = useI18n()
       />
     </div>
     <p
-      v-else
+      v-else-if="empty"
       class="text-xs leading-5 text-muted"
     >
       {{ empty }}

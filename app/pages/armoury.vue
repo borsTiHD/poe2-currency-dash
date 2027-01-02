@@ -205,6 +205,7 @@ useSeoMeta({
           :wishes="wishes"
           :benched="benched"
           :weapon-set="gearSet.weaponSet"
+          :with-wishes="withWishes"
           :selection="marked"
           :notices="notices"
           :flashed="flashed"
