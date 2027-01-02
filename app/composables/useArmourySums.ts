@@ -2,15 +2,17 @@ import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
 import { buildRequirements, missingToPutOn, unusableInSets, type NeedShortage } from '~/utils/gearAttributes'
 import { findGearStats, findInGear, gearQueryWords } from '~/utils/gearSearch'
-import { buildGearStats, countedGear, hasHandsConflict, readGearSet, usedWeaponSets, type ReadGear } from '~/utils/gearStats'
-import { placedEntries, type GearSet } from '~/utils/gearStore'
+import { buildGearStats, countedGear, hasHandsConflict, readEntry, readGearSet, usedWeaponSets, type ReadGear } from '~/utils/gearStats'
+import { allEntries, placedEntries, type GearSet } from '~/utils/gearStore'
 
 /** Everything about the gear as a whole: sums, weapon sets, requirements and the search in it. */
 export function useArmourySums(gearSet: () => GearSet) {
   const { labelName } = useGearStatTexts()
   const { data: list, failed, load } = useTradeStats()
   const isEmpty = computed(() => !placedEntries(gearSet()).length)
-  onMounted(() => watch(isEmpty, empty => !empty && void load(), { immediate: true }))
+  /** The bench is part of the search, but of nothing else here. */
+  const isSearchable = computed(() => allEntries(gearSet()).length > 0)
+  onMounted(() => watch(isSearchable, searchable => searchable && void load(), { immediate: true }))
 
   /** `null` while the list of modifiers is loading, which pasting never waits for. */
   const sources = computed(() => list.value && readGearSet(gearSet(), list.value))
@@ -66,8 +68,13 @@ export function useArmourySums(gearSet: () => GearSet) {
   const query = ref('')
   const words = computed(() => gearQueryWords(query.value))
   const hits = computed(() => words.value && sources.value && findInGear(sources.value, words.value, labelName))
-  /** Ids of everything that fits, `null` while nobody searches. */
-  const found = computed(() => hits.value && new Set(hits.value.map(({ source }) => source.id)))
+  const benched = computed(() => {
+    const stats = list.value
+    return stats ? gearSet().bench.map(entry => readEntry(entry, stats)) : []
+  })
+  const benchHits = computed(() => words.value ? findInGear(benched.value, words.value, labelName) : [])
+  /** Ids of everything that fits, also on the bench; `null` while nobody searches. */
+  const found = computed(() => hits.value && new Set([...hits.value, ...benchHits.value].map(({ source }) => source.id)))
   const results = computed(() => {
     if (!hits.value || !words.value || !sums.value) return null
     const ids = new Set(counted.value.map(({ id }) => id))
@@ -76,9 +83,10 @@ export function useArmourySums(gearSet: () => GearSet) {
       count: hits.value.filter(({ source }) => isCounted(source)).length,
       stats: findGearStats(sums.value.stats, words.value, labelName),
       /** In other weapon sets, in wishes, or items whose wish counts instead. */
-      elsewhere: hits.value.filter(({ source }) => !isCounted(source)).map(({ source }) => source)
+      elsewhere: hits.value.filter(({ source }) => !isCounted(source)).map(({ source }) => source),
+      benched: benchHits.value.length
     }
   })
 
-  return { isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results }
+  return { isEmpty, isSearchable, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results }
 }

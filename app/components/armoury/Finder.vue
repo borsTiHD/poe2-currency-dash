@@ -5,7 +5,7 @@ import type { GearStat, ReadGear } from '~/utils/gearStats'
 /** Search in the gear with its result: how many items fit and what they give together. */
 const props = defineProps<{
   /** `null` while nobody searches. */
-  results: { count: number, stats: GearStat[], elsewhere: ReadGear[] } | null
+  results: { count: number, stats: GearStat[], elsewhere: ReadGear[], benched: number } | null
   /** The list of modifiers is still loading. */
   loading: boolean
 }>()
@@ -23,9 +23,9 @@ const shownStats = computed(() => showsAll.value ? props.results?.stats ?? [] : 
 const hiddenStats = computed(() => (props.results?.stats.length ?? 0) - shownStats.value.length)
 const summary = computed(() => {
   if (!props.results) return props.loading && query.value.trim() ? t('common.loading') : ''
-  const { count, stats, elsewhere } = props.results
-  if (!count && !elsewhere.length) return t('armoury.finder.nothing')
-  return [t('armoury.finder.count', { count }, count), count && !stats.length ? t('armoury.finder.noSum') : ''].filter(Boolean).join(' ')
+  const { count, stats, elsewhere, benched } = props.results
+  if (!count && !elsewhere.length && !benched) return t('armoury.finder.nothing')
+  return [t('armoury.finder.count', { count }, count), count && !stats.length ? t('armoury.finder.noSum') : '', benched ? t('armoury.finder.benched', { count: benched }, benched) : ''].filter(Boolean).join(' ')
 })
 </script>
 

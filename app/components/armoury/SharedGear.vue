@@ -20,7 +20,7 @@ const { worn, wishes, benched, notices, selection, selected, wished, entries, sh
   weaponSet.value = next
 })
 const {
-  isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results
+  isEmpty, isSearchable, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 const wornJewels = computed(() => worn.value.filter(({ place }) => place === JEWELS))
 const { details, showPicked, showWish, openSource } = useGearDetails(show, () => entries.value.length > 0)
@@ -60,7 +60,7 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
         :selection="selection"
         :notices="notices"
         :unusable="unusableIds"
-        :searchable="!isEmpty"
+        :searchable="isSearchable"
         :found="found"
         :results="results"
         :loading="!sums && !failed"

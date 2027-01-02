@@ -1814,6 +1814,7 @@
       "count": "None of the counted items fits. | {count} item fits. | {count} items fit.",
       "noSum": "There is no sum of its own for it.",
       "more": "Show {count} more value | Show {count} more values",
+      "benched": "{count} item on the bench fits. | {count} items on the bench fit.",
       "elsewhere": "Fits as well, but does not count at the moment:",
       "hit": "Found by the search",
       "wishHit": "The wish fits the search"

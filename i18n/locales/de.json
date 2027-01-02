@@ -1814,6 +1814,7 @@
       "count": "Keines der gezählten Items passt. | {count} Item passt. | {count} Items passen.",
       "noSum": "Dafür gibt es keine eigene Summe.",
       "more": "{count} weiteren Wert zeigen | {count} weitere Werte zeigen",
+      "benched": "In der Ablage passt {count} Item. | In der Ablage passen {count} Items.",
       "elsewhere": "Passt auch, zählt gerade aber nicht mit:",
       "hit": "Treffer der Suche",
       "wishHit": "Der Wunsch passt zur Suche"
