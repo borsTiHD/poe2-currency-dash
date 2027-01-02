@@ -42,8 +42,30 @@ The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite bu
 - Set `POE2_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.
 - Scheduled snapshots keep a reserved share of the exchange provider budget: user-triggered upstream fetches are capped by `POE2_UPSTREAM_INTERACTIVE_REQUEST_LIMIT` (default 8 per 5 minutes per host) and queue behind scheduler requests. Lower it (or set `0` for scheduler-only upstream access) if heavy public traffic still delays snapshots; configure the categories that matter in `POE2_SNAPSHOT_TYPES`.
 - Every response carries basic security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP `base-uri`, `object-src` and `frame-ancestors`). Framing is limited to the same origin by default; set `POE2_SECURITY_FRAME_ANCESTORS` (`none`, `*`, or origins like `self https://home.example.com`) to embed the dashboard elsewhere.
+- Serve the dashboard over `https` and turn on [HSTS](#hsts) in the reverse proxy, especially with a login. The app does not send this header itself.
 - Set `POE2_SERVER_INFO_ENABLED=false` to hide the Server info page and `/api/server-info` (config file names, scheduler errors; the folders are only shown to signed-in admins); both return 404 and the links are hidden. When enabled, scheduler error texts are redacted (URL credentials, secret-like values, query strings) and shortened. To keep it for yourself instead, set `POE2_SERVER_INFO_ACCESS=admin` and configure a [login](authentication.md).
 - Use the [OIDC login](authentication.md#oidc) for the admin area. The admin password (`POE2_ADMIN_PASSWORD`) is meant for private use.
+
+### HSTS
+
+With the header `Strict-Transport-Security` a browser only opens the address over `https` after the first visit, even when someone types `http://` or follows such a link. This keeps others in the same network from intercepting the unencrypted request at the start of later visits, which a redirect from `http` to `https` alone does not prevent. The app does not know whether its address is always reachable over `https`, so the header belongs in the reverse proxy that holds the certificate:
+
+```nginx
+# nginx, in the server block for https
+add_header Strict-Transport-Security "max-age=86400" always;
+```
+
+```caddyfile
+# Caddy, in the block of the site
+header Strict-Transport-Security "max-age=86400"
+```
+
+- **Start with one day** (`86400` seconds). When everything works, raise it to a year (`31536000`).
+- **There is no quick way back:** browsers stick to `https` until the time is over and do not let visitors skip certificate errors. `max-age=0` ends it, but only for browsers that open the site over working `https` again.
+- **`includeSubDomains`** also covers every subdomain of the address. Only add it when all of them have `https`.
+- **nginx:** a `location` with an `add_header` of its own does not inherit the one above, repeat it there.
+
+Check it with `curl -sI https://poe2.example.com | grep -i strict-transport`.
 
 ### Compression
 

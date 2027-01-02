@@ -112,6 +112,7 @@ Every admin may change these settings. Without a working login the page does not
 - **The database is needed:** while it cannot be read, nobody counts as signed in.
 - **`/metrics`** has its own protection (`POE2_METRICS_TOKEN`), the login does not cover it.
 - **Reverse proxy:** open the dashboard under the address of the callback URL. A login started under another address (e.g. the LAN IP) cannot be finished. Set [`POE2_TRUST_PROXY`](deployment.md#public-deployments), otherwise all visitors share one limit for login attempts.
+- **HSTS:** turn it on in the reverse proxy of a public server, so browsers only use `https` after the first visit, see [Deployment](deployment.md#hsts).
 
 ## Troubleshooting
 
