@@ -56,6 +56,9 @@ export const GGG_EXCHANGE_SOURCE_NAME = 'GGG Currency Exchange'
 export const GGG_EXCHANGE_SOURCE_URL = 'https://www.pathofexile.com/developer/docs/reference#currencyexchange'
 export const GOLD_FEE_SOURCE_NAME = 'poe2db'
 export const GOLD_FEE_SOURCE_PAGE_URL = 'https://poe2db.tw/Currency_Exchange'
+/** Only linked (`itemWikiUrl`), no data or texts come from there. */
+export const WIKI_NAME = 'Path of Exile 2 Wiki'
+export const WIKI_URL = 'https://www.poe2wiki.net'
 
 export const TRADE_TOTAL_MATCHES_CAP = 10000
 

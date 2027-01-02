@@ -75,6 +75,7 @@ Applies to every change, also small ones: components, composables, utils, server
 | Item search and picker | `useItemPicker`, `DashboardItemSelect`, `searchItems`, `highlightParts` |
 | Item picture, currency unit, converted price, small trend | `ItemIcon`, `DashboardCurrencyUnit`, `ConvertedMark`, `DashboardSparkline` |
 | Item of the game: read a copied text or GGG Trade link, show it like in the game, its picture | `useItemImport`, `ItemCard` with `itemAsPreview`, `useItemArt` |
+| Link to the page of an item in the wiki (only links, never its texts: CC BY-NC-SA) | `itemWikiUrl` (`app/utils/itemWiki.ts`) |
 | Link to GGG Trade, search text for the game, prices this server knows | `ItemTradeLink` (panel) or `ItemTradeButton` (only the button, `secondary` next to a more important one), `ItemGameSearch` (button with popover; its parts for another place: `useGameSearch`, `ItemGameSearchText`), `ItemKnownPrices` (`app/components/item/`) |
 | Editor of a search; the same without its paste field; what a trade link asks for and the editor cannot | `ItemEditorForm`, its prop `locked`, `leftOutOf` + `ItemEditorLeftOut` / `useLeftOutTexts` |
 | Card of a search with its values as limits ("at least") | `ItemCard` with `withLimits(buildItemPreview(...), state)` |

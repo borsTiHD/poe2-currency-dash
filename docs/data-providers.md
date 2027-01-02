@@ -105,6 +105,15 @@ The experimental page `/arbitrage` (a tab of the market views, hidden while the 
 - **No picture:** items that are new in the game show a neutral icon until `gggItems.json` knows them (updated weekly by a workflow, see [Development](development.md#ggg-item-map)).
 - **Rights:** the pictures belong to Grinding Gear Games; they are neither part of this repository nor of the Docker image.
 
+## Wiki links
+
+The page of an item links to its page in the community [Path of Exile 2 Wiki](https://www.poe2wiki.net/), an independent project.
+
+- **Address:** built from the English item name (`itemWikiUrl` in `app/utils/itemWiki.ts`); nobody asks the wiki for it, neither the server nor the browser. Checked on 2027-01-02 against the wiki with 1,252 names of all categories: every page exists.
+- **Exceptions:** uncut gems share one page for all levels, and `Simulacrum` leads to the map fragment instead of the area. Another name that belongs to something else in the wiki goes into `WIKI_TITLES`.
+- **Without a link:** tracked items, because their names are chosen freely. An item that is new in the game can lead to an empty page until somebody writes it.
+- **Only links:** the texts of the wiki are licensed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) (attribution, non-commercial, share alike) and are not shown or stored here.
+
 ## Caching & rate-limit strategy
 
 poe.ninja limit: **~12 requests / 5 minutes**. This is treated as the main constraint for everything that is not calculated from GGG data.
