@@ -46,6 +46,7 @@ async function read(value: string) {
     <UButton
       icon="i-lucide-clipboard-paste"
       :label="t('armoury.paste.button')"
+      size="md"
       class="justify-center"
     />
     <template #body>

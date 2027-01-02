@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { takeFile } from '~/utils/files'
-import { MAX_GEAR_NAME_LENGTH, MAX_GEAR_SETS } from '~/utils/gearStore'
+import { MAX_GEAR_NAME_LENGTH } from '~/utils/gearStore'
 
 /** Chooses the set of gear and manages the list of them. */
 const props = defineProps<{
@@ -102,17 +102,12 @@ function onFile(event: Event) {
         <UButton
           color="neutral"
           variant="outline"
+          size="md"
           icon="i-lucide-ellipsis-vertical"
           :aria-label="t('armoury.sets.actions')"
         />
       </UDropdownMenu>
     </div>
-    <p
-      v-if="full"
-      class="text-xs text-muted"
-    >
-      {{ t('armoury.sets.full', { max: MAX_GEAR_SETS }) }}
-    </p>
     <input
       ref="fileInput"
       type="file"

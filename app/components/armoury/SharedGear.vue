@@ -22,9 +22,6 @@ const {
   isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornSums, handsConflict, weaponSets, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 const { details, showPicked, showWish, openSource } = useGearDetails(show, () => entries.value.length > 0)
-
-/** Everything that was bought; wishes are not. */
-const owned = computed(() => [...worn.value.filter(({ isWish }) => !isWish), ...benched.value].map(({ entry }) => entry))
 </script>
 
 <template>
@@ -48,7 +45,8 @@ const owned = computed(() => [...worn.value.filter(({ isWish }) => !isWish), ...
       @update:weapon-set="setWeaponSet"
     >
       <ArmourySpent
-        :entries="owned"
+        :worn="worn"
+        :benched="benched"
         :league="league"
         :target-id="targetId"
       />

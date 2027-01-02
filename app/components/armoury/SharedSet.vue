@@ -59,6 +59,7 @@ useDocumentPaste({
           />
           <UButton
             v-if="link.state === 'open'"
+            size="md"
             icon="i-lucide-plus"
             class="justify-center"
             :disabled="full"
@@ -69,6 +70,7 @@ useDocumentPaste({
           <UButton
             color="neutral"
             variant="outline"
+            size="md"
             icon="i-lucide-arrow-left"
             class="justify-center"
             @click="$emit('close')"

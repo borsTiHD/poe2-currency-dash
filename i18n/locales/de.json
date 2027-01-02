@@ -1415,7 +1415,8 @@
   },
   "armoury": {
     "title": "Rüstungskammer",
-    "subtitle": "Die ganze Ausrüstung deines Charakters auf einer Seite. Kopiere ein Item im Spiel mit Strg+C und füge es hier irgendwo mit Strg+V ein, es landet von selbst im richtigen Slot. Ist der Slot belegt, siehst du den Unterschied zu dem, was du trägst, auch bei einem Angebot vor dem Kauf.",
+    "subtitle": "Kopiere Items im Spiel mit Strg+C und füge sie hier mit Strg+V ein. Jedes landet von selbst im richtigen Slot.",
+    "about": "Über die Rüstungskammer",
     "gear": "Ausrüstung",
     "jewels": "Juwelen",
     "jewelsEmpty": "Noch keine Juwelen. Füge sie einfach ein, so viele du hast.",
@@ -1744,7 +1745,8 @@
     },
     "spent": {
       "title": "Ausgegeben",
-      "help": "{count} von {total} Items haben Kosten, mit Ablage und ohne Wünsche."
+      "bench": "In der Ablage",
+      "help": "{count} von {total} getragenen Items haben Kosten. Alle Waffensets und Juwelen zählen mit, Wünsche nicht."
     },
     "bench": {
       "title": "Ablage",
