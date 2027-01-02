@@ -79,7 +79,6 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
             <UButton
               color="neutral"
               variant="outline"
-              size="xs"
               icon="i-lucide-bookmark"
               @click="showWish"
             >

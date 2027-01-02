@@ -4,7 +4,7 @@ import type { WishStart } from '~/composables/useArmouryPage'
 import type { GearPlace } from '~/utils/gearSlots'
 import type { ItemEditorState } from '~/utils/itemEditor'
 
-/** Ways to a wish for a place that has none. */
+/** Ways to a wish for a place that has none. Next to an item it was asked for and can be closed again. */
 const props = defineProps<{
   place: GearPlace
   /** An item is there. */
@@ -14,7 +14,7 @@ const props = defineProps<{
   league: string
   wishProblem: (state: ItemEditorState) => string | null
 }>()
-const emit = defineEmits<{ create: [state: ItemEditorState], drop: [state: ItemEditorState] }>()
+const emit = defineEmits<{ create: [state: ItemEditorState], drop: [state: ItemEditorState], close: [] }>()
 /** The start that is open in the side panel. */
 const open = defineModel<string | null>('open', { required: true })
 /** The next pasted item becomes the wish. */
@@ -32,6 +32,18 @@ const buttons = computed(() => BUTTONS.flatMap(button => props.starts[button.sta
 
 <template>
   <LayoutPanel :title="t('armoury.wish.panel', { place: placeName(place) })">
+    <template
+      v-if="isWorn"
+      #actions
+    >
+      <UButton
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-x"
+        :aria-label="t('armoury.wish.close')"
+        @click="emit('close')"
+      />
+    </template>
     <div class="@container space-y-3 p-4 sm:p-5">
       <p class="text-sm">
         {{ t(place === 'jewels' ? 'armoury.wish.startJewel' : isWorn ? 'armoury.wish.start' : 'armoury.wish.startEmpty') }}

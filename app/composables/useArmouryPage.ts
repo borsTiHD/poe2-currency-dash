@@ -19,6 +19,7 @@ import {
   createGearSet,
   createGearWish,
   allEntries,
+  cleanCost,
   deleteSet,
   displacedEntries,
   editEntry,
@@ -86,7 +87,7 @@ export function useArmouryPage() {
   const { t } = useI18n()
   const toast = useToast()
   const { store, loaded, unsaved, gearSet, change } = useArmoury()
-  const { placeName, setName, problemText, wishName } = useGearTexts()
+  const { placeName, setName, costText, problemText, wishName } = useGearTexts()
   const leftOutTexts = useLeftOutTexts()
   const { load: loadStats } = useTradeStats()
   const { load: loadArt, classOfBase } = useItemArt()
@@ -98,12 +99,27 @@ export function useArmouryPage() {
 
   /** Clicked by the visitor and not just opened after pasting: then the next item goes there first. */
   const isPicked = ref(false)
-  /** The next item becomes the wish of the open slot, e.g. one a seller has. */
-  const awaitsWish = ref(false)
+  /** Item whose slot is about to get a wish; an empty slot offers the ways to one anyway. */
+  const wishedFor = ref<string | null>(null)
+  const awaited = ref(false)
+  /** The next item becomes the wish of the open slot, e.g. one a seller has. Only while the ways to a wish are in sight. */
+  const awaitsWish = computed({
+    get: () => awaited.value && wishPlace.value !== null,
+    set: (awaits: boolean) => {
+      awaited.value = awaits
+    }
+  })
+  function startWish() {
+    wishedFor.value = selected.value?.entry.id ?? null
+  }
+  function closeWishStart() {
+    wishedFor.value = null
+    awaitsWish.value = false
+  }
   function open(next: GearSelection, picked = false) {
     show(next)
     isPicked.value = picked
-    awaitsWish.value = false
+    closeWishStart()
   }
 
   function pick(next: GearSelection) {
@@ -261,7 +277,7 @@ export function useArmouryPage() {
   }
 
   /** Puts an item on, wherever it comes from; what has to go lies on the bench then. `false` when there is no room for that. */
-  function wearNow(entry: GearEntry, name: string, target: WearTarget): boolean {
+  function wearNow(entry: GearEntry, name: string, target: WearTarget, note = ''): boolean {
     const gone = displacedEntries(gearSet.value, entry.source, target).map(nameOfWorn)
     const next = wearEntry(gearSet.value, entry, target)
     const problem = roomProblem(next)
@@ -272,8 +288,15 @@ export function useArmouryPage() {
     const done = change(current => replaceSet(current, next))
     open(selectionOf(target.place, entry.id))
     const names = { name, place: placeName(target.place), old: gone.join(', ') }
-    announce(t(gone.length ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done, gone.length ? { description: t('armoury.toast.toBench', { names: names.old }, gone.length) } : {})
+    const notes = [gone.length ? t('armoury.toast.toBench', { names: names.old }, gone.length) : '', note].filter(Boolean).join(' ')
+    announce(t(gone.length ? 'armoury.toast.replaced' : 'armoury.toast.added', names), done, { description: notes || undefined })
     return true
+  }
+
+  /** Puts a pasted item into a free place. The price of its listing becomes the cost like in the comparison, unless one is noted already. */
+  function wearPasted(entry: GearEntry, gear: NewGear, place: GearPlace) {
+    const price = gear.kind === 'item' && !entry.cost ? cleanCost(gear.item.price) : undefined
+    wearNow(withCost(entry, price), nameOf(gear), { place }, price && t('armoury.toast.priceTaken', { price: costText(price) }))
   }
 
   function layOnBench(entry: GearEntry, name: string): boolean {
@@ -297,7 +320,7 @@ export function useArmouryPage() {
       const now = planGear(gearSet.value, gear, null, role)
       if (free && now.kind === 'same' && now.free === free) {
         if (role === 'wish') putWish(free, gear)
-        else wearNow(entryFor(gear, role), nameOf(gear), { place: free })
+        else wearPasted(entryFor(gear, role), gear, free)
       } else warn(t('armoury.toast.sameChanged'))
     }
     const takeCopied = () => {
@@ -333,7 +356,7 @@ export function useArmouryPage() {
       const versions = versionsOf(entry, plan.gear)
       const benchedPlan = versions && planBenched(gearSet.value, entry, plan.place === JEWELS ? null : plan.place)
       if (benchedPlan?.kind === 'compare') ask({ ...benchedPlan, gear: plan.gear, entry, versions })
-      else wearNow(entry, nameOf(plan.gear), { place: plan.place })
+      else wearPasted(entry, plan.gear, plan.place)
     } else if (plan.kind === 'same') {
       if (plan.gear.kind === 'item' && decision.value?.gear.kind === 'item') dismiss()
       open(selectionOf(plan.place, plan.entryId))
@@ -485,9 +508,10 @@ export function useArmouryPage() {
   /** What is open, with everything the page knows about it. */
   const shown = computed(() => entries.value.map(entry => ({ ...entry, target: targetOf(entry.worn), leftOut: leftOuts.value[entry.worn.entry.id] })))
 
-  /** Place a wish can be added to: an open slot without one, or the jewels while one of them is open. */
+  /** Place the ways to a wish are open for: an empty slot, or what an open item was asked to get one for. Jewels have no slot. */
   const wishPlace = computed<GearPlace | null>(() => {
     if (!selection.value || 'bench' in selection.value || wished.value) return null
+    if (selected.value && selected.value.entry.id !== wishedFor.value) return null
     if ('place' in selection.value) return selection.value.place
     return selected.value?.isWish ? null : JEWELS
   })
@@ -612,7 +636,7 @@ export function useArmouryPage() {
     decisions.value = []
     chosen.value = null
     isPicked.value = false
-    awaitsWish.value = false
+    closeWishStart()
     if (store.value.activeSet !== id) change(current => ({ ...current, activeSet: id }))
   }
 
@@ -620,7 +644,7 @@ export function useArmouryPage() {
     decisions.value = []
     chosen.value = null
     isPicked.value = false
-    awaitsWish.value = false
+    closeWishStart()
     const done = change(edit)
     announce(title(store.value), done, options)
   }
@@ -705,7 +729,7 @@ export function useArmouryPage() {
     decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
     decidePlace, decideJewel, decideHands, version, decideVersion, wearDecided, benchDecided, wishDecided, dismiss,
     compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
-    openSearch, awaitsWish, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
+    openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
     openItem, saveItem, dropItem, resetItem,
     isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile
   }

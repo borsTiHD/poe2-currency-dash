@@ -201,6 +201,7 @@ describe('adjusting a search', () => {
   it('makes a wish from the worn item or by hand, and leaves the item as it is', async () => {
     const page = useArmouryPage()
     await page.take(EXAMPLE_ITEMS.boots)
+    page.startWish()
     expect(page.wishPlace.value).toBe('boots')
     expect(page.wishStarts.value.blank).toMatchObject({ category: 'armour.boots', rows: [] })
     page.openSearch.value = 'item'
@@ -222,9 +223,30 @@ describe('adjusting a search', () => {
     expect(page.wished.value).toMatchObject({ place: 'helmet', name: 'Helmets' })
   })
 
+  it('offers the ways to a wish next to an item only when asked, and only waits for one while they are in sight', async () => {
+    const page = useArmouryPage()
+    await page.take(EXAMPLE_ITEMS.boots)
+    expect(page.wishPlace.value).toBeNull()
+    expect(page.wishStarts.value).toEqual({})
+    page.startWish()
+    page.awaitsWish.value = true
+    page.closeWishStart()
+    expect([page.wishPlace.value, page.awaitsWish.value]).toEqual([null, false])
+
+    page.startWish()
+    page.awaitsWish.value = true
+    page.pick({ place: 'helmet' })
+    expect([page.wishPlace.value, page.awaitsWish.value]).toEqual(['helmet', false])
+    page.pick({ place: 'boots' })
+    expect(page.wishPlace.value).toBeNull()
+    await page.take(GEAR_ITEMS.rareBelt)
+    expect(slotsOf(page)).toEqual({ items: ['boots', 'belt'], wishes: [] })
+  })
+
   it('adds a wish for a jewel as an entry of its own', async () => {
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareJewel)
+    page.startWish()
     expect(page.wishPlace.value).toBe('jewels')
     page.createWish('jewels', page.wishStarts.value.item!)
     expect(page.worn.value.map(({ place, isWish }) => [place, isWish])).toEqual([['jewels', false], ['jewels', true]])
@@ -235,6 +257,7 @@ describe('adjusting a search', () => {
   it('takes a copied item as the wish when asked to, and puts it on later', async () => {
     const page = useArmouryPage()
     await page.take(GEAR_ITEMS.rareBelt)
+    page.startWish()
     page.awaitsWish.value = true
     await page.take(GEAR_ITEMS.uniqueBelt)
     expect(page.awaitsWish.value).toBe(false)
@@ -302,6 +325,23 @@ describe('adjusting a search', () => {
 describe('deciding about an item for a taken slot', () => {
   const namesIn = (page: ReturnType<typeof useArmouryPage>) => ({ worn: page.worn.value.map(({ name }) => name), bench: page.benched.value.map(({ name }) => name) })
   const priced = (text: string) => `${text}\n--------\nNote: ~price 10 exalted`
+
+  it('enters the price of a pasted item as its cost in a free slot, but never over a noted one', async () => {
+    const page = useArmouryPage()
+    await page.take(priced(GEAR_ITEMS.normalBelt))
+    expect(page.selected.value!.entry.cost).toEqual({ amount: 10, currency: 'exalted' })
+    expect(messages.at(-1)!.description).toMatch(/^armoury\.toast\.priceTaken 10 × Exalted Orb/)
+
+    page.edit(page.selected.value!, { cost: { amount: 2, currency: 'divine' } })
+    page.takeOff(page.selected.value!)
+    await page.take(priced(GEAR_ITEMS.normalBelt))
+    expect(page.selected.value).toMatchObject({ place: 'belt', entry: { cost: { amount: 2, currency: 'divine' } } })
+    expect(messages.at(-1)!.description).toBeUndefined()
+
+    page.pick({ place: 'boots' })
+    await page.take(EXAMPLE_ITEMS.boots)
+    expect(page.selected.value!.entry.cost).toBeUndefined()
+  })
 
   it('shows the set as it will be, and lays the old item on the bench', async () => {
     const page = useArmouryPage()

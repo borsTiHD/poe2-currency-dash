@@ -3,7 +3,12 @@ import type { PriceCheckSearch } from '~/utils/priceCheck'
 import { buildTradeLink } from '~/utils/tradeLink'
 
 /** Opens a prepared search on GGG Trade; nothing is sent from here. Show `item.tradeLink.disclaimer` next to it. */
-const props = defineProps<{ league: string, search: PriceCheckSearch | null }>()
+const props = defineProps<{
+  league: string
+  search: PriceCheckSearch | null
+  /** Another button next to it is the main one. */
+  secondary?: boolean
+}>()
 const { t } = useI18n()
 const demoBuild = useDemoBuild()
 const demoFixture = useDemoFixtureInfo()
@@ -28,7 +33,8 @@ if (import.meta.client) {
     :to="link"
     target="_blank"
     rel="noopener noreferrer"
-    color="primary"
+    :color="secondary ? 'neutral' : 'primary'"
+    :variant="secondary ? 'outline' : 'solid'"
     size="lg"
     icon="i-lucide-external-link"
     class="w-full justify-center"
