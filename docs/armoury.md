@@ -4,6 +4,10 @@ The armoury (`/armoury`) shows the whole gear of a character on one page, laid o
 
 Your items stay in your browser unless you [share a set](#sharing-a-set) yourself. The server never gets them, it only delivers the page, the pictures and the prices.
 
+## Example set
+
+While your set is empty, the box **How to start** offers **View example set**: a finished character to look at and click through, with costs, a wish and something on the bench. It opens like a [shared set](#sharing-a-set), so your own sets stay as they are, and nothing of it is stored unless you choose **Take over as a new set**. Its address is `/armoury#example`.
+
 ## Adding items
 
 1. Point at an item in the game and press Ctrl+C. The game has to be set to English.

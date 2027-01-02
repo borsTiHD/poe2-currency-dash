@@ -1465,6 +1465,13 @@
       "wish": "Ein Teil fehlt noch oder soll besser werden? Lege im Slot einen Wunsch an: aus deinem Item, von Hand, als kopiertes Item oder mit dem langen Link einer Suche auf GGG Trade. Er steht neben dem Item, und du siehst, was noch fehlt.",
       "offer": "Vor dem Kauf: Kopiere das Angebot im Versteck des Verkäufers oder beim NPC genauso und füge es hier ein. Ist der Slot belegt, siehst du beide Items, die Unterschiede und die Kosten, bevor sich etwas ändert."
     },
+    "example": {
+      "title": "Beispiel-Set",
+      "subtitle": "Ein fertig eingerichteter Charakter zum Ansehen und Durchklicken. Deine eigenen Sets ändern sich dadurch nicht. Gespeichert wird davon nichts, solange du es nicht übernimmst.",
+      "hint": "Erst einmal sehen, wie das fertig aussieht?",
+      "open": "Beispiel-Set ansehen",
+      "pasteBlocked": "Nicht eingefügt, weil hier das Beispiel-Set offen ist. Gehe zurück zu deinen Sets oder übernimm es."
+    },
     "paste": {
       "button": "Item einfügen",
       "title": "Item oder Trade-Link einfügen",
@@ -1973,7 +1980,7 @@
       "titleNamed": "Geteiltes Set: {name}",
       "badge": "Nur Ansicht",
       "subtitle": "Dieses Set kommt aus einem Link und gehört nicht zu deinen. Du kannst es ansehen und durchsuchen. Gespeichert wird davon nichts, solange du es nicht übernimmst.",
-      "subtitleProblem": "Hier sollte ein Set aus einem Link stehen. Deine eigenen Sets sind unverändert.",
+      "subtitleProblem": "Hier sollte ein Set stehen. Deine eigenen Sets sind unverändert.",
       "adopt": "Als neues Set übernehmen",
       "back": "Zurück zu meinen Sets",
       "full": "Kein Platz zum Übernehmen: Du hast schon {max} Sets. Lösche zuerst eines von deinen.",
@@ -1996,6 +2003,10 @@
         "unsupported": {
           "title": "Dieser Browser kann geteilte Sets nicht öffnen",
           "help": "Er ist zu alt, um den Link zu entpacken. Aktualisiere ihn oder lass dir das Set als Datei schicken."
+        },
+        "notLoaded": {
+          "title": "Das Beispiel-Set ließ sich nicht laden",
+          "help": "Prüfe deine Verbindung und lade die Seite neu."
         }
       }
     },

@@ -5,8 +5,8 @@ import { MAX_GEAR_SETS, type GearSet } from '~/utils/gearStore'
 import { parseItemText } from '~/utils/itemText'
 import { isTradeLink } from '~/utils/tradeLinkImport'
 
-/** The armoury while a link with somebody else's set is open. Nothing here reaches the sets of the visitor but `adopt`. */
-defineProps<{
+/** The armoury while a link with somebody else's set or the example is open. Nothing here reaches the sets of the visitor but `adopt`. */
+const props = defineProps<{
   link: SharedSetLink
   leagueOptions: Array<{ label: string, value: string }>
   leaguesLoading: boolean
@@ -20,10 +20,20 @@ const league = defineModel<string>('league', { required: true })
 const { t } = useI18n()
 const toast = useToast()
 
+const title = computed(() => {
+  const { link } = props
+  if (link.isExample) return t('armoury.example.title')
+  return link.state === 'open' && link.set.name ? t('armoury.shared.titleNamed', { name: link.set.name }) : t('armoury.shared.title')
+})
+const subtitle = computed(() => {
+  if (props.link.state === 'problem') return t('armoury.shared.subtitleProblem')
+  return t(props.link.isExample ? 'armoury.example.subtitle' : 'armoury.shared.subtitle')
+})
+
 // Pasting an item here looks as if it would do something.
 useDocumentPaste({
   text: (text) => {
-    if (isTradeLink(text) || parseItemText(text).ok) toast.add({ id: 'armoury-shared-paste', title: t('armoury.shared.pasteBlocked'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+    if (isTradeLink(text) || parseItemText(text).ok) toast.add({ id: 'armoury-shared-paste', title: t(props.link.isExample ? 'armoury.example.pasteBlocked' : 'armoury.shared.pasteBlocked'), color: 'warning', icon: 'i-lucide-triangle-alert' })
   }
 })
 </script>
@@ -31,8 +41,8 @@ useDocumentPaste({
 <template>
   <div>
     <LayoutPageHeader
-      :title="link.state === 'open' && link.set.name ? t('armoury.shared.titleNamed', { name: link.set.name }) : t('armoury.shared.title')"
-      :subtitle="t(link.state === 'problem' ? 'armoury.shared.subtitleProblem' : 'armoury.shared.subtitle')"
+      :title="title"
+      :subtitle="subtitle"
       fixed-subtitle
       content-class="flex flex-col gap-5 py-6 lg:flex-row lg:items-end lg:justify-between"
     >

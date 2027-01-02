@@ -32,8 +32,8 @@ const {
 const { league, settingsLoaded, typicalTargetId } = useDashboardSettings()
 const { leaguesQuery, leagueOptions } = useLeagueSelection(league, settingsLoaded)
 
-/** Somebody else's set from the address; while it is open, nothing here may change the own ones. */
-const { link, close: closeLink, addressOf } = useSharedSet()
+/** Somebody else's set from the address, or the example; while it is open, nothing here may change the own ones. */
+const { link, close: closeLink, openExample, addressOf } = useSharedSet()
 const sharing = ref(false)
 function adopt(given: GearSet) {
   if (adoptSet(given)) void closeLink()
@@ -357,6 +357,20 @@ useSeoMeta({
                     {{ t(`armoury.start.${step}`) }}
                   </li>
                 </ol>
+                <div
+                  v-if="!emptyPlace && isEmpty"
+                  class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-l-2 border-primary pl-3 text-sm"
+                >
+                  <p>{{ t('armoury.example.hint') }}</p>
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    icon="i-lucide-eye"
+                    @click="openExample"
+                  >
+                    {{ t('armoury.example.open') }}
+                  </UButton>
+                </div>
                 <p
                   v-if="!emptyPlace"
                   class="text-xs leading-5 text-muted"

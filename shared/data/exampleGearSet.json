@@ -1,0 +1,188 @@
+{
+  "name": "Showcase",
+  "weaponSet": 1,
+  "slots": {
+    "main1": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Two Hand Swords\nRarity: Rare\nSorrow Sever\nGreatsword\n--------\nQuality: +20% (augmented)\nPhysical Damage: 370-792 (augmented)\nFire Damage: 32-50 (fire)\nCritical Hit Chance: 10.72% (augmented)\nAttacks per Second: 1.00\n--------\nRequires: Level 73, 91 (augmented) Str, 33 (augmented) Dex\n--------\nSockets: S S \n--------\nItem Level: 80\n--------\nCan have 1 additional Crafted Modifier (rune)\n18% increased Physical Damage (rune)\n--------\n{ Implicit Modifier — Attack }\n25% increased Melee Strike Range with this weapon\n--------\nGrants Skill: Level 18 Blood Pool\n--------\n{ Prefix Modifier \"Tyrannical\" (Tier: 2) — Damage, Physical, Attack }\n157(155-169)% increased Physical Damage\n{ Desecrated Prefix Modifier \"Flaming\" (Tier: 6) — Damage, Elemental, Fire, Attack }\nAdds 32(27-34) to 50(41-52) Fire Damage\n{ Crafted Prefix Modifier \"Razor-sharp\" (Tier: 3) — Damage, Physical, Attack }\nAdds 31(21-32) to 50(36-54) Physical Damage\n{ Fractured Suffix Modifier \"of Blood\" (Tier: 1) }\nYour Sand Disks are Vampiric — Unscalable Value\nTrigger Blood Pool when your Sand Disks expire — Unscalable Value\n{ Fractured Suffix Modifier \"of Calamity\" (Tier: 3) — Attack, Critical }\n43(37-46)% increased Critical Hit Chance\n{ Crafted Suffix Modifier \"of the Essence\" (Tier: 1) — Attack }\n+3 to Level of all Attack Skills\n--------\nFractured Item"
+      },
+      "cost": {
+        "amount": 20,
+        "currency": "divine"
+      }
+    },
+    "main2": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Daggers\nRarity: Rare\nCarrion Song\nObsidian Dagger\n--------\nPhysical Damage: 14-41 (augmented)\nElemental Damage: 9-12 (cold), 1-10 (lightning)\nCritical Hit Chance: 16.00%\nAttacks per Second: 1.80\n--------\nRequires: Level 33, 26 (augmented) Dex, 19 (augmented) Int\n--------\nSockets: S \n--------\nItem Level: 34\n--------\nAdds 1 to 10 Lightning Damage (rune)\n--------\n{ Implicit Modifier }\nAmbushing Hits with this weapon inflict Bleeding\n--------\n{ Prefix Modifier \"Icy\" (Tier: 8) — Damage, Elemental, Cold, Attack }\nAdds 9(6-9) to 12(10-16) Cold Damage\n{ Prefix Modifier \"Heavy\" (Tier: 8) — Damage, Physical, Attack }\n42(40-49)% increased Physical Damage\n{ Suffix Modifier \"of the Worthy\" (Tier: 5) }\n15% reduced Attribute Requirements\n{ Suffix Modifier \"of Victory\" (Tier: 7) — Life }\nGain 9(7-9) Life per enemy killed"
+      }
+    },
+    "off2": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Bucklers\nRarity: Rare\nStorm Sanctuary\nLeather Buckler\n--------\nBlock chance: 20%\nEvasion Rating: 28 (augmented)\n--------\nRequires: Level 9\n--------\nItem Level: 13\n--------\nGrants Skill: Parry\n--------\n{ Prefix Modifier \"Mosquito's\" (Tier: 6) }\n11(6-13)% increased Evasion Rating\n+10(8-13) to Stun Threshold\n{ Prefix Modifier \"Agile\" (Tier: 10) — Evasion }\n+15(11-18) to Evasion Rating\n{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+11(11-15)% to Fire Resistance\n{ Suffix Modifier \"of the Seal\" (Tier: 8) — Elemental, Cold, Resistance }\n+6(6-10)% to Cold Resistance"
+      }
+    },
+    "main3": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: One Hand Swords\nRarity: Unique\nGreentusk\nSanctuary Sword\n--------\nPhysical Damage: 19-36 (augmented)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.59 (augmented)\n--------\nRequires: Level 10, 9 (augmented) Str, 12 (augmented) Dex\n--------\nItem Level: 67\n--------\n{ Implicit Modifier }\nParried lasts for an additional +1(1-2) second\n--------\n{ Unique Modifier — Damage, Physical, Attack }\nAdds 9(8-12) to 19(14-20) Physical Damage\n{ Unique Modifier — Attack, Speed }\n10(10-15)% increased Attack Speed\n{ Unique Modifier — Attribute }\n+15(10-20) to Dexterity\n{ Unique Modifier }\nEngage applies Parried on Hit while in Off-hand\nHits do not remove the Parried Debuff while in your Main Hand\nAll Hits count as Consuming the Parried Debuff while in your Main Hand — Unscalable Value\n--------\n\"By the green tusks of Gorthir were the Eternal dogs repelled,\nsent scurrying back to Sarn with their tails between their legs...\nor else left to feed the soil they dared sully with their conquest.\"\n- Thane Rigwald"
+      }
+    },
+    "off3": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: One Hand Swords\nRarity: Unique\nGreentusk\nSanctuary Sword\n--------\nPhysical Damage: 22-32 (augmented)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.65 (augmented)\n--------\nRequires: Level 10, 9 (augmented) Str, 12 (augmented) Dex\n--------\nItem Level: 80\n--------\n{ Implicit Modifier }\nParried lasts for an additional +2(1-2) seconds\n--------\n{ Unique Modifier — Damage, Physical, Attack }\nAdds 12(8-12) to 15(14-20) Physical Damage\n{ Unique Modifier — Attack, Speed }\n14(10-15)% increased Attack Speed\n{ Unique Modifier — Attribute }\n+12(10-20) to Dexterity\n{ Unique Modifier }\nEngage applies Parried on Hit while in Off-hand\nHits do not remove the Parried Debuff while in your Main Hand\nAll Hits count as Consuming the Parried Debuff while in your Main Hand — Unscalable Value\n--------\n\"By the green tusks of Gorthir were the Eternal dogs repelled,\nsent scurrying back to Sarn with their tails between their legs...\nor else left to feed the soil they dared sully with their conquest.\"\n- Thane Rigwald"
+      }
+    },
+    "helmet": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Helmets\nRarity: Unique\nConstricting Command\nViper Cap\n--------\nQuality: +20% (augmented)\nArmour: 85 (augmented)\nEvasion Rating: 215 (augmented)\n--------\nRequires: Level 50, 54 Dex\n--------\nSockets: S S \n--------\nItem Level: 79\n--------\n+75 to maximum Life (rune)\n+4 to Maximum Rage (rune)\n--------\n{ Vaal Unique Modifier — Armour }\n+71(60-75) to Armour\n{ Unique Modifier — Attribute }\n+12(10-15) to all Attributes\n{ Unique Modifier — Life }\n8.2(8-12) Life Regeneration per second\n{ Unique Modifier }\nRequire 4(4-2) fewer enemies to be Surrounded\n--------\n\"Be vigilant, Nezahul! When the serpent is cornered, does it give up?\nNo... It waits. Then it bites the first hand it finds. \nThe danger of numbers is all in your mind!\"\n- Viper Napuatzi, instructing Royal Commander Nezahul\n--------\nCorrupted"
+      }
+    },
+    "body": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Body Armours\nRarity: Unique\nThe Fallen Formation\nLamellar Mail\n--------\nQuality: +20% (augmented)\nArmour: 555 (augmented)\nEvasion Rating: 502 (augmented)\n--------\nRequires: Level 60, 48 Str, 48 Dex\n--------\nSockets: S S S \n--------\nItem Level: 83\n--------\n5% increased maximum Life (rune)\n+18% to Fire Resistance (rune)\n+2 to Armour per 1 Spirit (rune)\n--------\n{ Implicit Modifier }\n19(15-20)% increased Cooldown Recovery Rate\n--------\nGrants Skill: Level 19 Enduring Legacy\n--------\n{ Unique Modifier — Armour, Evasion }\n101(90-125)% increased Armour and Evasion\n{ Unique Modifier }\n+60 to Spirit\n{ Unique Modifier — Attribute }\n+11(10-20) to Strength and Dexterity\n{ Unique Modifier — Life }\n10.3(8-12) Life Regeneration per second\n{ Unique Modifier — Life, Mana, Aura }\nAllies in your Presence Regenerate Life equal to 3(2-4)% of your maximum Life per second — Unscalable Value\nAllies in your Presence Regenerate Mana equal to 4(2-4)% of your maximum Mana per second — Unscalable Value\n--------\n\"Forgive me, brothers. I could not carry you all.\nI shall bear the imperial blades that took your lives,\nuntil the Empire has paid for every one of them!\"\n- Artair, Commander of the Ogham Rebellion\n--------\nCorrupted"
+      }
+    },
+    "gloves": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Gloves\nRarity: Rare\nRapture Knuckle\nKnightly Mitts\n--------\nQuality: +20% (augmented)\nArmour: 415 (augmented)\n--------\nRequires: Level 65, 80 Str\n--------\nSockets: S \n--------\nItem Level: 80\n--------\n+18% to Lightning Resistance (rune)\n--------\n{ Prefix Modifier \"Frigid\" (Tier: 6) — Damage, Elemental, Cold, Attack }\nAdds 8(7-8) to 14(12-14) Cold damage to Attacks\n{ Prefix Modifier \"Chalybeous\" (Tier: 1) — Mana }\n+115(105-124) to maximum Mana\n{ Prefix Modifier \"Encased\" (Tier: 1) — Armour }\n+184(160-190) to Armour\n{ Fractured Suffix Modifier \"of Padding\" (Tier: 2) — Armour, Elemental }\n+37(32-37)% of Armour also applies to Elemental Damage\n{ Suffix Modifier \"of the Tempest\" (Tier: 4) — Elemental, Lightning, Resistance }\n+27(26-30)% to Lightning Resistance\n{ Desecrated Suffix Modifier \"of the Lost\" (Tier: 6) — Chaos, Resistance }\n+5(4-7)% to Chaos Resistance\n--------\nFractured Item"
+      }
+    },
+    "boots": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Boots\nRarity: Rare\nArmageddon Hoof\nDragonscale Boots\n--------\nQuality: +20% (augmented)\nEvasion Rating: 416 (augmented)\n--------\nRequires: Level 75, 101 Dex\n--------\nSockets: S \n--------\nItem Level: 82\n--------\nDrop Blood Ground while moving, dealing 25% of your (rune)\nmaximum Life per second as Physical Damage (rune)\n--------\n{ Desecrated Prefix Modifier \"Ghost's\" (Tier: 6) — Evasion }\n42(27-42)% increased Evasion Rating\n{ Desecrated Prefix Modifier \"Athlete's\" (Tier: 1) — Life }\n+150(140-159) to maximum Life\n{ Desecrated Prefix Modifier \"Hellion's\" (Tier: 1) — Speed }\n35% increased Movement Speed\n{ Desecrated Suffix Modifier \"of the Cloud\" (Tier: 8) — Elemental, Lightning, Resistance }\n+6(6-10)% to Lightning Resistance\n{ Desecrated Suffix Modifier \"of Haast\" (Tier: 1) — Elemental, Cold, Resistance }\n+44(41-45)% to Cold Resistance\n{ Desecrated Suffix Modifier \"of the Whelpling\" (Tier: 8) — Elemental, Fire, Resistance }\n+9(6-10)% to Fire Resistance\n--------\nCorrupted"
+      }
+    },
+    "belt": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Belts\nRarity: Unique\nRyslatha's Coil\nOrnate Belt\n--------\nRequires: Level 31\n--------\nItem Level: 80\n--------\n{ Implicit Modifier — Charm }\n10(15-10)% reduced Charm Charges used\n{ Implicit Modifier — Charm }\nHas 2(1-2) Charm Slots\n--------\n{ Unique Modifier — Life }\n+92(80-100) to maximum Life\n{ Unique Modifier — Life }\n45(30-50)% increased Flask Life Recovery rate\n{ Unique Modifier — Damage, Physical, Attack }\n31(30-40)% more maximum Physical Attack Damage\n{ Unique Modifier — Damage, Physical, Attack }\n30% less minimum Physical Attack Damage\n--------\nAll creatures have the potential for greatness or unequivocal failure."
+      }
+    },
+    "amulet": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Amulets\nRarity: Rare\nViper Clasp\nLapis Amulet\n--------\nRequires: Level 57\n--------\nItem Level: 83\n--------\n{ Enhancement }\nAllocates Bestial Rage\n--------\n{ Implicit Modifier — Attribute }\n+12(10-15) to Intelligence\n--------\n{ Prefix Modifier \"Marchioness'\" (Tier: 2) }\n+46(43-46) to Spirit\n{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+124(124-167) to Accuracy Rating\n{ Crafted Prefix Modifier \"Essences\" (Tier: 1) }\n23(20-30)% increased Global Armour, Evasion and Energy Shield\n{ Suffix Modifier \"of Dueling\" (Tier: 2) — Attack }\n+2 to Level of all Melee Skills\n{ Suffix Modifier \"of the Sage\" (Tier: 3) — Attribute }\n+27(25-27) to Intelligence\n{ Desecrated Suffix Modifier \"of the Squall\" (Tier: 7) — Elemental, Lightning, Resistance }\n+14(11-15)% to Lightning Resistance"
+      }
+    },
+    "ring1": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Rings\nRarity: Rare\nRift Finger\nRuby Ring\n--------\nQuality (Life Modifiers): +20% (augmented)\n--------\nRequires: Level 48\n--------\nItem Level: 80\n--------\n{ Implicit Modifier — Elemental, Fire, Resistance }\n+22(20-30)% to Fire Resistance\n--------\n{ Prefix Modifier \"Rotund\" (Tier: 2) — Life — 20% Increased }\n+100(100-119) to maximum Life\n{ Prefix Modifier \"Razor-sharp\" (Tier: 3) — Damage, Physical, Attack }\nAdds 7(7-11) to 14(14-20) Physical Damage to Attacks\n{ Prefix Modifier \"Hoarder's\" (Tier: 1) }\n19(16-19)% increased Rarity of Items found\n{ Suffix Modifier \"of the Kaleidoscope\" (Tier: 3) — Elemental, Fire, Cold, Lightning, Resistance }\n+11(9-11)% to all Elemental Resistances\n{ Desecrated Suffix Modifier \"of Eviction\" (Tier: 4) — Chaos, Resistance }\n+14(12-15)% to Chaos Resistance\n{ Suffix Modifier \"of Vanquishing\" (Tier: 2) — Life — 20% Increased }\nGain 31(29-40) Life per enemy killed"
+      }
+    },
+    "ring2": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Rings\nRarity: Rare\nOblivion Knot\nPrismatic Ring\n--------\nQuality (Cold Modifiers): +20% (augmented)\n--------\nRequires: Level 54\n--------\nItem Level: 81\n--------\n{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance — 20% Increased }\n+7(7-10)% to all Elemental Resistances\n--------\n{ Prefix Modifier \"Chalybeous\" (Tier: 4) — Mana }\n+105(105-124) to maximum Mana\n{ Prefix Modifier \"Incinerating\" (Tier: 3) — Damage, Elemental, Fire, Attack }\nAdds 15(13-19) to 30(27-32) Fire damage to Attacks\n{ Prefix Modifier \"Virile\" (Tier: 1) — Life }\n+123(120-139) to maximum Life\n{ Suffix Modifier \"of the Remora\" (Tier: 1) — Life, Physical, Attack }\nLeech 7.41(7-7.9)% of Physical Attack Damage as Life\n{ Desecrated Suffix Modifier \"of the Lost\" (Tier: 6) — Chaos, Resistance }\n+4(4-7)% to Chaos Resistance\n{ Suffix Modifier \"of the Rainbow\" (Tier: 1) — Elemental, Fire, Cold, Lightning, Resistance — 20% Increased }\n+16(15-16)% to all Elemental Resistances"
+      }
+    },
+    "lifeFlask": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Life Flasks\nRarity: Magic\nBubbling Ultimate Life Flask of the Practitioner\n--------\nQuality: +20% (augmented)\nRecovers 1104 (augmented) Life over 3 Seconds\nConsumes 8 (augmented) of 75 Charges on use\nCurrently has 75 Charges\n--------\nRequires: Level 60\n--------\nItem Level: 67\n--------\n{ Prefix Modifier \"Bubbling\" (Tier: 1) }\n30(28-30)% of Recovery applied Instantly\n{ Suffix Modifier \"of the Practitioner\" (Tier: 5) }\n18(20-18)% reduced Charges per use\n--------\nRight click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+      }
+    },
+    "manaFlask": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Mana Flasks\nRarity: Unique\nUhtred's Chalice\nTranscendent Mana Flask\n--------\nRecovers 881 (augmented) Mana over 11,70 (augmented) Seconds\nConsumes 10 of 30 (augmented) Charges on use\nCurrently has 30 Charges\n--------\nRequires: Level 50\n--------\nItem Level: 82\n--------\n{ Unique Modifier }\n209(200-300)% increased Amount Recovered\n{ Unique Modifier }\n70% reduced Recovery rate\n{ Unique Modifier }\n60(60-50)% reduced maximum Charges\n{ Unique Modifier — Life }\nLose 5% Life per second while you have no Runic Ward during Effect\n{ Unique Modifier — Mana }\nMana Recovery from Flasks can Overflow maximum Mana during Effect — Unscalable Value\n--------\nUhtred drank. Verisium burned through his veins.\nHe gazed at death's face. With all his strength,\nhe turned instead to the stars, and witnessed Truth.\n--------\nRight click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+      }
+    },
+    "charm1": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Charms\nRarity: Unique\nBeira's Anguish\nDousing Charm\n--------\nLasts 3 Seconds\nConsumes 30 of 40 Charges on use\nCurrently has 40 Charges\nGrants Immunity to Ignite\n--------\nRequires: Level 32\n--------\nItem Level: 57\n--------\n{ Implicit Modifier }\nUsed when you become Ignited\n--------\n{ Unique Modifier }\n22(20-25)% Chance to gain a charge when you kill an enemy\n{ Unique Modifier — Charm, Ailment }\nCreates Ignited Ground for 4 seconds when used, Igniting enemies as though dealing Fire damage equal to 500% of your maximum Life\n--------\nThey found a crying child tied to a frozen pyre.\nShe was clad in ice, but the village was ash.\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+      }
+    },
+    "charm2": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Charms\nRarity: Magic\nFloral Thawing Charm of the Constant\n--------\nLasts 3 Seconds\nConsumes 40 of 40 Charges on use\nCurrently has 40 Charges\nGrants Immunity to Freeze\n--------\nRequires: Level 12\n--------\nItem Level: 25\n--------\n{ Implicit Modifier }\nUsed when you become Frozen\n--------\n{ Prefix Modifier \"Floral\" (Tier: 7) — Charm, Life }\nRecover 42(35-52) Life when Used\n{ Suffix Modifier \"of the Constant\" (Tier: 6) }\n25(23-30)% increased Charges gained\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+      }
+    },
+    "charm3": {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Charms\nRarity: Magic\nStone Charm of the Abundant\n--------\nLasts 3 Seconds\nConsumes 20 of 63 (augmented) Charges on use\nCurrently has 63 Charges\nCannot be Stunned\n--------\nRequires: Level 49\n--------\nItem Level: 69\n--------\n{ Implicit Modifier }\nUsed when you become Stunned\n--------\n{ Suffix Modifier \"of the Abundant\" (Tier: 2) }\n59(55-62)% increased maximum Charges\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+      }
+    }
+  },
+  "wishes": {
+    "boots": [
+      {
+        "source": {
+          "kind": "wish",
+          "search": "#search&class=armour.boots&f=explicit.stat_3299347043:140&f=total.elementalResistance:107&f=explicit.stat_2250533757:34&f=explicit.stat_124859000:91&f=item.sockets:1"
+        }
+      }
+    ]
+  },
+  "jewels": [
+    {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Jewels\nRarity: Unique\nHeart of the Well\nDiamond\n--------\nLimited to: 1\n--------\nItem Level: 83\n--------\n{ Desecrated Unique Modifier — Armour }\n41(40-60)% increased Armour from Equipped Body Armour\n{ Desecrated Unique Modifier — Damage, Elemental, Lightning }\n17(15-25)% chance for Lightning Damage with Hits to be Lucky\n{ Desecrated Unique Modifier — Life }\n2(2-3)% of Damage taken Recouped as Life\n{ Desecrated Unique Modifier }\n3(2-3)% increased Cooldown Recovery Rate\n--------\nCountless souls scream in agonising harmony,\nforever sinking under the weight of the newly dead.\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.\n--------\nCorrupted"
+      }
+    },
+    {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Jewels\nRarity: Unique\nPale Sovereign's Demand\nDiamond\n--------\nLimited to: 1\n--------\nItem Level: 82\n--------\n{ Unique Modifier }\nGrants Lesser Vitae Affinity(...) — Unscalable Value\n{ Unique Modifier }\nGrants Moderate Charged Affinity(...) — Unscalable Value\n--------\nHer endeavours to halt the Waking Decay demanded blood,\nand the nations fell over themselves to answer her call.\nEach offering was a new thread to unravel the Flaw of Flesh,\nthough treading new ground does result in some failures...\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket."
+      }
+    },
+    {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Jewels\nRarity: Rare\nRapture Eye\nRuby\n--------\nItem Level: 67\n--------\n{ Prefix Modifier \"Rallying\" (Tier: 1) }\nBanner Skills have 11(9-12)% increased Area of Effect\n{ Prefix Modifier \"Angry\" (Tier: 1) }\n+1(1-2) to Maximum Rage\n{ Crafted Prefix Modifier \"Sharpened\" (Tier: 1) — Damage, Physical }\n8(8-12)% increased Global Physical Damage\n{ Suffix Modifier \"of Stunning\" (Tier: 1) }\n18(12-18)% increased Stun Buildup\n{ Suffix Modifier \"of Potency\" (Tier: 1) — Damage, Critical }\n12(12-18)% increased Critical Damage Bonus\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.\n--------\nCorrupted"
+      }
+    }
+  ],
+  "bench": [
+    {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Two Hand Swords\nRarity: Rare\nPlague Skewer\nBalanced Longsword\n--------\nQuality: +20% (augmented)\nPhysical Damage: 600-853 (augmented)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.49 (augmented)\n--------\nRequires: Level 79, 83 (augmented) Str, 59 (augmented) Dex\n--------\nSockets: S S \n--------\nItem Level: 80\n--------\n40% increased Physical Damage (rune)\n--------\nGrants Skill: Parry\n--------\n{ Prefix Modifier \"Tyrannical\" (Tier: 2) — Damage, Physical, Attack }\n165(155-169)% increased Physical Damage\n{ Prefix Modifier \"Champion's\" (Tier: 4) — Damage, Physical, Attack }\n47(45-54)% increased Physical Damage\n+113(98-123) to Accuracy Rating\n{ Prefix Modifier \"Flaring\" (Tier: 1) — Damage, Physical, Attack }\nAdds 50(34-51) to 78(58-86) Physical Damage\n{ Desecrated Suffix Modifier \"of Infamy\" (Tier: 2) — Attack, Speed }\n24(23-25)% increased Attack Speed\n{ Suffix Modifier \"of the Champion\" (Tier: 1) }\nCauses 74(71-80)% increased Stun Buildup\n{ Crafted Suffix Modifier \"of the Essence\" (Tier: 1) — Attack }\n+3 to Level of all Attack Skills\n--------\nNote: ~b/o 950 divine"
+      },
+      "cost": {
+        "amount": 950,
+        "currency": "divine"
+      }
+    },
+    {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Jewels\nRarity: Rare\nCataclysm Hope\nRuby\n--------\nItem Level: 81\n--------\n{ Prefix Modifier \"Vicious\" (Tier: 1) — Damage, Attack }\n11(9-12)% increased Damage with Swords\n{ Prefix Modifier \"Fortuitous\" (Tier: 1) — Life, Minion }\nMinions have 10(8-12)% increased maximum Life\n{ Suffix Modifier \"of Retribution\" (Tier: 1) }\nGain 2(1-3) Rage when Hit by an Enemy\n{ Suffix Modifier \"of Regeneration\" (Tier: 1) — Life }\n9(6-9)% increased Life Regeneration rate\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket."
+      }
+    },
+    {
+      "source": {
+        "kind": "item",
+        "text": "Item Class: Boots\nRarity: Rare\nFate League\nDragonscale Boots\n--------\nQuality: +20% (augmented)\nEvasion Rating: 574 (augmented)\n--------\nRequires: Level 75, 101 Dex\n--------\nItem Level: 82\n--------\n{ Prefix Modifier \"Mirage's\" (Tier: 1) — Evasion }\n96(92-100)% increased Evasion Rating\n{ Desecrated Prefix Modifier \"Hellion's\" (Tier: 1) — Speed }\n35% increased Movement Speed\n{ Prefix Modifier \"Athlete's\" (Tier: 1) — Life }\n+146(140-159) to maximum Life\n{ Suffix Modifier \"of Ephij\" (Tier: 1) — Elemental, Lightning, Resistance }\n+44(41-45)% to Lightning Resistance\n{ Suffix Modifier \"of Magma\" (Tier: 2) — Elemental, Fire, Resistance }\n+38(36-40)% to Fire Resistance\n{ Suffix Modifier \"of the Walrus\" (Tier: 4) — Elemental, Cold, Resistance }\n+30(26-30)% to Cold Resistance\n--------\nNote: ~b/o 720 divine"
+      }
+    }
+  ],
+  "character": {
+    "trials": {
+      "fireTrial": "resistance",
+      "coldTrial": "resistance",
+      "lightningTrial": "resistance"
+    },
+    "rest": {
+      "fire": 30,
+      "cold": 35,
+      "lightning": 30,
+      "chaos": 0
+    },
+    "maximum": {
+      "lightning": 1
+    }
+  }
+}
