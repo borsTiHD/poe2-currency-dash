@@ -1415,7 +1415,8 @@
   },
   "armoury": {
     "title": "Armoury",
-    "subtitle": "All the gear of your character on one page. Copy an item in the game with Ctrl+C and paste it anywhere here with Ctrl+V, it finds the right slot by itself. If the slot is taken, you see the difference to what you wear, also for an offer before you buy it.",
+    "subtitle": "Copy items in the game with Ctrl+C and paste them here with Ctrl+V. Each one finds the right slot by itself.",
+    "about": "About the armoury",
     "gear": "Gear",
     "jewels": "Jewels",
     "jewelsEmpty": "No jewels yet. Just paste them, as many as you have.",
@@ -1744,7 +1745,8 @@
     },
     "spent": {
       "title": "Spent",
-      "help": "{count} of {total} items have a cost, with the bench and without wishes."
+      "bench": "On the bench",
+      "help": "{count} of {total} worn items have a cost. All weapon sets and jewels count, wishes do not."
     },
     "bench": {
       "title": "Bench",

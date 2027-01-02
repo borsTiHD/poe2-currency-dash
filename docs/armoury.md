@@ -294,9 +294,9 @@ If you copy the real item again, your changes are never lost silently: for a wor
 
 Every item can have a note and what it cost (amount and currency). If the text has a price from a listing, it is offered as the cost, but never entered on its own. Both move along when the item goes to the bench and back.
 
-**Spent** below the bench adds up what the items of the set cost, worn or on the bench. Wishes do not count. Different currencies are converted with [today's rates](#costs); if one has no rate, only the sums per currency are shown.
+**Spent** below the bench adds up what the worn items cost, with all weapon sets and jewels. Wishes do not count. What the items on the bench cost stands apart below it. Different currencies are converted with [today's rates](#costs); if one has no rate, only the sums per currency are shown.
 
-After every change a message with **Undo** stays for ten seconds; only the two latest are shown. Undo takes back that one change and keeps what you did afterwards, e.g. a new note. If one of its items has moved on by then, or something else lies in its slot, nothing is changed and the page tells you.
+After every change a message with **Undo** stays for ten seconds; only the two latest are shown. With a mouse they lie on top of each other, point at them to see both. Undo takes back that one change and keeps what you did afterwards, e.g. a new note. If one of its items has moved on by then, or something else lies in its slot, nothing is changed and the page tells you.
 
 ## Sets
 

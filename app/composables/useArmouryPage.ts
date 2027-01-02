@@ -309,12 +309,15 @@ export function useArmouryPage() {
       ...(copied === undefined ? [] : [{ label: t('armoury.edit.takeCopied'), icon: 'i-lucide-rotate-ccw', onClick: takeCopied }]),
       ...(free ? [{ label: t('armoury.addAgain', { place: placeName(free) }), icon: 'i-lucide-plus', onClick: addAgain }] : [])
     ]
+    // With an id, pasting several known items leaves one message, so nothing of the one before may stay.
     toast.add({
+      id: 'armoury-same-item',
       title: t('armoury.toast.same', { name: nameOf(gear), place: placeName(place) }),
       description: copied === undefined ? undefined : t('armoury.toast.sameEdited'),
       color: 'info',
       icon: 'i-lucide-info',
-      ...(actions.length ? { duration: UNDO_MS, actions: actions.map(action => ({ ...action, color: 'neutral' as const, variant: 'outline' as const })) } : {})
+      duration: actions.length ? UNDO_MS : undefined,
+      actions: actions.map(action => ({ ...action, color: 'neutral' as const, variant: 'outline' as const }))
     })
   }
 

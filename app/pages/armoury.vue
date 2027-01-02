@@ -6,7 +6,7 @@ import { useGearDetails } from '~/composables/useGearDetails'
 import { useGearTexts } from '~/composables/useGearTexts'
 import { useSharedSet } from '~/composables/useSharedSet'
 import { BENCH, JEWELS, weaponSlot, weaponSlotOf, type GearPlace } from '~/utils/gearSlots'
-import { allEntries, type GearSet } from '~/utils/gearStore'
+import { allEntries, MAX_GEAR_SETS, type GearSet } from '~/utils/gearStore'
 import { gearKindOf } from '~/utils/itemClasses'
 import type { ItemEditorState } from '~/utils/itemEditor'
 import { parseItemText } from '~/utils/itemText'
@@ -56,8 +56,6 @@ watch(link, () => {
 
 const sets = computed(() => store.value.sets.map(set => ({ id: set.id, name: setName(store.value, set), count: allEntries(set).length })))
 const wornJewels = computed(() => worn.value.filter(({ place, isWish }) => place === JEWELS && !isWish))
-/** Everything that was bought; wishes are not. */
-const owned = computed(() => [...worn.value.filter(({ isWish }) => !isWish), ...benched.value].map(({ entry }) => entry))
 
 /** Empty place that is open. */
 const emptyPlace = computed(() => selection.value && 'place' in selection.value && !selected.value && !wished.value ? selection.value.place : null)
@@ -110,33 +108,41 @@ useSeoMeta({
       :subtitle="t('armoury.subtitle')"
       content-class="flex flex-col gap-5 py-6 lg:flex-row lg:items-end lg:justify-between"
     >
-      <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto">
-        <FilterLeague
-          v-model="league"
-          class="w-full sm:w-52"
-          :options="leagueOptions"
-          :loading="leaguesQuery.isLoading.value"
-        />
-        <ArmourySetControls
-          class="w-full sm:w-64"
-          :sets="sets"
-          :active="gearSet.id"
-          :full="isFull"
-          :shareable="!isEmpty"
-          @open="openSet"
-          @create="createSet"
-          @rename="renameSet"
-          @copy="copySet"
-          @remove="removeSet"
-          @share="sharing = true"
-          @export-set="exportSet"
-          @export-all="exportAll"
-          @import="importFile"
-        />
-        <ArmouryPasteButton
-          v-model:open="pasteOpen"
-          :take="takeTyped"
-        />
+      <div class="w-full space-y-2 lg:w-auto">
+        <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
+          <FilterLeague
+            v-model="league"
+            class="w-full sm:w-52"
+            :options="leagueOptions"
+            :loading="leaguesQuery.isLoading.value"
+          />
+          <ArmourySetControls
+            class="w-full sm:w-64"
+            :sets="sets"
+            :active="gearSet.id"
+            :full="isFull"
+            :shareable="!isEmpty"
+            @open="openSet"
+            @create="createSet"
+            @rename="renameSet"
+            @copy="copySet"
+            @remove="removeSet"
+            @share="sharing = true"
+            @export-set="exportSet"
+            @export-all="exportAll"
+            @import="importFile"
+          />
+          <ArmouryPasteButton
+            v-model:open="pasteOpen"
+            :take="takeTyped"
+          />
+        </div>
+        <p
+          v-if="isFull"
+          class="text-sm"
+        >
+          {{ t('armoury.sets.full', { max: MAX_GEAR_SETS }) }}
+        </p>
       </div>
     </LayoutPageHeader>
     <ArmouryShareDialog
@@ -177,21 +183,17 @@ useSeoMeta({
           @open="openSource"
           @update:weapon-set="setWeaponSet"
         >
+          <template #info>
+            <p>{{ t('armoury.offerHint') }}</p>
+            <p>{{ t('armoury.storage') }}</p>
+          </template>
           <ArmourySpent
             v-if="loaded"
-            :entries="owned"
+            :worn="worn"
+            :benched="benched"
             :league="league"
             :target-id="typicalTargetId"
           />
-          <p
-            v-if="!isEmpty"
-            class="layout-hint text-xs leading-5 text-muted"
-          >
-            {{ t('armoury.offerHint') }}
-          </p>
-          <p class="layout-hint text-xs leading-5 text-muted">
-            {{ t('armoury.storage') }}
-          </p>
         </ArmouryGearPanel>
 
         <div
@@ -329,6 +331,12 @@ useSeoMeta({
                     {{ t(`armoury.start.${step}`) }}
                   </li>
                 </ol>
+                <p
+                  v-if="!emptyPlace"
+                  class="text-xs leading-5 text-muted"
+                >
+                  {{ t('armoury.storage') }}
+                </p>
               </div>
             </LayoutPanel>
             <ArmouryWishStart

@@ -39,6 +39,18 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
 
 <template>
   <LayoutPanel :title="title">
+    <template
+      v-if="$slots.info"
+      #header
+    >
+      <LayoutPanelInfoTitle
+        :title="title"
+        :info-label="t('armoury.about')"
+        open-on-click
+      >
+        <slot name="info" />
+      </LayoutPanelInfoTitle>
+    </template>
     <div class="space-y-5 p-3 sm:p-5">
       <ArmouryFinder
         v-if="searchable"
