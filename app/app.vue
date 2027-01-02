@@ -34,6 +34,11 @@ useHead(() => ({
 }))
 
 const darkScope = 'dark'
+/** Several messages lie on top of each other and open when the mouse is over them; touch screens cannot do that. */
+const stacksMessages = ref(false)
+onMounted(() => {
+  stacksMessages.value = window.matchMedia('(hover: hover)').matches
+})
 const route = useRoute()
 const bare = computed(() => route.path === '/mini')
 const { exchangeProvider, tradeEnabled, gggExchangeEnabled } = useAppFeatures()
@@ -76,7 +81,7 @@ useSeoMeta({
 
 <template>
   <UTheme :props="avatarTheme">
-    <UApp>
+    <UApp :toaster="{ expand: !stacksMessages }">
       <div
         v-if="bare"
         class="min-h-screen text-default"
