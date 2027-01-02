@@ -19,7 +19,7 @@ const { worn, wishes, benched, notices, selection, selected, wished, entries, sh
   weaponSet.value = next
 })
 const {
-  isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, query, words, found, results
+  isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 const { details, showPicked, showWish, openSource } = useGearDetails(show, () => entries.value.length > 0)
 </script>
@@ -35,6 +35,8 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
       :sums="sums"
       :worn-gear="wornGear"
       :sets="weaponSets"
+      :requirements="requirements"
+      :unusable="unusable"
       :has-wishes="hasWishes"
       :hands-conflict="handsConflict"
       :failed="failed"
@@ -54,6 +56,7 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
         :weapon-set="weaponSet"
         :selection="selection"
         :notices="notices"
+        :unusable="unusableIds"
         :searchable="!isEmpty"
         :found="found"
         :results="results"
@@ -104,6 +107,10 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
                 {{ t('armoury.wish.show') }}
               </UButton>
             </template>
+            <ArmouryUsability
+              :unusable="unusableOf(entry.entry.id)"
+              :shortages="missingAgain(entry.entry.id)"
+            />
             <ArmouryWishCheck
               v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
               :text="selected.entry.source.text"
@@ -135,6 +142,7 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
       :sets="weaponSets"
       :with-wishes="withWishes"
       :hands-conflict="handsConflict"
+      :unusable="unusable"
       @open="openSource"
     />
   </div>

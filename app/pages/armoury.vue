@@ -25,7 +25,7 @@ const {
 } = useArmouryPage()
 
 const {
-  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, query, words, found, results
+  isEmpty, failed: sumsFailed, load: loadSums, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results
 } = useArmourySums(() => gearSet.value)
 
 /** Shared with the price check, which the trade links come from. */
@@ -88,6 +88,9 @@ async function addWish(place: GearPlace, state: ItemEditorState) {
   await nextTick()
   showWish()
 }
+
+/** Its settings can also be opened from a comparison. */
+const characterBar = useTemplateRef('characterBar')
 
 const STEPS = ['copy', 'paste', 'look', 'offer', 'wish'] as const
 
@@ -172,6 +175,7 @@ useSeoMeta({
 
       <ArmouryCharacterBar
         v-if="loaded && !isEmpty"
+        ref="characterBar"
         :key="gearSet.id"
         v-model:with-wishes="withWishes"
         :character="gearSet.character"
@@ -180,6 +184,8 @@ useSeoMeta({
         :sums="sums"
         :worn-gear="wornGear"
         :sets="weaponSets"
+        :requirements="requirements"
+        :unusable="unusable"
         :has-wishes="hasWishes"
         :hands-conflict="handsConflict"
         :failed="sumsFailed"
@@ -202,6 +208,7 @@ useSeoMeta({
           :selection="marked"
           :notices="notices"
           :flashed="flashed"
+          :unusable="unusableIds"
           :searchable="loaded && !isEmpty"
           :found="found"
           :results="results"
@@ -270,6 +277,7 @@ useSeoMeta({
             @bench="benchDecided"
             @wish="wishDecided"
             @cancel="dismiss"
+            @enter-values="characterBar?.takeFromGame()"
           />
           <template v-else>
             <template
@@ -317,6 +325,10 @@ useSeoMeta({
                     {{ t(wished ? 'armoury.wish.show' : 'armoury.wish.add') }}
                   </UButton>
                 </template>
+                <ArmouryUsability
+                  :unusable="unusableOf(entry.entry.id)"
+                  :shortages="missingAgain(entry.entry.id)"
+                />
                 <ArmouryWishCheck
                   v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
                   :text="selected.entry.source.text"
@@ -406,6 +418,7 @@ useSeoMeta({
         :sets="weaponSets"
         :with-wishes="withWishes"
         :hands-conflict="handsConflict"
+        :unusable="unusable"
         @open="openSource"
       />
     </UContainer>

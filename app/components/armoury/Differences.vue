@@ -3,10 +3,10 @@ import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useGearTexts } from '~/composables/useGearTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
-import { deltaSign, gearStatChanges, readSwap, swapSums, swapWarnings, unknownInSwap, type GearStatChange, type GearSwapScope, type SwapWarning } from '~/utils/gearCompare'
+import { deltaSign, gearStatChanges, readSwap, swapSums, swapWarnings, unknownInSwap, wantsValues, type GearStatChange, type GearSwapScope, type SwapWarning } from '~/utils/gearCompare'
 import { JEWELS, WEAPON_SET_NAMES, weaponSlotOf, type GearPlace, type WeaponSet } from '~/utils/gearSlots'
 import { hasLimits, isFlaskPlace, readGearSet, usedWeaponSets } from '~/utils/gearStats'
-import type { GearRole, GearSet } from '~/utils/gearStore'
+import { placedEntries, type GearRole, type GearSet } from '~/utils/gearStore'
 import { changeClass } from '~/utils/rates'
 
 /** What changes in a set: values with their difference, and what to look at before. It never says which side is better. */
@@ -17,10 +17,11 @@ const props = defineProps<{
   place: GearPlace
   role: GearRole
 }>()
+defineEmits<{ enterValues: [] }>()
 
 const { t, locale } = useI18n()
 const { noticeText } = useGearTexts()
-const { labelName, needName, sourceName, statCell, deltaText, gapText } = useGearStatTexts()
+const { labelName, needName, sourceName, statCell, deltaText, gapText, shortageText, causeText, withSet } = useGearStatTexts()
 const { dropText } = useResistanceTexts()
 const { data: list, failed, load } = useTradeStats()
 onMounted(load)
@@ -80,12 +81,19 @@ const number = (value: number) => value.toLocaleString(locale.value, { maximumFr
 function warningText(warning: SwapWarning): string {
   if (warning.kind === 'notice') return noticeText(warning.notice)
   if (warning.kind === 'resistance') return dropText(warning)
+  if (warning.kind === 'putOn') return t(`armoury.swap.warnings.${warning.isMaybe ? 'putOnMaybe' : 'putOn'}`, { missing: shortageText(warning.shortages, 'missing') })
+  if (warning.kind === 'unusable') {
+    const { item, isNew } = warning
+    return [t(`armoury.swap.warnings.${isNew ? 'unusableNew' : 'unusable'}`, { name: sourceName(item.source), set: withSet(item), needs: shortageText(item.shortages, 'left') }), causeText(item)].filter(Boolean).join(' ')
+  }
   const { requirement, value, sources } = warning.need
   const what = needName(requirement)
   if (warning.kind === 'attribute') return t('armoury.swap.warnings.attribute', { lost: number(warning.lost), what: labelName(warning.attribute), name: sourceName(sources[0]!), value: number(value) })
   return warning.kind === 'unmet' ? t('armoury.needs.unmet', { what, value: number(value) }) : t('armoury.swap.warnings.need', { what, value: number(value) })
 }
-const warnings = computed(() => swap.value && props.role === 'worn' ? swapWarnings(swap.value, props.after.character).map(warningText) : [])
+const warnings = computed(() => swap.value && props.role === 'worn' ? swapWarnings(swap.value, props.after.character) : [])
+/** Without anything in the slots there is no character yet to enter values for. */
+const canEnterValues = computed(() => placedEntries(props.before).length > 0 && wantsValues(warnings.value, props.after.character))
 </script>
 
 <template>
@@ -116,7 +124,16 @@ const warnings = computed(() => swap.value && props.role === 'worn' ? swapWarnin
       />
     </div>
 
-    <ArmouryHints :texts="warnings" />
+    <ArmouryHints :texts="warnings.map(warningText)" />
+    <UButton
+      v-if="canEnterValues"
+      color="neutral"
+      variant="outline"
+      icon="i-lucide-scan-eye"
+      @click="$emit('enterValues')"
+    >
+      {{ t('armoury.character.fromGame') }}
+    </UButton>
 
     <UAlert
       v-if="!swap && failed"

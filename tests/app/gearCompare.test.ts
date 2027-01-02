@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gearStatChanges, readSwap, swapSums, swapWarnings, unknownInSwap, type GearStatChange, type GearSwapScope } from '~/utils/gearCompare'
+import { gearStatChanges, readSwap, swapSums, swapWarnings, unknownInSwap, wantsValues, type GearStatChange, type GearSwapScope } from '~/utils/gearCompare'
+import type { GearCharacter } from '~/utils/gearCharacter'
 import { planBenched } from '~/utils/gearPaste'
 import { JEWELS, type GearPlace, type WeaponSet } from '~/utils/gearSlots'
 import { createGearEntry, createGearSet, createGearWish, displacedEntries, putEntry, wearEntry, type GearEntry, type GearSet, type WearTarget } from '~/utils/gearStore'
@@ -169,6 +170,66 @@ describe('what to look at before a swap', () => {
       expect(unknownInSwap(swap)).toHaveLength(1)
     }
     expect(unknownInSwap(readSwap(RINGS, wearNew(RINGS, EXAMPLE_ITEMS.ring, { place: 'ring1' }), 1, list))).toEqual([])
+  })
+})
+
+describe('whether an item can still be used after a swap', () => {
+  const piece = (itemClass: string, needs: string, ...lines: string[]) =>
+    `Item Class: ${itemClass}\nRarity: Unique\nTest Piece\nTest Base\n--------\n${needs ? `Requires: ${needs}\n--------\n` : ''}Item Level: 80\n--------\n${lines.length ? lines.join('\n') : '+1 to Spirit'}`
+  const swapped = (set: GearSet, place: GearPlace, text: string, character?: GearCharacter) => {
+    const before = { ...set, character }
+    return swapWarnings(readSwap(before, wearNew(before, text, { place }), 1, list), character)
+  }
+  const short = (warnings: ReturnType<typeof swapped>) => warnings.map((warning) => {
+    if (warning.kind === 'unusable') return [warning.isNew ? 'new' : 'unusable', warning.item.source.place, warning.item.onlyWith, ...warning.item.shortages.map(({ value, have }) => [value, have])]
+    if (warning.kind === 'putOn') return [warning.isMaybe ? 'maybe' : 'putOn', ...warning.shortages.map(({ value, have }) => [value, have])]
+    return [warning.kind]
+  })
+  const withStrength = (rest: number): GearCharacter => ({ attributes: { strength: rest } })
+  const SET = gear(['ring1', piece('Rings', '', '+20 to Strength')], ['helmet', piece('Helmets', '100 Str')])
+  const WEAK_RING = piece('Rings', '', '+5 to Strength')
+
+  it('says it for certain once the attributes are known', () => {
+    // 80 + 20 before, 80 + 5 afterwards.
+    expect(short(swapped(SET, 'ring1', WEAK_RING, withStrength(80)))).toEqual([['unusable', 'helmet', undefined, [100, 85]]])
+    expect(swapped(SET, 'ring1', WEAK_RING, withStrength(95))).toEqual([])
+    // It was not enough before, either.
+    expect(swapped(SET, 'ring1', WEAK_RING, withStrength(79))).toEqual([])
+  })
+
+  it('stays careful and asks for the values without them', () => {
+    const warnings = swapped(SET, 'ring1', WEAK_RING)
+    expect(warnings).toMatchObject([{ kind: 'attribute', attribute: 'strength', lost: 15, need: { value: 100 } }])
+    expect(wantsValues(warnings)).toBe(true)
+    // Known, but a line leaves it open: more values would not help.
+    const open = putEntry(SET, 'amulet', createGearEntry(piece('Amulets', '', '10% increased Strength')))
+    const unclear = swapped(open, 'ring1', WEAK_RING, withStrength(80))
+    expect(short(unclear)).toEqual([['attribute']])
+    expect(wantsValues(unclear, withStrength(80))).toBe(false)
+  })
+
+  it('looks at the other weapon sets', () => {
+    const set = gear(['ring1', piece('Rings', '', '+20 to Strength')], ['main1', piece('One Hand Maces', '', '+20 to Strength')], ['main2', piece('One Hand Maces', '90 Str')], ['helmet', piece('Helmets', '100 Str')])
+    // Set 1: 80 + 5 + 20, set 2: 80 + 5.
+    expect(short(swapped(set, 'ring1', WEAK_RING, withStrength(80)))).toEqual([['unusable', 'main2', undefined, [90, 85]], ['unusable', 'helmet', 2, [100, 85]]])
+  })
+
+  it('judges the new item', () => {
+    const helmet = piece('Helmets', 'Level 70, 120 (unmet) Str', '+10 to Strength')
+    expect(short(swapped(SET, 'helmet', helmet))).toEqual([['unmet'], ['need']])
+    // 80 + 20, and 10 of its own do not help enough.
+    expect(short(swapped(SET, 'helmet', helmet, { level: 70, ...withStrength(80) }))).toEqual([['new', 'helmet', undefined, [120, 100]]])
+    // 110 now, 120 with it.
+    expect(short(swapped(SET, 'helmet', helmet, { level: 70, ...withStrength(90) }))).toEqual([['putOn', [120, 110]]])
+    expect(swapped(SET, 'helmet', helmet, { level: 70, ...withStrength(100) })).toEqual([])
+  })
+
+  it('does not know whether the old item still counts while it is replaced', () => {
+    const set = gear(['belt', piece('Belts', '', '+10 to Strength')])
+    const belt = piece('Belts', '100 Str', '+12 to Strength')
+    // 92 without any belt, 102 with the old one.
+    expect(short(swapped(set, 'belt', belt, withStrength(92)))).toEqual([['maybe', [100, 92]]])
+    expect(short(swapped(set, 'belt', belt, withStrength(89)))).toEqual([['putOn', [100, 89]]])
   })
 })
 

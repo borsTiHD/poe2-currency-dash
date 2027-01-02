@@ -67,8 +67,9 @@ Jewels have no slots, so a pasted jewel is simply added. To compare it, click th
 
 Above the differences the page warns about a few things it knows for certain. It never blocks the swap:
 
-- Your gear gives less of an attribute that one of your items needs. Whether it is still enough, the page cannot tell.
-- The new item needs a higher level or more of an attribute than your items so far, or the game marked a requirement as not met when you copied it.
+- An item you wear cannot be used any more afterwards, e.g. "Helmet · Gloom Hide (121 Strength needed, 113 left)", or the new item cannot be used. Other weapon sets are checked, too. This needs your [level and attributes](#requirements).
+- The new item is only enough for itself once you wear it. The game asks for the requirement before you put it on, so the page says how much is missing for that. "Maybe" means that it is enough if the item it replaces still counts at that moment, which is not known.
+- Without your level and attributes the page only knows what the items say: your gear gives less of an attribute that one of them needs, the new item needs more than your items so far, or the game marked a requirement as not met when you copied it. **Copy values from the game** next to it opens the form for your values.
 - A resistance falls and is below its maximum afterwards, see [Warning before a swap](#warning-before-a-swap).
 - The swap leads to one of the [notices](#notices), e.g. a quiver without a bow.
 
@@ -268,14 +269,26 @@ Enter level and attributes from the character window, see [Matching with the gam
 **Attribute = gear + tattoos + rest**
 
 - **Rest** is what gear and tattoos do not explain: class, passive tree and everything else. Only the rest is stored, so the value follows when you swap an item. The page does not know percentages from the passive tree, so it can be off by a few points then.
-- An item that is worn counts with its own attributes, like in the game. If it is still not enough, its attributes do not count, and other items can fall with it. The **Details** name these items. The [values of the gear](#values-of-the-gear) and the resistances go on counting them.
-- Every weapon set is checked on its own. What is missing with another one is named in the **Details**.
+- An item that is worn counts with its own attributes, like in the game. If it is still not enough, its attributes do not count, and other items can fall with it, see [Items you cannot use](#items-you-cannot-use).
+- Every weapon set is checked on its own. Items that cannot be used with another one are named with the number of the set.
 - The bar says "uncertain" when something changes attributes or requirements by an amount the page cannot tell, e.g. "10% increased Strength", "Equipment has no Attribute Requirements", two weapons that both need two hands, an unidentified item, or a wish that only names minimums.
 - Skill and support gems have requirements of their own, which the page does not know.
 
 The **Details** also name the items with the highest requirements.
 
 Other weapon sets that need more are named there, because a skill can change to them at any time, unless your values are enough for them. If the game marked a requirement as not met when you copied the item, the page says that, too, as long as you have not entered the value. Searches have no requirements.
+
+### Items you cannot use
+
+In the game an item turns red when its requirements are not met any more, and nothing on it works. Once you have entered your level and attributes, the page shows that, too:
+
+- **Slot:** red frame, gray picture and a ban sign. An item that is only out with another weapon set is not marked there.
+- **Open item:** what is missing, e.g. "101 Dexterity needed, you have 90". If it would be enough with the attributes of another item that is out itself, that one is named.
+- **Character bar:** all of these items with their reasons, also for the other weapon sets.
+
+Level and attributes leave these items out, like the character window. The resistances and the [values of the gear](#values-of-the-gear) go on counting them, so you see what they give once you can use them. Both places say so.
+
+An item that is only enough with its own attributes can be used. Its panel says what would be missing to put it on again after you take it off. Without your values the page never calls an item unusable, and neither does it when something is [uncertain](#requirements).
 
 ## Searching in the gear
 

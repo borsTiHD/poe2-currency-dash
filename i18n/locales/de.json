@@ -1747,10 +1747,33 @@
       "missing": "{missing} fehlen, {value} nötig",
       "unclear": "{value} nötig, ungewiss",
       "enter": "Trage Level und Attribute ein, dann prüft die Seite, ob sie für deine Items reichen.",
-      "excluded": "Es reicht nicht für: {names}. Die Attribute darauf zählen hier deshalb nicht mit, in den Werten der Ausrüstung schon.",
       "notes": {
         "gives": "{name}: „{text}“ ändert {names}, wie viel das ausmacht, steht nicht fest.",
         "needs": "{name}: „{text}“ ändert, was Items verlangen ({names}). Ob es reicht, bleibt dafür offen."
+      }
+    },
+    "unusable": {
+      "title": "Im Spiel nicht nutzbar:",
+      "titleWish": "Mit deinen Wünschen nicht nutzbar:",
+      "titleWithSet": "Mit Waffenset {set} nicht nutzbar:",
+      "mark": "Im Spiel nicht nutzbar",
+      "withSet": "mit Waffenset {set}",
+      "count": "{count} Item nicht nutzbar | {count} Items nicht nutzbar",
+      "help": "Im Spiel wirkt davon gerade nichts. Level und Attribute lassen diese Items deshalb weg, Resistenzen und Werte der Ausrüstung zählen sie weiter mit.",
+      "inSums": "Im Spiel gerade nicht nutzbar, hier trotzdem mitgezählt: {names}.",
+      "because": "Es würde reichen, wenn die Attribute hiervon zählten: {names}.",
+      "again": "Reicht nur, solange du es trägst. Legst du es ab, fehlt zum Wiederanlegen: {missing}.",
+      "have": {
+        "level": "Level {value} nötig, du hast {have}",
+        "attribute": "{value} {what} nötig, du hast {have}"
+      },
+      "left": {
+        "level": "Level {value} nötig, du hast {have}",
+        "attribute": "{value} {what} nötig, {have} übrig"
+      },
+      "missing": {
+        "level": "{missing} Level",
+        "attribute": "{missing} {what}"
       }
     },
     "finder": {
@@ -1819,6 +1842,10 @@
       "alsoGone": "Nicht dabei, obwohl es auch wegfällt: {names}.",
       "limits": "„≥“ heißt mindestens, „≤“ höchstens.",
       "warnings": {
+        "unusable": "Danach nicht mehr nutzbar: {name}{set} ({needs}).",
+        "unusableNew": "Das neue Item ist nicht nutzbar{set}: {needs}.",
+        "putOn": "Zum Anlegen fehlt: {missing}. Danach reicht es. Trage dafür kurz etwas anderes, das dir das gibt.",
+        "putOnMaybe": "Zum Anlegen fehlt vielleicht: {missing}. Danach reicht es. Sicher geht es, wenn du kurz etwas anderes trägst, das dir das gibt.",
         "attribute": "{lost} weniger {what} von der Ausrüstung. {name} verlangt {value}. Ob es noch reicht, weiß die Seite nicht.",
         "need": "Verlangt mehr als deine Items bisher: {what} {value}."
       }

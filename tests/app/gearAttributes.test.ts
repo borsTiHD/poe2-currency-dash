@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import statFile from '~~/shared/data/tradeStats.json'
-import { buildRequirements, matchGame, requirementRow, type GameReadings } from '~/utils/gearAttributes'
+import { buildRequirements, matchGame, missingToPutOn, requirementRow, unusableInSets, type GameReadings } from '~/utils/gearAttributes'
 import type { GearCharacter } from '~/utils/gearCharacter'
 import type { WeaponSet } from '~/utils/gearSlots'
 import { buildGearStats, countedGear, readGearSet } from '~/utils/gearStats'
@@ -17,7 +17,7 @@ const item = (itemClass: string, needs: string, ...lines: string[]) =>
 const counted = (set: GearSet, weaponSet: WeaponSet = 1, withWishes = false) => countedGear(readGearSet(set, STAT_LIST), weaponSet, withWishes)
 const report = (set: GearSet, character?: GearCharacter, weaponSet: WeaponSet = 1) => buildRequirements(counted(set, weaponSet), character)
 const strength = (set: GearSet, character?: GearCharacter, weaponSet: WeaponSet = 1) => requirementRow(report(set, character, weaponSet), 'strength')
-const places = (set: GearSet, character?: GearCharacter) => report(set, character).unusable.map(({ place }) => place)
+const places = (set: GearSet, character?: GearCharacter) => report(set, character).unusable.map(({ source }) => source.place)
 const match = (set: GearSet, readings: GameReadings, character?: GearCharacter) => matchGame(counted(set), character, readings)
 const withStrength = (rest: number): GearCharacter => ({ attributes: { strength: rest } })
 
@@ -53,7 +53,7 @@ describe('level and attributes of a character', () => {
       { gear: 5, state: 'met' },
       { have: 5, gear: 5, bonus: 0, rest: 0, state: 'met' }
     ])
-    expect(unusable.map(({ place }) => place)).toEqual(['helmet'])
+    expect(unusable.map(({ source }) => source.place)).toEqual(['helmet'])
   })
 
   it('count for every weapon set on their own', () => {
@@ -99,6 +99,72 @@ describe('items that cannot be used', () => {
   })
 })
 
+describe('why an item cannot be used', () => {
+  const reasons = (set: GearSet, character: GearCharacter) => report(set, character).unusable.map(({ source, shortages, causes }) => ({
+    place: source.place, shortages: shortages.map(({ requirement, value, have }) => [requirement, value, have]), causes: causes.map(({ place }) => place)
+  }))
+
+  it('names what is missing, and the item it depends on', () => {
+    const set = gearOf({
+      belt: item('Belts', '100 Str', '+30 to Dexterity'),
+      gloves: item('Gloves', 'Level 50, 60 Dex', '+20 to Intelligence'),
+      boots: item('Boots', '40 Int'),
+      ring1: item('Rings', '', '+10 to Strength')
+    })
+    // 89 + 10 strength. Without the belt there are 30 dexterity, without the gloves 20 intelligence.
+    expect(reasons(set, { level: 60, attributes: { strength: 89, dexterity: 30, intelligence: 20 } })).toEqual([
+      { place: 'gloves', shortages: [['dexterity', 60, 30]], causes: ['belt'] },
+      { place: 'boots', shortages: [['intelligence', 40, 20]], causes: ['gloves'] },
+      { place: 'belt', shortages: [['strength', 100, 99]], causes: [] }
+    ])
+    // The level is missing whatever the belt gives.
+    expect(reasons(set, { level: 40, attributes: { strength: 89, dexterity: 30, intelligence: 20 } })[0]).toEqual(
+      { place: 'gloves', shortages: [['level', 50, 40], ['dexterity', 60, 30]], causes: ['belt'] }
+    )
+  })
+
+  it('tells which of two that carry each other is the first', () => {
+    const set = gearOf({ helmet: item('Helmets', '100 Str', '+20 to Dexterity'), gloves: item('Gloves', '100 Dex', '+20 to Strength') })
+    expect(reasons(set, { attributes: { strength: 79, dexterity: 80 } })).toEqual([
+      { place: 'helmet', shortages: [['strength', 100, 79]], causes: [] },
+      { place: 'gloves', shortages: [['dexterity', 100, 80]], causes: ['helmet'] }
+    ])
+  })
+
+  it('counts what the item itself takes away', () => {
+    expect(reasons(gearOf({ helmet: item('Helmets', '100 Str', '-20 to Strength') }), withStrength(110))).toMatchObject([{ shortages: [['strength', 100, 90]] }])
+  })
+
+  it('looks at the other weapon sets for what is fine with the open one', () => {
+    const set = gearOf({ main1: item('One Hand Maces', '', '+20 to Strength'), main2: item('One Hand Maces', '200 Str'), helmet: item('Helmets', '100 Str'), gloves: item('Gloves', '150 Str') })
+    const inSets = (first: WeaponSet, second: WeaponSet) => unusableInSets([first, second].map(weaponSet => ({ set: weaponSet, report: report(set, withStrength(80), weaponSet) })))
+      .map(({ source, set, onlyWith }) => [source.place, set, onlyWith])
+    expect(inSets(1, 2)).toEqual([['gloves', 1, undefined], ['main2', 2, undefined], ['helmet', 2, 2]])
+    expect(inSets(2, 1).map(([place]) => place).sort()).toEqual(['gloves', 'helmet', 'main2'])
+  })
+})
+
+describe('putting an item on again', () => {
+  const again = (set: GearSet, place: string, character: GearCharacter) => {
+    const worn = counted(set)
+    return missingToPutOn(worn, worn.find(source => source.place === place)!, character).map(({ requirement, value, have }) => [requirement, value, have])
+  }
+
+  it('takes as much as it needs without its own attributes', () => {
+    const set = gearOf({ helmet: item('Helmets', 'Level 60, 100 Str', '+15 to Strength') })
+    expect(again(set, 'helmet', { level: 60, attributes: { strength: 85 } })).toEqual([['strength', 100, 85]])
+    expect(again(set, 'helmet', { level: 60, attributes: { strength: 100 } })).toEqual([])
+    // It cannot be used anyway, or nobody knows.
+    expect(again(set, 'helmet', { level: 60, attributes: { strength: 84 } })).toEqual([])
+    expect(again(set, 'helmet', {})).toEqual([])
+  })
+
+  it('counts what falls without it', () => {
+    const set = gearOf({ helmet: item('Helmets', '100 Str', '+20 to Dexterity'), gloves: item('Gloves', '100 Dex', '+20 to Strength') })
+    expect(again(set, 'helmet', { attributes: { strength: 80, dexterity: 80 } })).toEqual([['strength', 100, 80]])
+  })
+})
+
 describe('what stays open', () => {
   const helmet = item('Helmets', 'Level 60, 100 Str, 100 Dex, 100 Int')
   const LOW: GearCharacter = { level: 60, attributes: { strength: 10, dexterity: 10, intelligence: 10 } }
@@ -127,7 +193,7 @@ describe('what stays open', () => {
   it('with lines about weapons only for them', () => {
     const weapons = { main1: item('One Hand Maces', '100 Str'), off1: item('Shields', '100 Dex') }
     const wearing = (line: string) => report(gearOf({ ...weapons, ring1: item('Rings', '', line) }), LOW)
-    const unusable = (line: string) => wearing(line).unusable.map(({ place }) => place)
+    const unusable = (line: string) => wearing(line).unusable.map(({ source }) => source.place)
     expect(unusable('+1 to Spirit')).toEqual(['main1', 'off1'])
     expect(unusable('Ignore Strength Requirements of main hand Weapon')).toEqual(['off1'])
     expect(unusable('Strength can satisfy other Attribute Requirements of Melee Weapons and Melee Skills')).toEqual(['main1'])

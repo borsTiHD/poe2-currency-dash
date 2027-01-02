@@ -1,6 +1,6 @@
 import { STAT_SCOPE_SUFFIX } from '~~/shared/utils/tradeStats'
 import { bonusAttribute, type GearCharacter } from './gearCharacter'
-import { JEWELS, weaponSlotOf } from './gearSlots'
+import { JEWELS, weaponSlotOf, type WeaponSet } from './gearSlots'
 import { buildGearStats, classOf, gearStatOf, type GearStatPart, type ReadGear } from './gearStats'
 import { needsBothHands } from './itemClasses'
 import { ITEM_ATTRIBUTES, ITEM_REQUIREMENTS, type ItemAttribute, type ItemRequirement } from './itemText'
@@ -41,10 +41,25 @@ export interface AttributeNote {
   part: GearStatPart
 }
 
+/** What an item needs and the character does not have. */
+export interface NeedShortage {
+  requirement: ItemRequirement
+  value: number
+  have: number
+}
+
+/** An item the game treats as if nobody wore it. */
+export interface UnusableItem {
+  source: ReadGear
+  shortages: NeedShortage[]
+  /** It would be enough with the attributes of these items, which are out themselves. */
+  causes: ReadGear[]
+}
+
 export interface RequirementReport {
   rows: RequirementRow[]
   /** Items it is not enough for, which give no attributes therefore. */
-  unusable: ReadGear[]
+  unusable: UnusableItem[]
   notes: AttributeNote[]
 }
 
@@ -141,10 +156,8 @@ function stateOf(shares: Share[], source: ReadGear, { requirement, value }: { re
 /**
  * Starts with everything that counts and takes out what the character cannot use, until nothing changes any more. So
  * two items that carry each other stay, and one that falls takes along what depends on it.
- * @param counted See `countedGear`; every weapon set has a report of its own.
  */
-export function buildRequirements(counted: ReadGear[], character?: GearCharacter): RequirementReport {
-  const shares = counted.map(readShare)
+function usableOf(shares: Share[], character?: GearCharacter): Share[] {
   const isUsable = (share: Share, among: Share[]) => needsOf(share.source).every(need => stateOf(among, share.source, need, character) !== 'missed')
   const keepUsable = (current: Share[]): Share[] => {
     const next = current.filter(share => isUsable(share, current))
@@ -152,7 +165,30 @@ export function buildRequirements(counted: ReadGear[], character?: GearCharacter
   }
   const first = keepUsable(shares)
   // What fell only because of an item that takes attributes away and is out itself.
-  const usable = keepUsable(shares.filter(share => first.includes(share) || isUsable(share, [...first, share])))
+  return keepUsable(shares.filter(share => first.includes(share) || isUsable(share, [...first, share])))
+}
+
+function unusableItem(share: Share, usable: Share[], shares: Share[], character?: GearCharacter): UnusableItem {
+  const { source } = share
+  const missed = needsOf(source).filter(need => stateOf([...usable, share], source, need, character) === 'missed')
+  const others = shares.filter(other => other !== share && !usable.includes(other))
+  return {
+    source,
+    shortages: missed.map(({ requirement, value }) => ({
+      requirement,
+      value,
+      // Like the character window, which leaves the item out, unless the item itself takes too much away.
+      have: Math.min(haveOf(usable, requirement, character)!, haveOf([...usable, share], requirement, character)!)
+    })),
+    causes: others.filter(({ gives }) => missed.some(need => need.requirement !== 'level' && gives[need.requirement].value > 0
+      && stateOf(shares, source, need, character) !== 'missed')).map(other => other.source)
+  }
+}
+
+/** @param counted See `countedGear`; every weapon set has a report of its own. */
+export function buildRequirements(counted: ReadGear[], character?: GearCharacter): RequirementReport {
+  const shares = counted.map(readShare)
+  const usable = usableOf(shares, character)
   const rows = ITEM_REQUIREMENTS.map((requirement): RequirementRow => {
     const needs = counted.flatMap(source => needsOf(source).filter(need => need.requirement === requirement).map(need => ({
       value: need.value,
@@ -179,12 +215,45 @@ export function buildRequirements(counted: ReadGear[], character?: GearCharacter
   })
   return {
     rows,
-    unusable: shares.filter(share => !usable.includes(share)).map(({ source }) => source),
+    unusable: shares.filter(share => !usable.includes(share)).map(share => unusableItem(share, usable, shares, character)),
     notes: usable.flatMap(({ notes }) => notes)
   }
 }
 
 export const requirementRow = ({ rows }: Pick<RequirementReport, 'rows'>, requirement: ItemRequirement): RequirementRow => rows.find(row => row.requirement === requirement)!
+
+/** Whether the visitor has told the level, or the rest of an attribute. */
+export const isTold = (character: GearCharacter | undefined, requirement: ItemRequirement): boolean => (requirement === 'level' ? character?.level : character?.attributes?.[requirement]) !== undefined
+
+export interface SetUnusableItem extends UnusableItem {
+  set: WeaponSet
+  /** It is fine with the set in front and only out with this one; a weapon counts with one set anyway. */
+  onlyWith?: WeaponSet
+}
+
+/** What cannot be used with the first weapon set, then what is only out with the others. */
+export function unusableInSets(sets: Array<{ set: WeaponSet, report: Pick<RequirementReport, 'unusable'> }>): SetUnusableItem[] {
+  const ids = new Set(sets[0]?.report.unusable.map(({ source }) => source.id))
+  return sets.flatMap(({ set, report }, at) => report.unusable
+    .filter(({ source }) => at === 0 || !ids.has(source.id))
+    .map(item => ({ ...item, set, ...(at === 0 || handOf(item.source) ? {} : { onlyWith: set }) })))
+}
+
+/**
+ * What is missing to put an item on that is enough once it is worn: the game asks for it before the item itself counts.
+ * @param worn Everything that counts while it is worn, with the item.
+ * @param others What counts at the moment of putting it on.
+ */
+export function missingToPutOn(worn: ReadGear[], source: ReadGear, character?: GearCharacter, others = worn.filter(({ id }) => id !== source.id)): NeedShortage[] {
+  const among = usableOf(worn.map(readShare), character)
+  if (!among.some(share => share.source === source)) return []
+  const before = usableOf(others.map(readShare), character)
+  return needsOf(source).flatMap(({ requirement, value }) => {
+    const need = { requirement, value }
+    if (stateOf(among, source, need, character) !== 'met' || stateOf(before, source, need, character) !== 'missed') return []
+    return [{ requirement, value, have: haveOf(before, requirement, character)! }]
+  })
+}
 
 // Comparing with the game
 
@@ -239,7 +308,7 @@ export function matchGame(worn: ReadGear[], character: GearCharacter | undefined
     ...(level === undefined ? {} : { level }),
     attributes: { ...character?.attributes, ...Object.fromEntries(rest.map(entry => [entry.attribute, entry.rest])) }
   }, resistances)
-  const still = buildRequirements(worn, matched).unusable
+  const still = buildRequirements(worn, matched).unusable.map(({ source }) => source)
   return {
     character: matched,
     unusable,

@@ -1,8 +1,9 @@
+import { buildRequirements, isTold, missingToPutOn, requirementRow, unusableInSets, type NeedShortage, type SetUnusableItem } from './gearAttributes'
 import type { GearCharacter } from './gearCharacter'
 import { JEWELS, weaponSlotOf, type GearPlace, type WeaponSet } from './gearSlots'
 import { buildGearStats, compareGearStats, countedGear, gearNeeds, gearStatOf, limitOfDifference, readGearSet, unmetNeeds, usedWeaponSets, type GearNeed, type GearStat, type GearStatComparison, type GearStatList, type GearStats, type ReadGear, type ValueLimit } from './gearStats'
 import { gearNotices, type GearNotice, type GearRole, type GearSet } from './gearStore'
-import { ITEM_ATTRIBUTES, type ItemAttribute } from './itemText'
+import { ITEM_ATTRIBUTES, type ItemAttribute, type ItemRequirement } from './itemText'
 import type { Resistance } from './resistanceRules'
 import { buildResistances, rowOf } from './resistances'
 
@@ -10,6 +11,7 @@ import { buildResistances, rowOf } from './resistances'
 
 /** What counts before and after a change of a set, e.g. of `wearEntry`. */
 export interface GearSwap {
+  weaponSet: WeaponSet
   before: ReadGear[]
   after: ReadGear[]
   /** What does not count any more; more than one item when the new one needs both hands. */
@@ -35,6 +37,7 @@ export function readSwap(before: GearSet, after: GearSet, weaponSet: WeaponSet, 
   const isWeapon = added.some(({ place }) => place !== JEWELS && weaponSlotOf(place))
   const known = gearNotices(before).map(notice => JSON.stringify(notice))
   return {
+    weaponSet,
     before: old,
     after: next,
     gone: without(old, next),
@@ -102,11 +105,16 @@ export function deltaSign({ stat, delta }: GearStatChange): number {
   return delta.limit === (sign > 0 ? 'max' : 'min') ? 0 : sign
 }
 
-// What to look at before putting it on. Only what the items say for certain; the page knows neither class nor passive tree.
+// What to look at before putting it on. Only what is certain: without the values of the character that is what the items
+// say, as the page knows neither class nor passive tree.
 
 export type SwapWarning
+  /** Not enough for an item afterwards, which was fine before or is new. */
+  = { kind: 'unusable', item: SetUnusableItem, isNew: boolean }
+  /** The new item is only enough for itself once it is worn. `isMaybe` = it is enough if what it replaces still counts. */
+    | { kind: 'putOn', shortages: NeedShortage[], isMaybe: boolean }
   /** Less of an attribute from the gear, while other items need it. */
-  = { kind: 'attribute', attribute: ItemAttribute, lost: number, need: GearNeed }
+    | { kind: 'attribute', attribute: ItemAttribute, lost: number, need: GearNeed }
   /** More than any item has needed so far. */
     | { kind: 'need', need: GearNeed }
   /** Not met by whoever looked at the new item when it was copied. */
@@ -137,19 +145,40 @@ function resistanceDrops(before: GearStats, after: GearStats, character?: GearCh
   })
 }
 
-/** `character` = progress and bonuses, which decide about the resistances. */
+/** What the values of the character say for certain. */
+function needWarnings({ weaponSet, before, after, gone, added, otherSets }: GearSwap, character?: GearCharacter): SwapWarning[] {
+  const sets = [{ set: weaponSet, before, after }, ...otherSets]
+  const was = sets.map(({ set, before }) => ({ set, report: buildRequirements(before, character) }))
+  const isOutBefore = ({ source, set }: SetUnusableItem) => was.some(entry => entry.set === set && entry.report.unusable.some(item => item.source.id === source.id))
+  const isNew = ({ source }: SetUnusableItem) => added.some(({ id }) => id === source.id)
+  const unusable = unusableInSets(sets.map(({ set, after }) => ({ set, report: buildRequirements(after, character) }))).filter(item => !isOutBefore(item))
+  return [
+    ...unusable.map(item => ({ kind: 'unusable' as const, item, isNew: isNew(item) })),
+    ...added.flatMap((source): SwapWarning[] => {
+      const shortages = missingToPutOn(after, source, character, without(before, gone))
+      // Nobody knows whether the game still counts what is replaced.
+      return shortages.length ? [{ kind: 'putOn', shortages, isMaybe: !missingToPutOn(after, source, character, before).length }] : []
+    })
+  ]
+}
+
+/** `character` = progress, bonuses, level and attributes, which decide about resistances and requirements. */
 export function swapWarnings(swap: GearSwap, character?: GearCharacter): SwapWarning[] {
   const { before, after, added, affected, otherSets, notices } = swap
   const [old, next] = [buildGearStats(before), buildGearStats(after)]
   const [needed, needs, affectedNeeds] = [gearNeeds(before), gearNeeds(after), gearNeeds(affected)]
   const given = (sums: GearStats, attribute: ItemAttribute) => gearStatOf(sums, attribute)?.values?.[0] ?? 0
+  const reports = [after, ...otherSets.map(set => set.after)].map(gear => buildRequirements(gear, character))
+  // Then the items that cannot be used are named, or there is nothing to say.
+  const isCertain = (requirement: ItemRequirement) => reports.every(report => ['met', 'missed'].includes(requirementRow(report, requirement).state)) && isTold(character, requirement)
   const attributes = ITEM_ATTRIBUTES.flatMap((attribute): SwapWarning[] => {
     const lost = given(old, attribute) - given(next, attribute)
     const need = affectedNeeds.find(({ requirement }) => requirement === attribute)
-    return lost > 0 && need ? [{ kind: 'attribute', attribute, lost, need }] : []
+    return lost > 0 && need && !isCertain(attribute) ? [{ kind: 'attribute', attribute, lost, need }] : []
   })
-  const unmet = unmetNeeds(added)
+  const unmet = unmetNeeds(added).filter(({ requirement }) => !isTold(character, requirement))
   const higher = needs.filter(need => need.value > (needed.find(({ requirement }) => requirement === need.requirement)?.value ?? 0)
+    && !isCertain(need.requirement)
     && !unmet.some(({ requirement }) => requirement === need.requirement))
   // Without knowing what an item gives, every drop would be made up.
   const isKnown = !unknownInSwap(swap).length
@@ -161,6 +190,7 @@ export function swapWarnings(swap: GearSwap, character?: GearCharacter): SwapWar
     : []
   return [
     ...notices.map(notice => ({ kind: 'notice' as const, notice })),
+    ...needWarnings(swap, character),
     ...drops,
     ...otherDrops,
     ...attributes,
@@ -168,3 +198,7 @@ export function swapWarnings(swap: GearSwap, character?: GearCharacter): SwapWar
     ...higher.map(need => ({ kind: 'need' as const, need }))
   ]
 }
+
+/** Whether level and attributes of the character would tell more than a warning does. */
+export const wantsValues = (warnings: SwapWarning[], character?: GearCharacter): boolean => warnings.some(warning =>
+  (warning.kind === 'attribute' || warning.kind === 'need' || warning.kind === 'unmet') && !isTold(character, warning.need.requirement))

@@ -55,6 +55,8 @@ const emit = defineEmits<{
   'bench': [cost?: GearCost]
   'wish': []
   'cancel': []
+  /** Level and attributes of the character, which say whether it is enough. */
+  'enterValues': []
 }>()
 
 const { t } = useI18n()
@@ -290,6 +292,7 @@ const { search: wishSearch } = useGearSearch(() => props.wished?.entry.source)
             :after="after"
             :place="place"
             :role="wish ? 'wish' : 'worn'"
+            @enter-values="emit('enterValues')"
           />
         </div>
       </div>
