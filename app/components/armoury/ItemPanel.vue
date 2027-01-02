@@ -25,7 +25,7 @@ const emit = defineEmits<{
   wear: []
   /** Takes an item off, or no longer wishes for it. */
   bench: []
-  /** Makes an item from the bench the wish of its slot. */
+  /** Makes an item from the bench a wish. */
   wish: []
   /** Next to what is worn in its place. */
   compare: []
@@ -50,8 +50,8 @@ const { placeName, costText } = useGearTexts()
 const offered = computed(() => props.worn.entry.cost ? undefined : cleanCost(props.worn.item?.price))
 const source = computed(() => props.worn.entry.source)
 const isBenched = computed(() => props.worn.place === BENCH)
-/** Then the comparison is the main thing to do. */
-const comparable = computed(() => isBenched.value && Boolean(props.target))
+/** Then the comparison is the main thing to do. A wished jewel has no slot that shows what it is for. */
+const comparable = computed(() => Boolean(props.target) && (isBenched.value || props.worn.place === JEWELS))
 </script>
 
 <template>
@@ -172,7 +172,7 @@ const comparable = computed(() => isBenched.value && Boolean(props.target))
               {{ target.replaces ? t('armoury.wish.wearInstead', { name: target.replaces }) : isBenched ? t('armoury.bench.wearAt', { place: placeName(target.place) }) : t('armoury.compare.wear') }}
             </UButton>
             <UButton
-              v-if="target && isBenched && target.place !== JEWELS"
+              v-if="target && isBenched"
               color="neutral"
               variant="outline"
               icon="i-lucide-bookmark-plus"

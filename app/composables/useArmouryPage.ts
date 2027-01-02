@@ -29,15 +29,16 @@ import {
   freeSetName,
   isBenchOverfull,
   isItemBefore,
+  isJewelsOverfull,
   MAX_GEAR_BENCH,
   MAX_GEAR_FILE_BYTES,
-  MAX_GEAR_JEWELS,
   MAX_GEAR_SETS,
   parseArmouryImport,
   removeEntry,
   replaceSet,
   rivalEntry,
   wearEntry,
+  wishedEntries,
   wishEntry,
   withCharacter,
   withItemText,
@@ -210,9 +211,17 @@ export function useArmouryPage() {
     const other = displacedEntries(gearSet.value, current.entry.source, { place: current.place }).find(({ id }) => id !== compared.value?.entry.id)
     return other && worn.value.find(({ entry }) => entry.id === other.id)
   })
-  const isFromBench = computed(() => gearSet.value.bench.some(({ id }) => id === decision.value?.entry.id))
-  /** Wish of the slot, which the new item may fulfil. */
-  const decidedWish = computed(() => inQuestion.value?.role === 'worn' ? wishAt(inQuestion.value.place) : undefined)
+  /** Where the item in question is at the moment, missing for a new one. */
+  const origin = computed<'bench' | 'wish' | undefined>(() => {
+    const has = (entries: GearEntry[]) => entries.some(({ id }) => id === decision.value?.entry.id)
+    if (has(gearSet.value.bench)) return 'bench'
+    return has(wishedEntries(gearSet.value).map(({ entry }) => entry)) ? 'wish' : undefined
+  })
+  /** Wish of the slot, which the new item may fulfil. Wishes for jewels belong to no certain one. */
+  const decidedWish = computed(() => {
+    const { place, role } = inQuestion.value ?? {}
+    return place && place !== JEWELS && role === 'worn' ? wishAt(place) : undefined
+  })
   /** Slots where the decision would replace something. */
   const takenSlots = computed(() => GEAR_SLOT_IDS.filter(slot => decision.value && rivalEntry(gearSet.value, slot, decision.value.role)))
 
@@ -252,7 +261,7 @@ export function useArmouryPage() {
   /** Why a changed set has no room for everything; nothing is thrown away for it. */
   function roomProblem(next: GearSet): string | null {
     if (isBenchOverfull(next)) return t('armoury.bench.full', { max: MAX_GEAR_BENCH })
-    return next.jewels.length > MAX_GEAR_JEWELS ? problemText('jewelsFull') : null
+    return isJewelsOverfull(next) ? problemText('jewelsFull') : null
   }
 
   /** Notes a wish, wherever it comes from. `false` when there is no room for a wished item that has to go. */
@@ -398,8 +407,8 @@ export function useArmouryPage() {
   async function take(input: string): Promise<PasteProblem | null> {
     const text = input.slice(0, MAX_ITEM_TEXT_LENGTH)
     const picked = pickedPlace()
-    if (!isTradeLink(text)) return follow(awaitsWish.value && wishPlace.value && wishPlace.value !== JEWELS
-      ? planGearPaste(gearSet.value, text, wishPlace.value, 'wish')
+    if (!isTradeLink(text)) return follow(awaitsWish.value && wishPlace.value
+      ? planGearPaste(gearSet.value, text, wishPlace.value === JEWELS ? null : wishPlace.value, 'wish')
       : planGearPaste(gearSet.value, text, picked))
     // The slot belongs to this link now, not to what is pasted while it is read.
     isPicked.value = false
@@ -468,12 +477,12 @@ export function useArmouryPage() {
   /** The new item is kept, but not worn. */
   function benchDecided(cost?: GearCost) {
     const current = inQuestion.value
-    if (!current || current.role === 'wish' || isFromBench.value) return
+    if (!current || current.role === 'wish' || origin.value === 'bench') return
     if (layOnBench(withCost(current.entry, cost), nameOf(current.gear))) dismiss()
   }
 
-  /** Something from the bench next to what is worn there now. */
-  function compareBenched({ entry }: WornItem) {
+  /** Something from the bench, or a wished jewel, next to what is worn there now. */
+  function compareUnworn({ entry }: WornItem) {
     const plan = planBenched(gearSet.value, entry)
     if (plan.kind === 'problem') return warn(problemText(plan.problem, plan.itemClass))
     ask({ ...plan, entry })
@@ -490,16 +499,15 @@ export function useArmouryPage() {
   /** The item in question becomes the wish of the slot instead; another wish there is asked about first. */
   function wishDecided() {
     const current = inQuestion.value
-    if (!current || current.role === 'wish' || current.place === JEWELS) return
-    if (rivalEntry(gearSet.value, current.place, 'wish')) decideNext({ ...current, role: 'wish' })
+    if (!current || current.role === 'wish' || origin.value === 'wish') return
+    if (current.place !== JEWELS && rivalEntry(gearSet.value, current.place, 'wish')) decideNext({ ...current, role: 'wish' })
     else if (putWish(current.place, current.gear, { entry: current.entry })) dismiss()
   }
   /** The same for something from the bench, without comparing it with what is worn. */
   function wishBenched({ entry }: WornItem) {
     const plan = planBenched(gearSet.value, entry)
     if (plan.kind === 'problem') return warn(problemText(plan.problem, plan.itemClass))
-    if (plan.place === JEWELS) return
-    if (rivalEntry(gearSet.value, plan.place, 'wish')) ask({ ...plan, entry, role: 'wish' })
+    if (plan.place !== JEWELS && rivalEntry(gearSet.value, plan.place, 'wish')) ask({ ...plan, entry, role: 'wish' })
     else putWish(plan.place, plan.gear, { entry })
   }
 
@@ -539,7 +547,6 @@ export function useArmouryPage() {
 
   function createWish(place: GearPlace, state: ItemEditorState) {
     if (place !== JEWELS && rivalEntry(gearSet.value, place, 'wish')) return warn(t('armoury.toast.sameChanged'))
-    if (place === JEWELS && gearSet.value.jewels.length >= MAX_GEAR_JEWELS) return warn(problemText('jewelsFull'))
     putWish(place, newGearWish(withClassOfBase(state, classOfBase)))
   }
 
@@ -726,9 +733,9 @@ export function useArmouryPage() {
   return {
     store, loaded, unsaved, gearSet, worn, wishes, benched, notices,
     selection, selected, wished, shown, marked, flashed, pick, setWeaponSet,
-    decisions, decision, compared, decided, otherHand, isFromBench, decidedWish, takenSlots, take, takePasted, readingLinks,
+    decisions, decision, compared, decided, otherHand, origin, decidedWish, takenSlots, take, takePasted, readingLinks,
     decidePlace, decideJewel, decideHands, version, decideVersion, wearDecided, benchDecided, wishDecided, dismiss,
-    compareBenched, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
+    compareUnworn, wishBenched, wear, takeOff, remove, edit, setCharacter, matchCharacter, clearRest,
     openSearch, awaitsWish, startWish, closeWishStart, wishPlace, wishStarts, wishProblem, createWish, saveWish, dropWish, dropNewWish, closeLeftOut,
     openItem, saveItem, dropItem, resetItem,
     isFull, openSet, createSet, copySet, renameSet, removeSet, adoptSet, exportSet, exportShared, exportAll, importFile

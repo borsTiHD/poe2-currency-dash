@@ -4,6 +4,7 @@ import { useArmourySums } from '~/composables/useArmourySums'
 import { useGearDetails } from '~/composables/useGearDetails'
 import { useGearTexts } from '~/composables/useGearTexts'
 import { useGearView } from '~/composables/useGearView'
+import { JEWELS } from '~/utils/gearSlots'
 import type { GearSet } from '~/utils/gearStore'
 import { priceCheckSearch } from '~/utils/priceCheck'
 
@@ -21,6 +22,7 @@ const { worn, wishes, benched, notices, selection, selected, wished, entries, sh
 const {
   isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results
 } = useArmourySums(() => gearSet.value)
+const wornJewels = computed(() => worn.value.filter(({ place }) => place === JEWELS))
 const { details, showPicked, showWish, openSource } = useGearDetails(show, () => entries.value.length > 0)
 </script>
 
@@ -116,6 +118,12 @@ const { details, showPicked, showWish, openSource } = useGearDetails(show, () =>
               v-if="entry === wished && search && selected?.entry.source.kind === 'item'"
               :text="selected.entry.source.text"
               :search="search"
+              :exact="entry.entry.source.kind === 'item'"
+            />
+            <ArmouryJewelCheck
+              v-if="entry.isWish && entry.place === JEWELS && search"
+              :search="search"
+              :jewels="wornJewels"
               :exact="entry.entry.source.kind === 'item'"
             />
           </ArmourySharedItem>

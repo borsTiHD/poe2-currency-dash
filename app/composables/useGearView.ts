@@ -37,9 +37,9 @@ export function useGearView(gearSet: () => GearSet, changeWeaponSet: (weaponSet:
   const { load: loadArt, artOf } = useItemArt()
   onMounted(loadArt)
 
-  /** Worn items and all jewels, also wished ones. */
+  /** Worn items and jewels. */
   const worn = computed(() => wornEntries(gearSet()).map(placed => shownEntry(placed)))
-  /** Wishes of the slots. */
+  /** Wishes for the slots and for jewels. */
   const wishes = computed(() => wishedEntries(gearSet()).map(placed => shownEntry(placed, true)))
   /** Items that are not worn at the moment. */
   const benched = computed(() => gearSet().bench.map(entry => shownEntry({ place: BENCH, entry })))
@@ -84,7 +84,9 @@ export function useGearView(gearSet: () => GearSet, changeWeaponSet: (weaponSet:
   const chosen = ref<GearSelection | null>(null)
   const entryOf = (selection: GearSelection) => 'bench' in selection
     ? benched.value.find(({ entry }) => entry.id === selection.bench)
-    : worn.value.find(({ place, entry }) => 'jewel' in selection ? entry.id === selection.jewel : place === selection.place)
+    : 'jewel' in selection
+      ? [...worn.value, ...wishes.value].find(({ entry }) => entry.id === selection.jewel)
+      : worn.value.find(({ place }) => place === selection.place)
   /** Without a choice the first item is open; a jewel or something from the bench can be gone. */
   const selection = computed<GearSelection | null>(() => {
     const { slots, wishes: wished } = gearSet()

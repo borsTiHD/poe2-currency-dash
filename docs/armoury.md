@@ -21,7 +21,7 @@ The item class in the text decides where the item goes:
 | Rings, charms | The first free slot |
 | Weapons | Main hand of the open weapon set; a second one-handed weapon goes into the free off hand |
 | Shields, bucklers, foci, quivers | Off hand of the open weapon set |
-| Jewels | The list below the gear, up to 40 |
+| Jewels | The list below the gear, up to 40, and up to 40 [wished](#wishes) ones |
 
 A slot you click first takes precedence, as long as the item fits there. That is also how you replace the main hand while the off hand is free. Two-handed weapons dim the off hand, because they need it as well.
 
@@ -41,7 +41,7 @@ You choose one of these answers:
 
 - **Put on** swaps. The old item goes to the bench with its note and cost.
 - **To the bench** keeps the new item without wearing it.
-- **Note as a wish** makes it the wish of the slot. Not for jewels.
+- **Note as a wish** makes it the wish of the slot. A jewel goes to the wished jewels.
 - **Discard** changes nothing.
 
 ### Only the item or the whole gear
@@ -89,7 +89,7 @@ Click an item there to see it, then:
 
 - **Compare with what I wear** opens the comparison again.
 - **Put on** swaps at once. The button names the item that goes.
-- **Note as a wish** makes it the [wish](#wishes) of its slot, also from the comparison. It leaves the bench for that and keeps its note and cost; **To the bench** at the wish brings it back. Not for jewels.
+- **Note as a wish** makes it the [wish](#wishes) of its slot, also from the comparison. It leaves the bench for that and keeps its note and cost; **To the bench** at the wish brings it back. A jewel goes to the wished jewels and replaces none of them.
 - Notes, costs, searches and **Remove** work like for worn items.
 
 Copying an item again that lies on the bench never adds it twice. If its text has another price by then, the comparison offers it. Items on the bench do not count in the sums, and the search in the gear does not look there. They are part of copies and files of the set.
@@ -107,7 +107,7 @@ Click a slot and choose **Add a wish**; an empty slot shows the ways at once. Th
 
 - **From this item** opens the editor of the price check with the values of your item. Change them and save. The item itself stays as it is.
 - **By hand** opens the empty editor with the item class of the slot, also for an empty slot. Weapon slots fit several classes; there the class of the worn weapon is used, or you choose one.
-- **Copied item** makes the next item you paste the wish, as it is. An item of another class becomes the wish of its own slot. Not for jewels.
+- **Copied item** makes the next item you paste the wish, as it is. An item of another class becomes the wish of its own slot.
 - **Paste the link** of a search on GGG Trade. Links to other sites, e.g. to a build guide, cannot be read.
 
 Without choosing **Copied item** first, a pasted item is always meant to be worn. If the slot is taken, **Note as a wish** is one of the answers. Once you have bought a wished item, **Put on** turns it into the worn one and takes its note and cost along. The old item goes to the [bench](#bench).
@@ -119,7 +119,7 @@ For links:
 - What the link asks for and the editor does not know (e.g. a price limit) is named next to the wish until you close the page. It is not part of the wish.
 - Only long links that contain the whole search work. Short links only name a number of a search stored at GGG, and the page never asks GGG for it.
 
-A slot with an item and a wish has a small bookmark in its corner. Without an item, the slot shows the wish itself, with a double frame. Wishes for jewels do not belong to a certain jewel. They stand in a list of their own, **Wished jewels**, below the others, and next to its headline you see whether they [count](#with-wishes) at the moment.
+A slot with an item and a wish has a small bookmark in its corner. Without an item, the slot shows the wish itself, with a double frame. Wishes for jewels do not belong to a certain jewel. They stand in a list of their own, **Wished jewels**, below the others, and next to its headline you see whether they [count](#with-wishes) at the moment. Click a worn jewel and choose **Add a wish** to note one.
 
 Notes, costs, undo, copies of a set and files work like with items.
 
@@ -128,6 +128,11 @@ Notes, costs, undo, copies of a set and files work like with items.
 Above the wish, the page lists every value and modifier it asks for: what your item has, what is wanted, and whether that is met, e.g. "3 of 4 values met". Conditions that are not selected in the search do not count. If the item has another base type, class, name or rarity than wanted, or is corrupted, that is listed, too.
 
 A wished item is compared by the values the [price check](trade.md#price-check) would select for it. For a unique that is mostly the name, its modifiers are usually not compared.
+
+A wished jewel belongs to no certain jewel, so you choose the one you wear:
+
+- **A search:** choose a jewel under **Compare with a worn jewel**, and the list appears below it.
+- **A certain jewel:** **Compare with what I wear** opens the same [comparison](#comparing-before-you-swap) as for the bench. There you choose the jewel that would go, see the differences for the item or your whole gear, and can swap at once.
 
 Some things cannot be judged from the item text. They are **not comparable** and never count as missing:
 

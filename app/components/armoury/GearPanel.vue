@@ -9,7 +9,7 @@ import { MAX_GEAR_BENCH, type GearNotice } from '~/utils/gearStore'
 /** Everything a set holds: the slots, jewels and the bench, with a search above and what is worth a look below. */
 const props = defineProps<{
   title: string
-  /** Worn items and all jewels. */
+  /** Worn items and jewels. */
   worn: WornItem[]
   wishes: WornItem[]
   benched: WornItem[]
@@ -36,9 +36,9 @@ const query = defineModel<string>('query', { required: true })
 const { t } = useI18n()
 const { placeName, noticeText } = useGearTexts()
 
-const jewels = computed(() => props.worn.filter(({ place, isWish }) => place === JEWELS && !isWish))
+const jewels = computed(() => props.worn.filter(({ place }) => place === JEWELS))
 /** Apart from the others, as they only count with the wishes and replace none of them. */
-const wishedJewels = computed(() => props.worn.filter(({ place, isWish }) => place === JEWELS && isWish))
+const wishedJewels = computed(() => props.wishes.filter(({ place }) => place === JEWELS))
 const noticedSlots = computed(() => props.notices.flatMap(notice => 'slot' in notice ? [notice.slot] : []))
 const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind === 'jewelLimit' ? notice.entryIds : []))
 </script>

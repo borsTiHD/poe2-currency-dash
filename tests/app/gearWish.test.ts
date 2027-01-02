@@ -12,6 +12,7 @@ import {
   editEntry,
   fitsGearPlace,
   gearNotices,
+  hasJewelRoom,
   MAX_GEAR_JEWELS,
   parseArmoury,
   parseArmouryImport,
@@ -73,7 +74,7 @@ describe('slot of a wish', () => {
     const asked = plan(set, ANYTHING)
     if (asked.kind !== 'ask') throw new Error(asked.kind)
     expect(asked.options).toEqual(['main1', 'off1', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'lifeFlask', 'manaFlask', 'charm1', 'charm2', 'charm3', 'jewels'])
-    const full = { ...set, jewels: Array.from({ length: MAX_GEAR_JEWELS }, () => createGearEntry('x')) }
+    const full = { ...set, wishes: { jewels: Array.from({ length: MAX_GEAR_JEWELS }, () => createGearEntry('x')) } }
     expect(plan(full, ANYTHING)).toMatchObject({ kind: 'ask', options: asked.options.filter(place => place !== 'jewels') })
   })
 
@@ -232,6 +233,19 @@ describe('wishes in a set', () => {
   it('that were stored in another form do not break the set', () => {
     const raw = { sets: [{ id: 'a', slots: { helmet: { source: { kind: 'wish', search: 5 } }, body: { source: { kind: 'wish', search: 'x' } }, belt: { id: 'b', source: { kind: 'wish', search: gearWishSearch(ANYTHING), text: 'x' }, addedAt: 1 } } }] }
     expect(parseArmoury(JSON.stringify(raw)).sets[0]!.wishes).toEqual({ belt: [{ id: 'b', source: { kind: 'wish', search: gearWishSearch(ANYTHING) }, addedAt: 1 }] })
+  })
+
+  it('for jewels move out of the worn ones, and take no room from them', () => {
+    const [worn, search, item] = [createGearEntry(GEAR_ITEMS.rareJewel), createGearWish('#search&class=jewel'), createGearEntry(GEAR_ITEMS.affinityJewel)]
+    const old = { sets: [{ ...createGearSet('Old', 'old'), jewels: [search, worn], wishes: { jewels: [item] } }] }
+    const read = parseArmoury(JSON.stringify(old)).sets[0]!
+    expect([read.jewels, read.wishes]).toEqual([[worn], { jewels: [item, search] }])
+    expect(parseArmoury(JSON.stringify({ sets: [read] })).sets[0]).toEqual(read)
+    const file = parseArmouryImport(buildArmouryExport([read]))!
+    expect([file.skipped, file.sets[0]!.wishes.jewels?.map(({ source }) => source)]).toEqual([0, [item.source, search.source]])
+
+    const full = { ...createGearSet(), jewels: Array.from({ length: MAX_GEAR_JEWELS }, () => createGearEntry('x')) }
+    expect([hasJewelRoom(full, 'worn'), hasJewelRoom(full, 'wish')]).toEqual([false, true])
   })
 
   it('that took the place of an item before move to their own place', () => {

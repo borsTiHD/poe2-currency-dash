@@ -1627,7 +1627,7 @@
       "panel": "{place}: Wunsch",
       "beside": "Dazu ein Wunsch: {name}",
       "start": "Was soll hier einmal hin? Dein Item bleibt dabei, wie es ist.",
-      "startJewel": "Suchst du ein neues Juwel? Der Wunsch wird ein eigener Eintrag bei den Juwelen.",
+      "startJewel": "Suchst du ein neues Juwel? Der Wunsch kommt zu deinen gewünschten Juwelen und ersetzt keines der anderen.",
       "startLink": "Oder füge den langen Link einer Suche auf GGG Trade ein. Links anderer Seiten, z. B. zu einem Build-Guide, kann die Seite nicht lesen.",
       "from": {
         "item": "Aus diesem Item",
@@ -1639,6 +1639,7 @@
       "close": "Ohne Wunsch schließen",
       "startEmpty": "Was soll hier einmal hin? Merke dir eine Suche oder ein bestimmtes Item, z. B. ein Angebot beim Händler.",
       "wearInstead": "Anziehen (ersetzt {name})",
+      "leave": "Als Wunsch lassen",
       "awaitsItem": "Kopiere das Item im Spiel mit Strg+C und füge es hier mit Strg+V oder über „Item einfügen“ ein. Es wird zum Wunsch und behält seine genauen Werte."
     },
     "search": {
@@ -1662,6 +1663,8 @@
     },
     "check": {
       "title": "Item und Wunsch",
+      "jewelLabel": "Mit getragenem Juwel vergleichen",
+      "noJewel": "Keins",
       "count": "{met} von {count} Werten erfüllt.",
       "some": "Von den Gesamtwerten und Modifikatoren reichen {count}.",
       "result": {
