@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useResistanceTexts } from '~/composables/useResistanceTexts'
-import { buildRequirements, requirementRow, type GameReadings } from '~/utils/gearAttributes'
+import { requirementRow, type GameReadings, type RequirementReport, type SetUnusableItem } from '~/utils/gearAttributes'
 import { knownAttributes, knownRest, type GearCharacter } from '~/utils/gearCharacter'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
 import { buildGearStats, reportGearNeeds, type GearStats, type ReadGear } from '~/utils/gearStats'
-import type { ItemRequirement } from '~/utils/itemText'
 import { RESISTANCES } from '~/utils/resistanceRules'
 import { buildResistances, rowOf } from '~/utils/resistances'
 
@@ -21,6 +20,10 @@ const props = defineProps<{
   wornGear: ReadGear[]
   /** Weapon sets with something in them. */
   sets: Array<{ set: WeaponSet, gear: ReadGear[], sums: GearStats }>
+  /** Level and attributes per weapon set, the open one in front. */
+  requirements: Array<{ set: WeaponSet, report: RequirementReport }>
+  /** Items they are not enough for. */
+  unusable: SetUnusableItem[]
   hasWishes: boolean
   /** A two-handed weapon and something in the other hand are both counted. */
   handsConflict: boolean
@@ -41,22 +44,21 @@ const emit = defineEmits<{
 const withWishes = defineModel<boolean>('withWishes', { required: true })
 
 const { t, locale } = useI18n()
-const { labelParts, gapText } = useGearStatTexts()
+const { gapText } = useGearStatTexts()
 const { resistanceName, characterText, noteText } = useResistanceTexts()
 
 const report = computed(() => props.sums && buildResistances(props.sums, props.character))
 const worn = computed(() => props.sums && buildResistances(buildGearStats(props.wornGear), props.character))
-const requirements = computed(() => buildRequirements(props.counted, props.character))
-const setRequirements = computed(() => props.sets.map(({ set, gear }) => ({ set, report: buildRequirements(gear, props.character) })))
-/** Once a value is known, neither what the game said when an item was copied matters, nor a weapon set it is enough for. */
+const ownRequirements = computed(() => props.requirements[0]!.report)
+/** Once a value is known, what the game said when an item was copied does not matter, and the items it is not enough for are named. */
 const needs = computed(() => {
   const report = reportGearNeeds(props.counted, props.weaponSet, props.sets)
-  const isEnough = (set: WeaponSet, requirement: ItemRequirement) => setRequirements.value.some(entry => entry.set === set && requirementRow(entry.report, requirement).state === 'met')
-  return { ...report, others: report.others.filter(({ set, need }) => !isEnough(set, need.requirement)), unmet: report.unmet.filter(({ requirement }) => requirementRow(requirements.value, requirement).have === undefined) }
+  const isOpen = ({ set, need }: typeof report.others[number]) => props.requirements.some(entry => entry.set === set && ['unknown', 'unclear'].includes(requirementRow(entry.report, need.requirement).state))
+  return { ...report, others: report.others.filter(isOpen), unmet: report.unmet.filter(({ requirement }) => requirementRow(ownRequirements.value, requirement).have === undefined) }
 })
-const missesOwn = computed(() => !props.readonly && requirements.value.rows.some(({ need, have }) => need !== undefined && have === undefined))
+const missesOwn = computed(() => !props.readonly && ownRequirements.value.rows.some(({ need, have }) => need !== undefined && have === undefined))
 /** Lines that leave the attributes open only matter to those who have told them. */
-const attributeNotes = computed(() => knownAttributes(props.character).length ? requirements.value.notes : [])
+const attributeNotes = computed(() => knownAttributes(props.character).length ? ownRequirements.value.notes : [])
 
 /** Nothing is missing for a value an item sets on its own. */
 const unknown = computed(() => {
@@ -67,11 +69,7 @@ const unknown = computed(() => {
 /** What is only too low with another weapon set, which a skill can change to at any time. */
 const otherSets = computed(() => props.sets.filter(({ set }) => set !== props.weaponSet).flatMap(({ set, sums }) => {
   const short = buildResistances(sums, props.character).rows.filter(({ resistance, missing, isFixed }) => !isFixed && report.value && missing > rowOf(report.value, resistance).missing)
-  const needed = setRequirements.value.find(entry => entry.set === set)?.report.rows.filter(({ requirement, missing }) => missing > requirementRow(requirements.value, requirement).missing) ?? []
-  const values = [
-    ...short.map(({ resistance, missing }) => ({ name: resistanceName(resistance), missing })),
-    ...needed.map(({ requirement, missing }) => ({ name: requirement === 'level' ? t('armoury.needs.level') : labelParts(requirement).name, missing }))
-  ].map(({ name, missing }) => `${name} ${missing.toLocaleString(locale.value)}`).join(', ')
+  const values = short.map(({ resistance, missing }) => `${resistanceName(resistance)} ${missing.toLocaleString(locale.value)}`).join(', ')
   return values ? [t('armoury.resistances.otherSet', { set: WEAPON_SET_NAMES[set], values })] : []
 }))
 const left = computed(() => [
@@ -84,7 +82,7 @@ const left = computed(() => [
 const isOpen = ref(false)
 const detailsId = useId()
 /** What nobody would notice while the details are closed. */
-const hintCount = computed(() => otherSets.value.length + left.value.length + needs.value.others.length + needs.value.unmet.length + needs.value.unread.length + attributeNotes.value.length + Math.min(1, requirements.value.unusable.length))
+const hintCount = computed(() => otherSets.value.length + left.value.length + needs.value.others.length + needs.value.unmet.length + needs.value.unread.length + attributeNotes.value.length)
 
 const isEditing = ref(false)
 /** The settings start at the values of the game. */
@@ -96,6 +94,7 @@ function takeFromGame() {
 watch(isEditing, (now) => {
   if (!now) startsWithGame.value = false
 })
+defineExpose({ takeFromGame })
 const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text-muted uppercase'
 </script>
 
@@ -140,9 +139,20 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
         <h3 :class="CAPTION">
           {{ t('armoury.needs.values') }}
         </h3>
-        <ArmouryAttributeTiles :rows="requirements.rows" />
+        <ArmouryAttributeTiles :rows="ownRequirements.rows" />
       </section>
     </div>
+
+    <ArmouryUnusableList
+      v-if="unusable.length"
+      :items="unusable"
+      class="mx-4 mb-4 sm:mx-5"
+      @open="emit('open', $event)"
+    >
+      <p class="text-xs leading-5 text-muted">
+        {{ t('armoury.unusable.help') }}
+      </p>
+    </ArmouryUnusableList>
 
     <div
       v-if="unknown.length || missesOwn"
@@ -202,8 +212,8 @@ const CAPTION = 'font-condensed text-[11px] font-semibold tracking-[0.14em] text
         :sums="sums"
         :report="report"
         :needs="needs"
-        :requirements="requirements"
-        :set-requirements="setRequirements"
+        :requirements="ownRequirements"
+        :set-requirements="requirements"
         :attribute-notes="attributeNotes"
         :weapon-set="weaponSet"
         :other-sets="otherSets"

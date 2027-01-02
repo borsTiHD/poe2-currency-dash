@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
+import type { SetUnusableItem } from '~/utils/gearAttributes'
 import { WEAPON_SET_NAMES, type WeaponSet } from '~/utils/gearSlots'
 import { gearStatBlocks, type GearStats, type ReadGear } from '~/utils/gearStats'
 
@@ -13,11 +14,13 @@ const props = defineProps<{
   withWishes: boolean
   /** A two-handed weapon and something in the other hand are both counted. */
   handsConflict: boolean
+  /** Items the game leaves out at the moment; their values are part of the sums all the same. */
+  unusable: SetUnusableItem[]
 }>()
 defineEmits<{ open: [source: ReadGear] }>()
 
 const { t } = useI18n()
-const { gapText } = useGearStatTexts()
+const { gapText, sourceName } = useGearStatTexts()
 
 const blocks = computed(() => gearStatBlocks(props.sums))
 /** No column stays empty on wide screens. */
@@ -28,6 +31,7 @@ const flasks = computed(() => props.sums.stats.filter(({ group }) => group === '
 const comparesSets = ref(false)
 const canCompare = computed(() => props.sets.length > 1)
 const setsId = useId()
+const leftOutInGame = computed(() => props.unusable.filter(({ set }) => set === props.weaponSet || (comparesSets.value && canCompare.value)).map(({ source }) => source))
 
 const gaps = computed(() => [...(props.handsConflict ? [t('armoury.sums.gaps.hands')] : []), ...props.sums.gaps.map(gapText)])
 </script>
@@ -61,6 +65,16 @@ const gaps = computed(() => [...(props.handsConflict ? [t('armoury.sums.gaps.han
         role="status"
       >
         {{ t(withWishes ? 'armoury.sums.countsWishes' : 'armoury.sums.countsWorn', { set: WEAPON_SET_NAMES[weaponSet] }) }}
+      </p>
+      <p
+        v-if="leftOutInGame.length"
+        class="flex gap-2 text-sm"
+      >
+        <UIcon
+          name="i-lucide-ban"
+          class="mt-0.5 size-4 shrink-0 text-error"
+        />
+        {{ t('armoury.unusable.inSums', { names: [...new Set(leftOutInGame.map(sourceName))].join(', ') }) }}
       </p>
 
       <div

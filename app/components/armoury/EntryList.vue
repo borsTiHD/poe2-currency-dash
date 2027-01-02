@@ -14,6 +14,8 @@ defineProps<{
   empty: string
   selected?: string
   flashed: string | null
+  /** Ids of the items the character cannot use. */
+  unusable?: Set<string>
   /** Ids of entries with something worth a look. */
   noticed?: string[]
   /** Ids of the entries that fit the search, `null` while nobody searches in them. */
@@ -49,6 +51,7 @@ const { t } = useI18n()
         :worn="shown"
         :selected="selected === shown.entry.id"
         :flashed="shown.entry.id === flashed"
+        :unusable="unusable?.has(shown.entry.id)"
         :noticed="noticed?.includes(shown.entry.id)"
         :search="found ? found.has(shown.entry.id) ? 'item' : 'none' : undefined"
         class="size-12"

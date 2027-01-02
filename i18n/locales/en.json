@@ -1747,10 +1747,33 @@
       "missing": "{missing} missing, {value} needed",
       "unclear": "{value} needed, uncertain",
       "enter": "Enter level and attributes, and the page checks whether they are enough for your items.",
-      "excluded": "Not enough for: {names}. The attributes on it therefore do not count here, but they do in the values of the gear.",
       "notes": {
         "gives": "{name}: “{text}” changes {names}, but not by an amount the page can tell.",
         "needs": "{name}: “{text}” changes what items need ({names}). Whether it is enough stays open."
+      }
+    },
+    "unusable": {
+      "title": "Not usable in the game:",
+      "titleWish": "Not usable with your wishes:",
+      "titleWithSet": "Not usable with weapon set {set}:",
+      "mark": "Not usable in the game",
+      "withSet": "with weapon set {set}",
+      "count": "{count} item not usable | {count} items not usable",
+      "help": "Nothing on it works in the game at the moment. Level and attributes leave these items out therefore, resistances and the values of the gear go on counting them.",
+      "inSums": "Not usable in the game at the moment, but counted here: {names}.",
+      "because": "It would be enough if the attributes on this counted: {names}.",
+      "again": "Only enough while you wear it. Once you take it off, this is missing to put it on again: {missing}.",
+      "have": {
+        "level": "level {value} needed, you have {have}",
+        "attribute": "{value} {what} needed, you have {have}"
+      },
+      "left": {
+        "level": "level {value} needed, you have {have}",
+        "attribute": "{value} {what} needed, {have} left"
+      },
+      "missing": {
+        "level": "{missing} levels",
+        "attribute": "{missing} {what}"
       }
     },
     "finder": {
@@ -1819,6 +1842,10 @@
       "alsoGone": "Not part of this, although it goes, too: {names}.",
       "limits": "“≥” means at least, “≤” at most.",
       "warnings": {
+        "unusable": "Not usable any more afterwards: {name}{set} ({needs}).",
+        "unusableNew": "The new item is not usable{set}: {needs}.",
+        "putOn": "Missing to put it on: {missing}. Afterwards it is enough. Wear something else for a moment that gives you that.",
+        "putOnMaybe": "Maybe missing to put it on: {missing}. Afterwards it is enough. To be sure, wear something else for a moment that gives you that.",
         "attribute": "{lost} less {what} from the gear. {name} needs {value}. Whether it is still enough, the page does not know.",
         "need": "Needs more than your items so far: {what} {value}."
       }

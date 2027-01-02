@@ -85,12 +85,9 @@ const LINK = 'cursor-pointer text-left break-words underline decoration-dotted u
       {{ t('armoury.needs.none') }}
     </p>
     <ul
-      v-if="others.length || requirements.unusable.length || notes.length || report.unmet.length || report.unread.length || hasSearches"
+      v-if="others.length || notes.length || report.unmet.length || report.unread.length || hasSearches"
       class="space-y-1.5 text-xs leading-5"
     >
-      <li v-if="requirements.unusable.length">
-        {{ t('armoury.needs.excluded', { names: requirements.unusable.map(sourceName).join(', ') }) }}
-      </li>
       <li
         v-for="(note, index) in notes"
         :key="index"

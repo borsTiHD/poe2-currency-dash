@@ -15,6 +15,8 @@ const props = defineProps<{
   heldBy?: WornItem
   selected?: boolean
   flashed?: boolean
+  /** The character does not have what the item needs, so the game leaves it out. */
+  unusable?: boolean
   /** Something about this item is worth a look. */
   noticed?: boolean
   /** Short name in the corner, e.g. of the weapon set. */
@@ -34,7 +36,7 @@ const FRAMES: Record<WornItem['rarity'], string> = {
 }
 const frame = computed(() => {
   // A double line and a bookmark, so it does not take colors to tell a wish from an item.
-  if (props.worn) return [FRAMES[props.worn.rarity], props.worn.isWish ? 'border-4 border-double' : 'border']
+  if (props.worn) return [props.unusable ? 'border-error bg-item-slot' : FRAMES[props.worn.rarity], props.worn.isWish ? 'border-4 border-double' : props.unusable ? 'border-2' : 'border']
   return props.heldBy ? 'border border-item-frame/40 bg-item-surface' : 'border border-dashed border-item-frame/50 bg-item-surface'
 })
 
@@ -49,7 +51,7 @@ const description = computed(() => {
   const name = worn?.isWish ? t('armoury.wish.named', { name: worn.name }) : worn?.name
   const found = props.search === 'item' ? t('armoury.finder.hit') : props.search === 'wish' ? t('armoury.finder.wishHit') : ''
   const content = name ?? (heldBy ? t('armoury.heldBy', { name: heldBy.name }) : t('armoury.empty'))
-  return [`${props.label}: ${content}`, props.worn?.isEdited ? t('armoury.edit.note') : '', props.wish ? t('armoury.wish.beside', { name: props.wish.name }) : '', props.noticed ? t('armoury.noticed') : '', found].filter(Boolean).join('. ')
+  return [`${props.label}: ${content}`, props.unusable ? t('armoury.unusable.mark') : '', props.worn?.isEdited ? t('armoury.edit.note') : '', props.wish ? t('armoury.wish.beside', { name: props.wish.name }) : '', props.noticed ? t('armoury.noticed') : '', found].filter(Boolean).join('. ')
 })
 </script>
 
@@ -66,7 +68,7 @@ const description = computed(() => {
     <span
       v-if="pictured"
       class="absolute inset-0 flex items-center justify-center p-[6%]"
-      :class="[worn ? '' : 'opacity-30 grayscale', isDimmed ? 'opacity-20 grayscale' : '']"
+      :class="[worn ? '' : 'opacity-30 grayscale', unusable ? 'opacity-60 grayscale' : '', isDimmed ? 'opacity-20 grayscale' : '']"
     >
       <ItemArt
         :src="pictured.art"
@@ -108,10 +110,15 @@ const description = computed(() => {
       />
     </span>
     <span
-      v-if="noticed || worn?.isEdited"
+      v-if="noticed || unusable || worn?.isEdited"
       class="absolute top-0 right-0 flex items-center gap-0.5 p-0.5"
-      :class="{ 'bg-item-surface/80': worn?.isEdited }"
+      :class="{ 'bg-item-surface/80': unusable || worn?.isEdited }"
     >
+      <UIcon
+        v-if="unusable"
+        name="i-lucide-ban"
+        class="size-3.5 text-error"
+      />
       <UIcon
         v-if="worn?.isEdited"
         name="i-lucide-pencil"

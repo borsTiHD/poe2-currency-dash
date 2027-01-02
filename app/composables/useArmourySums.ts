@@ -1,5 +1,6 @@
 import { useGearStatTexts } from '~/composables/useGearStatTexts'
 import { useTradeStats } from '~/composables/useTradeStats'
+import { buildRequirements, missingToPutOn, unusableInSets, type NeedShortage } from '~/utils/gearAttributes'
 import { findGearStats, findInGear, gearQueryWords } from '~/utils/gearSearch'
 import { buildGearStats, countedGear, hasHandsConflict, readGearSet, usedWeaponSets, type ReadGear } from '~/utils/gearStats'
 import { placedEntries, type GearSet } from '~/utils/gearStore'
@@ -34,6 +35,32 @@ export function useArmourySums(gearSet: () => GearSet) {
     return { set, gear, sums: buildGearStats(gear) }
   }))
 
+  // Level and attributes
+
+  /** Every weapon set on its own, the open one in front. */
+  const reportsOf = (gear: ReadGear[], isWished: boolean) => {
+    const { weaponSet, character } = gearSet()
+    const others = usedWeaponSets(sources.value ?? [], isWished).filter(set => set !== weaponSet)
+    return [
+      { set: weaponSet, report: buildRequirements(gear, character) },
+      ...others.map(set => ({ set, report: buildRequirements(countedGear(sources.value ?? [], set, isWished), character) }))
+    ]
+  }
+  const requirements = computed(() => reportsOf(counted.value, withWishes.value))
+  /** Everything that is part of the sums and cannot be used. */
+  const unusable = computed(() => unusableInSets(requirements.value))
+  /** For the slots, which show what is worn now: a wish next to an item changes nothing about it. */
+  const shownUnusable = computed(() => withWishes.value
+    ? [...unusableInSets(reportsOf(wornGear.value, false)), ...unusable.value.filter(({ source }) => source.isWish)]
+    : unusable.value)
+  const unusableIds = computed(() => new Set(shownUnusable.value.filter(({ onlyWith }) => !onlyWith).map(({ source }) => source.id)))
+  const unusableOf = (entryId: string) => shownUnusable.value.filter(({ source }) => source.id === entryId)
+  /** What is missing to put a worn item on again once it is taken off. */
+  function missingAgain(entryId: string): NeedShortage[] {
+    const source = wornGear.value.find(({ id }) => id === entryId)
+    return source ? missingToPutOn(wornGear.value, source, gearSet().character) : []
+  }
+
   // Search
 
   const query = ref('')
@@ -53,5 +80,5 @@ export function useArmourySums(gearSet: () => GearSet) {
     }
   })
 
-  return { isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, query, words, found, results }
+  return { isEmpty, failed, load, hasWishes, withWishes, counted, sums, wornGear, handsConflict, weaponSets, requirements, unusable, unusableIds, unusableOf, missingAgain, query, words, found, results }
 }

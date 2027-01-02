@@ -15,6 +15,8 @@ const props = defineProps<{
   flashed: string | null
   /** Places with something worth a look. */
   noticed: GearSlotId[]
+  /** Ids of the items the character cannot use. */
+  unusable: Set<string>
   /** Ids of the entries that fit the search, `null` while nobody searches. */
   found: Set<string> | null
 }>()
@@ -84,6 +86,7 @@ function searchOf({ worn, wish }: ShownSlot): 'item' | 'wish' | 'none' | undefin
 }
 
 const isSelected = (id: GearSlotId) => Boolean(props.selection && 'place' in props.selection && props.selection.place === id)
+const isUnusable = (worn?: WornItem) => Boolean(worn && props.unusable.has(worn.entry.id))
 const hasWeapons = (set: WeaponSet) => byPlace.value.has(weaponSlot('main', set)) || byPlace.value.has(weaponSlot('off', set))
 /** The tabs are above both hands like in the game; for keyboard and screen readers once is enough. */
 const TABS: Array<{ hand: WeaponHand, repeated: boolean }> = [{ hand: 'main', repeated: false }, { hand: 'off', repeated: true }]
@@ -138,6 +141,7 @@ const GRID = 'grid grid-cols-16 gap-1 [--gear-edge:0] @md:grid-cols-20 @md:[--ge
           :label="placeName(id)"
           :selected="isSelected(id)"
           :flashed="flashed !== null && [slot.worn, slot.wish].some(shown => shown?.entry.id === flashed)"
+          :unusable="isUnusable(slot.worn)"
           :noticed="noticed.includes(id)"
           :search="searchOf({ id, area, ...slot })"
           @pick="emit('pick', id)"
@@ -148,6 +152,7 @@ const GRID = 'grid grid-cols-16 gap-1 [--gear-edge:0] @md:grid-cols-20 @md:[--ge
           v-bind="slot"
           :style="placed(area)"
           :label="placeName(id)"
+          :unusable="isUnusable(slot.worn)"
           :noticed="noticed.includes(id)"
           :search="searchOf({ id, area, ...slot })"
           class="hidden @md:flex"

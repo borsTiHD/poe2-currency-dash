@@ -1,7 +1,8 @@
 import { useGearTexts } from '~/composables/useGearTexts'
 import { gearItemName } from '~/utils/gearPaste'
 import type { GearStatDelta } from '~/utils/gearCompare'
-import type { AttributeNote, RequirementRow } from '~/utils/gearAttributes'
+import type { AttributeNote, NeedShortage, RequirementRow, SetUnusableItem } from '~/utils/gearAttributes'
+import { WEAPON_SET_NAMES } from '~/utils/gearSlots'
 import type { GearStat, GearStatGap, GearStatPart, ReadGear } from '~/utils/gearStats'
 import type { EditorRowLabel } from '~/utils/itemEditor'
 import type { ItemRequirement } from '~/utils/itemText'
@@ -69,6 +70,19 @@ export function useGearStatTexts() {
     name: sourceName(part.source), text: part.text ?? '', names: attributes.map(attribute => labelParts(attribute).name).join(', ')
   })
 
+  /** `have` = what there is now, `left` = after a swap, `missing` = only the difference. */
+  const shortageText = (shortages: NeedShortage[], form: 'have' | 'left' | 'missing' = 'have') => shortages.map(({ requirement, value, have }) => t(
+    `armoury.unusable.${form}.${requirement === 'level' ? 'level' : 'attribute'}`,
+    { what: requirement === 'level' ? '' : labelParts(requirement).name, value: wholeText(value), have: wholeText(have), missing: wholeText(value - have) }
+  )).join('; ')
+  /** Other items that are out and would be enough for it. */
+  const causeText = ({ causes }: Pick<SetUnusableItem, 'causes'>) => causes.length ? t('armoury.unusable.because', { names: causes.map(sourceName).join(', ') }) : ''
+  const withSet = ({ onlyWith }: Pick<SetUnusableItem, 'onlyWith'>) => onlyWith ? ` ${t('armoury.unusable.withSet', { set: WEAPON_SET_NAMES[onlyWith] })}` : ''
+  function unusableTitle({ onlyWith, source }: SetUnusableItem): string {
+    if (onlyWith) return t('armoury.unusable.titleWithSet', { set: WEAPON_SET_NAMES[onlyWith] })
+    return t(source.isWish ? 'armoury.unusable.titleWish' : 'armoury.unusable.title')
+  }
+
   /** How much more or less it is. */
   function deltaText(stat: GearStat, { values, limit }: GearStatDelta): string {
     const value = numbersText(stat, values, true)
@@ -98,5 +112,5 @@ export function useGearStatTexts() {
     return t(`armoury.sums.gaps.${gap.kind}`, { name })
   }
 
-  return { labelName, labelParts, needName, wholeText, givenText, needText, attributeNoteText, statName, valueText, statValue, statCell, deltaText, entryName, sourceName, gapText }
+  return { labelName, labelParts, needName, wholeText, givenText, needText, attributeNoteText, shortageText, causeText, withSet, unusableTitle, statName, valueText, statValue, statCell, deltaText, entryName, sourceName, gapText }
 }

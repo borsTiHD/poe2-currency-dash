@@ -16,6 +16,8 @@ const props = defineProps<{
   weaponSet: WeaponSet
   selection: GearSelection | null
   notices: GearNotice[]
+  /** Ids of the items the character cannot use. */
+  unusable: Set<string>
   /** Id of the entry that lights up. */
   flashed?: string | null
   searchable: boolean
@@ -65,6 +67,7 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         :weapon-set="weaponSet"
         :selection="selection"
         :flashed="flashed ?? null"
+        :unusable="unusable"
         :noticed="noticedSlots"
         :found="found"
         @pick="$emit('pick', { place: $event })"
@@ -79,6 +82,7 @@ const noticedJewels = computed(() => props.notices.flatMap(notice => notice.kind
         :empty="t('armoury.jewelsEmpty')"
         :selected="selection && 'jewel' in selection ? selection.jewel : undefined"
         :flashed="flashed ?? null"
+        :unusable="unusable"
         :noticed="noticedJewels"
         :found="found"
         @pick="$emit('pick', { jewel: $event })"
