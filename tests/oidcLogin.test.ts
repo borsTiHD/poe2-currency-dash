@@ -32,6 +32,7 @@ function oidcSettings(): Record<string, unknown> {
 
 const runtime = {
   public: { appVersion: '1.0.0' },
+  updateCheck: { enabled: false },
   contact: 'operator@example.com',
   serverLogLevel: 'warn',
   exchangeProvider: 'poe.ninja',
@@ -59,6 +60,7 @@ const router = h3.createRouter()
   .get('/test/user', h3.defineEventHandler(async event => (await requireRole(event, 'user')).session))
   .get('/api/server-info', (await import('~~/server/api/server-info.get')).default)
   .get('/api/server-info/rate-limits', (await import('~~/server/api/server-info/rate-limits.get')).default)
+  .get('/api/server-info/update', (await import('~~/server/api/server-info/update.get')).default)
 const app = h3.createApp({ onError: () => {} })
 app.use(router)
 const handle = h3.toWebHandler(app)
@@ -92,7 +94,8 @@ async function readSession(browser: Browser): Promise<AuthSessionResponse> {
 async function serverInfoStatus(browser: Browser): Promise<number[]> {
   return [
     (await browser.request('/api/server-info')).status,
-    (await browser.request('/api/server-info/rate-limits')).status
+    (await browser.request('/api/server-info/rate-limits')).status,
+    (await browser.request('/api/server-info/update')).status
   ]
 }
 
@@ -133,7 +136,7 @@ describe('OIDC login', () => {
     })
     expect(await login(browser)).toBe('/server-info?tab=alerts')
     expect(await readSession(browser)).toEqual({ method: 'oidc', role: 'admin', name: 'Exile' })
-    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+    expect(await serverInfoStatus(browser)).toEqual([200, 200, 200])
   })
 
   it('sets protected cookies and leaves no login cookie or readable data behind', async () => {
@@ -160,7 +163,7 @@ describe('OIDC login', () => {
   it('gives visitors no cookie', async () => {
     const browser = createBrowser()
     expect(await readSession(browser)).toEqual({ method: 'oidc', role: null, name: null })
-    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    expect(await serverInfoStatus(browser)).toEqual([401, 401, 401])
     expect(browser.setCookies).toEqual([])
   })
 
@@ -169,7 +172,7 @@ describe('OIDC login', () => {
     const browser = createBrowser()
     expect(await login(browser)).toBe('/login?reason=forbidden&returnTo=%2Fserver-info%3Ftab%3Dalerts')
     expect((await readSession(browser)).role).toBeNull()
-    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    expect(await serverInfoStatus(browser)).toEqual([401, 401, 401])
   })
 
   it('reads the groups from the user info when the ID token has none', async () => {
@@ -283,7 +286,7 @@ describe('users without admin rights', () => {
     const browser = createBrowser()
     expect(await login(browser)).toBe('/server-info?tab=alerts')
     expect(await readSession(browser)).toEqual({ method: 'oidc', role: 'user', name: 'Guest' })
-    expect(await serverInfoStatus(browser)).toEqual([403, 403])
+    expect(await serverInfoStatus(browser)).toEqual([403, 403, 403])
     expect(await (await browser.request('/api/server-info')).json()).toMatchObject({ data: { code: 'adminRequired' } })
     expect(await (await browser.request('/test/user')).json()).toEqual({ subject: 'user-1', name: 'Guest', role: 'user' })
   })
@@ -293,7 +296,7 @@ describe('users without admin rights', () => {
     const browser = createBrowser()
     await login(browser)
     expect((await readSession(browser)).role).toBe('admin')
-    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+    expect(await serverInfoStatus(browser)).toEqual([200, 200, 200])
     expect((await browser.request('/test/user')).status).toBe(200)
   })
 
@@ -303,7 +306,7 @@ describe('users without admin rights', () => {
     await login(browser)
     provider.idToken = { groups: ['poe2_users'] }
     await login(browser)
-    expect(await serverInfoStatus(browser)).toEqual([403, 403])
+    expect(await serverInfoStatus(browser)).toEqual([403, 403, 403])
   })
 
   it('refuses visitors and people in neither group', async () => {
@@ -343,9 +346,9 @@ describe('admin session', () => {
     const browser = createBrowser()
     await login(browser)
     vi.setSystemTime(NOW + 8 * 3_600_000 - 60_000)
-    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+    expect(await serverInfoStatus(browser)).toEqual([200, 200, 200])
     vi.setSystemTime(NOW + 8 * 3_600_000 + 60_000)
-    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    expect(await serverInfoStatus(browser)).toEqual([401, 401, 401])
   })
 
   it('is not accepted after changes to the secret, the group or the client', async () => {
@@ -353,10 +356,10 @@ describe('admin session', () => {
     await login(browser)
     for (const change of [{ sessionSecret: 'another-long-enough-session-secret-value' }, { adminGroup: 'others' }, { clientId: 'other-client' }]) {
       runtime.oidc = { ...oidcSettings(), ...change }
-      expect(await serverInfoStatus(browser), JSON.stringify(Object.keys(change))).toEqual([401, 401])
+      expect(await serverInfoStatus(browser), JSON.stringify(Object.keys(change))).toEqual([401, 401, 401])
     }
     runtime.oidc = oidcSettings()
-    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+    expect(await serverInfoStatus(browser)).toEqual([200, 200, 200])
   })
 
   it('rejects manipulated cookies, the login cookie and session headers', async () => {
@@ -369,7 +372,7 @@ describe('admin session', () => {
     for (const value of [`${sealed.slice(0, -4)}AAAA`, 'nonsense', loginCookie]) {
       const browser = createBrowser()
       browser.jar.set(SESSION_COOKIE, value)
-      expect(await serverInfoStatus(browser)).toEqual([401, 401])
+      expect(await serverInfoStatus(browser)).toEqual([401, 401, 401])
     }
     const viaHeader = await createBrowser().request('/api/server-info', { headers: { [`x-${SESSION_COOKIE}-session`]: sealed } })
     expect(viaHeader.status).toBe(401)
@@ -381,14 +384,14 @@ describe('admin session', () => {
     await login(first)
     await login(second)
     await startNewSessionGeneration()
-    expect(await serverInfoStatus(first)).toEqual([401, 401])
+    expect(await serverInfoStatus(first)).toEqual([401, 401, 401])
     expect((await readSession(second)).role).toBeNull()
     // A clock that was set back must neither keep the old session alive nor lock out new ones.
     vi.setSystemTime(NOW - 3_600_000)
-    expect(await serverInfoStatus(first)).toEqual([401, 401])
+    expect(await serverInfoStatus(first)).toEqual([401, 401, 401])
     await login(first)
-    expect(await serverInfoStatus(first)).toEqual([200, 200])
-    expect(await serverInfoStatus(second)).toEqual([401, 401])
+    expect(await serverInfoStatus(first)).toEqual([200, 200, 200])
+    expect(await serverInfoStatus(second)).toEqual([401, 401, 401])
   })
 
   it('counts nobody as signed in while the database is not readable', async () => {
@@ -396,11 +399,11 @@ describe('admin session', () => {
     await login(browser)
     generation.readable = false
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(await serverInfoStatus(browser)).toEqual([401, 401])
+    expect(await serverInfoStatus(browser)).toEqual([401, 401, 401])
     expect((await readSession(browser)).role).toBeNull()
     expect(await login(createBrowser())).toContain('reason=failed')
     generation.readable = true
-    expect(await serverInfoStatus(browser)).toEqual([200, 200])
+    expect(await serverInfoStatus(browser)).toEqual([200, 200, 200])
   })
 
   it('signs out only on requests from the dashboard itself', async () => {
@@ -418,9 +421,9 @@ describe('server info access', () => {
   it('stays open for everyone by default', async () => {
     runtime.oidc = {}
     runtime.serverInfo.access = 'public'
-    expect(await serverInfoStatus(createBrowser())).toEqual([200, 200])
+    expect(await serverInfoStatus(createBrowser())).toEqual([200, 200, 200])
     runtime.serverInfo.access = undefined
-    expect(await serverInfoStatus(createBrowser())).toEqual([200, 200])
+    expect(await serverInfoStatus(createBrowser())).toEqual([200, 200, 200])
   })
 
   it('locks everyone out when the login is missing or incomplete', async () => {
@@ -428,7 +431,7 @@ describe('server info access', () => {
     await login(browser)
     for (const oidc of [{}, { ...oidcSettings(), adminGroup: '' }, { ...oidcSettings(), sessionSecret: 'short' }]) {
       runtime.oidc = oidc
-      expect(await serverInfoStatus(browser)).toEqual([503, 503])
+      expect(await serverInfoStatus(browser)).toEqual([503, 503, 503])
       expect(await readSession(browser)).toEqual({ method: null, role: null, name: null })
       expect((await browser.request('/api/auth/login')).status).toBe(404)
       expect((await browser.request('/api/auth/callback?code=x&state=y')).status).toBe(404)
@@ -438,13 +441,13 @@ describe('server info access', () => {
 
   it('treats an unknown access value as admin only', async () => {
     runtime.serverInfo.access = 'admins'
-    expect(await serverInfoStatus(createBrowser())).toEqual([401, 401])
+    expect(await serverInfoStatus(createBrowser())).toEqual([401, 401, 401])
   })
 
   it('stays off for admins too when the server info is disabled', async () => {
     const browser = createBrowser()
     await login(browser)
     runtime.serverInfo.enabled = false
-    expect(await serverInfoStatus(browser)).toEqual([404, 404])
+    expect(await serverInfoStatus(browser)).toEqual([404, 404, 404])
   })
 })

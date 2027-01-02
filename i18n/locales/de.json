@@ -1003,6 +1003,20 @@
         "more": "und {count} weitere"
       }
     },
+    "update": {
+      "title": "Update verfügbar: v{version}",
+      "description": "Dieser Server läuft noch mit v{current}.",
+      "descriptionDated": "Dieser Server läuft noch mit v{current}. Die neue Version ist vom {date}.",
+      "releaseNotes": "Änderungen ansehen",
+      "howTo": "So geht das Update",
+      "checked": "Geprüft: {time}",
+      "state": {
+        "current": "Aktuell",
+        "outdated": "v{version} verfügbar",
+        "unknown": "Update-Prüfung nicht möglich",
+        "off": "Update-Prüfung aus"
+      }
+    },
     "contact": {
       "label": "Kontakt für Anbieter",
       "set": "Gesetzt",

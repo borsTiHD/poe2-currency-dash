@@ -61,6 +61,7 @@ export default defineNuxtConfig({
     // POE2_SECURITY_FRAME_ANCESTORS="self" (default self; CSP frame-ancestors: none, *, or space-separated origins)
     // POE2_SERVER_INFO_ENABLED=true | false (default true; /server-info page + /api/server-info)
     // POE2_SERVER_INFO_ACCESS=public | admin (default public; admin = only for signed-in admins)
+    // POE2_UPDATE_CHECK_ENABLED=true | false (default true; the server info compares the version with the latest GitHub release)
     // POE2_OIDC_ISSUER / _CLIENT_ID / _CLIENT_SECRET / _REDIRECT_URL / _ADMIN_GROUP / _SESSION_SECRET (all six = login on)
     // POE2_OIDC_USER_GROUP (members may sign in without admin rights, empty = admins only)
     // POE2_OIDC_SCOPES="openid profile groups", POE2_OIDC_GROUPS_CLAIM=groups, POE2_OIDC_SESSION_HOURS=8 (docs/authentication.md)
@@ -88,6 +89,9 @@ export default defineNuxtConfig({
     serverInfo: {
       enabled: true,
       access: 'public'
+    },
+    updateCheck: {
+      enabled: true
     },
     oidc: {
       issuer: '',

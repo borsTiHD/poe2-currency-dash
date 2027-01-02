@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ServerInfoResponse } from '~~/shared/types/poe'
+import type { ServerInfoResponse, UpdateState, UpdateStatusResponse } from '~~/shared/types/poe'
 import type { ServerRateLimitsState } from '~/composables/useServerRateLimits'
 import { formatBytes } from '~/utils/bytes'
 import { formatCountdown } from '~/utils/countdown'
@@ -22,6 +22,8 @@ import {
 const props = defineProps<{
   info: ServerInfoResponse
   rateLimits: ServerRateLimitsState
+  /** Null while it is loading. */
+  update: UpdateStatusResponse | null
   nowMs: number | null
 }>()
 
@@ -153,6 +155,33 @@ const alertsTile = computed<StatusTile | null>(() => {
 const tiles = computed(() => [schedulerTile.value, rateLimitTile.value, databaseTile.value, trackedTile.value, alertsTile.value]
   .filter((tile): tile is StatusTile => tile !== null))
 
+const UPDATE_COLORS: Record<UpdateState, 'success' | 'warning' | 'neutral'> = {
+  current: 'success',
+  outdated: 'warning',
+  unknown: 'neutral',
+  off: 'neutral'
+}
+
+const repositoryUrl = useRuntimeConfig().public.repositoryUrl
+
+const updateNotice = computed(() => {
+  const release = props.update?.state === 'outdated' ? props.update.latest : null
+  if (!release) return null
+  const versions = { version: release.version, current: info.value.version }
+  return {
+    title: t('serverInfo.update.title', versions),
+    description: release.publishedAt === null
+      ? t('serverInfo.update.description', versions)
+      : t('serverInfo.update.descriptionDated', { ...versions, date: formatDateTime(release.publishedAt, { dateStyle: 'medium' }) }),
+    actions: [
+      { label: t('serverInfo.update.releaseNotes'), icon: 'i-lucide-external-link', to: release.url, target: '_blank' },
+      ...(repositoryUrl
+        ? [{ label: t('serverInfo.update.howTo'), icon: 'i-lucide-book-open', color: 'neutral' as const, variant: 'subtle' as const, to: `${repositoryUrl}/blob/main/docs/deployment.md#updates`, target: '_blank' }]
+        : [])
+    ]
+  }
+})
+
 const healthBorder: Record<ServerHealth, string> = {
   ok: 'border-t-success',
   warning: 'border-t-warning',
@@ -163,6 +192,16 @@ const healthBorder: Record<ServerHealth, string> = {
 
 <template>
   <div class="space-y-6">
+    <UAlert
+      v-if="updateNotice"
+      color="info"
+      variant="subtle"
+      icon="i-lucide-circle-arrow-up"
+      :title="updateNotice.title"
+      :description="updateNotice.description"
+      :actions="updateNotice.actions"
+    />
+
     <UAlert
       v-if="info.contact !== 'set'"
       color="warning"
@@ -230,8 +269,20 @@ const healthBorder: Record<ServerHealth, string> = {
             <dt class="text-muted">
               {{ t('serverInfo.appVersion') }}
             </dt>
-            <dd class="font-mono text-xs font-medium text-highlighted">
-              v{{ info.version }}
+            <dd class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <span
+                v-if="update?.checkedAt"
+                class="text-xs text-muted"
+              >{{ t('serverInfo.update.checked', { time: relativeTime(update.checkedAt) }) }}</span>
+              <span class="font-mono text-xs font-medium text-highlighted">v{{ info.version }}</span>
+              <UBadge
+                v-if="update"
+                :color="UPDATE_COLORS[update.state]"
+                variant="subtle"
+                size="sm"
+              >
+                {{ t(`serverInfo.update.state.${update.state}`, { version: update.latest?.version ?? '' }) }}
+              </UBadge>
             </dd>
           </div>
           <div class="flex items-center justify-between gap-4 py-2.5">

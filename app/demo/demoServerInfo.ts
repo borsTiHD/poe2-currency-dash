@@ -8,10 +8,12 @@ import type {
   SchedulerTimelineItem,
   RateLimitActivityBucket,
   RateLimitStatusResponse,
-  ServerInfoResponse
+  ServerInfoResponse,
+  UpdateStatusResponse
 } from '~~/shared/types/poe'
 import { DEFAULT_TRADE_ITEM_INTERVAL_MINUTES, formatSnapshotIntervalLabel } from '~~/shared/types/constants'
 import { demoHash, demoRandom } from '~~/shared/utils/demoHistory'
+import { APP_REPOSITORY_URL } from '~~/shared/utils/userAgent'
 import { DEMO_TRACKED_PROFILES } from './demoTrade'
 import { demoFixtureIndex, loadDemoFixtureCategory } from './fixture'
 
@@ -293,6 +295,11 @@ export async function demoServerInfo(version: string, now = Date.now()): Promise
     },
     serverTime: now
   }
+}
+
+/** The demo is deployed with every release, so it is always up to date. */
+export function demoUpdateStatus(version: string, now = Date.now()): UpdateStatusResponse {
+  return { state: 'current', latest: { version, url: `${APP_REPOSITORY_URL}/releases`, publishedAt: null }, checkedAt: now }
 }
 
 const DEMO_ACTIVITY_MINUTES = 60

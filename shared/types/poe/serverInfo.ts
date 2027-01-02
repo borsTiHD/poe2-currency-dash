@@ -77,6 +77,23 @@ export interface ServerInfoResponse {
   serverTime: number
 }
 
+export interface AppRelease {
+  version: string
+  /** Page of the release on GitHub. */
+  url: string
+  publishedAt: number | null
+}
+
+/** `off` = switched off (`POE2_UPDATE_CHECK_ENABLED`), `unknown` = GitHub has not answered yet. */
+export type UpdateState = 'current' | 'outdated' | 'unknown' | 'off'
+
+export interface UpdateStatusResponse {
+  state: UpdateState
+  latest: AppRelease | null
+  /** Last answer of GitHub; stays while later checks fail. */
+  checkedAt: number | null
+}
+
 export type ServerInfoAccess = 'public' | 'admin'
 
 export interface AppConfigResponse {

@@ -37,6 +37,18 @@ The image runs as the non-root `node` user (uid/gid 1000) and declares a `HEALTH
 
 The app uses Node's built-in `node:sqlite` with Drizzle ORM; no native SQLite build step is required. Use a Node 22.5+ runtime image (the included Dockerfile uses Node 26).
 
+## Updates
+
+The **Server info** page shows whether a newer release exists and links to its release notes. To update a Docker Compose deployment, load the new image and recreate the container; database migrations run on start:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+This only brings a new version when the image tag moves along (`latest`, `<major>`, `<major>.<minor>`). With a full version in the compose file, change it first. A backup of the volume before an update is a good idea.
+
+The server asks the GitHub API for the latest release when somebody opens the page, at most every 6 hours (30 minutes after a failure). The request carries the app name and version, never `POE2_CONTACT`; visitors' browsers do not contact GitHub. `POE2_UPDATE_CHECK_ENABLED=false` switches it off. Nothing is installed automatically.
+
 ## Public deployments
 
 - Set `POE2_TRUST_PROXY=true` when running behind a reverse proxy that appends the client IP to `X-Forwarded-For` (otherwise all users share the history rate limit of the proxy IP). With several proxies in a chain (e.g. CDN + nginx) set the number of proxies instead, e.g. `2`. Only the entries added by those proxies are used, so clients cannot spoof their IP with their own header. Leave it `false` when the app is exposed directly.

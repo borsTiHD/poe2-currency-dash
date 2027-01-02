@@ -1003,6 +1003,20 @@
         "more": "and {count} more"
       }
     },
+    "update": {
+      "title": "Update available: v{version}",
+      "description": "This server still runs v{current}.",
+      "descriptionDated": "This server still runs v{current}. The new version was released on {date}.",
+      "releaseNotes": "Release notes",
+      "howTo": "How to update",
+      "checked": "Checked: {time}",
+      "state": {
+        "current": "Up to date",
+        "outdated": "v{version} available",
+        "unknown": "Update check failed",
+        "off": "Update check off"
+      }
+    },
     "contact": {
       "label": "Contact for providers",
       "set": "Set",
