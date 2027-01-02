@@ -92,14 +92,14 @@ const offered = computed(() => {
   const { cost } = props.entry
   return price && cost?.amount === price.amount && cost.currency === price.currency ? undefined : price
 })
-/** Off until the visitor wants it: on own items the price is the own asking price. */
-const takesPrice = ref(false)
+/** A wrong cost is easily removed, a forgotten price is gone. Only a cost that is already noted is never replaced unasked. */
+const takesPrice = ref(!props.entry.cost)
 const showsLeftOut = ref(true)
 const panel = useTemplateRef<HTMLElement>('panel')
 
 /** The decision is below the slots on small screens. */
 async function show() {
-  takesPrice.value = false
+  takesPrice.value = !props.entry.cost
   showsLeftOut.value = true
   await nextTick()
   panel.value?.focus({ preventScroll: true })

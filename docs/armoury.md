@@ -72,7 +72,7 @@ If the slot has a wish, the comparison also shows whether the new item fulfils i
 
 ### Costs
 
-If the text has a price from a listing (`Note: ~price 10 exalted`), it stands next to what your item cost. A checkbox enters it as the cost when you put the item on or on the bench. It is off at first, because on your own items it is your own asking price.
+If the text has a price from a listing (`Note: ~price 10 exalted`), it stands next to what your item cost. A checkbox enters it as the cost when you put the item on or on the bench. It is on at first, so the price does not get forgotten; on your own items it is your own asking price, switch it off there or remove the cost later. If the item already has another cost, e.g. on the bench, the checkbox is off, so that cost is not replaced by mistake.
 
 Different currencies are converted into the currency you compare with on the dashboard, or a smaller one if the amounts would be less than 1. That uses **today's rates** of the league chosen at the top, not those of the day you bought something. If a cost, the price or a rate is missing, there is no difference and nothing is guessed. Currencies the page does not know keep the short name of the item text.
 
@@ -296,7 +296,7 @@ If you copy the real item again, your changes are never lost silently: for a wor
 
 ## Notes, costs and undo
 
-Every item can have a note and what it cost (amount and currency). If the text has a price from a listing, it is offered as the cost, but never entered on its own. Both move along when the item goes to the bench and back.
+Every item can have a note and what it cost (amount and currency). If the text has a price from a listing, it is offered as the cost: with a checkbox that is already on in the [comparison](#comparing-before-you-swap), otherwise with a button next to the item. Both move along when the item goes to the bench and back.
 
 **Spent** below the bench adds up what the worn items cost, with all weapon sets and jewels. Wishes do not count. What the items on the bench cost stands apart below it. Different currencies are converted with [today's rates](#costs); if one has no rate, only the sums per currency are shown.
 
